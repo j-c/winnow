@@ -1,23 +1,3 @@
-<!--
-Sync Impact Report
-- Version change: (template) → 1.0.0
-- Modified principles: n/a (initial ratification)
-- Added principles:
-  I. Spec-Driven Development
-  II. Simplicity & YAGNI (Single User)
-  III. Provider-Agnostic LLM Access
-  IV. Faithful Gists
-  V. Tested Core, Faked Models
-  VI. Owner's Data, Owner's Secrets
-- Added sections: Technical Constraints, Development Workflow, Governance
-- Removed sections: none
-- Pre-commit revision (same day, still 1.0.0): no cost estimation, only log
-  provider-reported cost; full test coverage; secrets via Docker Swarm secrets;
-  Docker Swarm deployment target; mobile-first design
-- Templates: plan/spec/tasks templates read the constitution at runtime; no edits made
-- Deferred TODOs: none
--->
-
 # Winnow Constitution
 
 Winnow your feed: keep the grain, lose the chaff. Get the gist of any video, podcast,
@@ -117,11 +97,25 @@ for the non-deterministic parts.
   file; that path MUST NOT be used in deployed stacks.
 - Source content and user data MUST be sent only to the LLM providers the user has
   configured, and only as much as the task requires.
-- Any deployment reachable beyond localhost MUST be protected by authentication, even
-  though there is a single user.
+- Authentication is built in but optional, selected by configuration:
+  - `none`: no app-level auth, for deployers who protect it another way (trusted
+    network, reverse-proxy forward-auth). It MUST be an explicit opt-in, and the app
+    MUST log a prominent warning at startup when it is active.
+  - `forms`: a single local username and password. The password MUST be stored only as
+    a strong hash, supplied as a secret; login attempts MUST be rate-limited.
+  - `oidc`: any standards-compliant OpenID Connect provider, configured by issuer
+    URL (discovery), client ID and client secret, using the authorization code flow with
+    PKCE. The app MUST NOT contain IdP-specific code, and MUST restrict access to the
+    configured allowed identity (e.g. subject or email), not any account the IdP holds.
+- When auth is enabled, every UI route and API endpoint except health checks and the
+  login flow MUST require it. Non-browser clients (CLI, bots) MUST authenticate with a
+  revocable API token rather than the user's password.
+- Sessions MUST use HttpOnly, SameSite cookies, marked Secure whenever the external
+  scheme is HTTPS.
 
 Rationale: it's personal reading data and paid API credentials; both deserve care
-regardless of user count.
+regardless of user count. Auth stays optional because deployers may already protect
+the app at the network or proxy layer.
 
 ## Technical Constraints
 
@@ -133,6 +127,15 @@ regardless of user count.
   Swarm configs or non-secret environment values; secrets per Principle VI.
 - Containers MUST expose health checks, run as a non-root user, and keep persistent
   data on named volumes so a redeploy does not lose the user's collection.
+- The app serves plain HTTP and MUST NOT depend on a specific reverse proxy. It MUST
+  work both directly over HTTP and behind any TLS-terminating proxy. It MUST trust
+  `X-Forwarded-*` headers only from configured trusted proxies, and MUST support a
+  configured external base URL for redirects and OIDC callbacks. Documentation MAY use
+  Traefik as a worked example but MUST present it as one option.
+- The repository is intended to become public. It MUST NOT contain deployment-specific
+  details of any real environment: hostnames, domains, IP addresses, network layout,
+  hosting provider or location, IdP instance URLs, or credentials. Examples MUST use
+  placeholders (e.g. `winnow.example.com`).
 - Content types in scope: video, podcast/audio, web articles and academic papers.
   Ingestion for each type MUST degrade gracefully (Principle IV) when a source cannot
   be fetched or transcribed.
@@ -168,4 +171,4 @@ regardless of user count.
 - Compliance is checked at plan time (Constitution Check) and at review time; unjustified
   violations block merge.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+**Version**: 1.1.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
