@@ -1,0 +1,7 @@
+@page "/items"
+@model Winnow.Web.Pages.Items.IndexModel
+@{
+    ViewData["Title"] = "Submit";
+    ViewData["SubmitError"] = Model.Error;
+}
+<partial name="_SubmitBox" model="@Model.Link" view-data="@ViewData" />

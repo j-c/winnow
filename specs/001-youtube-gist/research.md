@@ -64,9 +64,9 @@ tracks are never used.
   the image must be easy to rebuild. Spec 1b (CI publish to GHCR) should include a
   scheduled rebuild. The `yt-dlp` version is pinned in the Dockerfile and logged at
   startup.
-- **Verify**: recent `yt-dlp` versions require an external JavaScript runtime (Deno) for
-  full YouTube support. The image includes Deno unless testing shows captions-only
-  extraction works without it.
+- **Verified 2026-11-23 (yt-dlp 2026.10.26)**: yt-dlp warns that YouTube extraction without a
+  JavaScript runtime is deprecated, but metadata and `json3` caption download both work
+  without Deno. The image therefore leaves Deno out; re-check this whenever yt-dlp is upgraded.
 - Blocking or rate-limiting by YouTube is reported as the retryable `youtube_blocked`
   failure. Cookie or proxy support is deliberately left out (YAGNI) until there is a need.
 

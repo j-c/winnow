@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Microsoft code coverage settings for `scripts/coverage.sh` (research R13).
+     Only product assemblies are measured; tests and test support are excluded. -->
+<Configuration>
+  <CodeCoverage>
+    <ModulePaths>
+      <Include>
+        <ModulePath>.*[/\\]Winnow\.Core\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Winnow\.Infrastructure\.dll$</ModulePath>
+        <ModulePath>.*[/\\]Winnow\.Web\.dll$</ModulePath>
+      </Include>
+    </ModulePaths>
+    <Attributes>
+      <Exclude>
+        <Attribute>^System\.Diagnostics\.CodeAnalysis\.ExcludeFromCodeCoverageAttribute$</Attribute>
+        <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>
+        <Attribute>^System\.Runtime\.CompilerServices\.CompilerGeneratedAttribute$</Attribute>
+      </Exclude>
+    </Attributes>
+    <Sources>
+      <Exclude>
+        <Source>.*[/\\]Migrations[/\\].*</Source>
+      </Exclude>
+    </Sources>
+    <CompanyNames><Exclude><CompanyName>.*microsoft.*</CompanyName></Exclude></CompanyNames>
+    <PublicKeyTokens><Exclude><PublicKeyToken>^B77A5C561934E089$</PublicKeyToken><PublicKeyToken>^B03F5F7F11D50A3A$</PublicKeyToken><PublicKeyToken>^31BF3856AD364E35$</PublicKeyToken></Exclude></PublicKeyTokens>
+  </CodeCoverage>
+</Configuration>

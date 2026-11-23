@@ -1,0 +1,115 @@
+using Microsoft.EntityFrameworkCore;
+using Winnow.Core.Gists;
+using Winnow.Core.Items;
+using Winnow.Core.Llm;
+using Winnow.Core.Transcripts;
+
+namespace Winnow.Infrastructure.Persistence;
+
+/// <summary>
+/// The single data model (data-model.md). Provider-specific contexts add only column types and
+/// carry their own migrations, because EF Core migrations are provider-specific (research R7).
+/// </summary>
+public abstract class WinnowDbContext(DbContextOptions options) : DbContext(options)
+{
+    private const int IdLength = 26;
+
+    public DbSet<Item> Items => Set<Item>();
+
+    public DbSet<Transcript> Transcripts => Set<Transcript>();
+
+    public DbSet<Gist> Gists => Set<Gist>();
+
+    public DbSet<KeyPoint> KeyPoints => Set<KeyPoint>();
+
+    public DbSet<LlmCallRecord> LlmCalls => Set<LlmCallRecord>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<ItemStatus>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<FailureCode>().HaveConversion<string>().HaveMaxLength(40);
+        configurationBuilder.Properties<TranscriptKind>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<Verdict>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<Completeness>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<LlmCallOutcome>().HaveConversion<string>().HaveMaxLength(32);
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Item>(e =>
+        {
+            e.ToTable("Items");
+            e.HasKey(i => i.Id);
+            e.Property(i => i.Id).HasMaxLength(IdLength).IsFixedLength();
+            e.Property(i => i.VideoId).HasMaxLength(11).IsFixedLength();
+            e.HasIndex(i => i.VideoId).IsUnique();
+            e.Property(i => i.SubmittedUrl).HasMaxLength(2048);
+            e.Property(i => i.FailureMessage).HasMaxLength(500);
+            e.Property(i => i.LeaseOwner).HasMaxLength(100);
+            e.Property(i => i.Title).HasMaxLength(500);
+            e.Property(i => i.ChannelName).HasMaxLength(300);
+            e.Property(i => i.ChannelUrl).HasMaxLength(500);
+            e.Property(i => i.ThumbnailUrl).HasMaxLength(1000);
+            e.HasIndex(i => new { i.Status, i.NextAttemptAt });
+        });
+
+        modelBuilder.Entity<Transcript>(e =>
+        {
+            e.ToTable("Transcripts");
+            e.HasKey(t => t.ItemId);
+            e.Property(t => t.ItemId).HasMaxLength(IdLength).IsFixedLength();
+            e.HasOne<Item>().WithOne().HasForeignKey<Transcript>(t => t.ItemId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(t => t.Language).HasMaxLength(35);
+            e.Property(t => t.Segments).HasConversion(JsonColumn.Converter<TranscriptSegment>(), JsonColumn.Comparer<TranscriptSegment>());
+            e.Ignore(t => t.SpokenWordCount);
+        });
+
+        modelBuilder.Entity<Gist>(e =>
+        {
+            e.ToTable("Gists");
+            e.HasKey(g => g.ItemId);
+            e.Property(g => g.ItemId).HasMaxLength(IdLength).IsFixedLength();
+            e.HasOne<Item>().WithOne().HasForeignKey<Gist>(g => g.ItemId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(g => g.Language).HasMaxLength(35);
+            e.Property(g => g.Tldr).HasMaxLength(2000);
+            e.Property(g => g.VerdictReason).HasMaxLength(1000);
+            e.Property(g => g.Audience).HasMaxLength(1000);
+            e.Property(g => g.Provider).HasMaxLength(100);
+            e.Property(g => g.Model).HasMaxLength(200);
+            e.Property(g => g.UncoveredRanges).HasConversion(JsonColumn.Converter<TimeRange>(), JsonColumn.Comparer<TimeRange>());
+            e.HasMany(g => g.KeyPoints).WithOne().HasForeignKey(k => k.GistItemId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(g => g.KeyPoints).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<KeyPoint>(e =>
+        {
+            e.ToTable("KeyPoints");
+            e.HasKey(k => new { k.GistItemId, k.Ordinal });
+            e.Property(k => k.GistItemId).HasMaxLength(IdLength).IsFixedLength();
+            e.Property(k => k.Text).HasMaxLength(1000);
+            e.Property(k => k.Quote).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<LlmCallRecord>(e =>
+        {
+            e.ToTable("LlmCalls");
+            e.HasKey(r => r.Id);
+            e.Property(r => r.Id).HasMaxLength(IdLength).IsFixedLength();
+            e.Property(r => r.ItemId).HasMaxLength(IdLength).IsFixedLength();
+            e.HasOne<Item>().WithMany().HasForeignKey(r => r.ItemId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(r => r.Task).HasMaxLength(100);
+            e.Property(r => r.Provider).HasMaxLength(100);
+            e.Property(r => r.Model).HasMaxLength(200);
+            e.Property(r => r.ErrorCode).HasMaxLength(100);
+            e.Property(r => r.ReportedCost).HasPrecision(18, 8);
+            e.Property(r => r.ReportedCostCurrency).HasMaxLength(16);
+        });
+
+        ConfigureProviderModel(modelBuilder);
+    }
+
+    /// <summary>Provider-specific column types.</summary>
+    protected virtual void ConfigureProviderModel(ModelBuilder modelBuilder)
+    {
+    }
+}

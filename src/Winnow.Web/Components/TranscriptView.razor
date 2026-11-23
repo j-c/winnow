@@ -1,0 +1,32 @@
+<div id="transcript-@Item.Id" hx-get="/items/@Item.Id/transcript" hx-trigger="sse:item-@Item.Id" hx-swap="outerHTML">
+@if (Transcript is { } transcript)
+{
+    <details class="transcript">
+        <summary>Transcript (@Display.Language(transcript.Language), @(transcript.Kind == TranscriptKind.Human ? "written by people" : "auto-generated"))</summary>
+        <ol class="segments">
+            @foreach (var segment in transcript.Segments)
+            {
+                var second = (int)Math.Floor(segment.StartSeconds);
+                <li @attributes="Anchor(second)">
+                    <a class="time" href="@video.WatchUrl(second)" rel="noopener noreferrer" target="_blank">@Display.Clock(segment.StartSeconds)</a>
+                    <span>@segment.Text</span>
+                </li>
+            }
+        </ol>
+    </details>
+}
+</div>
+
+@code {
+    [Parameter] public Transcript? Transcript { get; set; }
+
+    [Parameter, EditorRequired] public Item Item { get; set; } = default!;
+
+    private readonly HashSet<int> _seen = [];
+
+    private YouTubeVideoId video => YouTubeVideoId.FromValue(Item.VideoId);
+
+    /// <summary>The first segment starting in a given second gets the anchor key points link to.</summary>
+    private Dictionary<string, object> Anchor(int second) =>
+        _seen.Add(second) ? new Dictionary<string, object> { ["id"] = $"t{second}" } : [];
+}

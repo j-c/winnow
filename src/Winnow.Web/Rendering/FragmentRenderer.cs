@@ -1,0 +1,33 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Winnow.Web.Components;
+
+namespace Winnow.Web.Rendering;
+
+/// <summary>
+/// Renders Razor components to HTML outside a page, so the same markup serves the item page, the status
+/// endpoint and the live event stream (research R8).
+/// </summary>
+public sealed class FragmentRenderer(IServiceProvider services, ILoggerFactory loggers)
+{
+    public Task<string> RenderItemAsync(ItemView view) =>
+        RenderAsync<ItemFragment>(new Dictionary<string, object?> { [nameof(ItemFragment.View)] = view });
+
+    public Task<string> RenderTranscriptAsync(ItemView view) =>
+        RenderAsync<TranscriptView>(new Dictionary<string, object?>
+        {
+            [nameof(TranscriptView.Item)] = view.Item,
+            [nameof(TranscriptView.Transcript)] = view.Item.Status == Winnow.Core.Items.ItemStatus.Done ? view.Transcript : null,
+        });
+
+    private async Task<string> RenderAsync<T>(Dictionary<string, object?> parameters)
+        where T : IComponent
+    {
+        await using var renderer = new HtmlRenderer(services, loggers);
+        return await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var output = await renderer.RenderComponentAsync<T>(ParameterView.FromDictionary(parameters));
+            return output.ToHtmlString();
+        });
+    }
+}

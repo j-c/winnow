@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Section summary model output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["notes", "keyPoints"],
+  "properties": {
+    "notes": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "keyPoints": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "startSeconds", "quote", "worthJumpingTo"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "startSeconds": { "type": "integer", "minimum": 0 },
+          "quote": { "type": ["string", "null"], "maxLength": 300 },
+          "worthJumpingTo": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

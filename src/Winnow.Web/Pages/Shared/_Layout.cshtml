@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>@(ViewData["Title"] is string t ? $"{t} · Winnow" : "Winnow")</title>
+  <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+  <script src="~/lib/htmx/htmx.min.js" defer></script>
+  <script src="~/lib/htmx/sse.min.js" defer></script>
+</head>
+<body hx-ext="sse">
+  <header class="site-header"><a class="brand" href="/">Winnow</a></header>
+  <main class="site-main">@RenderBody()</main>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

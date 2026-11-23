@@ -1,0 +1,7 @@
+Video title: {{title}}
+Channel: {{channel}}
+Length: {{duration}}
+Caption type: {{caption_kind}}
+
+{{body_label}}
+{{body}}
