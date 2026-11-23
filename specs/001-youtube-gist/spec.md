@@ -358,8 +358,12 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
 - **FR-033**: The app MUST run as a Docker Swarm stack, with a stack file and example
   configuration in the repository that use placeholder values only.
 - **FR-034**: All secrets (LLM credentials, OIDC client secret, password hash, session
-  signing key) MUST be read from mounted secret files; they MUST NOT be logged or
-  exposed by any page or API response.
+  key) MUST be read from mounted secret files; they MUST NOT be logged or exposed by any
+  page or API response.
+- **FR-034a**: The session key (which protects session and anti-forgery cookies) MUST be
+  taken from a secret when one is provided, so sessions stay valid wherever in the
+  swarm the app runs. If no secret is provided, the app MUST use a key stored on the
+  data volume, generating one there on first start.
 - **FR-035**: The app MUST work directly over HTTP and behind any TLS-terminating reverse
   proxy. It MUST accept a configured external base address used for redirects and
   callbacks, and trust forwarded headers only from configured trusted proxies.
@@ -367,6 +371,10 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   data.
 - **FR-037**: The gist library and item history MUST persist across restarts and
   redeploys.
+- **FR-037a**: The deployer MUST be able to choose between a built-in file database on
+  the data volume (the default; needs no extra service, and the service is pinned to one
+  swarm node) and an external database server (lets the service run on any swarm node,
+  together with the session key secret from FR-034a), by configuration only.
 - **FR-038**: Documentation MUST include a reverse-proxy example using Traefik, presented
   as one option among others.
 

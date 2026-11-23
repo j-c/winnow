@@ -1,0 +1,279 @@
+openapi: 3.1.0
+info:
+  title: Winnow API
+  version: 1.0.0
+  description: |
+    HTTP API for Winnow (feature 001-youtube-gist). Same rules as the web UI (FR-024).
+
+    Authentication: when Auth:Mode is `forms` or `oidc`, every operation except
+    `/healthz` requires a valid session cookie, and state-changing operations
+    (POST/DELETE) also require the antiforgery token in the `RequestVerificationToken`
+    header. Unauthenticated calls get 401 (never a redirect). In `none` mode no
+    session is needed.
+servers:
+  - url: https://winnow.example.com
+paths:
+  /api/v1/items:
+    post:
+      operationId: submitItem
+      summary: Submit a YouTube URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, maxLength: 2048 }
+      responses:
+        '202':
+          description: New item queued
+          headers:
+            Location: { schema: { type: string }, description: '/api/v1/items/{id}' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubmitResult' }
+        '200':
+          description: Duplicate; the existing item is returned (FR-004)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubmitResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    get:
+      operationId: listItems
+      summary: List items, newest first (FR-021)
+      parameters:
+        - name: cursor
+          in: query
+          schema: { type: string }
+          description: Opaque cursor from the previous page's `nextCursor`
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: A page of items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ItemSummary' }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/items/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/ItemId' }
+    get:
+      operationId: getItem
+      summary: Get an item's status and, when done, its gist
+      responses:
+        '200':
+          description: The item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemDetail' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteItem
+      summary: Delete an item, its transcript and gist (FR-023)
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/items/{id}/transcript:
+    parameters:
+      - { $ref: '#/components/parameters/ItemId' }
+    get:
+      operationId: getTranscript
+      summary: Get the stored transcript (FR-016b)
+      responses:
+        '200':
+          description: Transcript
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transcript' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/items/{id}/retry:
+    parameters:
+      - { $ref: '#/components/parameters/ItemId' }
+    post:
+      operationId: retryItem
+      summary: Retry a failed item (FR-008)
+      responses:
+        '202':
+          description: Re-queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemSummary' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          $ref: '#/components/responses/Problem'
+  /healthz:
+    get:
+      operationId: health
+      summary: Health check; unauthenticated, reveals no user data (FR-036)
+      security: []
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [healthy] }
+        '503':
+          description: Unhealthy (e.g. database unavailable)
+components:
+  parameters:
+    ItemId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
+  responses:
+    Problem:
+      description: RFC 9457 problem details with a stable `code` (FR-025)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          enum:
+            - invalid_url          # 400: not a recognised YouTube video URL
+            - invalid_request      # 400: malformed body or parameters
+            - unauthenticated      # 401
+            - csrf_failed          # 400: missing/invalid antiforgery token
+            - not_found            # 404
+            - not_retryable        # 409: retry on an item that is not Failed
+    Status:
+      type: string
+      enum: [queued, fetching_captions, summarising, done, failed]
+    FailureCode:
+      type: string
+      enum:
+        - video_unavailable
+        - not_yet_available
+        - no_captions
+        - insufficient_speech
+        - youtube_blocked
+        - provider_unavailable
+        - provider_invalid_response
+        - internal_error
+    Video:
+      type: object
+      required: [videoId, url]
+      properties:
+        videoId: { type: string }
+        url: { type: string, description: Canonical watch URL }
+        title: { type: [string, 'null'] }
+        channelName: { type: [string, 'null'] }
+        channelUrl: { type: [string, 'null'] }
+        durationSeconds: { type: [integer, 'null'] }
+        thumbnailUrl: { type: [string, 'null'] }
+        publishedAt: { type: [string, 'null'], format: date }
+    Failure:
+      type: object
+      required: [code, message, retryable]
+      properties:
+        code: { $ref: '#/components/schemas/FailureCode' }
+        message: { type: string }
+        retryable: { type: boolean }
+    ItemSummary:
+      type: object
+      required: [id, status, video, createdAt]
+      properties:
+        id: { type: string }
+        status: { $ref: '#/components/schemas/Status' }
+        video: { $ref: '#/components/schemas/Video' }
+        verdict: { type: [string, 'null'], enum: [watch, skim, skip, null] }
+        failure: { oneOf: [ { $ref: '#/components/schemas/Failure' }, { type: 'null' } ] }
+        createdAt: { type: string, format: date-time }
+        completedAt: { type: [string, 'null'], format: date-time }
+    SubmitResult:
+      type: object
+      required: [duplicate, item]
+      properties:
+        duplicate: { type: boolean }
+        item: { $ref: '#/components/schemas/ItemSummary' }
+    KeyPoint:
+      type: object
+      required: [text, startSeconds, videoUrl, worthJumpingTo]
+      properties:
+        text: { type: string }
+        startSeconds: { type: integer, minimum: 0 }
+        videoUrl: { type: string, description: 'Watch URL with &t={startSeconds}s' }
+        quote: { type: [string, 'null'] }
+        worthJumpingTo: { type: boolean }
+    Gist:
+      type: object
+      required: [language, tldr, keyPoints, verdict, verdictReason, audience, completeness, captions, provider, model]
+      properties:
+        language: { type: string }
+        tldr: { type: string }
+        keyPoints:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items: { $ref: '#/components/schemas/KeyPoint' }
+        verdict: { type: string, enum: [watch, skim, skip] }
+        verdictReason: { type: string }
+        audience: { type: string }
+        completeness: { type: string, enum: [full, partial] }
+        uncoveredRanges:
+          type: array
+          items:
+            type: object
+            required: [startSeconds, endSeconds]
+            properties:
+              startSeconds: { type: integer }
+              endSeconds: { type: integer }
+        captions:
+          type: object
+          required: [language, kind]
+          properties:
+            language: { type: string }
+            kind: { type: string, enum: [human, auto_generated] }
+        provider: { type: string }
+        model: { type: string }
+    ItemDetail:
+      allOf:
+        - $ref: '#/components/schemas/ItemSummary'
+        - type: object
+          properties:
+            gist: { oneOf: [ { $ref: '#/components/schemas/Gist' }, { type: 'null' } ] }
+    Transcript:
+      type: object
+      required: [language, kind, segments]
+      properties:
+        language: { type: string }
+        kind: { type: string, enum: [human, auto_generated] }
+        segments:
+          type: array
+          items:
+            type: object
+            required: [startSeconds, durationSeconds, text]
+            properties:
+              startSeconds: { type: number }
+              durationSeconds: { type: number }
+              text: { type: string }

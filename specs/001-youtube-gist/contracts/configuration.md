@@ -1,0 +1,96 @@
+# Contract: Configuration and Secrets
+
+The deployer's interface to Winnow. Settings use .NET configuration keys (`:`
+separated). Environment variables use `__` in place of `:`. **Secrets** are read only
+from files in `/run/secrets/`, where each file name is the configuration key with `__`
+(research R12). Startup fails with a clear message if a required value is missing or
+invalid. Secret values are never logged.
+
+All example values are placeholders.
+
+## General
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `Winnow:PublicBaseUrl` | when `oidc` | — | e.g. `https://winnow.example.com`. Used for redirects and callbacks, and to set `Secure` cookies |
+| `Winnow:DataDirectory` | no | `/data` | SQLite DB, and the `keys/` directory when no `DataProtection:Key` secret is set |
+| `Winnow:GistLanguage` | no | `en` | BCP-47; one language for all gists (FR-012c) |
+| `Winnow:Workers` | no | `2` | Concurrent processing workers |
+| `Winnow:TimestampToleranceSeconds` | no | `15` | Snap tolerance for key points (research R5) |
+
+## Database (FR-037a, research R7)
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `Database:Provider` | no | `sqlite` | `sqlite` or `postgres` |
+| `Database:SqliteJournalMode` | no | `wal` | `wal` for local disks; `delete` for NFS/CIFS shared volumes |
+| `Database:ConnectionString` | when `postgres` | — | **Secret.** e.g. `Host=db.example.internal;Database=winnow;Username=winnow;Password=…` |
+
+To run on **any swarm node**, use `postgres` **and** set the `DataProtection:Key` secret.
+With `sqlite`, pin the service to the node holding the volume.
+
+## Network (FR-035)
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `Network:TrustedProxies` | no | empty | IP addresses allowed to set `X-Forwarded-*` |
+| `Network:TrustedNetworks` | no | empty | CIDRs, e.g. a Swarm overlay network `10.0.0.0/8` |
+
+If both are empty, forwarded headers are ignored.
+
+## Authentication (FR-026 – FR-032)
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `Auth:Mode` | **yes** | — | `none`, `forms` or `oidc`. No default (FR-026) |
+| `Auth:SessionLifetime` | no | `30.00:00:00` | Sliding |
+| `Auth:Forms:Username` | when `forms` | — | |
+| `Auth:Forms:PasswordHash` | when `forms` | — | **Secret.** Generate with `docker run --rm -it <image> hash-password` |
+| `Auth:Oidc:Authority` | when `oidc` | — | Issuer URL; discovery at `/.well-known/openid-configuration` |
+| `Auth:Oidc:ClientId` | when `oidc` | — | |
+| `Auth:Oidc:ClientSecret` | when `oidc` | — | **Secret** |
+| `Auth:Oidc:Scopes` | no | `openid profile email` | |
+| `Auth:Oidc:AllowedClaim` | when `oidc` | — | `sub` or `email` |
+| `Auth:Oidc:AllowedValue` | when `oidc` | — | The single identity allowed in |
+| `Auth:Oidc:CallbackPath` | no | `/signin-oidc` | Register `{PublicBaseUrl}/signin-oidc` at the IdP |
+| `DataProtection:Key` | no | — | **Secret.** Base64 256-bit key; generate with `docker run --rm <image> generate-key`. If set, sessions are valid on any node. If absent, a key is generated in `{DataDirectory}/keys` (FR-034a) |
+
+## LLM providers and tasks (Principle III, FR-017)
+
+Providers are named (any name). Tasks refer to providers by name.
+
+| Key | Required | Notes |
+|---|---|---|
+| `Llm:Providers:{name}:Type` | yes | `openai-compatible` or `anthropic` |
+| `Llm:Providers:{name}:BaseUrl` | for `openai-compatible` | e.g. `https://api.openai.com/v1`, a LiteLLM or OpenRouter URL, or a local Ollama `http://ollama:11434/v1` |
+| `Llm:Providers:{name}:ApiKey` | usually | **Secret.** May be omitted for keyless local endpoints |
+| `Llm:Providers:{name}:TimeoutSeconds` | no | Default `120` |
+| `Llm:Tasks:gist:Provider` | yes | Provider name |
+| `Llm:Tasks:gist:Model` | yes | Model identifier as the provider expects it |
+| `Llm:Tasks:gist:InputTokenLimit` | yes | Used for sectioning (FR-015a) |
+| `Llm:Tasks:gist:MaxOutputTokens` | no | Default `2000` |
+| `Llm:Tasks:gist:StructuredOutput` | no | `native` (default) or `prompt` |
+| `Llm:Tasks:section-summary:*` | no | Same keys as above; falls back to `gist` |
+| `Llm:CharsPerToken` | no | Default `3.0`; conservative estimate used only for sectioning |
+
+## YouTube
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `YouTube:YtDlpPath` | no | `/usr/local/bin/yt-dlp` | |
+| `YouTube:TimeoutSeconds` | no | `60` | Per `yt-dlp` invocation |
+| `YouTube:MinimumWords` | no | `50` | Below this, `insufficient_speech` |
+
+## Swarm secret mapping example
+
+```yaml
+secrets:
+  - source: winnow_llm_main_key
+    target: Llm__Providers__main__ApiKey
+  - source: winnow_oidc_client_secret
+    target: Auth__Oidc__ClientSecret
+  - source: winnow_session_key
+    target: DataProtection__Key
+  - source: winnow_db_connection        # postgres only
+    target: Database__ConnectionString
+```
