@@ -12,7 +12,7 @@ timestamped key points, and an advisory Watch/Skim/Skip verdict with "who it's f
 Long transcripts are split into sections, summarised, and combined. Processing runs in
 background workers using a durable database-backed queue, and gists and transcripts are
 kept in a browsable library. The app is a single ASP.NET Core (.NET 10) process with
-Razor Pages + htmx, optional `none`/`forms`/`oidc` authentication, and is deployed as a
+Razor Pages + htmx with Server-Sent Events for live status, in-process event signalling for workers, optional `none`/`forms`/`oidc` authentication, and is deployed as a
 one-replica Docker Swarm stack behind any (or no) reverse proxy. With PostgreSQL and a session key secret it can run on any swarm node.
 
 ## Technical Context
@@ -22,12 +22,12 @@ one-replica Docker Swarm stack behind any (or no) reverse proxy. With PostgreSQL
 **Primary Dependencies**: ASP.NET Core (Razor Pages, Minimal APIs, cookie + OpenID Connect
 auth, rate limiting, antiforgery, forwarded headers, data protection), EF Core (SQLite + Npgsql PostgreSQL providers),
 Microsoft.Extensions.AI, the official Anthropic .NET SDK, Microsoft.Extensions.Configuration.KeyPerFile,
-htmx (vendored); external binaries `yt-dlp` and Deno in the image
+htmx + htmx SSE extension (vendored); external binaries `yt-dlp` and Deno in the image
 
 **Storage**: EF Core with SQLite (default; WAL or rollback journal, on a named volume at `/data`, node-pinned) or PostgreSQL (deployer's server; any node), chosen in config (FR-037a, R7). Session key from a secret, falling back to `/data/keys` (FR-034a)
 
 **Testing**: xUnit v3, Microsoft.AspNetCore.Mvc.Testing, WireMock.Net, Microsoft.Playwright,
-coverlet (≥ 90% line gate) — see [research R13](./research.md#r13-testing-strategy-principle-v)
+coverlet (≥ 90% line floor; every remaining uncovered path tested or justified) — see [research R13](./research.md#r13-testing-strategy-principle-v)
 
 **Target Platform**: Linux container (amd64; arm64 desirable), Docker Swarm, 1 replica
 
@@ -52,8 +52,8 @@ no cost estimation; works with or without a TLS proxy
 | II. Simplicity & YAGNI (Single User) | ✅ | One process, in-process workers, no queue/cache services. SQLite by default needs no other service; PostgreSQL is optional (see Complexity Tracking). No accounts or roles. Three `src` projects justified below. |
 | III. Provider-Agnostic LLM Access | ✅ | Winnow-owned `ILlmClient` port ([contracts/llm-port.md](./contracts/llm-port.md)); provider SDKs only in `Winnow.Infrastructure`, enforced by project references; per-task provider/model config; OpenAI-compatible (proxies) + Anthropic adapters; `LlmCallRecord` per call; cost only when reported. |
 | IV. Faithful Gists | ✅ | Whole-transcript coverage via sectioning (R4); deterministic timestamp and quote checks (R5); partial gists say which ranges are missing; captions kept for re-verification; source link and caption kind/language shown. |
-| V. Tested Core, Faked Models | ✅ | All layers tested; fakes for LLM and YouTube; adapter contract suite (WireMock by default, live opt-in); 90% coverage gate; on-demand evals in `evals/`. |
-| VI. Owner's Data, Owner's Secrets | ✅ | Secrets only from `/run/secrets` (KeyPerFile) or user-secrets in dev; optional auth with three modes per the constitution; only captions and video details are sent to the LLM. Export is not in this feature (scheduled later, as the constitution allows). The session key comes from a secret when one is provided, otherwise it is generated on the data volume (FR-034a, R10). |
+| V. Tested Core, Faked Models | ✅ | All layers tested; fakes for LLM and YouTube; adapter contract suite (WireMock by default, live opt-in); 90% coverage floor, plus every uncovered path either tested or justified in Complexity Tracking (R13); on-demand evals in `evals/`. |
+| VI. Owner's Data, Owner's Secrets | ✅ | Secrets only from `/run/secrets` (KeyPerFile) or user-secrets in dev; optional auth with three modes per the constitution; only captions and video details are sent to the LLM. Export is deferred to a dedicated later feature, as constitution v1.2.0 allows: all stored data is in an open relational schema with JSON columns (no opaque formats), so it stays exportable, and export remains on the roadmap. The session key comes from a secret when one is provided, otherwise it is generated on the data volume (FR-034a, R10). |
 | Tech constraints: mobile-first | ✅ | Mobile-first CSS; Playwright at 360 px with a no-horizontal-scroll check. |
 | Tech constraints: Docker Swarm | ✅ | Dockerfile + `deploy/stack.yml`; health check, non-root, named volume. |
 | Tech constraints: proxy-agnostic | ✅ | Plain HTTP; trusted-proxy forwarded headers; `PublicBaseUrl`; Traefik example only. |
@@ -114,7 +114,8 @@ src/
     ├── Auth/                    # mode setup, forms login, OIDC allowed-identity check
     ├── Api/                     # Minimal API endpoints, problem details
     ├── Pages/                   # Razor Pages + partials (library, item, login)
-    └── wwwroot/                 # CSS, vendored htmx
+    ├── Events/                  # /events SSE endpoint
+    └── wwwroot/                 # CSS, vendored htmx + SSE extension
 tests/
 ├── Winnow.Core.Tests/
 ├── Winnow.Infrastructure.Tests/ # incl. shared LLM adapter contract suite

@@ -17,6 +17,7 @@ All example values are placeholders.
 | `Winnow:GistLanguage` | no | `en` | BCP-47; one language for all gists (FR-012c) |
 | `Winnow:Workers` | no | `2` | Concurrent processing workers |
 | `Winnow:TimestampToleranceSeconds` | no | `15` | Snap tolerance for key points (research R5) |
+| `Winnow:EventHeartbeatSeconds` | no | `15` | Keep-alive comment interval on the `/events` stream (research R8) |
 
 ## Database (FR-037a, research R7)
 

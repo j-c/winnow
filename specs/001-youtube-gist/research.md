@@ -172,6 +172,21 @@ beginning. Retryable failures are retried automatically up to 3 times with expon
 backoff before ending as `failed` with `retryable=true`, after which a manual retry is
 available.
 
+**Event-driven, not polled**: the database is the durable source of truth, and in-process
+signals drive the work:
+- **Waking workers**: `SubmissionService` and `RetryService` raise an in-process
+  `ProcessingSignal` after committing. Idle workers wait on that signal, **or** until the
+  earliest pending `NextAttemptAt`/`LeaseExpiresAt`, whichever comes first. There is no
+  fixed-interval polling, so a new submission is picked up immediately. A signal lost to
+  a crash doesn't matter: startup recovery claims whatever is due.
+- **Status events**: every item state change (and gist completion or deletion) is
+  published to an in-process `IItemEvents` broadcaster after the database commit. Each
+  subscriber gets a bounded channel. On overflow the oldest events are dropped, which is
+  safe because subscribers can always re-read current state. These events feed the
+  web UI's event stream (R8).
+- In-process signalling is valid because the stack runs exactly one replica (R7). A
+  move to scale-out would need an external bus, which is out of scope.
+
 **Rationale**: Durable without extra infrastructure (Principle II). With a single replica
 and SQLite, the claim-by-update is race-free. Restarting from the beginning is simpler
 than checkpointing, and costs at most one extra round of LLM calls.
@@ -222,17 +237,38 @@ PostgreSQL only (makes a second service mandatory for every deployer); LiteDB or
 
 **Decision**: Server-rendered **Razor Pages**, with **htmx** (vendored, served from the
 app with no CDN) for partial updates, plus hand-written mobile-first CSS that uses CSS
-custom properties and supports `prefers-color-scheme`. Live status (FR-007) comes from
-htmx polling a status fragment every 2 s, only while visible items are not finished.
+custom properties and supports `prefers-color-scheme`.
 
-**Rationale**: One deployable, no JavaScript build toolchain, works well on flaky mobile
-connections, and pages are testable as HTML in `WebApplicationFactory` tests.
-Short-interval polling is simpler than SSE and survives any reverse proxy unchanged.
+**Live status (FR-007) uses Server-Sent Events**:
+- `GET /events` is a `text/event-stream` driven by `IItemEvents` (R6). Each event is named
+  `item-{id}` and carries the rendered `_Status` (or, once done, `_Gist`) HTML fragment.
+  The vendored htmx SSE extension (`sse-connect` / `sse-swap`) swaps it into the page, so
+  there is no custom client code.
+- **Snapshot on (re)connect**: when a stream opens, the server first sends the current
+  fragment for every item that isn't finished. That covers mobile browsers dropping the
+  connection in the background, and any events dropped on overflow. `EventSource`
+  reconnects automatically.
+- **Proxy-friendly**: a heartbeat comment every `Winnow:EventHeartbeatSeconds` (default
+  15) keeps idle proxies from closing the stream. Responses set `Cache-Control:
+  no-cache` and `X-Accel-Buffering: no`, and response buffering is disabled. The stream
+  sits behind the same auth as pages. If a session expires, the stream's error triggers a
+  status-fragment GET, which returns `HX-Redirect` to login (see R10).
+- `GET /items/{id}/status` stays as a plain fragment endpoint for the initial render and
+  resync. It is no longer polled on a timer.
+- The JSON API (US4) stays request/response. An API event stream can come with the first
+  non-browser client if it's needed.
 
-**Alternatives considered**: Blazor Server (a persistent SignalR connection per tab
-reconnects poorly on mobile); Blazor WASM or a React SPA (separate client build and a
-larger download, with no benefit for a single user); SSE for status (more moving parts
-than polling for little gain at this scale).
+**Rationale**: One deployable, no JavaScript build toolchain, and pages are testable as
+HTML in `WebApplicationFactory` tests. SSE pushes status the moment it changes, with no
+repeated requests from phones (better for battery and data). It is one-way, plain HTTP and
+supported by every browser, and it passes through Traefik and other proxies without
+special configuration.
+
+**Alternatives considered**: htmx polling every 2 s (simplest, but creates constant
+traffic and up to 2 s of delay); WebSockets or SignalR (two-way capability we don't
+need, and harder through some proxies); Blazor Server (a persistent circuit per tab
+reconnects poorly on mobile); Blazor WASM or a React SPA (separate client build, larger
+download).
 
 ---
 
@@ -268,6 +304,10 @@ the built-in `Microsoft.AspNetCore.OpenApi` and checked against
 - **CSRF**: antiforgery tokens on all state-changing requests (forms, htmx, and API calls
   made with a session cookie; htmx sends the token as a header).
 - **API**: unauthenticated `/api/*` requests get `401` Problem Details, never a redirect.
+- **htmx and expired sessions**: an unauthenticated htmx request (`HX-Request` header)
+  gets `401` with an `HX-Redirect` header to `/login?returnUrl=<current page>`, so htmx
+  navigates to login instead of silently swapping in an error. An `/events` stream error
+  triggers a status-fragment request, which follows the same path.
 - **none**: logs a `Warning` at startup that authentication is disabled.
 
 **Session key (FR-034a)**: ASP.NET Core Data Protection protects the session and
@@ -343,8 +383,12 @@ constitution cites `*_FILE` only as an example of "read from files".
 - **End-to-end UI** (`Winnow.E2E.Tests`): Playwright for .NET at a 360×740 viewport (and
   one desktop viewport), checking that there is no horizontal scrolling and that key flows
   can be completed.
-- **Coverage**: coverlet with a line-coverage gate of **90%** on `src/`. Any exclusion
-  needs an attribute plus a Complexity Tracking justification.
+- **Coverage**: coverlet with a line-coverage floor of **90%** on `src/` that fails the
+  build below it. The floor is a safety net, not the target. Principle V requires every
+  production path to be tested, so before merge every uncovered line in the coverage
+  report must either get a test or be excluded with `[ExcludeFromCodeCoverage(Justification = "…")]`
+  **and** a matching Complexity Tracking entry in the plan. Unexplained gaps block merge
+  even above 90%.
 - **Evals** (on demand, not in the default suite): `evals/` holds a few versioned
   transcripts with expected properties, such as no invented quotes, valid timestamps and
   verdict present. They are run with `dotnet run --project evals` against a configured
