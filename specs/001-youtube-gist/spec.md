@@ -199,8 +199,8 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   gist covering the whole video. Key point timestamps from every section stay valid.
 - A section fails to summarise after retrying: the gist is still produced from the other
   sections but is marked partial, naming the time ranges it does not cover.
-- Very short videos (under a minute, Shorts): a gist is still produced, possibly with
-  only one or two key points.
+- Very short videos (under 3 minutes, including Shorts): a gist is still produced, with
+  as few as one key point.
 - Captions in a language other than the configured gist language: the gist is written in
   the configured language, quotes remain verbatim in the original language, and the gist
   notes the original caption language.
@@ -209,8 +209,8 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
 - Live streams that have not ended or premieres that have not aired: fail with a reason
   saying the video is not yet available.
 - Music videos or videos with almost no speech: if captions are absent or contain too
-  little speech to summarise, fail or produce a gist that says so, rather than inventing
-  content.
+  little speech to summarise (below a configurable minimum word count), the item fails with a reason
+  saying there is too little speech to summarise, rather than inventing content.
 - LLM provider returns an error, times out or returns malformed output: the item fails
   with a reason that names the problem (provider unavailable / invalid response) and can
   be retried; no half-formed gist is stored.
@@ -267,7 +267,7 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
 **Gist generation**
 
 - **FR-012**: System MUST generate, in the configured gist language, a gist containing:
-  a TL;DR of at most three sentences; between 3 and 12 key points (fewer allowed for very short videos),
+  a TL;DR of at most three sentences; between 3 and 12 key points (1–12 for videos under 3 minutes),
   each with a start timestamp; a suggested verdict of **Watch**, **Skim** or **Skip**
   with a one-sentence reason; and a short "who it's for" statement describing the
   audience the video suits (e.g. prior knowledge assumed, depth, style).

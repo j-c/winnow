@@ -92,25 +92,34 @@ Directory.Build.props            # shared settings: nullable, warnings-as-errors
 Directory.Packages.props         # central package versions
 Dockerfile
 .dockerignore
+scripts/
+└── container-smoke-test.sh      # build image, health, non-root, no secrets in logs
+docs/                            # configuration.md, deployment.md
 deploy/
-├── stack.yml                    # Swarm stack (placeholders only)
-└── examples/traefik/            # example labels + README; one option among many
+├── stack.yml                    # Swarm stack, SQLite, node-pinned (placeholders only)
+└── examples/
+    ├── postgres/                # any-node variant (PostgreSQL + session key secret)
+    └── traefik/                 # example labels + README; one option among many
 src/
 ├── Winnow.Core/                 # no infrastructure dependencies
 │   ├── Items/                   # Item, status machine, failure codes, VideoId/URL parsing
 │   ├── Transcripts/             # Transcript, segment model, track selection, sectioning
 │   ├── Gists/                   # gist pipeline (single / map-reduce), faithfulness checks
 │   ├── Llm/                     # ILlmClient port, LlmRequest/Result, LlmCallRecord
-│   └── Abstractions/            # ICaptionSource, IItemRepository, IClock
+│   └── Abstractions/            # ICaptionSource, IItemRepository, IItemEvents, IProcessingSignal, IClock, IIdGenerator
 ├── Winnow.Infrastructure/
 │   ├── Persistence/             # WinnowDbContext, repositories, queue claim
 │   │   ├── Sqlite/              # SQLite context subclass + migrations
 │   │   └── Postgres/            # PostgreSQL context subclass + migrations
 │   ├── YouTube/                 # yt-dlp process adapter, json3 parser
 │   ├── Llm/                     # OpenAI-compatible + Anthropic adapters, cost capture handler
-│   └── Processing/              # BackgroundService workers, lease/retry logic
+│   ├── Processing/              # workers, leases/retry, in-process events + signal
+│   └── InfrastructureServiceCollectionExtensions.cs
 └── Winnow.Web/
-    ├── Program.cs               # composition root, config validation, hash-password command
+    ├── Program.cs               # composition root
+    ├── Configuration/           # options classes, startup validation
+    ├── Commands/                # hash-password, generate-key
+    ├── Network/                 # forwarded headers, public base URL
     ├── Auth/                    # mode setup, forms login, OIDC allowed-identity check
     ├── Api/                     # Minimal API endpoints, problem details
     ├── Pages/                   # Razor Pages + partials (library, item, login)
@@ -121,6 +130,7 @@ tests/
 ├── Winnow.Infrastructure.Tests/ # incl. shared LLM adapter contract suite
 ├── Winnow.Web.Tests/            # WebApplicationFactory integration, fake OIDC provider
 ├── Winnow.E2E.Tests/            # Playwright, 360 px + desktop
+├── Winnow.TestSupport/          # shared fakes (LLM, captions, OIDC provider), app hosts
 └── Fixtures/                    # recorded yt-dlp output, caption files, LLM responses
 evals/                           # on-demand gist quality checks (not in default test run)
 ```

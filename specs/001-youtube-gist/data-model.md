@@ -149,7 +149,7 @@ The result for a completed item (FR-012 – FR-019).
 Derived (not stored): the video link `https://www.youtube.com/watch?v={VideoId}&t={StartSeconds}s`,
 and the transcript anchor of the segment that starts at `StartSeconds` (FR-016b).
 
-Count: 3–12 per gist, or 1–12 when the video is under 3 minutes.
+Count: 3–12 per gist, or 1–12 when `Item.DurationSeconds` < 180 (spec FR-012).
 
 ---
 

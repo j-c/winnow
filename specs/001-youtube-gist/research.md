@@ -184,8 +184,15 @@ signals drive the work:
   subscriber gets a bounded channel. On overflow the oldest events are dropped, which is
   safe because subscribers can always re-read current state. These events feed the
   web UI's event stream (R8).
-- In-process signalling is valid because the stack runs exactly one replica (R7). A
-  move to scale-out would need an external bus, which is out of scope.
+- In-process signalling is valid because the stack runs exactly one replica (R7).
+- **Planned transports (later features)**: Amazon SQS, Azure Storage Queues, and a
+  Redis/Valkey-based option, selectable by configuration. `IProcessingSignal` and
+  `IItemEvents` are Winnow-owned ports in `Winnow.Core`, so each transport is a new
+  adapter in `Winnow.Infrastructure` with no change to feature code (the same pattern as
+  Principle III for LLMs). Spec 1 ships only the in-process adapter. When a transport
+  feature arrives, its plan must justify the queue under Principle II and decide whether
+  durability stays in the `Item` table (transport as wake-up/notification only) or moves
+  to the transport.
 
 **Rationale**: Durable without extra infrastructure (Principle II). With a single replica
 and SQLite, the claim-by-update is race-free. Restarting from the beginning is simpler
