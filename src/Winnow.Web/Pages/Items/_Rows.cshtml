@@ -1,0 +1,12 @@
+@model Winnow.Web.Rendering.LibraryPage
+@* A page of library rows, then (when there are older items) a marker that loads the next page when it scrolls into view. *@
+@foreach (var row in Model.Rows)
+{
+    <partial name="/Pages/Items/_ItemRow.cshtml" model="row" />
+}
+@if (Model.NextCursor is { } cursor)
+{
+    <li class="more" hx-get="/items?cursor=@Uri.EscapeDataString(cursor)" hx-trigger="revealed" hx-swap="outerHTML">
+      <span class="muted small">Loading older videos…</span>
+    </li>
+}

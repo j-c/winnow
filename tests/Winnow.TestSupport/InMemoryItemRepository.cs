@@ -19,7 +19,7 @@ public sealed class InMemoryItemRepository : IItemRepository
         {
             if (_items.Values.Any(i => i.VideoId == item.VideoId))
             {
-                throw new InvalidOperationException("Duplicate video id.");
+                throw new DuplicateItemException(item.VideoId);
             }
 
             _items[item.Id] = item;

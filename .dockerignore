@@ -6,7 +6,8 @@
 .gitignore
 .specify/
 .claude/
-specs/
+specs/**
+!specs/001-youtube-gist/contracts/gist-output.schema.json
 docs/
 tests/
 evals/

@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using Winnow.Core.Abstractions;
 using Winnow.Infrastructure.Configuration;
+using Winnow.Web.Components;
 using Winnow.Web.Rendering;
 
 namespace Winnow.Web.Events;
@@ -29,6 +30,9 @@ public static class EventsEndpoint
         TimeProvider time)
     {
         var ct = context.RequestAborted;
+        // ?view=rows is the home page: the same events, drawn as compact library rows.
+        var rows = context.Request.Query["view"] == "rows";
+        Func<ItemView, Task<string>> render = rows ? renderer.RenderRowAsync : renderer.RenderItemAsync;
         var response = context.Response;
         response.ContentType = "text/event-stream";
         response.Headers.CacheControl = "no-cache";
@@ -42,7 +46,7 @@ public static class EventsEndpoint
             await WriteCommentAsync(response, "connected", ct);
             foreach (var unfinished in await items.ListUnfinishedAsync(ct))
             {
-                await WriteItemAsync(response, unfinished.Id, await renderer.RenderItemAsync(await loader.LoadAsync(unfinished, ct)), ct);
+                await WriteItemAsync(response, unfinished.Id, await render(await loader.LoadAsync(unfinished, ct)), ct);
             }
 
             // Not disposed: the subscription (disposed below) completes the channel, and the channel enumerator rejects DisposeAsync.
@@ -63,7 +67,7 @@ public static class EventsEndpoint
                     var change = changes.Current;
                     if (change.Kind == ItemChangeKind.Updated && await loader.LoadAsync(change.ItemId, ct) is { } view)
                     {
-                        await WriteItemAsync(response, change.ItemId, await renderer.RenderItemAsync(view), ct);
+                        await WriteItemAsync(response, change.ItemId, await render(view), ct);
                     }
 
                     nextChange = changes.MoveNextAsync().AsTask();

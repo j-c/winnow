@@ -45,4 +45,16 @@ public sealed class HealthTests : IDisposable
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.DoesNotContain("Items", body);
     }
+
+    [Fact]
+    public async Task US5_S10_Healthz_is_reachable_without_a_session_in_forms_mode_and_reveals_nothing_else()
+    {
+        using var app = Auth.AuthTestHelpers.FormsApp();
+        using var client = app.CreateClient();
+
+        var response = await client.GetAsync("/healthz", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("""{"status":"healthy"}""", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
 }

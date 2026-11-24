@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +22,7 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     private readonly string _dataDirectory = Path.Combine(Path.GetTempPath(), "winnow-test-" + Guid.NewGuid().ToString("N"));
     private readonly Dictionary<string, string?> _settings = new()
     {
+        ["Auth:Mode"] = "none",
         ["Llm:Providers:main:Type"] = "openai-compatible",
         ["Llm:Providers:main:BaseUrl"] = "http://llm.invalid/v1",
         ["Llm:Tasks:gist:Provider"] = "main",
@@ -29,6 +31,7 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     };
 
     private static readonly Lock SecretsEnvironmentGate = new();
+    private System.Net.IPAddress? _remoteIp;
     private string _secretsDirectory = Path.Combine(Path.GetTempPath(), "winnow-no-secrets");
 
     public WinnowAppFactory()
@@ -66,6 +69,13 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>Makes every request appear to come from this address (the test server has none), for forwarded-header and rate-limit tests.</summary>
+    public WinnowAppFactory WithRemoteIp(string address)
+    {
+        _remoteIp = System.Net.IPAddress.Parse(address);
+        return this;
+    }
+
     public WinnowAppFactory WithoutSetting(string key)
     {
         _settings.Remove(key);
@@ -86,6 +96,10 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
             services.RemoveAll<ICaptionSource>();
             services.AddSingleton<ICaptionSource>(Captions);
             services.AddSingleton<ILoggerProvider>(Logs);
+            if (_remoteIp is not null)
+            {
+                services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new RemoteIpStartupFilter(_remoteIp));
+            }
         });
     }
 
@@ -93,15 +107,26 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     {
         lock (SecretsEnvironmentGate)
         {
-            var previous = Environment.GetEnvironmentVariable("Winnow__SecretsDirectory");
-            Environment.SetEnvironmentVariable("Winnow__SecretsDirectory", _secretsDirectory);
+            // Program reads some settings (auth mode, session key, network) before test configuration is applied,
+            // so every setting also travels as an environment variable, set only while the host is built.
+            var variables = _settings.Where(s => s.Value is not null).ToDictionary(s => s.Key.Replace(":", "__"), s => s.Value);
+            variables["Winnow__SecretsDirectory"] = _secretsDirectory;
+            var previous = variables.Keys.ToDictionary(k => k, Environment.GetEnvironmentVariable);
+            foreach (var (name, value) in variables)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+
             try
             {
                 return base.CreateHost(builder);
             }
             finally
             {
-                Environment.SetEnvironmentVariable("Winnow__SecretsDirectory", previous);
+                foreach (var (name, value) in previous)
+                {
+                    Environment.SetEnvironmentVariable(name, value);
+                }
             }
         }
     }
@@ -121,4 +146,18 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
             }
         }
     }
+}
+
+internal sealed class RemoteIpStartupFilter(System.Net.IPAddress address) : Microsoft.AspNetCore.Hosting.IStartupFilter
+{
+    public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) =>
+        app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                context.Connection.RemoteIpAddress = address;
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
 }

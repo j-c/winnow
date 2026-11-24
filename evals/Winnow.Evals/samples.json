@@ -1,0 +1,10 @@
+{
+  "comment": "The review sample (SC-004). Each entry is a recorded caption track in tests/Fixtures/youtube. expect is 'gist', or 'insufficient_speech' for a video that should be refused. Add entries as more fixtures are recorded; SC-004 asks for 10.",
+  "samples": [
+    { "video": "iG9CE55wbtY", "track": "en", "kind": "human", "language": "en", "expect": "gist", "note": "20-minute talk, human English captions" },
+    { "video": "RTbQKDy-umg", "track": "de", "kind": "human", "language": "de", "expect": "gist", "note": "German video: quotes must stay German, the gist is in the configured language" },
+    { "video": "kaf51btxK2A", "track": "de-DE-A98L2PYZtXg", "kind": "human", "language": "de-DE", "expect": "gist", "note": "regional German track with an id suffix" },
+    { "video": "jNQXAC9IVRw", "track": "en", "kind": "human", "language": "en", "expect": "gist", "note": "19-second video: very short input" },
+    { "video": "C961WfHIkk4", "track": "en-orig", "kind": "auto", "language": "en", "expect": "insufficient_speech", "note": "35-second short that is almost all sound tags" }
+  ]
+}

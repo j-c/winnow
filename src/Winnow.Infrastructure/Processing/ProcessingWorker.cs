@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Winnow.Core.Abstractions;
+using Winnow.Core.Items;
 using Winnow.Infrastructure.Configuration;
 
 namespace Winnow.Infrastructure.Processing;
@@ -16,7 +17,8 @@ public sealed class ProcessingWorker(
     IProcessingSignal signal,
     WinnowOptions options,
     TimeProvider time,
-    ILogger<ProcessingWorker> logger) : BackgroundService
+    ILogger<ProcessingWorker> logger,
+    ProcessingCancellationRegistry? cancellations = null) : BackgroundService
 {
     /// <summary>How long to wait after an infrastructure error (e.g. the database is down) before trying again.</summary>
     internal static readonly TimeSpan ErrorBackoff = TimeSpan.FromSeconds(5);
@@ -34,7 +36,7 @@ public sealed class ProcessingWorker(
                 var item = await queue.ClaimNextAsync(workerId, lease, stoppingToken);
                 if (item is not null)
                 {
-                    await processor.ProcessAsync(item, stoppingToken);
+                    await ProcessWithHeartbeatAsync(item, lease, stoppingToken);
                     continue;
                 }
 
@@ -58,6 +60,62 @@ public sealed class ProcessingWorker(
                     return;
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Runs the item while a heartbeat keeps its lease alive. If the lease is lost (the item was deleted or taken over)
+    /// the processing is cancelled so its result is not written over someone else's.
+    /// </summary>
+    private async Task ProcessWithHeartbeatAsync(Item item, TimeSpan lease, CancellationToken stoppingToken)
+    {
+        using var processing = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        using var heartbeatStop = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        using var tracking = cancellations?.Track(item.Id, processing);
+        var heartbeat = HeartbeatAsync(item, lease, processing, heartbeatStop.Token);
+        try
+        {
+            await processor.ProcessAsync(item, processing.Token);
+        }
+        catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Worker {WorkerId} stopped work on item {ItemId}: it was deleted or taken over", workerId, item.Id);
+        }
+        finally
+        {
+            await heartbeatStop.CancelAsync();
+            await heartbeat;
+        }
+    }
+
+    private async Task HeartbeatAsync(Item item, TimeSpan lease, CancellationTokenSource processing, CancellationToken stop)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(lease / 3, time);
+            while (await timer.WaitForNextTickAsync(stop))
+            {
+                var expiresAt = time.GetUtcNow() + lease;
+                if (!await queue.RenewLeaseAsync(item.Id, workerId, expiresAt, stop))
+                {
+                    await processing.CancelAsync();
+                    return;
+                }
+
+                if (item.IsInProgress)
+                {
+                    item.RenewLease(expiresAt);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Processing finished or the app is stopping.
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A failed renewal is not fatal; the lease only matters if the worker stalls for its whole length.
+            logger.LogWarning(ex, "Worker {WorkerId} could not renew the lease on item {ItemId}", workerId, item.Id);
         }
     }
 

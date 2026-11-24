@@ -127,4 +127,17 @@ public sealed class CaptionTrackSelectorTests
     {
         Assert.Null(CaptionTrackSelector.Select(Listing("en", [], [])));
     }
+
+    [Theory]
+    [InlineData("zh-Hans", "zh-Hans-CN", "zh-Hans-CN", "zh-Hans-CN")]
+    [InlineData("zh-Hans", "zh-Hans", "zh-Hans", "zh-Hans")]
+    [InlineData("zh-Hans-CN", "zh-Hans-CN-AbC123", "zh-Hans-CN-AbC123", "zh-Hans-CN")]
+    [InlineData("es-419", "es-419", "es-419", "es-419")]
+    public void Script_and_region_subtags_are_part_of_a_tracks_language_and_a_trailing_id_is_not(string videoLanguage, string key, string expectedKey, string expectedLanguage)
+    {
+        var choice = CaptionTrackSelector.Select(Listing(videoLanguage, [key], []));
+
+        Assert.Equal(expectedKey, choice!.Key);
+        Assert.Equal(expectedLanguage, choice.Language);
+    }
 }

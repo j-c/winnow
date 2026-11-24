@@ -104,6 +104,13 @@ public sealed class Item
         Touch(now);
     }
 
+    /// <summary>The owner is still working: push the lease out. Does not count as a change to the item.</summary>
+    public void RenewLease(DateTimeOffset leaseExpiresAt)
+    {
+        RequireInProgress("given a longer lease");
+        LeaseExpiresAt = leaseExpiresAt;
+    }
+
     public void SetVideoDetails(VideoDetails details, DateTimeOffset now)
     {
         RequireStatus(ItemStatus.FetchingCaptions, "given video details");

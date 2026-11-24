@@ -98,7 +98,7 @@ public abstract class PersistenceTests : IAsyncLifetime
         var first = NewItem("sameVideo01");
         await H.Repository.AddAsync(first, default);
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => H.Repository.AddAsync(NewItem("sameVideo01"), default));
+        await Assert.ThrowsAsync<DuplicateItemException>(() => H.Repository.AddAsync(NewItem("sameVideo01"), default));
 
         var found = await H.Repository.GetByVideoIdAsync("sameVideo01", default);
         Assert.Equal(first.Id, found!.Id);

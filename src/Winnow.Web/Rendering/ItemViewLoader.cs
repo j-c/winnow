@@ -24,4 +24,10 @@ public sealed class ItemViewLoader(IItemRepository items)
         var transcript = await items.GetTranscriptAsync(item.Id, cancellationToken);
         return new ItemView(item, gist, transcript);
     }
+
+    /// <summary>What a library row needs: the gist (for the verdict) but not the transcript.</summary>
+    public async Task<ItemView> LoadRowAsync(Item item, CancellationToken cancellationToken) =>
+        item.Status == ItemStatus.Done
+            ? new ItemView(item, await items.GetGistAsync(item.Id, cancellationToken))
+            : new ItemView(item);
 }

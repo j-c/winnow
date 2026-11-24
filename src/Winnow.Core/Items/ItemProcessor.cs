@@ -32,8 +32,15 @@ public sealed class ItemProcessor(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            if (await items.GetAsync(item.Id, CancellationToken.None) is null)
+            {
+                // Deleted while it was processed: whatever this run produced is not wanted.
+                logger.LogInformation("Item {ItemId} was deleted while it was processed; its result is discarded", item.Id);
+                return;
+            }
+
             logger.LogError(ex, "Item {ItemId} failed unexpectedly", item.Id);
-            await FailAsync(item, FailureCode.InternalError, "Something went wrong while processing this video.", CancellationToken.None);
+            await FailAsync(item, FailureCode.InternalError, FailureMessages.For(FailureCode.InternalError), CancellationToken.None);
         }
     }
 
@@ -54,7 +61,7 @@ public sealed class ItemProcessor(
         var transcript = Transcript.Create(item.Id, content.Language, content.Kind, content.Segments);
         if (transcript.SpokenWordCount < settings.MinimumSpokenWords)
         {
-            await FailAsync(item, FailureCode.InsufficientSpeech, "This video has too little speech to summarise.", ct);
+            await FailAsync(item, FailureCode.InsufficientSpeech, FailureMessages.For(FailureCode.InsufficientSpeech), ct);
             return;
         }
 
@@ -74,9 +81,21 @@ public sealed class ItemProcessor(
         await SaveAndPublishAsync(item, ct);
     }
 
-    private async Task FailAsync(Item item, FailureCode code, string message, CancellationToken ct)
+    /// <summary>A temporary failure waits and tries again, up to the automatic limit; anything else is shown as failed.</summary>
+    private async Task FailAsync(Item item, FailureCode code, string? message, CancellationToken ct)
     {
-        item.Fail(code, message, time.GetUtcNow());
+        var now = time.GetUtcNow();
+        if (RetryPolicy.ShouldRetryAutomatically(item, code))
+        {
+            var delay = RetryPolicy.DelayAfter(item.Attempts);
+            logger.LogWarning("Item {ItemId} hit {FailureCode}; trying again in {Delay}", item.Id, code.ToWireName(), delay);
+            item.ScheduleAutomaticRetry(now + delay, now);
+        }
+        else
+        {
+            item.Fail(code, string.IsNullOrWhiteSpace(message) ? FailureMessages.For(code) : message, now);
+        }
+
         await SaveAndPublishAsync(item, ct);
     }
 

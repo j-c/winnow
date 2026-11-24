@@ -1,0 +1,54 @@
+# Winnow on Docker Swarm with PostgreSQL: no volume, no placement constraint, so the service can run on any node.
+# The session key secret keeps sign-ins valid when the service moves. Placeholders only.
+#
+# You provide the PostgreSQL server (see README.md). Create the secrets first:
+#   docker run --rm <image> generate-key           | docker secret create winnow_session_key -
+#   printf '%s' 'Host=db.example.internal;Database=winnow;Username=winnow;Password=...' \
+#                                                  | docker secret create winnow_db_connection -
+#   docker run --rm -it <image> hash-password      | docker secret create winnow_forms_password_hash -
+#   printf '%s' 'sk-...'                           | docker secret create winnow_llm_main_key -
+#
+#   docker stack deploy -c deploy/examples/postgres/stack.yml winnow
+
+services:
+  winnow:
+    image: ghcr.io/example/winnow:latest
+    environment:
+      Database__Provider: postgres
+      Auth__Mode: forms
+      Auth__Forms__Username: owner
+      Winnow__PublicBaseUrl: https://winnow.example.com
+      Network__TrustedNetworks__0: 10.0.0.0/8
+      Llm__Providers__main__Type: openai-compatible
+      Llm__Providers__main__BaseUrl: https://api.openai.com/v1
+      Llm__Tasks__gist__Provider: main
+      Llm__Tasks__gist__Model: gpt-4o-mini
+      Llm__Tasks__gist__InputTokenLimit: "100000"
+    secrets:
+      - source: winnow_db_connection
+        target: Database__ConnectionString
+      - source: winnow_session_key
+        target: DataProtection__Key
+      - source: winnow_forms_password_hash
+        target: Auth__Forms__PasswordHash
+      - source: winnow_llm_main_key
+        target: Llm__Providers__main__ApiKey
+    networks:
+      - winnow
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+networks:
+  winnow:
+
+secrets:
+  winnow_db_connection:
+    external: true
+  winnow_session_key:
+    external: true
+  winnow_forms_password_hash:
+    external: true
+  winnow_llm_main_key:
+    external: true

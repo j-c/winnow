@@ -172,7 +172,7 @@ public abstract partial class StructuredLlmClient(
         };
     }
 
-    private static int? StatusOf(Exception exception)
+    internal static int? StatusOf(Exception exception)
     {
         for (Exception? e = exception; e is not null; e = e.InnerException)
         {

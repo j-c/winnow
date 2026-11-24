@@ -12,7 +12,26 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         db.Items.Add(item);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            if (await ExistsForVideoAsync(item.VideoId, cancellationToken))
+            {
+                // The unique index on VideoId refused it: another submission of the same video won the race.
+                throw new DuplicateItemException(item.VideoId);
+            }
+
+            throw;
+        }
+    }
+
+    private async Task<bool> ExistsForVideoAsync(string videoId, CancellationToken cancellationToken)
+    {
+        await using var other = await factory.CreateDbContextAsync(cancellationToken);
+        return await other.Items.AnyAsync(i => i.VideoId == videoId, cancellationToken);
     }
 
     public async Task<Item?> GetAsync(string id, CancellationToken cancellationToken)

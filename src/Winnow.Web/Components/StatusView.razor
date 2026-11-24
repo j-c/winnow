@@ -3,6 +3,10 @@
     <section class="status failed" role="alert">
         <h2>@Display.StatusLabel(Item.Status)</h2>
         <p class="error">@Item.FailureMessage</p>
+        @if (Item.Retryable)
+        {
+            <button type="button" class="retry" hx-post="/items/@Item.Id/retry" hx-target="closest article" hx-swap="outerHTML">Retry</button>
+        }
     </section>
 }
 else

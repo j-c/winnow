@@ -98,4 +98,15 @@ public sealed class OpenAiCompatibleLlmClientTests : LlmAdapterContractTests
     [Fact]
     [Trait("Category", "LiveLlm")]
     public Task Live_smoke_test() => RunLiveSmokeAsync("WINNOW_LIVE_OPENAI_KEY", "WINNOW_LIVE_OPENAI_BASEURL", "WINNOW_LIVE_OPENAI_MODEL", "https://api.openai.com/v1", "gpt-4o-mini");
+
+    [Fact]
+    public async Task An_answer_that_fits_the_schema_but_cannot_be_read_into_the_type_is_invalid_output()
+    {
+        _server.Respond(200, OkBody("""{"name":"a","count":99999999999}""", 1, 1)); // an integer, but too big for an int
+
+        var result = await CreateClient().CompleteStructuredAsync<Answer>(new LlmRequest("gist", "s", "u", Schema), TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Value);
+        Assert.Equal(LlmErrorKind.InvalidOutput, result.Error!.Kind);
+    }
 }

@@ -12,7 +12,8 @@ namespace Winnow.Web.Tests.Events;
 public sealed partial class EventsStreamTests : IDisposable
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
-    private readonly WinnowAppFactory _app = new();
+    // One worker: these tests watch an item wait in line behind one that is held, which two workers would not do.
+    private readonly WinnowAppFactory _app = new WinnowAppFactory().WithSetting("Winnow:Workers", "1");
     private readonly HttpClient _browser;
     private readonly ManualResetEventSlim _gate = new(false);
 
@@ -96,12 +97,16 @@ public sealed partial class EventsStreamTests : IDisposable
         using var events = await SseReader.ConnectAsync(_browser, "/events", Ct);
         await events.ReadAsync(Wait, Ct);
         var id = (await _browser.SubmitLinkAsync("https://youtu.be/aaaaaaaaaaa", Ct)).ItemIdFromRedirect();
-        _gate.Set();
 
+        // Hold the captions until the stream has shown "fetchingcaptions", so that state cannot be skipped.
         var statuses = new List<string>();
         while (statuses.LastOrDefault() != "done")
         {
             statuses.Add(Status(await events.ReadUntilAsync(m => m.Name == $"item-{id}", Wait, Ct)));
+            if (statuses[^1] == "fetchingcaptions")
+            {
+                _gate.Set();
+            }
         }
 
         string[] order = ["queued", "fetchingcaptions", "summarising", "done"];

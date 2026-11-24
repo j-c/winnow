@@ -1,0 +1,60 @@
+# Winnow on Docker Swarm with SQLite: one replica, pinned to the node that holds the data volume.
+# Every value below is a placeholder; replace it for your own environment.
+#
+# Before deploying:
+#   1. Label the node that will hold the data:   docker node update --label-add winnow-data=true <node>
+#   2. Create the secrets (see docs/deployment.md), for example:
+#        docker run --rm -it <image> hash-password | docker secret create winnow_forms_password_hash -
+#        printf '%s' 'sk-...'                       | docker secret create winnow_llm_main_key -
+#   3. docker stack deploy -c deploy/stack.yml winnow
+#
+# To run on ANY node instead, use deploy/examples/postgres/stack.yml.
+
+services:
+  winnow:
+    image: ghcr.io/example/winnow:latest
+    environment:
+      # --- Authentication (no default; choose none, forms or oidc) ---
+      Auth__Mode: forms
+      Auth__Forms__Username: owner
+      # --- Where the app is reached (used for redirects and Secure cookies) ---
+      Winnow__PublicBaseUrl: https://winnow.example.com
+      # --- Reverse proxy: trust X-Forwarded-* only from this network (omit when there is no proxy) ---
+      Network__TrustedNetworks__0: 10.0.0.0/8
+      # --- Language model ---
+      Llm__Providers__main__Type: openai-compatible
+      Llm__Providers__main__BaseUrl: https://api.openai.com/v1
+      Llm__Tasks__gist__Provider: main
+      Llm__Tasks__gist__Model: gpt-4o-mini
+      Llm__Tasks__gist__InputTokenLimit: "100000"
+    secrets:
+      - source: winnow_forms_password_hash
+        target: Auth__Forms__PasswordHash
+      - source: winnow_llm_main_key
+        target: Llm__Providers__main__ApiKey
+    volumes:
+      - winnow-data:/data
+    networks:
+      - winnow
+    # Publish a port only when no reverse proxy on the overlay network reaches the service.
+    # ports:
+    #   - "8080:8080"
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.winnow-data == true
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  winnow-data:
+
+networks:
+  winnow:
+
+secrets:
+  winnow_forms_password_hash:
+    external: true
+  winnow_llm_main_key:
+    external: true

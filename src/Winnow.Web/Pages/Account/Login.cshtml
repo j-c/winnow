@@ -1,0 +1,18 @@
+@page "/login"
+@model Winnow.Web.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<h1>Sign in</h1>
+<form method="post" class="stack">
+  <input type="hidden" name="returnUrl" value="@Model.ReturnUrl">
+  <label for="username">Username</label>
+  <input id="username" name="Username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required value="@Model.Username">
+  <label for="password">Password</label>
+  <input id="password" name="Password" type="password" autocomplete="current-password" required>
+  @if (Model.Error is not null)
+  {
+      <p class="error" role="alert">@Model.Error</p>
+  }
+  <button type="submit">Sign in</button>
+</form>

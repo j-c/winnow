@@ -30,8 +30,13 @@ public sealed class ItemQueue(IDbContextFactory<WinnowDbContext> factory, TimePr
                 return null;
             }
 
+            // Everything the claim decision rested on. Status and update time alone are not enough: an item can go
+            // Queued -> in progress -> Queued (an automatic retry) between our read and our write, and look unchanged.
             var priorStatus = candidate.Status;
             var priorUpdatedAt = candidate.UpdatedAt;
+            var priorAttempts = candidate.Attempts;
+            var priorNextAttemptAt = candidate.NextAttemptAt;
+            var priorLeaseExpiresAt = candidate.LeaseExpiresAt;
             candidate.Claim(workerId, now + leaseDuration, now);
 
             var status = candidate.Status;
@@ -39,7 +44,8 @@ public sealed class ItemQueue(IDbContextFactory<WinnowDbContext> factory, TimePr
             var expires = candidate.LeaseExpiresAt;
             var updatedAt = candidate.UpdatedAt;
             var won = await db.Items
-                .Where(i => i.Id == candidate.Id && i.Status == priorStatus && i.UpdatedAt == priorUpdatedAt)
+                .Where(i => i.Id == candidate.Id && i.Status == priorStatus && i.UpdatedAt == priorUpdatedAt
+                    && i.Attempts == priorAttempts && i.NextAttemptAt == priorNextAttemptAt && i.LeaseExpiresAt == priorLeaseExpiresAt)
                 .ExecuteUpdateAsync(
                     set => set
                         .SetProperty(i => i.Status, status)
@@ -79,5 +85,41 @@ public sealed class ItemQueue(IDbContextFactory<WinnowDbContext> factory, TimePr
             (var b, null) => b,
             var (b, l) => b < l ? b : l,
         };
+    }
+
+    public async Task<bool> RenewLeaseAsync(string itemId, string workerId, DateTimeOffset leaseExpiresAt, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var renewed = await db.Items
+            .Where(i => i.Id == itemId && i.LeaseOwner == workerId
+                && (i.Status == ItemStatus.FetchingCaptions || i.Status == ItemStatus.Summarising))
+            .ExecuteUpdateAsync(set => set.SetProperty(i => i.LeaseExpiresAt, leaseExpiresAt), cancellationToken);
+        return renewed == 1;
+    }
+
+    public async Task<IReadOnlyList<string>> RecoverInterruptedAsync(CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var ids = await db.Items.AsNoTracking()
+            .Where(i => i.Status == ItemStatus.FetchingCaptions || i.Status == ItemStatus.Summarising)
+            .Select(i => i.Id)
+            .ToListAsync(cancellationToken);
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        await db.Items
+            .Where(i => ids.Contains(i.Id) && (i.Status == ItemStatus.FetchingCaptions || i.Status == ItemStatus.Summarising))
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(i => i.Status, ItemStatus.Queued)
+                    .SetProperty(i => i.LeaseOwner, (string?)null)
+                    .SetProperty(i => i.LeaseExpiresAt, (DateTimeOffset?)null)
+                    .SetProperty(i => i.NextAttemptAt, (DateTimeOffset?)null)
+                    .SetProperty(i => i.UpdatedAt, now),
+                cancellationToken);
+        return ids;
     }
 }

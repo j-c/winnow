@@ -20,6 +20,7 @@ public static class InfrastructureServiceCollectionExtensions
     {
         services.AddWinnowLlm();
         services.TryAddSingleton<ICaptionSource, YtDlpCaptionSource>();
+        services.AddHostedService<YtDlpVersionLogger>();
         services.TryAddSingleton<IItemEvents, InProcessItemEvents>();
         services.TryAddSingleton<IProcessingSignal, ProcessingSignal>();
 
@@ -34,15 +35,20 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddSingleton<ItemProcessor>();
         services.TryAddSingleton<IItemProcessor>(sp => sp.GetRequiredService<ItemProcessor>());
         services.TryAddSingleton<SubmissionService>();
+        services.TryAddSingleton<RetryService>();
+        services.TryAddSingleton<ProcessingCancellationRegistry>();
+        services.TryAddSingleton<IProcessingCancellation>(sp => sp.GetRequiredService<ProcessingCancellationRegistry>());
+        services.TryAddSingleton<DeleteService>();
 
-        services.AddSingleton<IHostedService>(sp => new ProcessingWorker(
-            "worker-1",
+        services.AddSingleton<IHostedService>(sp => new ProcessingHost(
             sp.GetRequiredService<IItemQueue>(),
             sp.GetRequiredService<IItemProcessor>(),
             sp.GetRequiredService<IProcessingSignal>(),
+            sp.GetRequiredService<IItemEvents>(),
             sp.GetRequiredService<WinnowOptions>(),
             sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<ILogger<ProcessingWorker>>()));
+            sp.GetRequiredService<ILoggerFactory>(),
+            sp.GetRequiredService<ProcessingCancellationRegistry>()));
         return services;
     }
 }

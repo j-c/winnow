@@ -1,17 +1,28 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <meta name="csrf-token" content="@csrf">
   <title>@(ViewData["Title"] is string t ? $"{t} · Winnow" : "Winnow")</title>
   <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
   <script src="~/lib/htmx/htmx.min.js" defer></script>
   <script src="~/lib/htmx/sse.min.js" defer></script>
 </head>
-<body hx-ext="sse">
-  <header class="site-header"><a class="brand" href="/">Winnow</a></header>
+<body hx-ext="sse" hx-headers='{"RequestVerificationToken": "@csrf"}'>
+  <header class="site-header"><a class="brand" href="/">Winnow</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form method="post" asp-page="/Account/Logout" class="signout"><button type="submit" class="link">Sign out</button></form>
+    }
+  </header>
   <main class="site-main">@RenderBody()</main>
+  <script src="~/js/session.js" asp-append-version="true"></script>
   @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

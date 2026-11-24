@@ -13,6 +13,9 @@ public sealed class FragmentRenderer(IServiceProvider services, ILoggerFactory l
     public Task<string> RenderItemAsync(ItemView view) =>
         RenderAsync<ItemFragment>(new Dictionary<string, object?> { [nameof(ItemFragment.View)] = view });
 
+    public Task<string> RenderRowAsync(ItemView view) =>
+        RenderAsync<ItemRow>(new Dictionary<string, object?> { [nameof(ItemRow.View)] = view });
+
     public Task<string> RenderTranscriptAsync(ItemView view) =>
         RenderAsync<TranscriptView>(new Dictionary<string, object?>
         {

@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="YamlDotNet" />
     <Using Include="Xunit" />
     <ProjectReference Include="..\Winnow.TestSupport\Winnow.TestSupport.csproj" />
   </ItemGroup>

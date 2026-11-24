@@ -1,0 +1,121 @@
+# Configuration
+
+Everything is configured with .NET configuration keys, separated by `:` (`Auth:Mode`). In environment
+variables and Swarm secret names, write `__` instead (`Auth__Mode`). Later sources win:
+
+1. built-in defaults (the "Default" column)
+2. environment variables
+3. **secret files** in `/run/secrets/` (the directory is `Winnow:SecretsDirectory`), where each file is named after the
+   key with `__` and holds the value.
+
+Startup fails with a message naming the setting if a required value is missing or invalid. Secret values are never
+logged. All example values are placeholders.
+
+## General
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `Winnow:PublicBaseUrl` | when `oidc` | — | e.g. `https://winnow.example.com`. Used for redirects and callbacks, and to set `Secure` cookies |
+| `Winnow:DataDirectory` | no | `/data` | SQLite DB, and the `keys/` directory when no `DataProtection:Key` secret is set |
+| `Winnow:GistLanguage` | no | `en` | BCP-47; one language for all gists |
+| `Winnow:Workers` | no | `2` | Concurrent processing workers |
+| `Winnow:TimestampToleranceSeconds` | no | `15` | Snap tolerance for key points |
+| `Winnow:MinimumSpokenWords` | no | `20` | Fewer spoken words than this (sound tags like `[Music]` don't count) fails the item as `insufficient_speech` |
+| `Winnow:SecretsDirectory` | no | `/run/secrets` | Where secret files are read from (mainly for tests and local runs) |
+| `Winnow:LeaseMinutes` | no | `15` | How long a worker owns an item before another may take it over |
+| `Winnow:EventHeartbeatSeconds` | no | `15` | Keep-alive comment interval on the `/events` stream |
+
+## Database
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `Database:Provider` | no | `sqlite` | `sqlite` or `postgres` |
+| `Database:SqliteJournalMode` | no | `wal` | `wal` for local disks; `delete` for NFS/CIFS shared volumes |
+| `Database:ConnectionString` | when `postgres` | — | **Secret.** e.g. `Host=db.example.internal;Database=winnow;Username=winnow;Password=…` |
+
+To run on **any swarm node**, use `postgres` **and** set the `DataProtection:Key` secret.
+With `sqlite`, pin the service to the node holding the volume.
+
+## Network
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `Network:TrustedProxies` | no | empty | IP addresses allowed to set `X-Forwarded-*` |
+| `Network:TrustedNetworks` | no | empty | CIDRs, e.g. a Swarm overlay network `10.0.0.0/8` |
+
+If both are empty, forwarded headers are ignored.
+
+## Authentication
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `Auth:Mode` | **yes** | — | `none`, `forms` or `oidc`. No default |
+| `Auth:SessionLifetime` | no | `30.00:00:00` | Sliding |
+| `Auth:Forms:Username` | when `forms` | — | |
+| `Auth:Forms:PasswordHash` | when `forms` | — | **Secret.** Generate with `docker run --rm -it <image> hash-password` |
+| `Auth:Oidc:Authority` | when `oidc` | — | Issuer URL; discovery at `/.well-known/openid-configuration` |
+| `Auth:Oidc:ClientId` | when `oidc` | — | |
+| `Auth:Oidc:ClientSecret` | when `oidc` | — | **Secret** |
+| `Auth:Oidc:Scopes` | no | `openid profile email` | |
+| `Auth:Oidc:AllowedClaim` | when `oidc` | — | `sub` or `email` |
+| `Auth:Oidc:AllowedValue` | when `oidc` | — | The single identity allowed in |
+| `Auth:Oidc:CallbackPath` | no | `/signin-oidc` | Register `{PublicBaseUrl}/signin-oidc` at the IdP |
+| `DataProtection:Key` | no | — | **Secret.** Base64 256-bit key; generate with `docker run --rm <image> generate-key`. If set, sessions are valid on any node. If absent, a key is generated in `{DataDirectory}/keys` |
+
+## LLM providers and tasks
+
+Providers are named (any name). Tasks refer to providers by name.
+
+| Key | Required | Notes |
+|---|---|---|
+| `Llm:Providers:{name}:Type` | yes | `openai-compatible` or `anthropic` |
+| `Llm:Providers:{name}:BaseUrl` | for `openai-compatible` | e.g. `https://api.openai.com/v1`, a LiteLLM or OpenRouter URL, or a local Ollama `http://ollama:11434/v1` |
+| `Llm:Providers:{name}:ApiKey` | usually | **Secret.** May be omitted for keyless local endpoints |
+| `Llm:Providers:{name}:TimeoutSeconds` | no | Default `120` |
+| `Llm:Tasks:gist:Provider` | yes | Provider name |
+| `Llm:Tasks:gist:Model` | yes | Model identifier as the provider expects it |
+| `Llm:Tasks:gist:InputTokenLimit` | yes | Used for sectioning |
+| `Llm:Tasks:gist:MaxOutputTokens` | no | Default `2000` |
+| `Llm:Tasks:gist:StructuredOutput` | no | `native` (default) or `prompt` |
+| `Llm:Tasks:section-summary:*` | no | Same keys as above; falls back to `gist` |
+| `Llm:CharsPerToken` | no | Default `3.0`; conservative estimate used only for sectioning |
+
+## YouTube
+
+| Key | Required | Default | Notes |
+|---|---|---|---|
+| `YouTube:YtDlpPath` | no | `/usr/local/bin/yt-dlp` | |
+| `YouTube:TimeoutSeconds` | no | `60` | Per `yt-dlp` invocation |
+
+## Swarm secret mapping example
+
+```yaml
+secrets:
+  - source: winnow_llm_main_key
+    target: Llm__Providers__main__ApiKey
+  - source: winnow_oidc_client_secret
+    target: Auth__Oidc__ClientSecret
+  - source: winnow_session_key
+    target: DataProtection__Key
+  - source: winnow_db_connection        # postgres only
+    target: Database__ConnectionString
+```
+
+
+## Helper commands
+
+Run these with the image before you configure the app. They need no configuration.
+
+```bash
+docker run --rm -it <image> hash-password   # asks twice, prints the value for Auth__Forms__PasswordHash
+docker run --rm <image> generate-key        # prints a value for DataProtection__Key
+```
+
+Pipe either into `docker secret create <name> -` so the value never lands in a file or in shell history.
+
+## Settings that need other settings
+
+- `Auth:Mode=forms` needs `Auth:Forms:Username` and `Auth:Forms:PasswordHash`.
+- `Auth:Mode=oidc` needs every `Auth:Oidc:*` setting marked "when `oidc`" and `Winnow:PublicBaseUrl`.
+- `Database:Provider=postgres` needs `Database:ConnectionString`. To run on any Swarm node also set `DataProtection:Key`.
+- Each `Llm:Tasks:{task}:Provider` must name a provider under `Llm:Providers`.

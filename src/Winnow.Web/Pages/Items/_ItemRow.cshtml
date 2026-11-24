@@ -1,0 +1,15 @@
+@model Winnow.Web.Components.ItemView
+@* ViewData["Resync"]: a row inserted after the page loaded asks once for its current state, because an event sent
+   before the row was bound to the stream would otherwise be missed. *@
+@if (ViewData["Resync"] is true)
+{
+  <li id="row-@Model.Item.Id" sse-swap="item-@Model.Item.Id" hx-get="/items/@Model.Item.Id/status?view=row" hx-trigger="load" hx-swap="innerHTML">
+    <component type="typeof(ItemRow)" render-mode="Static" param-View="Model" />
+  </li>
+}
+else
+{
+  <li id="row-@Model.Item.Id" sse-swap="item-@Model.Item.Id">
+    <component type="typeof(ItemRow)" render-mode="Static" param-View="Model" />
+  </li>
+}

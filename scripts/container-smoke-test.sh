@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Builds the image and checks what a deployer relies on: the health check, a non-root user, the yt-dlp version in the
+# log, the helper commands, and that no secret value reaches the logs. Needs Docker; uses no network at run time.
+#   scripts/container-smoke-test.sh            # builds winnow:smoke
+#   IMAGE=ghcr.io/example/winnow:1 SKIP_BUILD=1 scripts/container-smoke-test.sh
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+IMAGE="${IMAGE:-winnow:smoke}"
+NAME="winnow-smoke-$$"
+SECRETS="$(mktemp -d)"
+SENTINEL="smoke-SECRET-$(date +%s)-$RANDOM"
+failures=0
+
+cleanup() {
+  docker rm -f "$NAME" >/dev/null 2>&1 || true
+  rm -rf "$SECRETS"
+}
+trap cleanup EXIT
+
+check() { # check <description> <command...>
+  local description="$1"; shift
+  if "$@" >/dev/null 2>&1; then
+    echo "PASS  $description"
+  else
+    echo "FAIL  $description"
+    failures=$((failures + 1))
+  fi
+}
+
+if [ -z "${SKIP_BUILD:-}" ]; then
+  docker build -t "$IMAGE" .
+fi
+
+# The only secret: a dummy provider key, delivered the way Swarm does it (a file named after the setting).
+printf '%s' "$SENTINEL" > "$SECRETS/Llm__Providers__main__ApiKey"
+chmod 755 "$SECRETS"   # the container runs as a non-root user that must be able to read it
+chmod 644 "$SECRETS/Llm__Providers__main__ApiKey"
+
+docker run -d --name "$NAME" \
+  -v "$SECRETS:/run/secrets:ro" \
+  -e Auth__Mode=none \
+  -e Llm__Providers__main__Type=openai-compatible \
+  -e Llm__Providers__main__BaseUrl=http://llm.invalid/v1 \
+  -e Llm__Tasks__gist__Provider=main \
+  -e Llm__Tasks__gist__Model=smoke-model \
+  -e Llm__Tasks__gist__InputTokenLimit=100000 \
+  "$IMAGE" >/dev/null
+
+healthy() {
+  for _ in $(seq 1 60); do
+    if docker exec "$NAME" curl -fsS http://localhost:8080/healthz 2>/dev/null | grep -q '"status":"healthy"'; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+check "/healthz answers {\"status\":\"healthy\"}" healthy
+check "the process does not run as root" test "$(docker exec "$NAME" id -u)" != "0"
+check "the image's own health check reports healthy" bash -c "for _ in \$(seq 1 40); do [ \"\$(docker inspect -f '{{.State.Health.Status}}' $NAME)\" = healthy ] && exit 0; sleep 2; done; exit 1"
+check "the yt-dlp version is in the log" bash -c "docker logs $NAME 2>&1 | grep -q 'yt-dlp version'"
+check "the log warns that authentication is off" bash -c "docker logs $NAME 2>&1 | grep -q \"Auth:Mode is 'none'\\|Auth:Mode is \\\\\\\\u0027none\""
+check "the secret value is not in the log" bash -c "! docker logs $NAME 2>&1 | grep -q '$SENTINEL'"
+check "the data volume is writable by the app user" docker exec "$NAME" sh -c 'touch /data/.probe && rm /data/.probe'
+check "generate-key prints a base64 key" bash -c "docker run --rm '$IMAGE' generate-key | grep -Eq '^[A-Za-z0-9+/]{43}=\$'"
+check "hash-password prints a hash" bash -c "printf 'pw\npw\n' | docker run --rm -i '$IMAGE' hash-password | grep -Eq '^AQAAAA'"
+check "the secret value is not in the container's environment" bash -c "! docker inspect -f '{{.Config.Env}}' $NAME | grep -q '$SENTINEL'"
+
+if [ "$failures" -gt 0 ]; then
+  echo "$failures check(s) failed. Container log:" >&2
+  docker logs "$NAME" 2>&1 | tail -40 >&2
+  exit 1
+fi
+echo "All checks passed."

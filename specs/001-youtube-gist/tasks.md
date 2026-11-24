@@ -31,32 +31,31 @@ From [plan.md](./plan.md#project-structure): `src/Winnow.Core`, `src/Winnow.Infr
 hosts), `tests/Fixtures`, `deploy/`, `evals/`.
 
 
-## Handoff notes (written 2026-11-23, when work stopped on a full disk)
+## Status (updated 2026-11-24)
 
-**Progress.** Phases 1 and 2 are complete, and Phase 3 (US1) is complete, including the Playwright test. Updated 2026-11-23 after the sandbox move. Nothing is committed; the whole tree is untracked. At this point `dotnet build` is clean (0 warnings), `dotnet format --verify-no-changes` passes, and `dotnet test` gives 177 passed, 15 skipped (PostgreSQL), 0 failed.
+**Done.** Phases 1–8 are implemented and tested except two tasks that need a real model provider key: the `LiveLlm` half of
+T119 and the live scenarios and SC-001 timing of T120. `dotnet test --solution Winnow.sln` gives 793 tests with 0 failed;
+line coverage is 100% with the PostgreSQL run included; `dotnet format --verify-no-changes` is clean. What was validated and what
+was not is in [checklists/validation.md](./checklists/validation.md). Nothing from Phase 4 onwards is committed yet.
 
-**Already written but not ticked (extra code; `ItemQueue` and `LlmCallRecorder` still have 0% coverage):**
-`ItemQueue` (claim by compare-and-swap, `GetNextDueAtAsync`; US2's T090 builds on it and T043 tests it), `DatabaseHealth`, `WinnowOptions`/`DatabaseOptions` and their validators, `AddWinnowPersistence`/`InitializeDatabaseAsync`, `DbContextFactoryAdapter`, `DatabaseInitializer` (exercised by the persistence harness). They need tests before the 90% floor and the "every uncovered line tested or justified" rule can be met.
+**Environment needed to run everything.**
+- .NET 10 SDK (`global.json` pins 10.0.100). If the host has only an older SDK, install one to `~/.dotnet` with Microsoft's install
+  script and put it on `PATH` with `DOTNET_ROOT`.
+- `dotnet tool restore` for `dotnet-ef` and `reportgenerator`. Migrations: `dotnet ef migrations add <Name> --context <SqliteWinnowDbContext|PostgresWinnowDbContext> --project src/Winnow.Infrastructure --startup-project src/Winnow.Web --output-dir Persistence/<Sqlite|Postgres>/Migrations --namespace Winnow.Infrastructure.Persistence.<Sqlite|Postgres>.Migrations`.
+- PostgreSQL for the PostgreSQL persistence run: `WINNOW_TEST_POSTGRES="Host=...;Database=...;Username=...;Password=..."`. A throwaway container works: `docker run -d -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=winnow_test -p 55432:5432 postgres:17-alpine`.
+- Playwright's Chromium for the browser tests (see T041); they skip when it is missing, and they run one class at a time (`xunit.runner.json`).
+- `dotnet test` uses Microsoft Testing Platform: `dotnet test --solution Winnow.sln` or `--project <csproj>`; projects without tests exit with code 8 (`--ignore-exit-code 8`).
+- The sandbox network is allowlist-only: ask the user to allow any blocked host.
 
-**Environment needed to resume.**
-- .NET 10 SDK (`global.json` pins 10.0.100; the host only had 9.0, so 10.0.404 was installed to `~/.dotnet` with Microsoft's install script). Source `PATH`/`DOTNET_ROOT` accordingly.
-- `dotnet tool restore` for `dotnet-ef` and `reportgenerator` (manifest in `.config/dotnet-tools.json`). Migrations are made with `dotnet ef migrations add <Name> --context <SqliteWinnowDbContext|PostgresWinnowDbContext> --project src/Winnow.Infrastructure --startup-project src/Winnow.Web --output-dir Persistence/<Sqlite|Postgres>/Migrations --namespace Winnow.Infrastructure.Persistence.<Sqlite|Postgres>.Migrations`.
-- A PostgreSQL server for the Postgres persistence run: `WINNOW_TEST_POSTGRES="Host=...;Database=...;Username=...;Password=..."` then `dotnet test --project tests/Winnow.Infrastructure.Tests`. An attempt to start an embedded server from npm was refused by the sandbox, so T011/T022/T023 are unverified on PostgreSQL.
-- htmx assets for T028 (not in the repo yet): `npm pack htmx.org@2.0.11 htmx-ext-sse@2.2.4` in a scratch directory, then copy `package/dist/htmx.min.js` and `package/dist/sse.min.js` (plus each package's LICENSE) to `src/Winnow.Web/wwwroot/lib/htmx/`.
-- Playwright browsers: see T041 for the install command; they run in the sandbox once the two Playwright download hosts are allowed.
-- `scripts/coverage.sh` deletes `coverage/` and `TestResults/` before running; the auto-mode classifier refused to run it, so run it by hand.
-- `dotnet test` runs through Microsoft Testing Platform: use `dotnet test --solution Winnow.sln` or `--project <csproj>`; projects with no tests exit with code 8 until they gain tests (`--ignore-exit-code 8`).
-
-**Decisions already made in code (differences from the plan).**
-1. `TimeProvider` is used everywhere instead of an `IClock` port; tests use `FakeTimeProvider`. `ProcessingSignal` should use `Task.WaitAsync(timeout, timeProvider, ct)` and the SSE heartbeat `PeriodicTimer(period, timeProvider)` so tests can drive time.
-2. Provider selection is lazy (resolved from `DatabaseOptions` when the factory is first requested) so secrets and test overrides applied late are honoured.
-3. `Item.Claim` also takes over an in-progress item whose lease has expired (restart without counting an attempt); `ItemQueue` makes that atomic. Startup recovery (T093) can therefore be small.
-4. The "too little speech" rule belongs in `ItemProcessor` (Core), using `Winnow:MinimumSpokenWords` (default 20, lowered from the 50 first written because the real 19-second "Me at the zoo" video has about 38 words) and `Transcript.SpokenWordCount`, which ignores sound tags such as `[Music]`. `contracts/configuration.md` was updated to match; `Winnow:LeaseMinutes` (default 15) was added too.
-5. Real YouTube data showed things the selector must handle (recorded in `tests/Fixtures/README.md`): the video language can be `null`; human track keys can carry an id suffix (`de-DE-A98L2PYZtXg`) and the language can be regional (`de-DE`); auto-caption originals are the `*-orig` keys and there can be two (`en-US-orig`, `de-orig`); `live_chat` appears under `subtitles` and must be ignored; some auto entries have no `json3` format; caption text can contain embedded newlines; auto-caption json3 starts with a window-definition event and uses newline-only `aAppend` events.
-
-**Decisions confirmed by the user (2026-11-23).** LLM adapters keep `Microsoft.Extensions.AI` and the Anthropic SDK as in research R3 and T052–T055 (less code to build and test). `MinimumSpokenWords` default stays 20. Sandbox network is allowlist-only: ask the user to allow any blocked host.
-
-**Not done and not started.** Phase 4 onwards.
+**Decisions made in code (differences from the plan).**
+1. `TimeProvider` is used everywhere instead of an `IClock` port; tests use `FakeTimeProvider`.
+2. Provider selection is lazy (resolved from `DatabaseOptions` when the factory is first requested).
+3. `Item.Claim` also takes over an in-progress item whose lease has expired; startup recovery requeues everything left in progress by a previous run (single instance).
+4. The "too little speech" rule is in `ItemProcessor` (`Winnow:MinimumSpokenWords`, default 20, sound tags ignored).
+5. Real YouTube data showed things the track selector must handle (see `tests/Fixtures/README.md`).
+6. Auth mode, session key and network settings are read once in `Program.cs` before the host is built, because they decide which services and middleware exist. The test factory therefore also passes its settings as environment variables while the host is built.
+7. The home page connects to `/events?view=rows`, which sends compact library rows under the same `item-{id}` event names; the item page keeps the full fragment.
+8. LLM adapters keep `Microsoft.Extensions.AI` and the Anthropic SDK (research R3).
 
 ---
 
@@ -174,32 +173,32 @@ stacks.
 
 ### Tests for User Story 5 (write first) ⚠️
 
-- [ ] T064 [P] [US5] Auth mode validation tests: unset/invalid mode refuses to start (US5_S2); missing `forms`/`oidc` settings refuse to start; `none` logs the warning and everything is open (US5_S1) in `tests/Winnow.Web.Tests/Auth/AuthModeTests.cs`
-- [ ] T065 [P] [US5] Forms auth tests: redirect to login with `returnUrl` and back (US5_S3); generic error on bad username or password; 6th attempt within 15 minutes throttled (US5_S4); logout (US5_S7); `/api/*` unauthenticated → 401 Problem `unauthenticated`, no redirect (FR-030); unauthenticated htmx request (`HX-Request`) → 401 with `HX-Redirect` to login carrying `returnUrl`; `/events` without a session → 401; POST without antiforgery token rejected; cookie `HttpOnly`, `SameSite=Lax`, `Secure` only when `PublicBaseUrl` is HTTPS (FR-032); sliding `SessionLifetime`, in `tests/Winnow.Web.Tests/Auth/FormsAuthTests.cs`
-- [ ] T066 [P] [US5] Build the fake in-process OpenID provider (discovery, authorize, token with PKCE verification, JWKS, configurable claims) in `tests/Winnow.TestSupport/FakeOidcProvider.cs`
-- [ ] T067 [US5] OIDC tests with the fake provider: allowed `sub` admitted and returned to the original page (US5_S5); a different identity → access denied page, no session cookie (US5_S6); `email` mode requires `email_verified=true`; PKCE used; redirect URI built from `PublicBaseUrl` (US5_S8); IdP unreachable → clear error page, in `tests/Winnow.Web.Tests/Auth/OidcAuthTests.cs`
-- [ ] T068 [P] [US5] Forwarded-headers tests: headers honoured only from `Network:TrustedProxies`/`TrustedNetworks`; ignored otherwise; plain HTTP works fully with login (US5_S9) in `tests/Winnow.Web.Tests/Network/ForwardedHeadersTests.cs`
-- [ ] T069 [P] [US5] Session key tests: with a `DataProtection:Key` secret, a cookie issued by one app instance is accepted by a second instance with a different data directory; without it, a key ring is created in `{DataDirectory}/keys` and reused after restart; the startup log names the source and never the key (FR-034a) in `tests/Winnow.Web.Tests/Auth/SessionKeyTests.cs`
-- [ ] T070 [P] [US5] Command tests: `hash-password` output verifies against `PasswordHasher` v3; `generate-key` prints a base64 256-bit key the app accepts, in `tests/Winnow.Web.Tests/Commands/CommandTests.cs`
-- [ ] T071 [P] [US5] `/healthz` reachable unauthenticated in `forms` and `oidc` modes, returning nothing else (US5_S10); added to `tests/Winnow.Web.Tests/Api/HealthTests.cs`
+- [X] T064 [P] [US5] Auth mode validation tests: unset/invalid mode refuses to start (US5_S2); missing `forms`/`oidc` settings refuse to start; `none` logs the warning and everything is open (US5_S1) in `tests/Winnow.Web.Tests/Auth/AuthModeTests.cs`
+- [X] T065 [P] [US5] Forms auth tests: redirect to login with `returnUrl` and back (US5_S3); generic error on bad username or password; 6th attempt within 15 minutes throttled (US5_S4); logout (US5_S7); `/api/*` unauthenticated → 401 Problem `unauthenticated`, no redirect (FR-030) — *asserted for every `/api/v1` operation in US4_ApiTests (T108)*; unauthenticated htmx request (`HX-Request`) → 401 with `HX-Redirect` to login carrying `returnUrl`; `/events` without a session → 401; POST without antiforgery token rejected; cookie `HttpOnly`, `SameSite=Lax`, `Secure` only when `PublicBaseUrl` is HTTPS (FR-032); sliding `SessionLifetime`, in `tests/Winnow.Web.Tests/Auth/FormsAuthTests.cs`
+- [X] T066 [P] [US5] Build the fake in-process OpenID provider (discovery, authorize, token with PKCE verification, JWKS, configurable claims) in `tests/Winnow.TestSupport/FakeOidcProvider.cs`
+- [X] T067 [US5] OIDC tests with the fake provider: allowed `sub` admitted and returned to the original page (US5_S5); a different identity → access denied page, no session cookie (US5_S6); `email` mode requires `email_verified=true`; PKCE used; redirect URI built from `PublicBaseUrl` (US5_S8); IdP unreachable → clear error page, in `tests/Winnow.Web.Tests/Auth/OidcAuthTests.cs`
+- [X] T068 [P] [US5] Forwarded-headers tests: headers honoured only from `Network:TrustedProxies`/`TrustedNetworks`; ignored otherwise; plain HTTP works fully with login (US5_S9) in `tests/Winnow.Web.Tests/Network/ForwardedHeadersTests.cs`
+- [X] T069 [P] [US5] Session key tests: with a `DataProtection:Key` secret, a cookie issued by one app instance is accepted by a second instance with a different data directory; without it, a key ring is created in `{DataDirectory}/keys` and reused after restart; the startup log names the source and never the key (FR-034a) in `tests/Winnow.Web.Tests/Auth/SessionKeyTests.cs`
+- [X] T070 [P] [US5] Command tests: `hash-password` output verifies against `PasswordHasher` v3; `generate-key` prints a base64 256-bit key the app accepts, in `tests/Winnow.Web.Tests/Commands/CommandTests.cs`
+- [X] T071 [P] [US5] `/healthz` reachable unauthenticated in `forms` and `oidc` modes, returning nothing else (US5_S10); added to `tests/Winnow.Web.Tests/Api/HealthTests.cs`
 
 ### Implementation for User Story 5
 
-- [ ] T072 [US5] Implement `AuthOptions` and validation (mode required, per-mode required keys, `PublicBaseUrl` required for `oidc`) in `src/Winnow.Web/Auth/AuthOptions.cs`
-- [ ] T073 [US5] Implement auth setup: cookie scheme, sliding lifetime, `Secure` from `PublicBaseUrl`, a fallback policy that requires authentication except for `/healthz`, login, callback and static assets, a 401 Problem for `/api/*`, 401 + `HX-Redirect` for htmx requests, 401 for `/events`, a client handler that requests the status fragment when the SSE stream errors (so an expired session leads to login), and the `none`-mode warning, in `src/Winnow.Web/Auth/AuthenticationSetup.cs` and `src/Winnow.Web/Pages/Shared/_Layout.cshtml`
-- [ ] T074 [P] [US5] Implement the forms login page and handler (`PasswordHasher` v3 verify, generic error, `returnUrl` validated as local) and the rate-limiter policy on `POST /login`, in `src/Winnow.Web/Pages/Account/Login.cshtml(.cs)` and `src/Winnow.Web/Auth/LoginRateLimiting.cs`
-- [ ] T075 [P] [US5] Implement OIDC setup (code flow, PKCE, scopes, callback path), `OnRemoteFailure` handling that shows a clear error page when the IdP is unreachable or returns an error (spec edge case), and `AllowedIdentityValidator` in `OnTokenValidated` (`sub` or verified `email`), plus the access-denied page, in `src/Winnow.Web/Auth/OidcSetup.cs`, `src/Winnow.Web/Auth/AllowedIdentityValidator.cs`, `src/Winnow.Web/Pages/Account/AccessDenied.cshtml`
-- [ ] T076 [P] [US5] Implement logout (`POST /logout`, with OIDC sign-out when the IdP supports it) in `src/Winnow.Web/Pages/Account/Logout.cshtml.cs`
-- [ ] T077 [P] [US5] Implement antiforgery for Razor forms, htmx (token header via layout meta tag) and cookie-authenticated API calls (`RequestVerificationToken` header → `csrf_failed` Problem) in `src/Winnow.Web/Auth/AntiforgerySetup.cs` and `src/Winnow.Web/Pages/Shared/_Layout.cshtml`
-- [ ] T078 [P] [US5] Implement data protection: `SecretKeyXmlRepository` (one non-expiring key from `DataProtection:Key`, auto-generation off) or file system `{DataDirectory}/keys`, with the source logged, in `src/Winnow.Web/Auth/DataProtectionSetup.cs` and `SecretKeyXmlRepository.cs` (research R10)
-- [ ] T079 [P] [US5] Implement forwarded headers from `Network:*` and use `PublicBaseUrl` for redirects, in `src/Winnow.Web/Network/ForwardedHeadersSetup.cs`
-- [ ] T080 [P] [US5] Implement the `hash-password` (interactive, no echo) and `generate-key` commands, dispatched from `Program.cs` before the host starts, in `src/Winnow.Web/Commands/`
-- [ ] T081 [US5] Write the multi-stage `Dockerfile`: SDK build → `aspnet:10.0` runtime; pinned `yt-dlp` binary (version logged at startup); Deno (**Verify** whether captions need it, research R2; drop it if not — *verified 2026-11-23 with yt-dlp 2026.10.26: captions download without Deno (yt-dlp only warns that this is deprecated), so leave Deno out and re-check when upgrading yt-dlp*); `curl`; non-root `app` user; `EXPOSE 8080`; `HEALTHCHECK` on `/healthz`; `/data` volume
-- [ ] T082 [P] [US5] Write `deploy/stack.yml` (SQLite, `replicas: 1`, `node.labels.winnow-data == true`, `winnow-data` volume, external secrets mapped to config-key targets, placeholders only)
-- [ ] T083 [P] [US5] Write `deploy/examples/postgres/stack.yml` (`Database:Provider=postgres`, `winnow_db_connection` + `winnow_session_key` secrets, no placement constraint) and `deploy/examples/postgres/README.md`
-- [ ] T084 [P] [US5] Write `deploy/examples/traefik/stack.yml` labels and `deploy/examples/traefik/README.md`, presented as one option among any proxy or none, with the `Network:TrustedNetworks` and `PublicBaseUrl` settings, and a note that `/events` is a long-lived SSE stream (no buffering; idle timeouts above `Winnow:EventHeartbeatSeconds`) (FR-038)
+- [X] T072 [US5] Implement `AuthOptions` and validation (mode required, per-mode required keys, `PublicBaseUrl` required for `oidc`) in `src/Winnow.Web/Auth/AuthOptions.cs`
+- [X] T073 [US5] Implement auth setup: cookie scheme, sliding lifetime, `Secure` from `PublicBaseUrl`, a fallback policy that requires authentication except for `/healthz`, login, callback and static assets, a 401 Problem for `/api/*`, 401 + `HX-Redirect` for htmx requests, 401 for `/events`, a client handler that requests the status fragment when the SSE stream errors (so an expired session leads to login), and the `none`-mode warning, in `src/Winnow.Web/Auth/AuthenticationSetup.cs` and `src/Winnow.Web/Pages/Shared/_Layout.cshtml`
+- [X] T074 [P] [US5] Implement the forms login page and handler (`PasswordHasher` v3 verify, generic error, `returnUrl` validated as local) and the rate-limiter policy on `POST /login`, in `src/Winnow.Web/Pages/Account/Login.cshtml(.cs)` and `src/Winnow.Web/Auth/LoginRateLimiting.cs`
+- [X] T075 [P] [US5] Implement OIDC setup (code flow, PKCE, scopes, callback path), `OnRemoteFailure` handling that shows a clear error page when the IdP is unreachable or returns an error (spec edge case), and `AllowedIdentityValidator` in `OnTokenValidated` (`sub` or verified `email`), plus the access-denied page, in `src/Winnow.Web/Auth/OidcSetup.cs`, `src/Winnow.Web/Auth/AllowedIdentityValidator.cs`, `src/Winnow.Web/Pages/Account/AccessDenied.cshtml`
+- [X] T076 [P] [US5] Implement logout (`POST /logout`, with OIDC sign-out when the IdP supports it) in `src/Winnow.Web/Pages/Account/Logout.cshtml.cs`
+- [X] T077 [P] [US5] Implement antiforgery for Razor forms, htmx (token header via layout meta tag) and cookie-authenticated API calls (`RequestVerificationToken` header → `csrf_failed` Problem) in `src/Winnow.Web/Auth/AntiforgerySetup.cs` and `src/Winnow.Web/Pages/Shared/_Layout.cshtml`
+- [X] T078 [P] [US5] Implement data protection: `SecretKeyXmlRepository` (one non-expiring key from `DataProtection:Key`, auto-generation off) or file system `{DataDirectory}/keys`, with the source logged, in `src/Winnow.Web/Auth/DataProtectionSetup.cs` and `SecretKeyXmlRepository.cs` (research R10)
+- [X] T079 [P] [US5] Implement forwarded headers from `Network:*` and use `PublicBaseUrl` for redirects, in `src/Winnow.Web/Network/ForwardedHeadersSetup.cs`
+- [X] T080 [P] [US5] Implement the `hash-password` (interactive, no echo) and `generate-key` commands, dispatched from `Program.cs` before the host starts, in `src/Winnow.Web/Commands/`
+- [X] T081 [US5] Write the multi-stage `Dockerfile`: SDK build → `aspnet:10.0` runtime; pinned `yt-dlp` binary (version logged at startup); Deno (**Verify** whether captions need it, research R2; drop it if not — *verified 2026-11-23 with yt-dlp 2026.10.26: captions download without Deno (yt-dlp only warns that this is deprecated), so leave Deno out and re-check when upgrading yt-dlp*); `curl`; non-root `app` user; `EXPOSE 8080`; `HEALTHCHECK` on `/healthz`; `/data` volume
+- [X] T082 [P] [US5] Write `deploy/stack.yml` (SQLite, `replicas: 1`, `node.labels.winnow-data == true`, `winnow-data` volume, external secrets mapped to config-key targets, placeholders only)
+- [X] T083 [P] [US5] Write `deploy/examples/postgres/stack.yml` (`Database:Provider=postgres`, `winnow_db_connection` + `winnow_session_key` secrets, no placement constraint) and `deploy/examples/postgres/README.md`
+- [X] T084 [P] [US5] Write `deploy/examples/traefik/stack.yml` labels and `deploy/examples/traefik/README.md`, presented as one option among any proxy or none, with the `Network:TrustedNetworks` and `PublicBaseUrl` settings, and a note that `/events` is a long-lived SSE stream (no buffering; idle timeouts above `Winnow:EventHeartbeatSeconds`) (FR-038)
 
-**Checkpoint**: All three auth modes pass; the image builds; the stacks are valid
+**Checkpoint** (met 2026-11-23: the image builds and runs as `app` uid 1654, `/healthz` healthy, yt-dlp version logged, all three stacks pass `docker stack config`): All three auth modes pass; the image builds; the stacks are valid
 (`docker stack config -c`).
 
 ---
@@ -214,22 +213,22 @@ each shows its own live status and reason (spec US2).
 
 ### Tests for User Story 2 (write first) ⚠️
 
-- [ ] T085 [P] [US2] Queue tests (on the persistence provider matrix): two workers race for one item and exactly one claims it; an expired lease returns the item to `Queued`; startup recovery requeues in-progress items; items with a future `NextAttemptAt` are not claimed (`data-model.md Item.LeaseOwner`, `Item.LeaseExpiresAt`, `Item.NextAttemptAt`, `Item.Status`) in `tests/Winnow.Infrastructure.Tests/Processing/ItemQueueTests.cs`
-- [ ] T086 [P] [US2] Retry policy tests: retryable codes auto-retry with exponential backoff up to 3 attempts, then `Failed` with `Retryable=true`; non-retryable codes fail immediately; manual retry resets attempts and failure fields (`data-model.md Item.Attempts`, `Item.Retryable`, `Item.FailureCode`) in `tests/Winnow.Core.Tests/Items/RetryPolicyTests.cs`
-- [ ] T087 [P] [US2] Failure message tests: every `FailureCode` has a specific, plain-language message (SC-005; `data-model.md Item.FailureMessage`) in `tests/Winnow.Core.Tests/Items/FailureMessagesTests.cs`
-- [ ] T088 [P] [US2] Acceptance tests US2_S1–US2_S7: second submission accepted while the first runs; statuses for both arrive on the `/events` stream; invalid URL rejected inline with nothing queued; unavailable / no-captions / blocked reasons; retry from `Failed` (signal wakes a worker immediately); restart (dispose and recreate the factory on the same DB) resumes and completes, and a reconnecting stream receives the current snapshot, in `tests/Winnow.Web.Tests/Stories/US2_TrackProcessingTests.cs`
-- [ ] T089 [P] [US2] Playwright test at 360×740: three quick submissions show independent live statuses, a failure reason and a working Retry button, in `tests/Winnow.E2E.Tests/US2_BatchSubmitTests.cs`
+- [X] T085 [P] [US2] Queue tests (on the persistence provider matrix): two workers race for one item and exactly one claims it; an expired lease returns the item to `Queued`; startup recovery requeues in-progress items; items with a future `NextAttemptAt` are not claimed (`data-model.md Item.LeaseOwner`, `Item.LeaseExpiresAt`, `Item.NextAttemptAt`, `Item.Status`) in `tests/Winnow.Infrastructure.Tests/Processing/ItemQueueTests.cs`
+- [X] T086 [P] [US2] Retry policy tests: retryable codes auto-retry with exponential backoff up to 3 attempts, then `Failed` with `Retryable=true`; non-retryable codes fail immediately; manual retry resets attempts and failure fields (`data-model.md Item.Attempts`, `Item.Retryable`, `Item.FailureCode`) in `tests/Winnow.Core.Tests/Items/RetryPolicyTests.cs`
+- [X] T087 [P] [US2] Failure message tests: every `FailureCode` has a specific, plain-language message (SC-005; `data-model.md Item.FailureMessage`) in `tests/Winnow.Core.Tests/Items/FailureMessagesTests.cs`
+- [X] T088 [P] [US2] Acceptance tests US2_S1–US2_S7: second submission accepted while the first runs; statuses for both arrive on the `/events` stream; invalid URL rejected inline with nothing queued; unavailable / no-captions / blocked reasons; retry from `Failed` (signal wakes a worker immediately); restart (dispose and recreate the factory on the same DB) resumes and completes, and a reconnecting stream receives the current snapshot, in `tests/Winnow.Web.Tests/Stories/US2_TrackProcessingTests.cs`
+- [X] T089 [P] [US2] Playwright test at 360×740: three quick submissions show independent live statuses, a failure reason and a working Retry button, in `tests/Winnow.E2E.Tests/US2_BatchSubmitTests.cs`
 
 ### Implementation for User Story 2
 
-- [ ] T090 [US2] Implement `ItemQueue` (claim via conditional `ExecuteUpdate`, renew/release lease, recover expired leases; no raw SQL) in `src/Winnow.Infrastructure/Persistence/ItemQueue.cs`
-- [ ] T091 [P] [US2] Implement `RetryPolicy` in `src/Winnow.Core/Items/RetryPolicy.cs`
-- [ ] T092 [P] [US2] Implement `FailureMessages` in `src/Winnow.Core/Items/FailureMessages.cs`
-- [ ] T093 [US2] Extend `ProcessingWorker` to N workers (`Winnow:Workers`) sharing `IProcessingSignal`, lease heartbeats, startup recovery, and the retry policy (wake at the earliest `data-model.md Item.NextAttemptAt` rather than polling), in `src/Winnow.Infrastructure/Processing/ProcessingWorker.cs` and `ProcessingOptions.cs`
-- [ ] T094 [US2] Implement `RetryService` and the `POST /items/{id}/retry` handler, with the Retry button shown only for retryable failures, in `src/Winnow.Core/Items/RetryService.cs` and `src/Winnow.Web/Pages/Items/Details.cshtml.cs`
-- [ ] T095 [US2] Show an inline invalid-URL error on the submit form (nothing queued), and list in-progress items on the home page, each row updated live via `sse-swap="item-{id}"` on the shared `/events` stream, in `src/Winnow.Web/Pages/Index.cshtml(.cs)` and `src/Winnow.Web/Pages/Items/_ItemRow.cshtml`
+- [X] T090 [US2] Implement `ItemQueue` (claim via conditional `ExecuteUpdate`, renew/release lease, recover expired leases; no raw SQL) in `src/Winnow.Infrastructure/Persistence/ItemQueue.cs`
+- [X] T091 [P] [US2] Implement `RetryPolicy` in `src/Winnow.Core/Items/RetryPolicy.cs`
+- [X] T092 [P] [US2] Implement `FailureMessages` in `src/Winnow.Core/Items/FailureMessages.cs`
+- [X] T093 [US2] Extend `ProcessingWorker` to N workers (`Winnow:Workers`) sharing `IProcessingSignal`, lease heartbeats, startup recovery, and the retry policy (wake at the earliest `data-model.md Item.NextAttemptAt` rather than polling), in `src/Winnow.Infrastructure/Processing/ProcessingWorker.cs` and `ProcessingOptions.cs`
+- [X] T094 [US2] Implement `RetryService` and the `POST /items/{id}/retry` handler, with the Retry button shown only for retryable failures, in `src/Winnow.Core/Items/RetryService.cs` and `src/Winnow.Web/Pages/Items/Details.cshtml.cs`
+- [X] T095 [US2] Show an inline invalid-URL error on the submit form (nothing queued), and list in-progress items on the home page, each row updated live via `sse-swap="item-{id}"` on the shared `/events` stream (`/events?view=rows` sends the compact row instead of the full fragment, so the existing item-page stream is unchanged; a row inserted by the htmx submit asks once for its state, so an event sent before it was bound is not lost), in `src/Winnow.Web/Pages/Index.cshtml(.cs)` and `src/Winnow.Web/Pages/Items/_ItemRow.cshtml`
 
-**Checkpoint**: US1, US5 and US2 all pass independently.
+**Checkpoint** (met 2026-11-23): US1, US5 and US2 all pass independently.
 
 ---
 
@@ -242,21 +241,21 @@ shows the existing gist; delete then resubmit reprocesses (spec US3).
 
 ### Tests for User Story 3 (write first) ⚠️
 
-- [ ] T096 [P] [US3] Duplicate tests: the same video in any URL form returns the existing item (done or in progress) with `duplicate=true` and no new LLM call; two concurrent submissions create exactly one item (unique `data-model.md Item.VideoId` violation handled) in `tests/Winnow.Core.Tests/Items/SubmissionServiceTests.cs` and `tests/Winnow.Infrastructure.Tests/Persistence/DuplicateSubmissionTests.cs`
-- [ ] T097 [P] [US3] Cursor tests: opaque, stable, newest first by `data-model.md Item.Id`, invalid cursor → `invalid_request` in `tests/Winnow.Core.Tests/Items/LibraryCursorTests.cs`
-- [ ] T098 [P] [US3] Delete tests: removes item, transcript and gist; `LlmCallRecord.ItemId` set to null (`data-model.md LlmCallRecord.ItemId`); deleting an in-progress item cancels its work and a late result is discarded; resubmit afterwards processes afresh, in `tests/Winnow.Infrastructure.Tests/Processing/DeleteWhileProcessingTests.cs`
-- [ ] T099 [P] [US3] Acceptance tests US3_S1–US3_S5 (library rows show title, channel, thumbnail, duration, verdict; duplicate redirect; in-progress duplicate; delete with confirmation; next page loads), in `tests/Winnow.Web.Tests/Stories/US3_LibraryTests.cs`
-- [ ] T100 [P] [US3] Playwright test at 360×740: infinite scroll loads older items; delete confirmation flow; resubmitting a known URL lands on the existing gist within 2 s (SC-006), in `tests/Winnow.E2E.Tests/US3_LibraryTests.cs`
+- [X] T096 [P] [US3] Duplicate tests: the same video in any URL form returns the existing item (done or in progress) with `duplicate=true` and no new LLM call; two concurrent submissions create exactly one item (unique `data-model.md Item.VideoId` violation handled) in `tests/Winnow.Core.Tests/Items/SubmissionServiceTests.cs` and `tests/Winnow.Infrastructure.Tests/Persistence/DuplicateSubmissionTests.cs`
+- [X] T097 [P] [US3] Cursor tests: opaque, stable, newest first by `data-model.md Item.Id`, invalid cursor → `invalid_request` in `tests/Winnow.Core.Tests/Items/LibraryCursorTests.cs`
+- [X] T098 [P] [US3] Delete tests: removes item, transcript and gist; `LlmCallRecord.ItemId` set to null (`data-model.md LlmCallRecord.ItemId`); deleting an in-progress item cancels its work and a late result is discarded; resubmit afterwards processes afresh, in `tests/Winnow.Infrastructure.Tests/Processing/DeleteWhileProcessingTests.cs`
+- [X] T099 [P] [US3] Acceptance tests US3_S1–US3_S5 (library rows show title, channel, thumbnail, duration, verdict; duplicate redirect; in-progress duplicate; delete with confirmation; next page loads), in `tests/Winnow.Web.Tests/Stories/US3_LibraryTests.cs`
+- [X] T100 [P] [US3] Playwright test at 360×740: infinite scroll loads older items; delete confirmation flow; resubmitting a known URL lands on the existing gist within 2 s (SC-006), in `tests/Winnow.E2E.Tests/US3_LibraryTests.cs`
 
 ### Implementation for User Story 3
 
-- [ ] T101 [US3] Extend `SubmissionService` duplicate handling (from T057) to cover the race: catch the unique-index violation on `data-model.md Item.VideoId` and return the winning item. Redirect the UI to the existing item's page, in `src/Winnow.Core/Items/SubmissionService.cs` and `src/Winnow.Web/Pages/Index.cshtml.cs`
-- [ ] T102 [P] [US3] Implement `LibraryCursor` in `src/Winnow.Core/Items/LibraryCursor.cs`
-- [ ] T103 [P] [US3] Implement `ProcessingCancellationRegistry` (per-item cancellation tokens; the processor discards results for deleted items) in `src/Winnow.Infrastructure/Processing/ProcessingCancellationRegistry.cs`
-- [ ] T104 [US3] Implement `DeleteService` and the `POST /items/{id}/delete` confirmation flow in `src/Winnow.Core/Items/DeleteService.cs` and `src/Winnow.Web/Pages/Items/Delete.cshtml(.cs)`
-- [ ] T105 [US3] Build the library on the home page: rows (thumbnail, title, channel, duration, status, verdict), an empty state, and htmx `revealed` infinite scroll via `GET /items?cursor=…`, in `src/Winnow.Web/Pages/Index.cshtml(.cs)`, `src/Winnow.Web/Pages/Items/_ItemRow.cshtml` and `src/Winnow.Web/Pages/Items/Page.cshtml(.cs)`
+- [X] T101 [US3] Extend `SubmissionService` duplicate handling (from T057) to cover the race: catch the unique-index violation on `data-model.md Item.VideoId` and return the winning item. Redirect the UI to the existing item's page, in `src/Winnow.Core/Items/SubmissionService.cs` and `src/Winnow.Web/Pages/Index.cshtml.cs`
+- [X] T102 [P] [US3] Implement `LibraryCursor` in `src/Winnow.Core/Items/LibraryCursor.cs`
+- [X] T103 [P] [US3] Implement `ProcessingCancellationRegistry` (per-item cancellation tokens; the processor discards results for deleted items) in `src/Winnow.Infrastructure/Processing/ProcessingCancellationRegistry.cs`
+- [X] T104 [US3] Implement `DeleteService` and the `POST /items/{id}/delete` confirmation flow in `src/Winnow.Core/Items/DeleteService.cs` and `src/Winnow.Web/Pages/Items/Delete.cshtml(.cs)`
+- [X] T105 [US3] Build the library on the home page: rows (thumbnail, title, channel, duration, status, verdict), an empty state, and htmx `revealed` infinite scroll via `GET /items?cursor=…`, in `src/Winnow.Web/Pages/Index.cshtml(.cs)`, `src/Winnow.Web/Pages/Items/_ItemRow.cshtml` and `src/Winnow.Web/Pages/Items/_Rows.cshtml` (the `GET /items?cursor=…` handler is `Items/Index.cshtml.cs`; the page loader is `Rendering/LibraryPageLoader.cs`)
 
-**Checkpoint**: The library, duplicates and delete work; earlier stories still pass.
+**Checkpoint** (met 2026-11-23): The library, duplicates and delete work; earlier stories still pass.
 
 ---
 
@@ -270,15 +269,15 @@ that matches the UI (spec US4).
 
 ### Tests for User Story 4 (write first) ⚠️
 
-- [ ] T106 [P] [US4] OpenAPI contract test: the generated document's paths, operations, status codes and schemas match `specs/001-youtube-gist/contracts/openapi.yaml`, in `tests/Winnow.Web.Tests/Api/OpenApiContractTests.cs`
-- [ ] T107 [P] [US4] Endpoint tests: `POST /api/v1/items` → 202 + `Location` / 200 `duplicate=true` / 400 `invalid_url`; `GET` item with gist (enum casing per contract); `GET` list paging; `GET` transcript; `POST` retry → 202 / 409 `not_retryable`; `DELETE` → 204 / 404 `not_found`; problem bodies have a stable `code` (FR-025), in `tests/Winnow.Web.Tests/Api/ItemsApiTests.cs`
-- [ ] T108 [P] [US4] Acceptance tests US4_S1–US4_S3, including 401 with no state change when auth is enabled and the `RequestVerificationToken` header required for cookie-authenticated POST/DELETE, in `tests/Winnow.Web.Tests/Stories/US4_ApiTests.cs`
+- [X] T106 [P] [US4] OpenAPI contract test: the generated document's paths, operations, status codes and schemas match `specs/001-youtube-gist/contracts/openapi.yaml`, in `tests/Winnow.Web.Tests/Api/OpenApiContractTests.cs`
+- [X] T107 [P] [US4] Endpoint tests: `POST /api/v1/items` → 202 + `Location` / 200 `duplicate=true` / 400 `invalid_url`; `GET` item with gist (enum casing per contract); `GET` list paging; `GET` transcript; `POST` retry → 202 / 409 `not_retryable`; `DELETE` → 204 / 404 `not_found`; problem bodies have a stable `code` (FR-025), in `tests/Winnow.Web.Tests/Api/ItemsApiTests.cs`
+- [X] T108 [P] [US4] Acceptance tests US4_S1–US4_S3, including 401 with no state change when auth is enabled and the `RequestVerificationToken` header required for cookie-authenticated POST/DELETE, in `tests/Winnow.Web.Tests/Stories/US4_ApiTests.cs`
 
 ### Implementation for User Story 4
 
-- [ ] T109 [P] [US4] Implement API DTOs and mapping (`ItemSummary`, `ItemDetail`, `Gist`, `KeyPoint`, `Transcript`, `SubmitResult`; snake_case enum values per the contract) in `src/Winnow.Web/Api/Dtos.cs` and `src/Winnow.Web/Api/DtoMapper.cs`
-- [ ] T110 [US4] Implement the `/api/v1/items` endpoints using the same services as the UI, in `src/Winnow.Web/Api/ItemsEndpoints.cs`
-- [ ] T111 [US4] Configure built-in OpenAPI generation (`/openapi/v1.json`) with the schema names and enum values the contract test needs, in `src/Winnow.Web/Api/OpenApiSetup.cs`
+- [X] T109 [P] [US4] Implement API DTOs and mapping (`ItemSummary`, `ItemDetail`, `Gist`, `KeyPoint`, `Transcript`, `SubmitResult`; snake_case enum values per the contract) in `src/Winnow.Web/Api/Dtos.cs` and `src/Winnow.Web/Api/DtoMapper.cs`
+- [X] T110 [US4] Implement the `/api/v1/items` endpoints using the same services as the UI, in `src/Winnow.Web/Api/ItemsEndpoints.cs`
+- [X] T111 [US4] Configure built-in OpenAPI generation (`/openapi/v1.json`) with the schema names and enum values the contract test needs, in `src/Winnow.Web/Api/OpenApiSetup.cs` — *built-in generation is registered in `Program.cs` and the endpoints declare their responses in `ItemsEndpoints.cs`; enumeration values are asserted in `ItemsApiTests`, because the generated document types them as strings*
 
 **Checkpoint**: All five stories pass independently.
 
@@ -286,15 +285,15 @@ that matches the UI (spec US4).
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T112 [P] Mobile layout sweep: every page (library, item, transcript, login, access denied, delete confirm) at 360×740 and 1280×800 has no horizontal scroll, touch targets ≥ 44 px, and works in light and dark (SC-008), in `tests/Winnow.E2E.Tests/MobileLayoutTests.cs`
-- [ ] T113 [P] Repo hygiene test: fails if the tracked files (excluding `tests/Fixtures`) contain IP addresses outside the documentation ranges, or domains other than `example.com`/`example.internal` and known public services (youtube.com, api.openai.com, etc.) (constitution: public repository), in `tests/Winnow.Core.Tests/RepoHygieneTests.cs`
-- [ ] T114 [P] Create the on-demand evals project (not in `Winnow.sln` test runs): 10 versioned transcripts from `tests/Fixtures` (SC-004 review sample), checks for no invented quotes, valid timestamps, verdict/audience present and a full-coverage note, run against the configured provider, in `evals/Winnow.Evals/`
-- [ ] T115 [P] Write `scripts/container-smoke-test.sh`: build the image, run with `Auth:Mode=none` and a dummy provider, check `/healthz`, a non-root UID, the `yt-dlp` version in the log, and that no secret value appears in the logs
-- [ ] T116 [P] Write `README.md`: purpose, features, quick local run, configuration overview linking to `docs/configuration.md`, and the test commands
-- [ ] T117 [P] Write `docs/configuration.md` (from [contracts/configuration.md](./contracts/configuration.md)) and `docs/deployment.md`: SQLite pinned vs PostgreSQL any-node, the NFS/`delete` journal warning, creating secrets, `hash-password`, `generate-key`, registering an OIDC client generically, the reverse proxy (Traefik as one example). Placeholders only
-- [ ] T118 Run the full suite with coverage, then go through **every** uncovered line in the report: add a test, or exclude it with `[ExcludeFromCodeCoverage(Justification = "…")]` plus a matching entry in `specs/001-youtube-gist/plan.md` Complexity Tracking. No unexplained uncovered path may remain, even above the 90% floor (Principle V, research R13)
-- [ ] T119 Run the PostgreSQL persistence pass (`WINNOW_TEST_POSTGRES` via Testcontainers) and the optional `LiveLlm` contract pass against at least one real provider of each adapter type
-- [ ] T120 Run the [quickstart.md](./quickstart.md) manual validation (sections 3–5), including a Swarm deploy of both stack variants; time SC-001 with a ~60-minute captioned video (record provider, model and seconds from submit to gist); check `dotnet format --verify-no-changes`; record all results in `specs/001-youtube-gist/checklists/validation.md`
+- [X] T112 [P] Mobile layout sweep: every page (library, item, transcript, login, access denied, delete confirm) at 360×740 and 1280×800 has no horizontal scroll, touch targets ≥ 44 px, and works in light and dark (SC-008), in `tests/Winnow.E2E.Tests/MobileLayoutTests.cs`
+- [X] T113 [P] Repo hygiene test: fails if the tracked files (excluding `tests/Fixtures`) contain IP addresses outside the documentation ranges, or domains other than `example.com`/`example.internal` and known public services (youtube.com, api.openai.com, etc.) (constitution: public repository), in `tests/Winnow.Core.Tests/RepoHygieneTests.cs`
+- [X] T114 [P] Create the on-demand evals project (not in `Winnow.sln` test runs): 10 versioned transcripts from `tests/Fixtures` (SC-004 review sample), checks for no invented quotes, valid timestamps, verdict/audience present and a full-coverage note, run against the configured provider, in `evals/Winnow.Evals/` — *only 5 caption tracks are recorded (4 usable, 1 that must be refused as too little speech); SC-004's 10 samples need 6 more recordings (`tests/Fixtures/RecordYouTubeFixtures.cs`) and then entries in `evals/Winnow.Evals/samples.json`. The runner works and its refusal case passes; it has not been run against a real model here (no provider key)*
+- [X] T115 [P] Write `scripts/container-smoke-test.sh`: build the image, run with `Auth:Mode=none` and a dummy provider, check `/healthz`, a non-root UID, the `yt-dlp` version in the log, and that no secret value appears in the logs
+- [X] T116 [P] Write `README.md`: purpose, features, quick local run, configuration overview linking to `docs/configuration.md`, and the test commands
+- [X] T117 [P] Write `docs/configuration.md` (from [contracts/configuration.md](./contracts/configuration.md)) and `docs/deployment.md`: SQLite pinned vs PostgreSQL any-node, the NFS/`delete` journal warning, creating secrets, `hash-password`, `generate-key`, registering an OIDC client generically, the reverse proxy (Traefik as one example). Placeholders only
+- [X] T118 Run the full suite with coverage, then go through **every** uncovered line in the report: add a test, or exclude it with `[ExcludeFromCodeCoverage(Justification = "…")]` plus a matching entry in `specs/001-youtube-gist/plan.md` Complexity Tracking. No unexplained uncovered path may remain, even above the 90% floor (Principle V, research R13) — *done 2026-11-23: line coverage 100% (2251/2251) with the PostgreSQL run included; the only exclusions are `CommandLine.ReadPasswordFromConsole`, the `Problem` record and generated sources under `obj/`, each in Complexity Tracking*
+- [ ] T119 *(PostgreSQL half done 2026-11-23: every `Category=Persistence` test, including the queue tests, passed against PostgreSQL 17 in a container. The `LiveLlm` half is not done: it needs a provider API key of each adapter type, and none is available here.)* Run the PostgreSQL persistence pass (`WINNOW_TEST_POSTGRES` via Testcontainers) and the optional `LiveLlm` contract pass against at least one real provider of each adapter type
+- [ ] T120 *(Partly done 2026-11-24, recorded in `checklists/validation.md`: Swarm deploy of both stack variants, container checks, auth and restart behaviour. Not done: the SC-001 timing and the live scenarios, which need a real model provider key.)* Run the [quickstart.md](./quickstart.md) manual validation (sections 3–5), including a Swarm deploy of both stack variants; time SC-001 with a ~60-minute captioned video (record provider, model and seconds from submit to gist); check `dotnet format --verify-no-changes`; record all results in `specs/001-youtube-gist/checklists/validation.md`
 
 ---
 

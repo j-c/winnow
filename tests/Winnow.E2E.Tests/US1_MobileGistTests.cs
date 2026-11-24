@@ -14,26 +14,15 @@ namespace Winnow.E2E.Tests;
 public sealed class US1_MobileGistTests : IAsyncLifetime
 {
     private const string Video = "iG9CE55wbtY";
-    private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(30);
-    private static string? Unavailable; // set once, so the other tests skip at once
     private readonly WinnowAppFactory _app = new();
     private readonly ManualResetEventSlim _gate = new(false);
-    private IPlaywright? _playwright;
+    private PlaywrightHost? _host;
     private IBrowser? _browser;
 
     public async ValueTask InitializeAsync()
     {
-        Assert.SkipWhen(Unavailable is not null, Unavailable ?? string.Empty);
-        try
-        {
-            _playwright = await Playwright.CreateAsync().WaitAsync(StartupTimeout);
-            _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true }).WaitAsync(StartupTimeout);
-        }
-        catch (Exception ex) when (ex is PlaywrightException or TimeoutException)
-        {
-            Unavailable = "Playwright's Chromium is not available: " + ex.Message.Split('\n')[0];
-            Assert.Skip(Unavailable);
-        }
+        _host = await PlaywrightHost.StartAsync();
+        _browser = _host.Browser;
 
         var content = FixtureCaptions.Load(Video, "en", TranscriptKind.Human, "en");
         _app.Captions.For(Video, () =>
@@ -56,12 +45,11 @@ public sealed class US1_MobileGistTests : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         _gate.Set();
-        if (_browser is not null)
+        if (_host is not null)
         {
-            await _browser.DisposeAsync();
+            await _host.DisposeAsync();
         }
 
-        _playwright?.Dispose();
         _app.Dispose();
     }
 
@@ -79,9 +67,13 @@ public sealed class US1_MobileGistTests : IAsyncLifetime
 
         await page.FillAsync("#url", $"https://youtu.be/{Video}");
         await page.ClickAsync("button[type=submit]");
-        await page.WaitForSelectorAsync("[data-status=fetchingcaptions]");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.WaitForSelectorAsync(".rows [data-status=fetchingcaptions]");
         Assert.Contains("Reading the captions", await page.InnerTextAsync("main"));
+
+        // Open the item from its row on the home page.
+        await page.ClickAsync(".row-title");
+        await page.WaitForSelectorAsync("article[data-status=fetchingcaptions]");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         // From here on, nothing may be requested except the event stream (no timer-driven polling).
         var requests = new List<string>();

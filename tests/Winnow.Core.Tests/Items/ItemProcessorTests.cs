@@ -37,6 +37,21 @@ public sealed class ItemProcessorTests
 
         public ItemProcessor Processor { get; private set; } = null!;
 
+        /// <summary>Processes, and while the item waits for an automatic retry, claims it again as if the backoff had passed.</summary>
+        public async Task ProcessToEndAsync()
+        {
+            for (var i = 0; i <= Core.Items.Item.MaxAutomaticAttempts; i++)
+            {
+                await Processor.ProcessAsync(Item, TestContext.Current.CancellationToken);
+                if (Item.Status != ItemStatus.Queued)
+                {
+                    return;
+                }
+
+                Item.Claim("worker-1", Now.AddHours(2), Now.AddHours(1));
+            }
+        }
+
         public static async Task<Harness> CreateAsync(int minimumSpokenWords = 20)
         {
             var h = new Harness();
@@ -113,7 +128,7 @@ public sealed class ItemProcessorTests
         var h = await Harness.CreateAsync();
         h.Captions.For(VideoId, CaptionResult.Failed(code, "because reasons"));
 
-        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+        await h.ProcessToEndAsync();
 
         Assert.Equal(ItemStatus.Failed, h.Item.Status);
         Assert.Equal(code, h.Item.FailureCode);
@@ -181,9 +196,9 @@ public sealed class ItemProcessorTests
     {
         var h = await Harness.CreateAsync();
         h.Captions.For(VideoId, CaptionResult.Success(Content()));
-        h.Llm.Fails(LlmErrorKind.Unavailable, "provider down");
+        h.Llm.Fails(LlmErrorKind.Unavailable, "provider down").Fails(LlmErrorKind.Unavailable, "provider down").Fails(LlmErrorKind.Unavailable, "provider down");
 
-        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+        await h.ProcessToEndAsync();
 
         Assert.Equal(ItemStatus.Failed, h.Item.Status);
         Assert.Equal(FailureCode.ProviderUnavailable, h.Item.FailureCode);
@@ -198,7 +213,7 @@ public sealed class ItemProcessorTests
         var h = await Harness.CreateAsync();
         h.Captions.For(VideoId, () => throw new InvalidOperationException("db password is hunter2"));
 
-        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+        await h.ProcessToEndAsync();
 
         Assert.Equal(FailureCode.InternalError, h.Item.FailureCode);
         Assert.DoesNotContain("hunter2", h.Item.FailureMessage);
@@ -213,5 +228,54 @@ public sealed class ItemProcessorTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken));
 
         Assert.Equal(ItemStatus.FetchingCaptions, h.Item.Status);
+    }
+
+    [Fact]
+    public async Task A_temporary_failure_is_retried_by_itself_with_a_growing_wait_and_then_shown_as_failed()
+    {
+        var h = await Harness.CreateAsync();
+        h.Captions.For(VideoId, CaptionResult.Failed(FailureCode.YouTubeBlocked, "blocked"));
+
+        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+        Assert.Equal(ItemStatus.Queued, h.Item.Status);
+        Assert.Equal(1, h.Item.Attempts);
+        Assert.Equal(Now + TimeSpan.FromSeconds(30), h.Item.NextAttemptAt);
+        Assert.Null(h.Item.FailureCode);
+
+        h.Item.Claim("worker-1", Now.AddHours(2), Now.AddHours(1));
+        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+        Assert.Equal(ItemStatus.Queued, h.Item.Status);
+        Assert.Equal(2, h.Item.Attempts);
+        Assert.Equal(Now + TimeSpan.FromSeconds(60), h.Item.NextAttemptAt);
+
+        h.Item.Claim("worker-1", Now.AddHours(2), Now.AddHours(1));
+        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+        Assert.Equal(ItemStatus.Failed, h.Item.Status);
+        Assert.True(h.Item.Retryable);
+        Assert.Equal(FailureCode.YouTubeBlocked, h.Item.FailureCode);
+    }
+
+    [Fact]
+    public async Task A_permanent_failure_is_shown_at_once_without_retrying()
+    {
+        var h = await Harness.CreateAsync();
+        h.Captions.For(VideoId, CaptionResult.Failed(FailureCode.NoCaptions, "none"));
+
+        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ItemStatus.Failed, h.Item.Status);
+        Assert.Equal(0, h.Item.Attempts);
+        Assert.False(h.Item.Retryable);
+    }
+
+    [Fact]
+    public async Task A_failure_without_a_message_gets_the_standard_one()
+    {
+        var h = await Harness.CreateAsync();
+        h.Captions.For(VideoId, CaptionResult.Failed(FailureCode.NoCaptions, " "));
+
+        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+
+        Assert.Equal(FailureMessages.For(FailureCode.NoCaptions), h.Item.FailureMessage);
     }
 }

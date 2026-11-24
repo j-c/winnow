@@ -424,4 +424,44 @@ public sealed class GistPipelineTests
         Assert.Throws<InvalidOperationException>(() => PromptTemplates.Load("nope.txt"));
         Assert.Equal("hello Bob", PromptTemplates.Fill("hello {{name}}", new Dictionary<string, string> { ["name"] = "Bob" }));
     }
+
+    [Fact]
+    public async Task A_verbatim_quote_on_a_section_candidate_is_passed_on_to_the_combining_call()
+    {
+        var llm = new FakeLlmClient();
+        for (var i = 0; i < SectionCount(); i++)
+        {
+            llm.Returns(i == 0
+                ? new SectionSummaryOutput("Notes for part 0", [new KeyPointOutput("Candidate 0", 0, "Segment 000 says something useful about the topic.", false)])
+                : Section($"Notes for part {i}", i * 25));
+        }
+
+        llm.Returns(Good());
+
+        var result = await Pipeline(llm, SmallTask(), section: SmallTask()).RunAsync(Input(), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.FailureMessage);
+        Assert.Contains("| quote: \"Segment 000 says something useful about the topic.\"", llm.Requests[^1].UserContent);
+    }
+
+    [Fact]
+    public async Task A_model_error_of_a_kind_the_pipeline_does_not_know_is_an_internal_error()
+    {
+        var llm = new FakeLlmClient().Fails((LlmErrorKind)99, "a kind added later");
+
+        var result = await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(FailureCode.InternalError, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task A_caption_language_that_is_not_a_known_culture_is_named_by_its_code()
+    {
+        var llm = new FakeLlmClient().Returns(Good());
+
+        await Pipeline(llm, Task()).RunAsync(Input(language: "zz_not a culture"), TestContext.Current.CancellationToken);
+
+        Assert.Contains("zz_not a culture", llm.Requests[0].SystemPrompt + llm.Requests[0].UserContent);
+    }
 }

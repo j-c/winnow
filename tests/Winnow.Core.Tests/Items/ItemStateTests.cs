@@ -351,4 +351,24 @@ public class ItemStateTests
 
         Assert.NotNull(InState(ItemStatus.Failed).FailureCode);
     }
+
+    [Fact]
+    public void An_item_needs_a_video_id()
+    {
+        Assert.Throws<ArgumentException>(() => Item.Create("item-1", default, "https://youtu.be/dQw4w9WgXcQ", DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void A_lease_can_be_renewed_only_while_the_item_is_in_progress()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var item = Item.Create("item-1", YouTubeVideoId.FromValue("dQw4w9WgXcQ"), "https://youtu.be/dQw4w9WgXcQ", now);
+        Assert.Throws<InvalidItemTransitionException>(() => item.RenewLease(now.AddMinutes(30)));
+
+        item.Claim("worker-1", now.AddMinutes(5), now);
+        item.RenewLease(now.AddMinutes(30));
+
+        Assert.Equal(now.AddMinutes(30), item.LeaseExpiresAt);
+        Assert.Equal(now, item.UpdatedAt);
+    }
 }

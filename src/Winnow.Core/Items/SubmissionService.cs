@@ -46,7 +46,16 @@ public sealed class SubmissionService(
         }
 
         var item = Item.Create(ids.NewId(), videoId, trimmed, time.GetUtcNow());
-        await items.AddAsync(item, cancellationToken);
+        try
+        {
+            await items.AddAsync(item, cancellationToken);
+        }
+        catch (DuplicateItemException)
+        {
+            // Two submissions of the same video raced; the other one won. Show its item.
+            return SubmissionResult.Existing(await items.GetByVideoIdAsync(videoId.ToString(), cancellationToken)
+                ?? throw new InvalidOperationException("The duplicate item vanished."));
+        }
 
         // After the commit: wake a worker and tell open pages (research R6).
         signal.Raise();

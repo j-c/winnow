@@ -74,6 +74,14 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("Llm:CharsPerToken", "0", "Llm:CharsPerToken")]
     [InlineData("YouTube:TimeoutSeconds", "0", "YouTube:TimeoutSeconds")]
     [InlineData("YouTube:YtDlpPath", "", "YouTube:YtDlpPath")]
+    [InlineData("Winnow:DataDirectory", "", "Winnow:DataDirectory")]
+    [InlineData("Winnow:GistLanguage", "", "Winnow:GistLanguage")]
+    [InlineData("Winnow:TimestampToleranceSeconds", "-1", "Winnow:TimestampToleranceSeconds")]
+    [InlineData("Winnow:EventHeartbeatSeconds", "0", "Winnow:EventHeartbeatSeconds")]
+    [InlineData("Winnow:MinimumSpokenWords", "-1", "Winnow:MinimumSpokenWords")]
+    [InlineData("Winnow:LeaseMinutes", "0", "Winnow:LeaseMinutes")]
+    [InlineData("Llm:Tasks:gist:Model", "", "Llm:Tasks:gist:Model")]
+    [InlineData("Llm:Tasks:gist:MaxOutputTokens", "0", "Llm:Tasks:gist:MaxOutputTokens")]
     public void An_invalid_setting_fails_startup_and_names_the_key(string key, string value, string expectedInMessage)
     {
         using var app = new WinnowAppFactory().WithSetting(key, value);

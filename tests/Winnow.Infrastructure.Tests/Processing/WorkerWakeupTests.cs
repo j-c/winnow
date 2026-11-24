@@ -57,6 +57,11 @@ public sealed class WorkerWakeupTests : IAsyncLifetime
             Interlocked.Decrement(ref _remaining) >= 0 ? throw new InvalidOperationException("database is down") : inner.ClaimNextAsync(workerId, leaseDuration, cancellationToken);
 
         public Task<DateTimeOffset?> GetNextDueAtAsync(CancellationToken cancellationToken) => inner.GetNextDueAtAsync(cancellationToken);
+
+        public Task<bool> RenewLeaseAsync(string itemId, string workerId, DateTimeOffset leaseExpiresAt, CancellationToken cancellationToken) =>
+            inner.RenewLeaseAsync(itemId, workerId, leaseExpiresAt, cancellationToken);
+
+        public Task<IReadOnlyList<string>> RecoverInterruptedAsync(CancellationToken cancellationToken) => inner.RecoverInterruptedAsync(cancellationToken);
     }
 
     private ProcessingWorker Worker(IItemQueue? queue = null) =>

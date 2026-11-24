@@ -103,4 +103,15 @@ public class TranscriptTests
         // "Hello there, friends." (3) + "la la" (2) + "thank you" (2); the notes and sound tags are not words.
         Assert.Equal(7, transcript.SpokenWordCount);
     }
+
+    [Theory]
+    [InlineData("日本語です", 5)]
+    [InlineData("ありがとう hello", 6)]
+    [InlineData("[音楽] 漢字", 2)]
+    public void Each_character_of_an_unspaced_script_counts_as_a_word(string text, int expected)
+    {
+        var transcript = Transcript.Create("item-1", "ja", TranscriptKind.Human, [new TranscriptSegment(0, 5, text)]);
+
+        Assert.Equal(expected, transcript.SpokenWordCount);
+    }
 }

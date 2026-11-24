@@ -1,0 +1,44 @@
+@* One library or in-progress row: a compact view of an item. Drawn on the home page and pushed on /events?view=rows. *@
+<div class="row-main" data-status="@View.Item.Status.ToString().ToLowerInvariant()" data-item-id="@View.Item.Id">
+    @if (View.Item.ThumbnailUrl is { } thumb)
+    {
+        <img class="thumb-sm" src="@thumb" alt="" loading="lazy" width="96" height="54">
+    }
+    <div class="row-text">
+        <a class="row-title" href="/items/@View.Item.Id">@(View.Item.Title ?? View.Item.SubmittedUrl)</a>
+        @if (View.Item.ChannelName is { } channel)
+        {
+            <p class="muted small">
+                @channel
+                @if (View.Item.DurationSeconds is { } duration)
+                {
+                    <span> · @Display.Clock(duration)</span>
+                }
+            </p>
+        }
+        @if (View.Item.Status == ItemStatus.Failed)
+        {
+            <p class="error small" role="alert">@View.Item.FailureMessage</p>
+            @if (View.Item.Retryable)
+            {
+                <button type="button" class="retry" hx-post="/items/@View.Item.Id/retry?view=row" hx-target="closest li" hx-swap="innerHTML">Retry</button>
+            }
+        }
+        else if (View.Item.Status == ItemStatus.Done)
+        {
+            @if (View.Gist is { } gist)
+            {
+                <p class="small"><span class="badge">@Display.VerdictLabel(gist.Verdict)</span></p>
+            }
+        }
+        else if (View.Item.Status is ItemStatus.Queued or ItemStatus.FetchingCaptions or ItemStatus.Summarising)
+        {
+            <p class="small" role="status"><span class="spinner" aria-hidden="true"></span> @Display.StatusLabel(View.Item.Status)…</p>
+        }
+        <p class="small"><a class="row-delete" href="/items/@View.Item.Id/delete">Delete</a></p>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ItemView View { get; set; } = default!;
+}

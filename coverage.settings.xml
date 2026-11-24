@@ -20,6 +20,7 @@
     <Sources>
       <Exclude>
         <Source>.*[/\\]Migrations[/\\].*</Source>
+        <Source>.*[/\\]obj[/\\].*</Source>
       </Exclude>
     </Sources>
     <CompanyNames><Exclude><CompanyName>.*microsoft.*</CompanyName></Exclude></CompanyNames>

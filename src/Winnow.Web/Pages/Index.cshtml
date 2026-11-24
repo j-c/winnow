@@ -4,4 +4,12 @@
     ViewData["Title"] = null;
 }
 <partial name="_SubmitBox" model="@((string?)null)" />
-<p class="muted">Winnow reads a video's existing captions and tells you what it says, with timestamps, so you can decide whether to watch.</p>
+<div hx-ext="sse" sse-connect="/events?view=rows">
+  <ul id="items" class="rows" aria-label="Your videos">
+    <partial name="/Pages/Items/_Rows.cshtml" model="Model.Library" />
+  </ul>
+</div>
+@if (Model.Library.Rows.Count == 0)
+{
+    <p class="muted" id="empty">Nothing here yet. Paste a YouTube link above: Winnow reads the video's existing captions and tells you what it says, with timestamps, so you can decide whether to watch.</p>
+}
