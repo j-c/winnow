@@ -137,14 +137,14 @@ Not started. The constitution is amended (v1.3.0), so nothing blocks a version t
 
 ## Phase 8: Polish, pull request and real checks (no owner needed)
 
-Approved by the owner on 2026-12-13: commit after each phase, push this branch, open its pull request, and the one throwaway pull request
-and two temporary tags of T039. Not approved: merging anything, or changing repository settings.
+Approved by the owner on 2026-12-13: commit after each phase, push this branch, open its pull request, and the seven throwaway pull
+requests and two temporary tags of T039. Not approved: merging anything, or changing repository settings.
 
 - [ ] T035 Run everything in quickstart §1 again, plus `docker stack config` on both stacks; check that all new files pass `RepoHygieneTests`
 - [ ] T036 Map each acceptance scenario in `specs/002-ci-container-images/spec.md` to its test or quickstart step, in a table in `specs/002-ci-container-images/checklists/validation.md`
 - [ ] T037 Push the branch and open the pull request, with the owner's steps (T040 to T046) as a checklist in its description. If GitHub refuses the workflow files, report which token permission is missing and stop
 - [ ] T038 [US1] Confirm the good run on the feature's own pull request, its report and its duration (SC-001); fix what only GitHub shows; record in `specs/002-ci-container-images/checklists/validation.md`
-- [ ] T039 [US1] Open one throwaway pull request and push the mistakes of quickstart §2 to it one at a time, waiting for each run to finish. Record which check failed for each, then close it and delete its branch. Use a made-up key, never a real one. Then push the two refused tags of quickstart §2, confirm that both runs fail in *Validate*, and delete the tags
+- [ ] T039 [US1] Open the seven throwaway pull requests of quickstart §2, record which check failed in each, then close them and delete their branches. Use a made-up key, never a real one. Then push the two refused tags of quickstart §2, confirm that both runs fail in *Validate*, and delete the tags
 
 **Checkpoint**: everything that can be shown before the merge has been shown and recorded. Hand over to the owner.
 

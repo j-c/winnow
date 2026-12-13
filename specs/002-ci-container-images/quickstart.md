@@ -24,8 +24,7 @@ version, try the version for another commit, and finish two commits in the wrong
 
 ## 2. On pull requests (User Story 1)
 
-This feature's own pull request is the good case. For the bad cases use one throwaway pull request, never merged.
-Push one mistake at a time, each replacing the one before, and let its run finish:
+This feature's own pull request is the good case. For the bad cases use one throwaway pull request each, never merged:
 
 | Break | Failing check |
 |---|---|
