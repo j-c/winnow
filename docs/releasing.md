@@ -1,0 +1,76 @@
+# Releasing
+
+For the maintainer: what happens by itself, how to make a version, and the GitHub settings it all depends on. Deployers want
+[deployment](./deployment.md).
+
+## What happens by itself
+
+| When | What |
+|---|---|
+| A pull request is opened or updated | Every check runs. Nothing is published. The test report is on the run's summary page. |
+| A pull request is merged | The same checks run on `main`. If they pass, the image is published as `sha-<commit>` and `latest`. |
+| Twice a day | A newer `yt-dlp` release, if there is one, gets a pull request that merges and publishes itself. |
+
+The checks are scripts you can run yourself: see "Tests" in the [README](../README.md#tests).
+
+## Making a version
+
+```bash
+git checkout main && git pull
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The checks run again, and the commit's existing image also gets the tag `0.1.0`. Versions look like `v1.2.3` or `v1.2.3-rc.1` and must be on
+`main`; anything else is refused and publishes nothing. A published version cannot be moved to another commit: make a new one.
+
+## `yt-dlp` updates
+
+The checks use recorded captions, so they do not show whether YouTube accepts a new release. Try one video after you deploy it.
+
+- **Undo a release**: open its pull request, press *Revert* and merge the revert. The image with the earlier `yt-dlp` becomes `latest`, and the
+  same release is not adopted again. A later one is.
+- **Decline a release** whose checks fail: close its pull request. Otherwise it is tried again twice a day, with an email each time.
+- **Update now**: *Actions → yt-dlp update → Run workflow*.
+- **Paused schedule**: GitHub pauses schedules in public repositories after 60 days without activity. Turn it on again under *Actions → yt-dlp
+  update*.
+
+## When a run fails
+
+GitHub emails you. Open the run and read its summary first. If the cause was outside (a download, the registry), use *Re-run failed jobs*. After a
+day use *Re-run all jobs* instead, because the built image is kept between jobs for one day only. Running again never replaces a
+published image.
+
+## GitHub settings
+
+Do these once, in this order, when the repository becomes public.
+
+1. **Visibility**: *Settings → General → Danger Zone → Change visibility → Public*. Everything in the history becomes readable, so run
+   `scripts/secret-scan.sh` first.
+2. **Rule for `main`**: *Settings → Rules → Rulesets → New branch ruleset*. Enforcement *Active*, target *Include default branch*, no
+   bypass. Turn on *Restrict deletions*, *Block force pushes*, *Require a pull request before merging* with 0 approvals, and *Require status
+   checks to pass* with **All checks passed**.
+3. **Rule for versions**: *New tag ruleset*. Enforcement *Active*, target the pattern `v*`. Turn on *Restrict updates* and *Restrict
+   deletions*.
+4. **Updater**: the next section.
+5. **Package**: after the first publish, open the package `winnow` from your profile, then *Package settings → Change visibility → Public*.
+
+### The updater's GitHub App
+
+GitHub's built-in token cannot do this job: its pull requests wait for approval, and its merges do not start a publish.
+
+**Create the App** (*your Settings → Developer settings → GitHub Apps → New GitHub App*):
+
+1. A unique name, the repository as homepage, *Webhook → Active* off. Leave the callback, setup and device-flow fields empty.
+2. Repository permissions: *Contents* and *Pull requests*, both *Read and write*. Nothing else.
+3. *Only on this account*, then create it and note its **Client ID**.
+4. *Install App* → your account → *Only select repositories* → this repository.
+
+**Store its key** (needs a public repository on GitHub Free):
+
+1. *Repository Settings → Environments → New environment*, named `yt-dlp-update`.
+2. *Deployment branches and tags → Selected branches and tags → Add rule*: `main`.
+3. Environment variable `UPDATER_CLIENT_ID`: the Client ID.
+4. On the App's page, *Generate a private key*. Put the whole content of the downloaded file in the environment secret
+   `UPDATER_APP_PRIVATE_KEY`, then delete the file.
+
+Never put the key in the repository. If it may have leaked, delete it on the App's page and make a new one; that is enough to disable it.

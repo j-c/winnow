@@ -1,0 +1,47 @@
+# Data Model: Continuous Integration and Published Container Images
+
+The app's database does not change. These are the records the pipeline keeps in GitHub and the registry.
+
+## Published image
+
+| Field | Where | Rule |
+|---|---|---|
+| Digest | registry | Identifies the image; equal to the digest that passed the smoke test |
+| Source commit | label `org.opencontainers.image.revision` and tag `sha-<commit>` | 40 hexadecimal characters, a commit on `main` |
+| `yt-dlp` version | label `io.github.yt-dlp.version` | Equal to `YTDLP_VERSION` and to what `yt-dlp --version` prints |
+| Platform | image | `linux/amd64` only |
+
+One commit has at most one published image.
+
+## Reference
+
+| Kind | Example | May move |
+|---|---|---|
+| Commit | `sha-` + 40 characters | never |
+| Version | `0.1.0`, `1.0.0-rc.1` | never |
+| `latest` | `latest` | only forward, to the newest commit on `main` that has an image |
+
+## Test report
+
+| Field | Rule |
+|---|---|
+| Totals | passed, failed, skipped, per project and overall |
+| Failed test | full name and error, shortened when long |
+| Skipped test | full name, reason, and whether the reason is allowed |
+| Line coverage | percentage and floor, or "not measured" |
+| Result | fail if a test failed, a skip is not allowed, a project or a required group is missing, or coverage is missing or below the floor |
+
+## `yt-dlp` release: what the updater does
+
+```text
+newest release
+ ├─ name or files not as expected ........ stop, run fails
+ ├─ not newer than the one on main ....... nothing to do
+ ├─ main held it before .................. skipped (undone by the owner)
+ ├─ its pull request was closed .......... skipped (declined by the owner)
+ └─ otherwise ............................ proposed
+      ├─ checks fail or time out ......... stays open, run fails, next run tries again
+      └─ checks pass ..................... merged
+           ├─ published .................. done
+           └─ publishing failed .......... run fails
+```

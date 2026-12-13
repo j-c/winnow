@@ -1,0 +1,131 @@
+# Every check a change must pass. Runs on pull requests, and publish.yml runs it again before anything is published.
+# The steps call scripts that also run locally: see "Tests" in README.md.
+name: Checks
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      keep-image:
+        description: Keep the image that passed the smoke test, for the caller to publish
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  formatting:
+    name: Formatting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: Check formatting, workflows and scripts
+        run: scripts/lint.sh
+
+  tests:
+    name: Build and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: throwaway
+          POSTGRES_DB: winnow_test
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      WINNOW_TEST_POSTGRES: Host=localhost;Port=5432;Database=winnow_test;Username=postgres;Password=throwaway
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: Build
+        run: dotnet build Winnow.sln
+      - name: Install Chromium for the browser tests
+        run: pwsh tests/Winnow.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+      - name: Tests, coverage floor and report
+        run: scripts/run-tests.sh
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: |
+            TestResults/*.trx
+            coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan every commit
+        run: scripts/secret-scan.sh
+
+  image:
+    name: Container image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: winnow:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image and smoke-test it
+        run: scripts/container-smoke-test.sh
+      - name: Save the tested image
+        if: inputs.keep-image
+        run: docker save "$IMAGE" -o winnow-image.tar
+      - name: Keep the tested image for publishing
+        if: inputs.keep-image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: winnow-image
+          path: winnow-image.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  # The one check that branch protection requires. GitHub counts a skipped job as passed, so it looks at the results itself.
+  all:
+    name: All checks passed
+    if: always()
+    needs: [formatting, tests, secrets, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Look at the result of every check
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              exit 1
+            fi
+          done

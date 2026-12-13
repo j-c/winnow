@@ -2,17 +2,19 @@
 # The session key secret keeps sign-ins valid when the service moves. Placeholders only.
 #
 # You provide the PostgreSQL server (see README.md). Create the secrets first:
-#   docker run --rm <image> generate-key           | docker secret create winnow_session_key -
+#   docker run --rm ghcr.io/j-c/winnow generate-key      | docker secret create winnow_session_key -
 #   printf '%s' 'Host=db.example.internal;Database=winnow;Username=winnow;Password=...' \
 #                                                  | docker secret create winnow_db_connection -
-#   docker run --rm -it <image> hash-password      | docker secret create winnow_forms_password_hash -
+#   docker run --rm -it ghcr.io/j-c/winnow hash-password | docker secret create winnow_forms_password_hash -
 #   printf '%s' 'sk-...'                           | docker secret create winnow_llm_main_key -
 #
 #   docker stack deploy -c deploy/examples/postgres/stack.yml winnow
 
 services:
   winnow:
-    image: ghcr.io/example/winnow:latest
+    # latest is the newest build. Pin an exact one, such as sha-<commit> or a version, so that nothing changes until you do:
+    # see "Choosing an image" in docs/deployment.md.
+    image: ghcr.io/j-c/winnow:latest
     environment:
       Database__Provider: postgres
       Auth__Mode: forms

@@ -43,18 +43,20 @@ Open the address it prints. `Auth:Mode=none` logs a warning: use it only on your
 
 ## Run it in a container
 
+The image is published for amd64 at `ghcr.io/j-c/winnow`.
+
 ```bash
-docker build -t winnow .
 docker run -p 8080:8080 -v winnow-data:/data \
   -e Auth__Mode=none \
   -e Llm__Providers__main__Type=openai-compatible -e Llm__Providers__main__BaseUrl=https://api.openai.com/v1 \
   -e Llm__Tasks__gist__Provider=main -e Llm__Tasks__gist__Model=<model> -e Llm__Tasks__gist__InputTokenLimit=100000 \
   -v /path/to/secrets:/run/secrets:ro \
-  winnow
+  ghcr.io/j-c/winnow:latest
 ```
 
 The provider key goes in a file named `Llm__Providers__main__ApiKey` in the secrets directory. For Docker Swarm, with SQLite or
-PostgreSQL and behind any reverse proxy, see [deployment](./docs/deployment.md) and the stacks in [`deploy/`](./deploy).
+PostgreSQL and behind any reverse proxy, and for pinning, updating and going back, see [deployment](./docs/deployment.md) and the stacks in
+[`deploy/`](./deploy). To build the image yourself: `IMAGE=winnow scripts/build-image.sh`.
 
 ## Configuration
 
@@ -64,14 +66,20 @@ Every setting, its default and which are secrets: [docs/configuration.md](./docs
 
 ```bash
 dotnet test --solution Winnow.sln          # unit, integration, API and browser tests; no network, no real model
-scripts/coverage.sh                        # the same, with the 90% line-coverage floor
+scripts/run-tests.sh                       # the same with the 90% line-coverage floor and a report; nothing may be skipped
+scripts/lint.sh                            # formatting, workflow files and shell scripts (needs Docker)
+scripts/secret-scan.sh                     # looks for secrets in the whole history (needs Docker)
 scripts/container-smoke-test.sh            # builds the image and checks health, non-root, and that secrets stay out of logs
 dotnet run --project evals/Winnow.Evals    # on demand: real model on recorded captions (needs a configured provider)
 ```
 
 The browser tests use Playwright's Chromium; install it once with
 `pwsh tests/Winnow.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install chromium` (they skip when it is missing).
-The PostgreSQL persistence tests run when `WINNOW_TEST_POSTGRES` holds a connection string to a disposable database.
+The PostgreSQL persistence tests run when `WINNOW_TEST_POSTGRES` holds a connection string to a disposable database;
+`scripts/run-tests.sh` shows how to start one.
+
+GitHub runs the same scripts on every pull request and shows a test report on the run's page. After a merge the image is published, and newer
+`yt-dlp` releases are adopted automatically: see [releasing](./docs/releasing.md).
 
 ## How it is built
 

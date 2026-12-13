@@ -52,7 +52,7 @@ If both are empty, forwarded headers are ignored.
 | `Auth:Mode` | **yes** | — | `none`, `forms` or `oidc`. No default |
 | `Auth:SessionLifetime` | no | `30.00:00:00` | Sliding |
 | `Auth:Forms:Username` | when `forms` | — | |
-| `Auth:Forms:PasswordHash` | when `forms` | — | **Secret.** Generate with `docker run --rm -it <image> hash-password` |
+| `Auth:Forms:PasswordHash` | when `forms` | — | **Secret.** Generate with `docker run --rm -it ghcr.io/j-c/winnow hash-password` |
 | `Auth:Oidc:Authority` | when `oidc` | — | Issuer URL; discovery at `/.well-known/openid-configuration` |
 | `Auth:Oidc:ClientId` | when `oidc` | — | |
 | `Auth:Oidc:ClientSecret` | when `oidc` | — | **Secret** |
@@ -60,7 +60,7 @@ If both are empty, forwarded headers are ignored.
 | `Auth:Oidc:AllowedClaim` | when `oidc` | — | `sub` or `email` |
 | `Auth:Oidc:AllowedValue` | when `oidc` | — | The single identity allowed in |
 | `Auth:Oidc:CallbackPath` | no | `/signin-oidc` | Register `{PublicBaseUrl}/signin-oidc` at the IdP |
-| `DataProtection:Key` | no | — | **Secret.** Base64 256-bit key; generate with `docker run --rm <image> generate-key`. If set, sessions are valid on any node. If absent, a key is generated in `{DataDirectory}/keys` |
+| `DataProtection:Key` | no | — | **Secret.** Base64 256-bit key; generate with `docker run --rm ghcr.io/j-c/winnow generate-key`. If set, sessions are valid on any node. If absent, a key is generated in `{DataDirectory}/keys` |
 
 ## LLM providers and tasks
 
@@ -148,8 +148,8 @@ secrets:
 Run these with the image before you configure the app. They need no configuration.
 
 ```bash
-docker run --rm -it <image> hash-password   # asks twice, prints the value for Auth__Forms__PasswordHash
-docker run --rm <image> generate-key        # prints a value for DataProtection__Key
+docker run --rm -it ghcr.io/j-c/winnow hash-password   # asks twice, prints the value for Auth__Forms__PasswordHash
+docker run --rm ghcr.io/j-c/winnow generate-key        # prints a value for DataProtection__Key
 ```
 
 Pipe either into `docker secret create <name> -` so the value never lands in a file or in shell history.

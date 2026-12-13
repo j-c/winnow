@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Decides under which names an image is published, and publishes it (specs/002-ci-container-images/contracts/image.md).
+
+  validate   may this push publish, and under which version? Writes `commit` and `version` for the next jobs
+  publish    gives the tested image its commit tag and, for a version tag, its version
+  latest     points `latest` at the newest commit on main that has an image
+
+The image repository comes from IMAGE_REPOSITORY; the commit is the one checked out. Commit and version tags never move.
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+
+REVISION_LABEL = "org.opencontainers.image.revision"
+MAIN = "origin/main"
+# How far back `latest` looks for a commit with an image.
+RECENT_COMMITS = 50
+
+# Semantic versioning without build metadata: an image tag cannot contain "+".
+NUMBER = r"(?:0|[1-9][0-9]*)"
+PRE_RELEASE = rf"(?:{NUMBER}|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)"
+VERSION_TAG = re.compile(rf"v({NUMBER}\.{NUMBER}\.{NUMBER}(?:-{PRE_RELEASE}(?:\.{PRE_RELEASE})*)?)")
+MAX_TAG_LENGTH = 128
+
+
+class Refused(Exception):
+    """The reason not to go on, in words for the log."""
+
+
+@dataclass
+class Image:
+    digest: str
+    revision: str | None
+
+
+def run(*command):
+    return subprocess.run(command, capture_output=True, text=True, check=False)
+
+
+def output_of(*command):
+    result = run(*command)
+    if result.returncode != 0:
+        raise Refused(f"{' '.join(command)} failed: {result.stderr.strip()}")
+    return result.stdout.strip()
+
+
+def repository():
+    return os.environ["IMAGE_REPOSITORY"].lower()
+
+
+def find_image(reference):
+    """The published image, or None when the registry says that there is none. Any other answer stops the run: taking a failed
+    lookup for "absent" could replace a published image."""
+    command = ("docker", "buildx", "imagetools", "inspect", reference, "--format", "{{json .}}")
+    result = run(*command)
+    if result.returncode != 0:
+        if result.stderr.strip().endswith(f"{reference}: not found"):
+            return None
+        raise Refused(f"Looking up {reference} failed: {result.stderr.strip()}")
+    found = json.loads(result.stdout)
+    labels = found["image"]["config"].get("Labels") or {}
+    return Image(found["manifest"]["digest"], labels.get(REVISION_LABEL))
+
+
+def point(tag, image):
+    """Adds a tag to a published image. Without --prefer-index=false the registry would get a new index around it, with another
+    digest."""
+    reference = f"{repository()}:{tag}"
+    output_of("docker", "buildx", "imagetools", "create", "--prefer-index=false", "-t", reference, f"{repository()}@{image.digest}")
+    tagged = find_image(reference)
+    if tagged is None or tagged.digest != image.digest:
+        raise Refused(f"{reference} gives {tagged.digest if tagged else 'nothing'} instead of {image.digest}")
+    print(f"{reference} -> {image.digest} (commit {image.revision})")
+
+
+def validate():
+    commit = output_of("git", "rev-parse", "HEAD")
+    name = os.environ["GITHUB_REF_NAME"]
+    version = ""
+    if os.environ["GITHUB_REF_TYPE"] == "tag":
+        match = VERSION_TAG.fullmatch(name)
+        if not match or len(name) > MAX_TAG_LENGTH:
+            raise Refused(f"{name!r} is not a version such as v1.2.3 or v1.2.3-rc.1; nothing is published")
+        version = match.group(1)
+        if run("git", "merge-base", "--is-ancestor", commit, MAIN).returncode != 0:
+            raise Refused(f"{name} is on {commit}, which is not on main; nothing is published")
+    elif name != "main":
+        raise Refused(f"Only main and version tags publish, not {name!r}")
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        output.write(f"commit={commit}\nversion={version}\n")
+    print(f"Commit {commit}, version {version or '(none)'}")
+
+
+def publish(local_image, version):
+    commit = output_of("git", "rev-parse", "HEAD")
+    versioned = find_image(f"{repository()}:{version}") if version else None
+    if versioned and versioned.revision != commit:
+        raise Refused(f"Version {version} is already published from commit {versioned.revision}; choose a new version")
+
+    reference = f"{repository()}:sha-{commit}"
+    image = find_image(reference)
+    if image is None:
+        built_from = output_of("docker", "image", "inspect", "-f", f'{{{{index .Config.Labels "{REVISION_LABEL}"}}}}', local_image)
+        if built_from != commit:
+            raise Refused(f"{local_image} was built from {built_from}, not from {commit}")
+        output_of("docker", "tag", local_image, reference)
+        output_of("docker", "push", reference)
+        image = find_image(reference)
+        if image is None:
+            raise Refused(f"{reference} was pushed, but the registry does not have it")
+        print(f"{reference} -> {image.digest}")
+    else:
+        print(f"{reference} is already published as {image.digest}; it is kept")
+    if image.revision != commit:
+        raise Refused(f"{reference} holds an image of commit {image.revision}")
+
+    if version and versioned is None:
+        point(version, image)
+
+
+def latest():
+    commits = output_of("git", "rev-list", "--first-parent", f"--max-count={RECENT_COMMITS}", MAIN).split()
+    image = next((found for commit in commits if (found := find_image(f"{repository()}:sha-{commit}"))), None)
+    if image is None:
+        raise Refused(f"None of the last {len(commits)} commits on main has an image")
+    current = find_image(f"{repository()}:latest")
+    if current and current.digest == image.digest:
+        print(f"latest is already {image.digest} (commit {image.revision})")
+    else:
+        point("latest", image)
+
+
+def main(arguments=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("validate")
+    publishing = commands.add_parser("publish")
+    publishing.add_argument("--image", required=True, help="the local image that passed the smoke test")
+    publishing.add_argument("--version", default="", help="the version, without v; empty for a merge to main")
+    commands.add_parser("latest")
+    options = parser.parse_args(arguments)
+    try:
+        if options.command == "validate":
+            validate()
+        elif options.command == "publish":
+            publish(options.image, options.version)
+        else:
+            latest()
+    except Refused as reason:
+        print(f"{'::error title=Publishing::' if os.environ.get('GITHUB_ACTIONS') else ''}{reason}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

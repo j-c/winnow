@@ -1,0 +1,116 @@
+# Publishes the image after a merge to main, and adds a version to it for a tag such as v1.2.3. Names and rules:
+# specs/002-ci-container-images/contracts/image.md. The image that passed the smoke test is pushed; nothing is built here.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.validate.outputs.commit }}
+      version: ${{ steps.validate.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: validate
+        name: Check that this push may publish
+        run: python3 scripts/ci/publish_image.py validate
+
+  checks:
+    name: Checks
+    needs: [validate]
+    uses: ./.github/workflows/checks.yml
+    with:
+      keep-image: true
+
+  publish:
+    name: Publish
+    needs: [validate, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    # Per commit: a merge and a version tag of the same commit must not push at the same time. Not one group for all, because
+    # GitHub keeps only one waiting job per group and would drop a merge.
+    concurrency:
+      group: publish-${{ needs.validate.outputs.commit }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: winnow-image
+      - name: Load the image that passed the checks
+        run: docker load -i winnow-image.tar
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: python3 scripts/ci/publish_image.py publish --image winnow:ci --version "$VERSION"
+
+  latest:
+    name: Latest
+    if: github.ref == 'refs/heads/main'
+    needs: [publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    # One at a time. A waiting job that is replaced by a newer one loses nothing: each looks for the newest commit itself.
+    concurrency:
+      group: publish-latest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Point latest at the newest image
+        run: python3 scripts/ci/publish_image.py latest
+
+  # What the yt-dlp update waits for after its merge. See Checks for why it looks at the results itself.
+  published:
+    name: Published
+    if: always()
+    needs: [validate, checks, publish, latest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Look at the result of every job
+        env:
+          VALIDATE: ${{ needs.validate.result }}
+          CHECKS: ${{ needs.checks.result }}
+          PUBLISH: ${{ needs.publish.result }}
+          LATEST: ${{ needs.latest.result }}
+        run: |
+          echo "validate: $VALIDATE, checks: $CHECKS, publish: $PUBLISH, latest: $LATEST"
+          [ "$VALIDATE $CHECKS $PUBLISH" = "success success success" ] || exit 1
+          case "$GITHUB_REF_TYPE $LATEST" in
+            "branch success" | "branch cancelled" | "tag skipped") ;;
+            *) exit 1 ;;
+          esac

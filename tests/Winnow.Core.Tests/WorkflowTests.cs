@@ -1,0 +1,306 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Winnow.TestSupport;
+using YamlDotNet.Serialization;
+
+namespace Winnow.Core.Tests;
+
+/// <summary>
+/// The rules the GitHub workflows must keep (spec 002, research R2, R7 and R9): what starts them, who may write, and what
+/// publishing waits for. A mistake here could publish an unchecked image or hand rights to a stranger's pull request.
+/// </summary>
+public sealed partial class WorkflowTests
+{
+    private static readonly string Folder = Path.Combine(RepoPaths.Root, ".github", "workflows");
+
+    public static TheoryData<string> Files => [.. Directory.GetFiles(Folder, "*.y*ml").Select(f => Path.GetFileName(f))];
+
+    private static string Text(string file) => File.ReadAllText(Path.Combine(Folder, file));
+
+    private static Dictionary<object, object> Load(string file) =>
+        new DeserializerBuilder().Build().Deserialize<Dictionary<object, object>>(Text(file));
+
+    private static Dictionary<object, object> Map(object? node) => Assert.IsType<Dictionary<object, object>>(node);
+
+    private static Dictionary<object, object> Jobs(string file) => Map(Load(file)["jobs"]);
+
+    /// <summary>The job with this display name; names are part of the contract, ids are not.</summary>
+    private static (string Id, Dictionary<object, object> Job) JobNamed(string file, string name)
+    {
+        var (id, job) = Assert.Single(Jobs(file), j => Equals(Map(j.Value).GetValueOrDefault("name"), name));
+        return ((string)id, Map(job));
+    }
+
+    private static string[] List(object? node) => node switch
+    {
+        null => [],
+        string one => [one],
+        List<object> many => [.. many.Select(m => (string)m)],
+        Dictionary<object, object> map => [.. map.Keys.Select(k => (string)k)],
+        _ => throw new InvalidOperationException("Unexpected node " + node.GetType()),
+    };
+
+    private static List<Dictionary<object, object>> Steps(Dictionary<object, object> job) =>
+        job.GetValueOrDefault("steps") is List<object> steps ? [.. steps.Select(Map)] : [];
+
+    /// <summary>The write permissions of a job, or of the workflow when the job sets none.</summary>
+    private static string[] WritePermissions(Dictionary<object, object> job) =>
+        job.GetValueOrDefault("permissions") is Dictionary<object, object> own
+            ? [.. own.Where(p => Equals(p.Value, "write")).Select(p => (string)p.Key)]
+            : [];
+
+    [GeneratedRegex("^actions/[a-z-]+@[0-9a-f]{40}$")]
+    private static partial Regex PinnedOfficialAction();
+
+    [Theory]
+    [MemberData(nameof(Files))]
+    public void Every_workflow_reads_only_unless_a_job_says_otherwise(string file)
+    {
+        var permissions = Map(Load(file)["permissions"]);
+        Assert.Equal("read", Assert.Single(permissions, p => Equals(p.Key, "contents")).Value);
+        Assert.Single(permissions);
+        Assert.DoesNotContain("pull_request_target", List(Load(file)["on"]));
+    }
+
+    [Theory]
+    [MemberData(nameof(Files))]
+    public void Every_action_is_an_official_one_pinned_to_a_commit(string file)
+    {
+        foreach (var job in Jobs(file).Values.Select(Map))
+        {
+            if (job.TryGetValue("uses", out var called))
+            {
+                Assert.StartsWith("./.github/workflows/", (string)called, StringComparison.Ordinal);
+            }
+
+            foreach (var step in Steps(job).Where(s => s.ContainsKey("uses")))
+            {
+                Assert.Matches(PinnedOfficialAction(), (string)step["uses"]);
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Files))]
+    public void Every_job_has_a_time_limit_and_a_named_runner(string file)
+    {
+        foreach (var job in Jobs(file).Values.Select(Map).Where(j => !j.ContainsKey("uses")))
+        {
+            Assert.Equal("ubuntu-24.04", job["runs-on"]);
+            Assert.InRange(int.Parse((string)job["timeout-minutes"], CultureInfo.InvariantCulture), 1, 120);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Files))]
+    public void Text_from_outside_never_becomes_part_of_a_command(string file)
+    {
+        var commands = Jobs(file).Values.Select(Map).SelectMany(Steps).Where(s => s.ContainsKey("run")).Select(s => (string)s["run"]);
+
+        Assert.All(commands, run => Assert.DoesNotContain("${{", run, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Checks_start_on_pull_requests_and_when_called_and_never_write()
+    {
+        Assert.Equal(["pull_request", "workflow_call"], List(Load("checks.yml")["on"]).Order(StringComparer.Ordinal));
+        Assert.All(Jobs("checks.yml").Values.Select(Map), job => Assert.DoesNotContain("permissions", job.Keys));
+        Assert.DoesNotContain("secrets.", Text("checks.yml"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void All_checks_passed_waits_for_every_other_check_and_cannot_be_skipped()
+    {
+        string[] names = ["Formatting", "Build and tests", "Secret scan", "Container image"];
+        var (_, gate) = JobNamed("checks.yml", "All checks passed");
+
+        Assert.Equal(names.Select(n => JobNamed("checks.yml", n).Id).Order(StringComparer.Ordinal), List(gate["needs"]).Order(StringComparer.Ordinal));
+        Assert.Equal(names.Length + 1, Jobs("checks.yml").Count);
+        Assert.Equal("always()", gate["if"]);
+        Assert.All(names, n => Assert.DoesNotContain("if", JobNamed("checks.yml", n).Job.Keys));
+        Assert.DoesNotContain("continue-on-error", Text("checks.yml"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Only_an_older_run_of_a_pull_request_is_cancelled()
+    {
+        var concurrency = Map(Load("checks.yml")["concurrency"]);
+
+        Assert.Equal("${{ github.event_name == 'pull_request' }}", concurrency["cancel-in-progress"]);
+        // A called workflow shares the caller's context, so the run id keeps runs on main and tags apart.
+        Assert.Equal("checks-${{ github.event.pull_request.number || github.run_id }}", concurrency["group"]);
+    }
+
+    [Fact]
+    public void Checks_run_the_same_scripts_as_a_developer_and_keep_the_results_after_a_failure()
+    {
+        string Commands(string name) => string.Join('\n', Steps(JobNamed("checks.yml", name).Job).Select(s => s.GetValueOrDefault("run")));
+
+        Assert.Contains("scripts/lint.sh", Commands("Formatting"), StringComparison.Ordinal);
+        Assert.Contains("scripts/run-tests.sh", Commands("Build and tests"), StringComparison.Ordinal);
+        Assert.Contains("scripts/secret-scan.sh", Commands("Secret scan"), StringComparison.Ordinal);
+        Assert.Contains("scripts/container-smoke-test.sh", Commands("Container image"), StringComparison.Ordinal);
+
+        var tests = JobNamed("checks.yml", "Build and tests").Job;
+        Assert.Contains("postgres", Map(tests["services"]).Keys);
+        var upload = Assert.Single(Steps(tests), s => ((string?)s.GetValueOrDefault("uses"))?.StartsWith("actions/upload-artifact@", StringComparison.Ordinal) == true);
+        Assert.Equal("always()", upload["if"]);
+    }
+
+    [Fact]
+    public void The_secret_scan_sees_the_whole_history()
+    {
+        var checkout = Steps(JobNamed("checks.yml", "Secret scan").Job)[0];
+
+        Assert.Equal("0", Map(checkout["with"])["fetch-depth"]);
+    }
+
+    [Fact]
+    public void The_image_is_kept_only_when_the_caller_publishes_and_only_after_the_smoke_test()
+    {
+        var steps = Steps(JobNamed("checks.yml", "Container image").Job);
+        var smoke = steps.FindIndex(s => ((string?)s.GetValueOrDefault("run"))?.Contains("container-smoke-test.sh", StringComparison.Ordinal) == true);
+
+        Assert.All(steps[(smoke + 1)..], s => Assert.Equal("inputs.keep-image", s["if"]));
+        Assert.NotEmpty(steps[(smoke + 1)..]);
+        Assert.Equal("false", Map(Map(Map(Map(Load("checks.yml")["on"])["workflow_call"])["inputs"])["keep-image"])["default"]);
+    }
+
+    [Fact]
+    public void Publishing_starts_only_for_main_and_version_tags()
+    {
+        var push = Map(Assert.Single(Map(Load("publish.yml")["on"]), e => Equals(e.Key, "push")).Value);
+
+        Assert.Single(Map(Load("publish.yml")["on"]));
+        Assert.Equal(["main"], List(push["branches"]));
+        Assert.Equal(["v*"], List(push["tags"]));
+        Assert.Equal(2, push.Count);
+    }
+
+    [Fact]
+    public void Nothing_is_published_before_the_push_is_validated_and_every_check_has_passed()
+    {
+        var validate = JobNamed("publish.yml", "Validate").Id;
+        var (checksId, checks) = JobNamed("publish.yml", "Checks");
+        var (publishId, publish) = JobNamed("publish.yml", "Publish");
+        var latest = JobNamed("publish.yml", "Latest").Job;
+
+        Assert.Equal("./.github/workflows/checks.yml", checks["uses"]);
+        Assert.Equal("true", Map(checks["with"])["keep-image"]);
+        Assert.Equal([validate], List(checks["needs"]));
+        Assert.Equal([validate, checksId], List(publish["needs"]));
+        Assert.Equal([publishId], List(latest["needs"]));
+        Assert.DoesNotContain("if", publish.Keys); // an "if" could let it run after a failed check
+        Assert.Equal("github.ref == 'refs/heads/main'", latest["if"]);
+        Assert.DoesNotContain("docker build", Text("publish.yml"), StringComparison.Ordinal);
+        Assert.DoesNotContain("build-image", Text("publish.yml"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Only_the_jobs_that_publish_may_write_packages()
+    {
+        var writers = Files.Select(f => (string)f.Data).SelectMany(f => Jobs(f).Values.Select(Map).Where(j => WritePermissions(j).Length > 0)
+            .Select(j => (File: f, Job: (string)j["name"], Rights: string.Join(',', WritePermissions(j)))));
+
+        Assert.Equal([("publish.yml", "Latest", "packages"), ("publish.yml", "Publish", "packages")], writers.OrderBy(w => w.Job, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Publishing_waits_its_turn_per_commit_and_latest_waits_its_turn_overall()
+    {
+        var publish = Map(JobNamed("publish.yml", "Publish").Job["concurrency"]);
+        var latest = Map(JobNamed("publish.yml", "Latest").Job["concurrency"]);
+
+        Assert.Equal("publish-${{ needs.validate.outputs.commit }}", publish["group"]);
+        Assert.Equal("publish-latest", latest["group"]);
+        Assert.Equal("false", publish["cancel-in-progress"]);
+        Assert.Equal("false", latest["cancel-in-progress"]);
+        Assert.DoesNotContain("concurrency", Load("publish.yml").Keys); // a group for the whole run would drop merges
+    }
+
+    [Theory]
+    [InlineData("branch", "success success success success", true)]
+    [InlineData("branch", "success success success cancelled", true)] // replaced by a newer run that does the same work
+    [InlineData("branch", "success success success skipped", false)]
+    [InlineData("branch", "success success success failure", false)]
+    [InlineData("branch", "success failure skipped skipped", false)]
+    [InlineData("branch", "success success cancelled skipped", false)]
+    [InlineData("tag", "success success success skipped", true)]
+    [InlineData("tag", "failure skipped skipped skipped", false)]
+    [InlineData("tag", "success success failure skipped", false)]
+    public void Published_tells_a_published_image_from_a_failed_run(string refType, string results, bool published)
+    {
+        var job = JobNamed("publish.yml", "Published").Job;
+        Assert.Equal("always()", job["if"]);
+        Assert.Equal(["validate", "checks", "publish", "latest"], List(job["needs"]));
+        var step = Assert.Single(Steps(job));
+        var start = new ProcessStartInfo("bash") { ArgumentList = { "-e", "-c", (string)step["run"] }, RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (var (variable, result) in new[] { "VALIDATE", "CHECKS", "PUBLISH", "LATEST" }.Zip(results.Split(' ')))
+        {
+            Assert.Contains(variable, Map(step["env"]).Keys);
+            start.Environment[variable] = result;
+        }
+
+        start.Environment["GITHUB_REF_TYPE"] = refType;
+        using var bash = Process.Start(start)!;
+        bash.StandardOutput.ReadToEnd();
+        bash.WaitForExit();
+
+        Assert.Equal(published, bash.ExitCode == 0);
+    }
+
+    [Fact]
+    public void The_yt_dlp_update_runs_twice_a_day_or_by_hand_and_never_twice_at_once()
+    {
+        var workflow = Load("yt-dlp-update.yml");
+
+        Assert.Equal(["schedule", "workflow_dispatch"], List(workflow["on"]).Order(StringComparer.Ordinal));
+        var cron = (string)Map(Assert.Single((List<object>)Map(workflow["on"])["schedule"]))["cron"];
+        Assert.Matches(@"^[1-9]\d? \d{1,2},\d{1,2} \* \* \*$", cron);
+        var hours = cron.Split(' ')[1].Split(',').Select(h => int.Parse(h, CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(12, hours[1] - hours[0]);
+        Assert.Equal("yt-dlp-update", Map(workflow["concurrency"])["group"]);
+        Assert.Equal("false", Map(workflow["concurrency"])["cancel-in-progress"]);
+    }
+
+    [Fact]
+    public void The_updaters_key_is_used_once_in_an_environment_of_its_own_for_a_token_with_two_rights()
+    {
+        var (_, job) = Assert.Single(Jobs("yt-dlp-update.yml"));
+        Assert.Equal("yt-dlp-update", Map(job)["environment"]);
+
+        var token = Map(Assert.Single(Steps(Map(job)), s => ((string?)s.GetValueOrDefault("uses"))?.StartsWith("actions/create-github-app-token@", StringComparison.Ordinal) == true)["with"]);
+        Assert.Equal("${{ secrets.UPDATER_APP_PRIVATE_KEY }}", token["private-key"]);
+        Assert.Equal(["client-id", "permission-contents", "permission-pull-requests", "private-key"], token.Keys.Select(k => (string)k).Order(StringComparer.Ordinal));
+        Assert.Single(Directory.GetFiles(Folder).SelectMany(File.ReadAllLines), line => line.Contains("secrets.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_updater_waits_for_jobs_that_exist()
+    {
+        var script = File.ReadAllText(Path.Combine(RepoPaths.Root, "scripts", "ci", "ytdlp_update.py"));
+
+        Assert.Contains($"CHECK_BEFORE_MERGE = \"{JobNamed("checks.yml", "All checks passed").Job["name"]}\"", script, StringComparison.Ordinal);
+        Assert.Contains($"CHECK_AFTER_MERGE = \"{JobNamed("publish.yml", "Published").Job["name"]}\"", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Stacks_and_documentation_name_the_published_image()
+    {
+        foreach (var stack in new[] { "deploy/stack.yml", "deploy/examples/postgres/stack.yml" })
+        {
+            var yaml = new DeserializerBuilder().Build().Deserialize<Dictionary<object, object>>(File.ReadAllText(Path.Combine(RepoPaths.Root, stack)));
+            Assert.Equal("ghcr.io/j-c/winnow:latest", Map(Map(yaml["services"])["winnow"])["image"]);
+        }
+
+        var readers = new[] { "deploy", "docs" }.SelectMany(d => Directory.GetFiles(Path.Combine(RepoPaths.Root, d), "*", SearchOption.AllDirectories))
+            .Append(Path.Combine(RepoPaths.Root, "README.md"));
+        Assert.All(readers, file =>
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("ghcr.io/example", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("<image>", text, StringComparison.Ordinal);
+        });
+    }
+}

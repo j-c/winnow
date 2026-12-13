@@ -1,8 +1,39 @@
 # Deployment
 
 Winnow is one container. It listens on plain HTTP on port 8080, keeps its data in `/data`, and takes all its settings
-from environment variables and secret files ([configuration](./configuration.md)). Everything below uses placeholder names;
-replace them with your own.
+from environment variables and secret files ([configuration](./configuration.md)). Everything below except the image uses placeholder
+names; replace them with your own.
+
+## In short
+
+You need a Docker Swarm (`docker swarm init` makes one of a single machine) with an amd64 node. The image is public, so no registry
+login is needed and nothing has to be built.
+
+1. Copy [`deploy/stack.yml`](../deploy/stack.yml) and [choose the image](#choosing-an-image) in it.
+2. Choose [how it is protected](#choose-how-it-is-protected), the [database](#database-sqlite-or-postgresql) and the
+   [language model](#choosing-a-language-model), and create the [secrets](#secrets).
+3. `docker stack deploy -c stack.yml winnow`, then `docker service ps winnow_winnow`. It becomes healthy within a minute.
+
+## Choosing an image
+
+| Image | What it is | Changes |
+|---|---|---|
+| `ghcr.io/j-c/winnow:latest` | the newest build of `main`, with the newest `yt-dlp` | with every change |
+| `ghcr.io/j-c/winnow:sha-<commit>` | the build of one commit | never |
+| `ghcr.io/j-c/winnow:<version>`, such as `0.1.0` | a version | never |
+
+Pin a commit or a version, so that your Swarm runs what you chose until you choose again. A digest
+(`ghcr.io/j-c/winnow@sha256:...`) also works. A version keeps the `yt-dlp` it was made with; newer `yt-dlp` releases arrive as new
+commit builds and in `latest`.
+
+All builds are on the project's package page on GitHub. To see which commit and which `yt-dlp` an image holds, for example to find the tag to
+pin for the current `latest`:
+
+```bash
+docker buildx imagetools inspect ghcr.io/j-c/winnow:latest --format '{{json .Image.Config.Labels}}'
+```
+
+`org.opencontainers.image.revision` is the commit and `io.github.yt-dlp.version` the `yt-dlp` version.
 
 ## Choose how it is protected
 
@@ -17,7 +48,7 @@ replace them with your own.
 ### Forms
 
 ```bash
-docker run --rm -it <image> hash-password | docker secret create winnow_forms_password_hash -
+docker run --rm -it ghcr.io/j-c/winnow hash-password | docker secret create winnow_forms_password_hash -
 ```
 
 Set `Auth__Forms__Username` as an environment variable and map the secret to `Auth__Forms__PasswordHash`.
@@ -70,7 +101,7 @@ Session key. Sign-ins are protected by a key. Without a `DataProtection__Key` se
 one yourself and give it to every instance:
 
 ```bash
-docker run --rm <image> generate-key | docker secret create winnow_session_key -
+docker run --rm ghcr.io/j-c/winnow generate-key | docker secret create winnow_session_key -
 ```
 
 ## Choosing a language model
@@ -114,6 +145,57 @@ At startup the log names the `yt-dlp` version and where the session key came fro
 
 ## Updating
 
-`yt-dlp` is pinned in the image. When YouTube changes and captions stop downloading, build a new image with a newer
-`YTDLP_VERSION` build argument. Update the service with `docker service update --image <image>`: items still processing resume
-afterwards without being submitted again.
+1. Choose the new image and put it in the `image:` line of your stack file. Keep a note of the old one.
+2. Back up the data (below) if you may want to go back.
+3. `docker stack deploy -c stack.yml winnow`. Items still processing resume afterwards without being submitted again.
+
+A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
+
+### Going back
+
+Put the old image back in the stack file and deploy again. For a quick way back, `docker service rollback winnow_winnow` returns to what ran
+before the last update; correct the stack file too, or the next deploy brings the newer image back.
+
+**Your data.** Winnow updates its database when a newer image starts, and does not undo that. An older image usually runs on it, but may
+fail if the newer one changed the tables. Then restore the backup from before the update; gists made since are lost.
+
+### Backing up and restoring
+
+SQLite, on the node that holds the volume:
+
+```bash
+docker service scale winnow_winnow=0
+docker run --rm -v winnow_winnow-data:/data -v "$PWD:/backup" debian:stable-slim tar czf /backup/winnow-data.tgz -C /data .
+docker service scale winnow_winnow=1
+```
+
+To restore, stop the service in the same way, then:
+
+```bash
+docker run --rm -v winnow_winnow-data:/data -v "$PWD:/backup" debian:stable-slim \
+  sh -c 'find /data -mindepth 1 -delete && tar xzf /backup/winnow-data.tgz -C /data'
+```
+
+and deploy the older image. The backup holds your session key as well as your library, so keep it private. With PostgreSQL, use `pg_dump`
+and `pg_restore` on your server.
+
+## When captions stop downloading
+
+YouTube changes now and then, and an older `yt-dlp` stops working: videos that have captions fail one after another. Update to the
+newest image; it usually has a `yt-dlp` that works again. The log names the version at startup.
+
+New `yt-dlp` releases are published after automatic checks, but **those checks do not try YouTube itself**, so a new release can also be the one
+that fails. If captions worked before an update and not after it, [go back](#going-back) to the earlier image and report it. How the
+maintainer undoes a release is in [releasing](./releasing.md).
+
+## If the image is not public
+
+A fork, or a copy you keep private, needs a login. Create a GitHub token (classic) that has only `read:packages`, then on a manager node:
+
+```bash
+printf '%s' '<token>' | docker login ghcr.io -u <github user> --password-stdin
+docker stack deploy --with-registry-auth -c stack.yml winnow
+```
+
+`--with-registry-auth` passes the login to the nodes that run the service; leave it out and other nodes cannot pull. Docker keeps the
+token on the manager in `~/.docker/config.json`.
