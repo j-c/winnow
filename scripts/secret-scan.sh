@@ -10,6 +10,14 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   echo "This clone does not have the full history; a scan would miss commits." >&2
   exit 1
 fi
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
 # The container's user does not own the files, so Git has to be told that the folder is safe.
 docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
-  "$GITLEAKS" git /repo --no-banner --redact --verbose --log-opts=HEAD
+  "$GITLEAKS" git /repo --no-banner --redact --verbose --log-opts=HEAD 2>&1 | tee "$log"
+
+# gitleaks also reports success when Git fails and it has read no commits, or only some.
+if grep -q 'fatal:' "$log" || ! grep -Eq '(^|[^0-9])[1-9][0-9]* commits scanned' "$log"; then
+  echo "The history was not scanned completely, so this does not count as clean." >&2
+  exit 1
+fi
