@@ -62,3 +62,32 @@ updated (10 s), rolled back with `docker service rollback` (15 s), restored the 
 | US4-5 declined | `test_a_release_declined_by_closing...` | none |
 | US5-1 deploy, update, pin and roll back from the documentation | none (needs a Swarm) | local Swarm, and §3 |
 | US5-2 pull without a login | none (needs the public package) | §3 |
+
+## On GitHub, before the merge (§2), 2026-12-13
+
+**Good run**: pull request #3, [run 49109002939](https://github.com/j-c/winnow/actions/runs/49109002939). All checks passed in about 4 minutes
+(SC-001: 15). *Build and tests* took 3 min 38 s, *Formatting* 1 min 21 s, *Container image* 56 s, *Secret scan* 11 s.
+
+**Deliberate mistakes**, one pull request each, closed afterwards. *All checks passed* failed in all seven, and none of them started a
+publishing run (SC-003).
+
+| Mistake | Failed check | Reason shown on the run | Run |
+|---|---|---|---|
+| compile error (#4) | Build and tests, Container image | the compiler error, in the log | [49109433586](https://github.com/j-c/winnow/actions/runs/49109433586) |
+| failing test (#5) | Build and tests | "1 test failed" | [49109439165](https://github.com/j-c/winnow/actions/runs/49109439165) |
+| untested code (#6) | Build and tests | "Line coverage 84.2% is below the floor of 90%" | [49109443902](https://github.com/j-c/winnow/actions/runs/49109443902) |
+| no PostgreSQL (#7) | Build and tests | "No PostgreSQL test passed", "25 tests were skipped for a reason that is not allowed" | [49109450268](https://github.com/j-c/winnow/actions/runs/49109450268) |
+| wrong indentation (#8) | Formatting | the file and line, in the log | [49109453947](https://github.com/j-c/winnow/actions/runs/49109453947) |
+| made-up key, removed again in the next commit (#9) | Secret scan | the finding, redacted, in the log | [49109459313](https://github.com/j-c/winnow/actions/runs/49109459313) |
+| wrong entry point (#10) | Container image | the failed smoke checks, in the log | [49109464774](https://github.com/j-c/winnow/actions/runs/49109464774) |
+
+**Refused tags**, deleted afterwards: `vfoo` ("not a version") and `v0.0.1` on a commit outside `main` ("not on main"). Both failed in *Validate*;
+no later job ran except *Published*, which reported the failure.
+
+**First publish**: signed in with the workflow's token, GitHub's registry answers "not found" for a package that does not exist yet, which the
+script takes as "publish it". Tried read-only from #4.
+
+**Found and fixed**: gitleaks reports success when Git fails and no commit was read. `scripts/secret-scan.sh` now fails in that case, with tests.
+The GitHub runs were not affected.
+
+**Not seen by the author**: how the report looks on the summary page. Its text was checked locally, its reasons on the runs.

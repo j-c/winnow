@@ -12,7 +12,7 @@ owner, on GitHub or on the Swarm. Field rules are cited as `data-model.md Entity
 
 ## Status (updated 2026-12-13)
 
-T001 to T036 are done: everything works locally. The constitution is amended (v1.3.0), so nothing blocks a version tag once publishing works. The GitHub App exists (created by the owner). Its key is created and stored only after the repository is public (T042).
+T001 to T039 are done. Next is the owner's part, T040 to T046, from pull request #3. The constitution is amended (v1.3.0), so nothing blocks a version tag once publishing works. The GitHub App exists (created by the owner). Its key is created and stored only after the repository is public (T042).
 
 ---
 
@@ -142,9 +142,9 @@ requests and two temporary tags of T039. Not approved: merging anything, or chan
 
 - [X] T035 Run everything in quickstart §1 again, plus `docker stack config` on both stacks; check that all new files pass `RepoHygieneTests`
 - [X] T036 Map each acceptance scenario in `specs/002-ci-container-images/spec.md` to its test or quickstart step, in a table in `specs/002-ci-container-images/checklists/validation.md`
-- [ ] T037 Push the branch and open the pull request, with the owner's steps (T040 to T046) as a checklist in its description. If GitHub refuses the workflow files, report which token permission is missing and stop
-- [ ] T038 [US1] Confirm the good run on the feature's own pull request, its report and its duration (SC-001); fix what only GitHub shows; record in `specs/002-ci-container-images/checklists/validation.md`
-- [ ] T039 [US1] Open the seven throwaway pull requests of quickstart §2, record which check failed in each, then close them and delete their branches. Use a made-up key, never a real one. Then push the two refused tags of quickstart §2, confirm that both runs fail in *Validate*, and delete the tags
+- [X] T037 Push the branch and open the pull request, with the owner's steps (T040 to T046) as a checklist in its description. If GitHub refuses the workflow files, report which token permission is missing and stop
+- [X] T038 [US1] Confirm the good run on the feature's own pull request, its report and its duration (SC-001); fix what only GitHub shows; record in `specs/002-ci-container-images/checklists/validation.md`
+- [X] T039 [US1] Open the seven throwaway pull requests of quickstart §2, record which check failed in each, then close them and delete their branches. Use a made-up key, never a real one. Then push the two refused tags of quickstart §2, confirm that both runs fail in *Validate*, and delete the tags
 
 **Checkpoint**: everything that can be shown before the merge has been shown and recorded. Hand over to the owner.
 
