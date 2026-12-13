@@ -108,14 +108,14 @@ Not started. The constitution is amended (v1.3.0), so nothing blocks a version t
 
 ### Tests
 
-- [ ] T025 [P] [US4] `scripts/ci/tests/test_ytdlp_update.py`, with GitHub faked and Git run on temporary repositories, covering every branch of the diagram in `data-model.md` ("`yt-dlp` release"): bad name, missing files, not newer, held before and reverted, closed pull request, open pull request replaced by a newer release, checks fail, checks never appear, time-out, branch changed by someone else before the merge, merged but publishing fails. The proposed commit changes exactly one line of `Dockerfile`; otherwise nothing is pushed
-- [ ] T026 [P] [US4] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `yt-dlp-update.yml` starts only on a schedule (twice a day) and by hand; uses the environment `yt-dlp-update`; the App's key is used only in the token step; the token is limited to this repository; two runs cannot overlap
+- [X] T025 [P] [US4] `scripts/ci/tests/test_ytdlp_update.py`, with GitHub faked and Git run on temporary repositories, covering every branch of the diagram in `data-model.md` ("`yt-dlp` release"): bad name, missing files, not newer, held before and reverted, closed pull request, open pull request replaced by a newer release, checks fail, checks never appear, time-out, branch changed by someone else before the merge, merged but publishing fails. The proposed commit changes exactly one line of `Dockerfile`; otherwise nothing is pushed
+- [X] T026 [P] [US4] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `yt-dlp-update.yml` starts only on a schedule (twice a day) and by hand; uses the environment `yt-dlp-update`; the App's key is used only in the token step; the token is limited to this repository; two runs cannot overlap
 
 ### Implementation
 
-- [ ] T027 [US4] Write `scripts/ci/ytdlp_update.py` by research R10: expected check names are constants that match contracts/workflows.md; merges with the exact commit it created; T025 passes
-- [ ] T028 [US4] Create `.github/workflows/yt-dlp-update.yml`: full history, App token, the script, an outcome in the job summary, and a clear message when the App's settings are missing (depends on T026, T027)
-- [ ] T029 [US4] Reword the `yt-dlp` comment in `Dockerfile`: the version is updated automatically, keep the `ARG` on one line, how to undo. Leave the version at 2026.10.26 so that the first real run has work to do
+- [X] T027 [US4] Write `scripts/ci/ytdlp_update.py` by research R10: expected check names are constants that match contracts/workflows.md; merges with the exact commit it created; T025 passes
+- [X] T028 [US4] Create `.github/workflows/yt-dlp-update.yml`: full history, App token, the script, an outcome in the job summary, and a clear message when the App's settings are missing (depends on T026, T027)
+- [X] T029 [US4] Reword the `yt-dlp` comment in `Dockerfile`: the version is updated automatically, keep the `ARG` on one line, how to undo. Leave the version at 2026.10.26 so that the first real run has work to do
 
 **Checkpoint**: the update is ready; its first real run is T045.
 

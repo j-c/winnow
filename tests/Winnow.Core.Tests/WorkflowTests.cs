@@ -249,4 +249,39 @@ public sealed partial class WorkflowTests
 
         Assert.Equal(published, bash.ExitCode == 0);
     }
+
+    [Fact]
+    public void The_yt_dlp_update_runs_twice_a_day_or_by_hand_and_never_twice_at_once()
+    {
+        var workflow = Load("yt-dlp-update.yml");
+
+        Assert.Equal(["schedule", "workflow_dispatch"], List(workflow["on"]).Order(StringComparer.Ordinal));
+        var cron = (string)Map(Assert.Single((List<object>)Map(workflow["on"])["schedule"]))["cron"];
+        Assert.Matches(@"^[1-9]\d? \d{1,2},\d{1,2} \* \* \*$", cron);
+        var hours = cron.Split(' ')[1].Split(',').Select(h => int.Parse(h, CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(12, hours[1] - hours[0]);
+        Assert.Equal("yt-dlp-update", Map(workflow["concurrency"])["group"]);
+        Assert.Equal("false", Map(workflow["concurrency"])["cancel-in-progress"]);
+    }
+
+    [Fact]
+    public void The_updaters_key_is_used_once_in_an_environment_of_its_own_for_a_token_with_two_rights()
+    {
+        var (_, job) = Assert.Single(Jobs("yt-dlp-update.yml"));
+        Assert.Equal("yt-dlp-update", Map(job)["environment"]);
+
+        var token = Map(Assert.Single(Steps(Map(job)), s => ((string?)s.GetValueOrDefault("uses"))?.StartsWith("actions/create-github-app-token@", StringComparison.Ordinal) == true)["with"]);
+        Assert.Equal("${{ secrets.UPDATER_APP_PRIVATE_KEY }}", token["private-key"]);
+        Assert.Equal(["client-id", "permission-contents", "permission-pull-requests", "private-key"], token.Keys.Select(k => (string)k).Order(StringComparer.Ordinal));
+        Assert.Single(Directory.GetFiles(Folder).SelectMany(File.ReadAllLines), line => line.Contains("secrets.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_updater_waits_for_jobs_that_exist()
+    {
+        var script = File.ReadAllText(Path.Combine(RepoPaths.Root, "scripts", "ci", "ytdlp_update.py"));
+
+        Assert.Contains($"CHECK_BEFORE_MERGE = \"{JobNamed("checks.yml", "All checks passed").Job["name"]}\"", script, StringComparison.Ordinal);
+        Assert.Contains($"CHECK_AFTER_MERGE = \"{JobNamed("publish.yml", "Published").Job["name"]}\"", script, StringComparison.Ordinal);
+    }
 }
