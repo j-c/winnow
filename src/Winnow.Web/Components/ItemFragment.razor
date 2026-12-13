@@ -1,10 +1,7 @@
 @* One item: video details, then its progress, failure or gist. Drawn on the item page, by the status endpoint and on the live stream. *@
 <article class="item" data-status="@View.Item.Status.ToString().ToLowerInvariant()" data-item-id="@View.Item.Id">
     <header class="item-head">
-        @if (View.Item.ThumbnailUrl is { } thumb)
-        {
-            <img class="thumb" src="@thumb" alt="" loading="lazy" width="160" height="90">
-        }
+        <img class="thumb" src="@Display.ThumbnailUrl(View.Item)" alt="" loading="lazy" width="160" height="90">
         <div class="item-meta">
             <h1 class="item-title">@(View.Item.Title ?? "YouTube video")</h1>
             @if (View.Item.ChannelName is { } channel)

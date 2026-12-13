@@ -32,6 +32,17 @@ var videos = new (string Id, string? Track, bool Auto, int MaxEvents)[]
     ("kXxdN0xAvdc", null, false, 0),                   // 12 h video, only a live_chat pseudo-track
     ("2hJkprFnzhY", null, false, 0),                   // 2 h 54 min podcast (metadata only)
 };
+
+// With --samples, records the eval videos in full instead, for a git-ignored folder: whole transcripts belong to the
+// people who made the videos and must not be committed.
+//   ... -- --yt-dlp /path/to/yt-dlp --samples evals/Winnow.Evals/samples.json --out evals/recordings
+var samplesFile = Arg("--samples", "");
+if (samplesFile.Length > 0)
+{
+    videos = [.. JsonNode.Parse(File.ReadAllText(samplesFile))!["samples"]!.AsArray().Select(s =>
+        (s!["video"]!.GetValue<string>(), (string?)s["track"]!.GetValue<string>(), s["kind"]!.GetValue<string>() != "human", int.MaxValue))];
+}
+
 const string MissingVideoId = "aaaaaaaaaaa";
 
 (int Exit, string Out, string Err) Run(params string[] a)
@@ -137,6 +148,11 @@ foreach (var (id, track, auto, maxEvents) in videos)
     {
         Directory.Delete(tmp, recursive: true);
     }
+}
+
+if (samplesFile.Length > 0)
+{
+    return;
 }
 
 Console.WriteLine($"Recording error for missing video {MissingVideoId} ...");

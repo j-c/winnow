@@ -69,16 +69,39 @@ Providers are named (any name). Tasks refer to providers by name.
 | Key | Required | Notes |
 |---|---|---|
 | `Llm:Providers:{name}:Type` | yes | `openai-compatible` or `anthropic` |
-| `Llm:Providers:{name}:BaseUrl` | for `openai-compatible` | e.g. `https://api.openai.com/v1`, a LiteLLM or OpenRouter URL, or a local Ollama `http://ollama:11434/v1` |
+| `Llm:Providers:{name}:BaseUrl` | for `openai-compatible` | e.g. `https://api.openai.com/v1`, Azure `https://{resource}.openai.azure.com/openai/v1/`, a LiteLLM or OpenRouter URL, or a local Ollama `http://ollama:11434/v1`. For `anthropic`, optional: defaults to `https://api.anthropic.com`; Claude on Azure is `https://{resource}.services.ai.azure.com/anthropic` |
 | `Llm:Providers:{name}:ApiKey` | usually | **Secret.** May be omitted for keyless local endpoints |
 | `Llm:Providers:{name}:TimeoutSeconds` | no | Default `120` |
 | `Llm:Tasks:gist:Provider` | yes | Provider name |
-| `Llm:Tasks:gist:Model` | yes | Model identifier as the provider expects it |
+| `Llm:Tasks:gist:Model` | yes | Model identifier as the provider expects it (on Azure, the deployment name) |
 | `Llm:Tasks:gist:InputTokenLimit` | yes | Used for sectioning |
 | `Llm:Tasks:gist:MaxOutputTokens` | no | Default `2000` |
 | `Llm:Tasks:gist:StructuredOutput` | no | `native` (default) or `prompt` |
 | `Llm:Tasks:section-summary:*` | no | Same keys as above; falls back to `gist` |
 | `Llm:CharsPerToken` | no | Default `3.0`; conservative estimate used only for sectioning |
+
+### Example: Azure model inference (Microsoft Foundry)
+
+Azure needs no special provider type. Use the resource's v1 endpoints and an API key from
+the deployment's details page in the Foundry portal. Entra ID (token) auth is not supported
+yet.
+
+```text
+# A GPT or other OpenAI-format deployment
+Llm__Providers__azure__Type=openai-compatible
+Llm__Providers__azure__BaseUrl=https://<resource>.openai.azure.com/openai/v1/
+Llm__Providers__azure__ApiKey=<secret>
+Llm__Tasks__gist__Provider=azure
+Llm__Tasks__gist__Model=<deployment name>
+
+# A Claude deployment on the same resource
+Llm__Providers__azureclaude__Type=anthropic
+Llm__Providers__azureclaude__BaseUrl=https://<resource>.services.ai.azure.com/anthropic
+Llm__Providers__azureclaude__ApiKey=<secret>
+```
+
+Set `StructuredOutput=prompt` for models that do not support JSON-schema output. Azure
+does not report a cost, so call records have no `ReportedCost`.
 
 ## YouTube
 

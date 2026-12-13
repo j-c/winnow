@@ -42,5 +42,5 @@ LlmResult<T>
 
 | Type | Covers |
 |---|---|
-| `openai-compatible` | OpenAI, LiteLLM, OpenRouter, Ollama, vLLM, other gateways |
-| `anthropic` | Anthropic Messages API |
+| `openai-compatible` | OpenAI, Azure model inference / Microsoft Foundry (OpenAI v1 endpoint), LiteLLM, OpenRouter, Ollama, vLLM, other gateways |
+| `anthropic` | Anthropic Messages API, including Claude on Microsoft Foundry |

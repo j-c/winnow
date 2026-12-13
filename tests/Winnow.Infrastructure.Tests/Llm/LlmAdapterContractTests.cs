@@ -345,6 +345,22 @@ public abstract class LlmAdapterContractTests : IDisposable
     }
 
     [Fact]
+    public async Task A_schema_with_an_id_can_be_used_for_more_than_one_call()
+    {
+        // The real gist schema has an $id, which JsonSchema.Net registers globally unless told otherwise.
+        var schema = Schema.Replace("{\"type\":\"object\",\"additional", $"{{\"$id\":\"https://winnow.example.com/schemas/{Guid.NewGuid()}.json\",\"type\":\"object\",\"additional", StringComparison.Ordinal);
+        Assert.Contains("$id", schema);
+        StubOk("""{"name":"a","count":1}""", 1, 1);
+        var client = CreateClient();
+
+        for (var i = 0; i < 2; i++)
+        {
+            var result = await client.CompleteStructuredAsync<Answer>(Request with { OutputSchemaJson = schema }, TestContext.Current.CancellationToken);
+            Assert.True(result.IsSuccess, result.Error?.Message);
+        }
+    }
+
+    [Fact]
     public async Task An_unconfigured_task_is_a_configuration_error_not_a_provider_error()
     {
         var client = CreateClient();

@@ -34,3 +34,6 @@ playwright-report/
 Thumbs.db
 *.tmp
 *.swp
+
+# Full captions recorded for the evals: not ours to publish
+evals/recordings/

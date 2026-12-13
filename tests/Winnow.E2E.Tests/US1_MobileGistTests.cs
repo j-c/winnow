@@ -1,6 +1,9 @@
+using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
+using Winnow.Core.Items;
 using Winnow.Core.Transcripts;
 using Winnow.TestSupport;
 
@@ -99,12 +102,94 @@ public sealed class US1_MobileGistTests : IAsyncLifetime
         var firstPoint = page.Locator(".key-points li").First.Locator("a.time");
         Assert.Matches($@"watch\?v={Video}&t=\d+s$", await firstPoint.GetAttributeAsync("href"));
 
+        // The links in a key point have a full tap size but leave the lines of its text evenly spaced.
+        var uneven = await page.EvaluateAsync<string[]>("""
+            () => [...document.querySelectorAll('.key-points li')].flatMap(li => {
+              const links = [...li.querySelectorAll('a')].filter(a => a.getBoundingClientRect().height < 44).map(a => 'short link: ' + a.textContent);
+              const text = li.querySelector('.kp-text');
+              text.textContent = 'several words that wrap onto more than one line at phone width '.repeat(3);
+              const tops = [...text.getClientRects()].map(r => r.top);
+              const gaps = tops.slice(1).map((top, i) => Math.round(top - tops[i]));
+              return links.concat(gaps.length < 2 || gaps.some(gap => gap !== gaps[0]) ? ['line gaps: ' + gaps.join(',')] : []);
+            })
+            """);
+        Assert.Empty(uneven);
+
         await page.ClickAsync(".transcript summary");
         Assert.True(await page.Locator(".transcript[open]").IsVisibleAsync());
         Assert.True(await page.Locator(".segments li").First.IsVisibleAsync());
 
         var noHorizontalScroll = await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= document.documentElement.clientWidth");
         Assert.True(noHorizontalScroll, "The page scrolls horizontally at 360 px.");
+    }
+
+    [Fact]
+    public async Task US1_A_gist_finished_while_the_page_was_not_connected_still_appears()
+    {
+        await using var context = await _browser!.NewContextAsync();
+        var page = await context.NewPageAsync();
+        var connecting = new TaskCompletionSource<IRoute>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/events**", route => connecting.TrySetResult(route));
+        var id = await SubmitAsync();
+        await page.GotoAsync($"{_app.ServerAddress}/items/{id}");
+        Assert.Equal(0, await page.Locator("[data-status=done]").CountAsync());
+
+        // The page is drawn and its stream is held back: the video finishes in between.
+        var stream = await connecting.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        _gate.Set();
+        await WaitForDoneAsync(id);
+        await stream.ContinueAsync();
+
+        await page.WaitForSelectorAsync("[data-status=done]", new PageWaitForSelectorOptions { Timeout = 5_000 });
+        await page.WaitForSelectorAsync(".transcript summary", new PageWaitForSelectorOptions { Timeout = 5_000 });
+    }
+
+    [Fact]
+    public async Task US1_The_transcript_appears_when_the_gist_is_finished_right_after_another_update()
+    {
+        await using var context = await _browser!.NewContextAsync();
+        var page = await context.NewPageAsync();
+        var id = await SubmitAsync();
+        await page.GotoAsync($"{_app.ServerAddress}/items/{id}");
+
+        // htmx connects new content only after its settle delay (20 ms). Stretched here, so the last update falls inside it.
+        await page.EvaluateAsync("htmx.config.defaultSettleDelay = 3000");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.RunAndWaitForResponseAsync(
+            () =>
+            {
+                _app.Services.GetRequiredService<IItemEvents>().Publish(new ItemChange(id, ItemChangeKind.Updated));
+                return Task.CompletedTask;
+            },
+            response => response.Url.EndsWith("/transcript", StringComparison.Ordinal));
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        _gate.Set();
+
+        await page.WaitForSelectorAsync(".transcript summary", new PageWaitForSelectorOptions { Timeout = 10_000 });
+    }
+
+    private async Task<string> SubmitAsync()
+    {
+        using var http = new HttpClient();
+        var response = await http.PostAsJsonAsync(_app.ServerAddress + "/api/v1/items", new { url = $"https://youtu.be/{Video}" }, TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(TestContext.Current.CancellationToken)).GetProperty("item").GetProperty("id").GetString()!;
+    }
+
+    private async Task WaitForDoneAsync(string id)
+    {
+        var items = _app.Services.GetRequiredService<IItemRepository>();
+        for (var i = 0; i < 200; i++)
+        {
+            if ((await items.GetAsync(id, TestContext.Current.CancellationToken))?.Status == ItemStatus.Done)
+            {
+                return;
+            }
+
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException("The item never finished.");
     }
 
     [Fact]

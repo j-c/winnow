@@ -109,6 +109,26 @@ returned), latency, outcome and error code. Cost is recorded **only** when the r
 reports one, e.g. OpenRouter `usage.cost` or LiteLLM's response-cost header. The adapter
 captures it through a delegating HTTP handler. No price tables, no estimates.
 
+**Azure model inference (Microsoft Foundry), added 2026-11-26**: the provider used for
+live validation (spec clarification 2026-11-26). It needs no third adapter, because
+Foundry exposes both wire protocols with API-key auth:
+- `openai-compatible` with `BaseUrl` = `https://{resource}.openai.azure.com/openai/v1/`
+  (the `services.ai.azure.com` host also works). The v1 API takes no `api-version`
+  parameter, accepts the key as a bearer token, and serves Azure OpenAI and other
+  providers' models (e.g. DeepSeek, Grok) that use the OpenAI chat completions format.
+  `Model` is the **deployment name**. For non-OpenAI models that lack JSON-schema output,
+  set `StructuredOutput: prompt`.
+- `anthropic` with `BaseUrl` = `https://{resource}.services.ai.azure.com/anthropic` (the
+  SDK appends `/v1/messages`). Foundry accepts the SDK's `x-api-key` header.
+- Foundry reports no cost in responses, so `ReportedCost` stays empty (FR-018).
+- Entra ID (token) auth is out of scope. Models that accept only Entra ID (e.g. some
+  Claude models on Foundry) need a later change, likely an optional
+  `Llm:Providers:{name}:Auth` setting backed by `Azure.Identity`.
+
+Rejected: a dedicated `azure` provider type or the Azure OpenAI SDK. The older
+`api-version` routes would need it, but the v1 routes do not, so it would add code and a
+dependency for no gain. Adapter tests pin both Foundry URL shapes against WireMock.
+
 **Verify**: the current package and namespace of the official Anthropic .NET SDK, and
 whether it implements `IChatClient` directly. If not, wrap it.
 
@@ -252,7 +272,9 @@ custom properties and supports `prefers-color-scheme`.
   The vendored htmx SSE extension (`sse-connect` / `sse-swap`) swaps it into the page, so
   there is no custom client code.
 - **Snapshot on (re)connect**: when a stream opens, the server first sends the current
-  fragment for every item that isn't finished. That covers mobile browsers dropping the
+  fragment for every item that isn't finished, plus every item the page names in
+  `?item={id}` because it was unfinished when the page was drawn (it may have finished
+  since). That covers mobile browsers dropping the
   connection in the background, and any events dropped on overflow. `EventSource`
   reconnects automatically.
 - **Proxy-friendly**: a heartbeat comment every `Winnow:EventHeartbeatSeconds` (default
@@ -382,7 +404,8 @@ constitution cites `*_FILE` only as an example of "read from files".
   against **WireMock.Net** recorded responses, including the cost-reporting variants.
 - **Adapter contract tests**: one shared test suite that every `ILlmClient` adapter must
   pass. It runs against WireMock by default and against live APIs when
-  `WINNOW_LIVE_LLM=1` and credentials are present.
+  `WINNOW_LIVE_LLM=1` and credentials are present. The live run for this feature uses
+  Azure model inference (Microsoft Foundry) for both adapter types (R3).
 - **Integration** (`Winnow.Web.Tests`): `WebApplicationFactory` with fake `ILlmClient` and
   fake `ICaptionSource`, covering every API endpoint, UI page, auth mode, CSRF, forwarded
   headers, restart/resume and duplicate handling. OIDC is tested against a minimal

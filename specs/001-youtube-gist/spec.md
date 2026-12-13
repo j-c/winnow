@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-23
 
-**Status**: Draft
+**Status**: Implemented; what was deferred is listed in [checklists/validation.md](./checklists/validation.md)
 
 **Input**: User description: "YouTube gist: From a mobile-first web UI or an HTTP API, I submit a YouTube video URL. Winnow fetches the video's existing captions and uses a configurable LLM (provider-agnostic, direct or via proxy) to generate a gist: a short TL;DR, key points each with a timestamp linking into the video at that moment, and a "worth watching?" signal with a brief reason. Processing runs in the background with visible status (queued, fetching captions, summarising, done, failed), and I can submit more videos while others are processing. Completed gists are stored in a browsable library (newest first) where I can reopen them. Submitting an already-processed video shows the existing gist rather than reprocessing. Videos without available captions, invalid URLs, private or unavailable videos fail with a clear reason; a gist is never produced from partial content without saying so. Single user. Authentication is optional and configured by the deployer: none (explicit opt-in, startup warning), forms login (single username/password), or any standards-compliant OIDC provider restricted to one allowed identity; when enabled, the UI and API both require it. Runs as a Docker Swarm stack behind any (or no) reverse proxy. Out of scope: audio transcription for videos without captions, saving individual highlights, other content types, API tokens / non-browser clients, export."
 
@@ -17,6 +17,15 @@
 - Q: How should the "worth watching?" verdict be expressed? → A: Watch / Skim / Skip with a one-sentence reason and "who it's for". The verdict is advisory only: the decision is the user's, so the gist must give enough information to decide independently, and the app never hides, filters or acts on items based on the verdict.
 - Q: What language should gists be written in when a video isn't in English? → A: Always one deployer-configured gist language (default English); quotes stay verbatim in the original language and the gist notes the video's language.
 - Q: Where should each model call's record (provider, model, tokens, time taken, reported cost) be visible? → A: Logs and storage only; no UI for it in this feature.
+
+### Session 2026-11-26
+
+- Q: Which real model provider is used to validate this feature (live adapter tests, the live scenarios and SC-001 timing)? → A: Azure model inference (Microsoft Foundry) with API-key authentication: OpenAI-compatible model deployments through its OpenAI v1 endpoint, and Claude deployments through its Anthropic Messages endpoint. It is reached through the existing generic provider types by configuration alone, which also exercises FR-017 and SC-007; no Azure-specific provider type is added.
+
+### Session 2026-12-13
+
+- Q: The Azure subscription available for validation cannot deploy Claude. Does that block this feature? → A: No. Live validation goes ahead with an OpenAI-format model on Azure only. The live pass of the Anthropic adapter, and a live switch between provider types, are deferred; the adapter stays covered by the shared contract suite against a fake server.
+- Q: Where does the verdict go on the gist page? → A: After the TL;DR and before the key points (it was below them). It may bias the reader, but it lets them filter quickly before committing to the key points; that trade-off is accepted.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -259,7 +268,9 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
 
 - **FR-010**: System MUST obtain the video's existing captions (human-made preferred,
   otherwise auto-generated; original language preferred) along with title, channel,
-  duration, thumbnail and publish date.
+  duration, thumbnail and publish date. Every item MUST show a thumbnail, including one
+  that is waiting or has failed (for example, no captions), so it can be recognised.
+  A failed item also keeps its title, channel and duration whenever YouTube gave them.
 - **FR-011**: System MUST fail an item with a clear reason when the video is invalid,
   private, deleted, age-restricted, region-blocked, not yet aired, or has no captions.
   It MUST NOT attempt audio transcription in this feature.
@@ -273,8 +284,8 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   audience the video suits (e.g. prior knowledge assumed, depth, style).
 - **FR-012a**: When the verdict is **Skim**, it MUST identify which key points are worth
   jumping to.
-- **FR-012b**: The verdict MUST be presented as a suggestion, visually secondary to the
-  TL;DR and key points. The gist MUST contain enough information for the user to decide
+- **FR-012b**: The verdict MUST be presented as a suggestion and shown after the TL;DR and
+  before the key points, so the user can filter quickly before reading on. The gist MUST contain enough information for the user to decide
   without relying on the verdict. The system MUST NOT hide, filter, sort, archive or
   otherwise act on items based on the verdict.
 - **FR-012c**: The gist language MUST be a single deployer setting, defaulting to
@@ -436,7 +447,8 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   video's language; per-submission language choice is out of scope.
 - "Worth watching?" is judged on how much the full video adds beyond the gist (density,
   depth, demonstration value), not on a stored profile of my interests, which does not
-  exist yet.
+  exist yet. Value means information, practical ideas, insight or sayings worth
+  remembering; entertainment alone does not count, whatever the genre.
 - Only public video metadata and captions are needed; no YouTube account or sign-in is
   used.
 - The deployment's network is able to reach YouTube for captions; whether the hosting
@@ -450,5 +462,8 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
 - Out of scope: audio transcription for videos without captions, saving individual
   highlights, other content types (podcasts, articles, papers, files), export, and
   intake channels other than the web UI and API.
+- Live validation runs against Azure model inference (Microsoft Foundry) using API keys.
+  Microsoft Entra ID (token) authentication to Azure is out of scope for this feature;
+  models that accept only Entra ID cannot be used yet.
 - Building and publishing container images via CI is handled by a separate follow-up
   feature; this feature only requires that the image builds.

@@ -2,6 +2,11 @@
     <h2 class="visually-hidden">Gist</h2>
     <p class="tldr">@Gist.Tldr</p>
 
+    <aside class="verdict" aria-label="Suggestion">
+        <p>Suggestion: <strong>@Display.VerdictLabel(Gist.Verdict)</strong> — @Gist.VerdictReason</p>
+        <p class="audience muted">Best for: @Gist.Audience</p>
+    </aside>
+
     <h3>Key points</h3>
     <ol class="key-points">
         @foreach (var point in Gist.KeyPoints)
@@ -21,12 +26,6 @@
             </li>
         }
     </ol>
-
-    <aside class="verdict" aria-label="Suggestion">
-        <p class="muted">Suggestion: <strong>@Display.VerdictLabel(Gist.Verdict)</strong> — @Gist.VerdictReason</p>
-    </aside>
-
-    <p class="audience muted">Best for: @Gist.Audience</p>
 
     @if (Gist.Completeness == Completeness.Partial)
     {

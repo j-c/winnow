@@ -51,6 +51,16 @@ is upgraded.
 dotnet run tests/Fixtures/RecordYouTubeFixtures.cs -- --yt-dlp /path/to/yt-dlp --out tests/Fixtures/youtube
 ```
 
+### Full recordings for the evals
+
+The fixtures here are shortened on purpose. The evals need whole transcripts, which belong to the people who made the
+videos, so they are recorded into a git-ignored folder and never committed:
+
+```bash
+dotnet run tests/Fixtures/RecordYouTubeFixtures.cs -- --yt-dlp /path/to/yt-dlp --samples evals/Winnow.Evals/samples.json --out evals/recordings
+dotnet run --project evals/Winnow.Evals -- --captions evals/recordings
+```
+
 Videos can disappear or change their captions over time. If one does, pick a
 replacement with the same characteristics (see the table) and update the list at the top
 of `RecordYouTubeFixtures.cs` and this table. Long transcripts for sectioning tests are

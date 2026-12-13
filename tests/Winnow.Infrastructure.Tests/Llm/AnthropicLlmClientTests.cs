@@ -60,6 +60,20 @@ public sealed class AnthropicLlmClientTests : LlmAdapterContractTests
     }
 
     [Fact]
+    public async Task A_base_url_with_a_path_prefix_is_kept_as_for_microsoft_foundry()
+    {
+        // Foundry serves the Messages API at https://{resource}.services.ai.azure.com/anthropic/v1/messages.
+        using var foundry = new WireMockLlmServer("/anthropic/v1/messages");
+        foundry.Respond(200, OkBody("""{"name":"a","count":1}""", 1, 1));
+
+        var result = await CreateClient(baseUrl: foundry.Url + "/anthropic")
+            .CompleteStructuredAsync<Answer>(new Winnow.Core.Llm.LlmRequest("gist", "s", "u", Schema), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Single(foundry.RequestBodies);
+    }
+
+    [Fact]
     [Trait("Category", "LiveLlm")]
     public Task Live_smoke_test() => RunLiveSmokeAsync("WINNOW_LIVE_ANTHROPIC_KEY", "WINNOW_LIVE_ANTHROPIC_BASEURL", "WINNOW_LIVE_ANTHROPIC_MODEL", "https://api.anthropic.com", "claude-haiku-5-5");
 }

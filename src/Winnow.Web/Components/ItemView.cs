@@ -9,6 +9,9 @@ public sealed record ItemView(Item Item, Gist? Gist = null, Transcript? Transcri
 
 public static class Display
 {
+    /// <summary>Every video has a picture, also before its details are known and when fetching them failed (FR-010).</summary>
+    public static string ThumbnailUrl(Item item) => item.ThumbnailUrl ?? YouTubeVideoId.FromValue(item.VideoId).ThumbnailUrl();
+
     public static string Clock(double seconds)
     {
         var total = (int)Math.Floor(seconds);

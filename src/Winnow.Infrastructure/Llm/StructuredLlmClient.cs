@@ -32,7 +32,8 @@ public abstract partial class StructuredLlmClient(
     {
         var started = Stopwatch.GetTimestamp();
         using var cost = ReportedCostCapture.Begin();
-        var schema = JsonSchema.FromText(request.OutputSchemaJson);
+        // A private registry: the global one refuses to register a schema with the same $id twice.
+        var schema = JsonSchema.FromText(request.OutputSchemaJson, new BuildOptions { SchemaRegistry = new SchemaRegistry() });
         var system = task.StructuredOutput == "prompt"
             ? request.SystemPrompt + "\n\nReply with a single JSON object that satisfies this JSON Schema, and nothing else:\n" + request.OutputSchemaJson
             : request.SystemPrompt;

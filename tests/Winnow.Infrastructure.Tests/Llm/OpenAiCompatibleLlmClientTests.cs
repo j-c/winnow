@@ -96,6 +96,20 @@ public sealed class OpenAiCompatibleLlmClientTests : LlmAdapterContractTests
     }
 
     [Fact]
+    public async Task A_microsoft_foundry_v1_base_url_is_used_as_is()
+    {
+        // Foundry's OpenAI v1 API: https://{resource}.openai.azure.com/openai/v1/ (no api-version, key as a bearer token).
+        using var foundry = new WireMockLlmServer("/openai/v1/chat/completions");
+        foundry.Respond(200, OkBody("""{"name":"a","count":1}""", 1, 1));
+
+        var result = await CreateClient(baseUrl: foundry.Url + "/openai/v1/")
+            .CompleteStructuredAsync<Answer>(new LlmRequest("gist", "s", "u", Schema), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Single(foundry.RequestBodies);
+    }
+
+    [Fact]
     [Trait("Category", "LiveLlm")]
     public Task Live_smoke_test() => RunLiveSmokeAsync("WINNOW_LIVE_OPENAI_KEY", "WINNOW_LIVE_OPENAI_BASEURL", "WINNOW_LIVE_OPENAI_MODEL", "https://api.openai.com/v1", "gpt-4o-mini");
 

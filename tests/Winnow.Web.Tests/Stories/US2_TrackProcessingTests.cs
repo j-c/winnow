@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
@@ -70,7 +69,7 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         var content = Content();
         app.Captions.For(video, () =>
         {
-            var stopping = app.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+            var stopping = app.Stopping;
             if (WaitHandle.WaitAny([gate.WaitHandle, stopping.WaitHandle], Wait) == 1)
             {
                 throw new OperationCanceledException(stopping);
@@ -100,7 +99,8 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
             await Task.Delay(25, Ct);
         }
 
-        throw new TimeoutException($"Item {id} never reached the expected state.");
+        var last = await items.GetAsync(id, Ct);
+        throw new TimeoutException($"Item {id} never reached the expected state. Last seen: {last?.Status}, attempts {last?.Attempts}, failure {last?.FailureCode} {last?.FailureMessage}, next attempt {last?.NextAttemptAt}, lease {last?.LeaseOwner} until {last?.LeaseExpiresAt}.");
     }
 
     /// <summary>
@@ -213,6 +213,7 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         Assert.Contains($"id=\"row-{a}\"", home);
         Assert.Contains($"sse-swap=\"item-{a}\"", home);
         Assert.Contains("sse-connect=\"/events?view=rows\"", home);
+        Assert.Contains($"hx-get=\"/items/{a}/status?view=row\" hx-trigger=\"htmx:sseOpen from:closest [sse-connect]\"", home);
         Assert.Contains("row-main", snapshot.Data);
         Assert.DoesNotContain("<article", snapshot.Data);
         gate.Set();
@@ -263,7 +264,7 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("hx-swap-oob=\"afterbegin:#items\"", html);
-        Assert.Matches("<li id=\"row-[0-9A-Za-z]+\"[^>]*hx-trigger=\"load\"", html);
+        Assert.Matches("<li id=\"row-[0-9A-Za-z]+\"[^>]*>\\s*<div class=\"row-main\"[^>]*hx-trigger=\"load, ", html);
         Assert.DoesNotContain(VideoA, Regex.Match(html, "id=\"url\"[^>]*>").Value);
     }
 
@@ -292,6 +293,19 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
 
         Assert.Contains("no captions", await StatusFragmentAsync(id));
         Assert.Null(await _app.Services.GetRequiredService<IItemRepository>().GetGistAsync(id, Ct));
+    }
+
+    [Fact]
+    public async Task US2_S5_A_video_without_captions_still_shows_its_thumbnail_everywhere()
+    {
+        _app.Captions.For(VideoA, CaptionResult.Failed(FailureCode.NoCaptions, "no captions"));
+        var id = await SubmitAsync(VideoA);
+        await WaitForAsync(id, i => i.Status == ItemStatus.Failed);
+
+        const string Thumbnail = $"https://i.ytimg.com/vi/{VideoA}/mqdefault.jpg";
+        Assert.Contains(Thumbnail, await _browser.GetStringAsync("/", Ct));
+        Assert.Contains(Thumbnail, await _browser.GetStringAsync($"/items/{id}", Ct));
+        Assert.Contains(Thumbnail, await _browser.GetStringAsync($"/api/v1/items/{id}", Ct));
     }
 
     [Fact]

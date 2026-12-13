@@ -23,6 +23,9 @@ public sealed record CaptionResult
 
     public CaptionFailure? Failure { get; private init; }
 
+    /// <summary>What is known about a video whose captions could not be used, so it can still be recognised.</summary>
+    public VideoDetails? FailedVideo { get; init; }
+
     public bool IsSuccess => Content is not null;
 
     public static CaptionResult Success(CaptionContent content) => new() { Content = content };

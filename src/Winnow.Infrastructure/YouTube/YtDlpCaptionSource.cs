@@ -34,16 +34,16 @@ public sealed partial class YtDlpCaptionSource(IOptions<YouTubeOptions> options,
 
             using var document = ParseInfo(info.StdOut);
             var root = document.RootElement;
+            var details = ReadDetails(root);
             if (root.TryGetProperty("live_status", out var live) && live.GetString() is "is_upcoming")
             {
-                return CaptionResult.Failed(FailureCode.NotYetAvailable, "This video has not been released yet.");
+                return CaptionResult.Failed(FailureCode.NotYetAvailable, "This video has not been released yet.") with { FailedVideo = details };
             }
 
-            var details = ReadDetails(root);
             var choice = CaptionTrackSelector.Select(ReadListing(root));
             if (choice is null)
             {
-                return CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language.");
+                return CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language.") with { FailedVideo = details };
             }
 
             var directory = Directory.CreateTempSubdirectory("winnow-captions-");
@@ -64,13 +64,13 @@ public sealed partial class YtDlpCaptionSource(IOptions<YouTubeOptions> options,
                     cancellationToken);
                 if (download.ExitCode != 0)
                 {
-                    return Classify(download.StdErr);
+                    return Classify(download.StdErr) with { FailedVideo = details };
                 }
 
                 var file = Directory.EnumerateFiles(directory.FullName, "*.json3").FirstOrDefault();
                 if (file is null)
                 {
-                    return CaptionResult.Failed(FailureCode.InternalError, "yt-dlp did not produce the caption file.");
+                    return CaptionResult.Failed(FailureCode.InternalError, "yt-dlp did not produce the caption file.") with { FailedVideo = details };
                 }
 
                 IReadOnlyList<TranscriptSegment> segments;
@@ -80,11 +80,11 @@ public sealed partial class YtDlpCaptionSource(IOptions<YouTubeOptions> options,
                 }
                 catch (FormatException ex)
                 {
-                    return CaptionResult.Failed(FailureCode.InternalError, "The caption file could not be read: " + ex.Message);
+                    return CaptionResult.Failed(FailureCode.InternalError, "The caption file could not be read: " + ex.Message) with { FailedVideo = details };
                 }
 
                 return segments.Count == 0
-                    ? CaptionResult.Failed(FailureCode.NoCaptions, "The captions contain no text.")
+                    ? CaptionResult.Failed(FailureCode.NoCaptions, "The captions contain no text.") with { FailedVideo = details }
                     : CaptionResult.Success(new CaptionContent(details, choice.Language, choice.Kind, segments));
             }
             finally
@@ -183,7 +183,8 @@ public sealed partial class YtDlpCaptionSource(IOptions<YouTubeOptions> options,
         DateOnly? published = DateOnly.TryParseExact(Text("upload_date"), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date
             : null;
-        return new VideoDetails(Text("title"), Text("channel", "uploader"), Text("channel_url", "uploader_url"), duration, Text("thumbnail"), published);
+        // yt-dlp adds the current date and time to the "title" of a live stream; "fulltitle" is the plain one.
+        return new VideoDetails(Text("fulltitle", "title"), Text("channel", "uploader"), Text("channel_url", "uploader_url"), duration, Text("thumbnail"), published);
     }
 
     private static CaptionTrackListing ReadListing(JsonElement root)

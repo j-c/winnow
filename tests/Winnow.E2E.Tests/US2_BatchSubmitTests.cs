@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
@@ -94,6 +95,104 @@ public sealed class US2_BatchSubmitTests : IAsyncLifetime
 
         var noHorizontalScroll = await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= document.documentElement.clientWidth");
         Assert.True(noHorizontalScroll, "The page scrolls horizontally at 360 px.");
+    }
+
+    [Fact]
+    public async Task US2_A_late_answer_about_a_new_row_does_not_undo_a_newer_live_update()
+    {
+        var page = await _host!.NewPhonePageAsync();
+        var late = await HoldAnswerAsync(page, "**/items/*/status?view=row");
+        await page.GotoAsync(_app.ServerAddress + "/");
+        await SubmitAsync(page, Slow);
+        var release = await late.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        _slowGate.Set();
+        var row = page.Locator(".rows li").First;
+        await Assertions.Expect(row.Locator("[data-status=done]")).ToBeVisibleAsync(new() { Timeout = 20_000 });
+        await release();
+
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        Assert.Equal(1, await row.Locator("[data-status=done]").CountAsync());
+    }
+
+    [Fact]
+    public async Task US2_A_late_answer_to_retry_does_not_undo_a_newer_live_update()
+    {
+        _app.Captions.For(Broken, () => _providerHealthy
+            ? CaptionResult.Success(new CaptionContent(
+                new VideoDetails("Retried", "Chan", null, 600, null, null),
+                "en",
+                TranscriptKind.Human,
+                [.. Enumerable.Range(0, 60).Select(i => new TranscriptSegment(i * 10, 10, $"this is spoken sentence number {i} about the topic at hand"))]))
+            : CaptionResult.Failed(FailureCode.ProviderUnavailable, "The language model service could not be reached."));
+        var page = await _host!.NewPhonePageAsync();
+        var late = await HoldAnswerAsync(page, "**/items/*/retry?view=row");
+        await page.GotoAsync(_app.ServerAddress + "/");
+        await SubmitAsync(page, Broken);
+        var row = page.Locator(".rows li").First;
+        for (var i = 0; i < 60 && !await row.Locator("button.retry").IsVisibleAsync(); i++)
+        {
+            _app.Time.Advance(TimeSpan.FromMinutes(2));
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+        }
+
+        _providerHealthy = true;
+        await row.Locator("button.retry").ClickAsync();
+        var release = await late.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await Assertions.Expect(row.Locator("[data-status=done]")).ToBeVisibleAsync(new() { Timeout = 20_000 });
+        await release();
+
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        Assert.Equal(1, await row.Locator("[data-status=done]").CountAsync());
+    }
+
+    [Fact]
+    public async Task US2_A_video_added_to_the_page_and_finished_while_the_phone_was_disconnected_is_updated_on_reconnect()
+    {
+        var page = await _host!.NewPhonePageAsync();
+        var connections = 0;
+        var reconnecting = new TaskCompletionSource<IRoute>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/events**", async route =>
+        {
+            if (Interlocked.Increment(ref connections) == 1)
+            {
+                // The first connection ends; the browser tries again after two seconds.
+                await route.FulfillAsync(new() { ContentType = "text/event-stream", Body = "retry: 2000\n: connected\n\n" });
+                return;
+            }
+
+            reconnecting.TrySetResult(route);
+        });
+        await page.GotoAsync(_app.ServerAddress + "/");
+        await SubmitAsync(page, Slow);
+        var row = page.Locator(".rows li").First;
+        await Assertions.Expect(row.Locator("[data-status=fetchingcaptions]")).ToBeVisibleAsync(new() { Timeout = 10_000 });
+
+        var stream = await reconnecting.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        _slowGate.Set();
+        var items = _app.Services.GetRequiredService<IItemRepository>();
+        while ((await items.ListUnfinishedAsync(TestContext.Current.CancellationToken)).Count > 0)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        await stream.ContinueAsync();
+
+        await Assertions.Expect(row.Locator("[data-status=done]")).ToBeVisibleAsync(new() { Timeout = 5_000 });
+    }
+
+    /// <summary>Lets the server answer at once, but gives the browser that answer only when the returned action is called.</summary>
+    private static async Task<TaskCompletionSource<Func<Task>>> HoldAnswerAsync(IPage page, string url)
+    {
+        var held = new TaskCompletionSource<Func<Task>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync(url, async route =>
+        {
+            // An answer drawn before the item finished, whatever the server would say by now.
+            var answer = await route.FetchAsync();
+            var body = (await answer.TextAsync()).Replace("data-status=\"done\"", "data-status=\"queued\"", StringComparison.Ordinal);
+            held.TrySetResult(() => route.FulfillAsync(new() { Response = answer, Body = body }));
+        });
+        return held;
     }
 
     [Fact]

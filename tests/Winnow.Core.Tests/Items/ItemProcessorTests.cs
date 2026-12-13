@@ -269,6 +269,21 @@ public sealed class ItemProcessorTests
     }
 
     [Fact]
+    public async Task A_failed_video_keeps_the_details_that_are_known()
+    {
+        var h = await Harness.CreateAsync();
+        var details = new VideoDetails("Music to relax to", "A channel", "https://www.youtube.com/@channel", 600, "https://i.ytimg.com/x.jpg", null);
+        h.Captions.For(VideoId, CaptionResult.Failed(FailureCode.NoCaptions, "none") with { FailedVideo = details });
+
+        await h.Processor.ProcessAsync(h.Item, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ItemStatus.Failed, h.Item.Status);
+        Assert.Equal("Music to relax to", h.Item.Title);
+        Assert.Equal("A channel", h.Item.ChannelName);
+        Assert.Equal(600, h.Item.DurationSeconds);
+    }
+
+    [Fact]
     public async Task A_failure_without_a_message_gets_the_standard_one()
     {
         var h = await Harness.CreateAsync();

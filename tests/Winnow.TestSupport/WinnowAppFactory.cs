@@ -34,6 +34,16 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     private System.Net.IPAddress? _remoteIp;
     private string _secretsDirectory = Path.Combine(Path.GetTempPath(), "winnow-no-secrets");
 
+    /// <summary>
+    /// The tests run many hosts at once and each one would hold file watchers, of which Linux allows a user only 128 by default.
+    /// No test changes configuration or web files while the app runs.
+    /// </summary>
+    static WinnowAppFactory()
+    {
+        Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
+        Environment.SetEnvironmentVariable("DOTNET_hostBuilder__reloadConfigOnChange", "false");
+    }
+
     public WinnowAppFactory()
     {
         _settings["Winnow:DataDirectory"] = _dataDirectory;
@@ -48,6 +58,12 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     public CapturedLogs Logs { get; } = new();
 
     public string DataDirectory => _dataDirectory;
+
+    /// <summary>
+    /// Cancelled when the app stops. Fakes must use this and never <c>Services</c>: workers start while the host is still being
+    /// built, and asking the factory for services at that moment builds a second host on the same database.
+    /// </summary>
+    public CancellationToken Stopping { get; private set; }
 
     /// <summary>Base address of the real server, without a trailing slash. Only meaningful after <c>UseKestrel</c> and <c>StartServer</c>.</summary>
     public string ServerAddress => CreateDefaultClient().BaseAddress!.ToString().TrimEnd('/');
@@ -96,6 +112,13 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
             services.RemoveAll<ICaptionSource>();
             services.AddSingleton<ICaptionSource>(Captions);
             services.AddSingleton<ILoggerProvider>(Logs);
+
+            // First in the list, so it runs before the workers start.
+            services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(sp =>
+            {
+                Stopping = sp.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+                return new NothingToHost();
+            }));
             if (_remoteIp is not null)
             {
                 services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new RemoteIpStartupFilter(_remoteIp));
@@ -146,6 +169,13 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
             }
         }
     }
+}
+
+internal sealed class NothingToHost : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 internal sealed class RemoteIpStartupFilter(System.Net.IPAddress address) : Microsoft.AspNetCore.Hosting.IStartupFilter

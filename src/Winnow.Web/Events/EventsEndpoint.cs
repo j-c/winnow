@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Options;
 using Winnow.Core.Abstractions;
+using Winnow.Core.Items;
 using Winnow.Infrastructure.Configuration;
 using Winnow.Web.Components;
 using Winnow.Web.Rendering;
@@ -14,6 +15,8 @@ namespace Winnow.Web.Events;
 /// </summary>
 public static class EventsEndpoint
 {
+    private const int MaxWatchedItems = 100;
+
     public static IEndpointRouteBuilder MapEvents(this IEndpointRouteBuilder routes)
     {
         routes.MapGet("/events", HandleAsync);
@@ -33,20 +36,35 @@ public static class EventsEndpoint
         // ?view=rows is the home page: the same events, drawn as compact library rows.
         var rows = context.Request.Query["view"] == "rows";
         Func<ItemView, Task<string>> render = rows ? renderer.RenderRowAsync : renderer.RenderItemAsync;
+        // ?item={id} (repeatable): items the page shows as unfinished.
+        var watched = context.Request.Query["item"].OfType<string>().Distinct(StringComparer.Ordinal).Take(MaxWatchedItems).ToList();
         var response = context.Response;
         response.ContentType = "text/event-stream";
         response.Headers.CacheControl = "no-cache";
         response.Headers["X-Accel-Buffering"] = "no";
-        await response.Body.FlushAsync(ct);
 
-        // Subscribe before taking the snapshot so a change in between is not lost.
+        // Subscribe before the browser learns that the stream is open (it then re-reads what it waits for) and before taking
+        // the snapshot, so a change in between is not lost.
         using var subscription = events.Subscribe();
+        await response.Body.FlushAsync(ct);
         try
         {
             await WriteCommentAsync(response, "connected", ct);
-            foreach (var unfinished in await items.ListUnfinishedAsync(ct))
+            var unfinished = await items.ListUnfinishedAsync(ct);
+            foreach (var item in unfinished)
             {
-                await WriteItemAsync(response, unfinished.Id, await render(await loader.LoadAsync(unfinished, ct)), ct);
+                await WriteItemAsync(response, item.Id, await render(await loader.LoadAsync(item, ct)), ct);
+            }
+
+            // The page was drawn while these were unfinished. One that finished before this connection (or while it was
+            // lost, as phones do in the background) would otherwise never be updated.
+            foreach (var id in watched.Except(unfinished.Select(i => i.Id)))
+            {
+                if (await loader.LoadAsync(id, ct) is { } view)
+                {
+                    await WriteItemAsync(response, id, await render(view), ct);
+                    await WriteFinishedAsync(view);
+                }
             }
 
             // Not disposed: the subscription (disposed below) completes the channel, and the channel enumerator rejects DisposeAsync.
@@ -68,6 +86,7 @@ public static class EventsEndpoint
                     if (change.Kind == ItemChangeKind.Updated && await loader.LoadAsync(change.ItemId, ct) is { } view)
                     {
                         await WriteItemAsync(response, change.ItemId, await render(view), ct);
+                        await WriteFinishedAsync(view);
                     }
 
                     nextChange = changes.MoveNextAsync().AsTask();
@@ -87,6 +106,17 @@ public static class EventsEndpoint
         catch (OperationCanceledException)
         {
             // The browser went away: nothing to clean up beyond disposing the subscription.
+        }
+
+        // An item page has nothing left to wait for once its gist is there. It closes the stream on this event, so a later
+        // reconnect does not redraw (and collapse) what is being read.
+        async Task WriteFinishedAsync(ItemView view)
+        {
+            if (!rows && view.Item.Status == ItemStatus.Done && watched.Contains(view.Item.Id))
+            {
+                await response.WriteAsync("event: finished\ndata: \n\n", ct);
+                await response.Body.FlushAsync(ct);
+            }
         }
     }
 

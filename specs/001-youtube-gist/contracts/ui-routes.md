@@ -13,9 +13,9 @@ All pages: mobile-first layout, usable at 360 px wide with no horizontal scrolli
 | `/` | GET | Submit box (top) + library (newest first, infinite scroll) | US1, US2, US3 |
 | `/items` | POST | Submit URL. Invalid → inline error; duplicate → redirect to the existing item; new → item appears at top with its status | FR-001–004 |
 | `/items?cursor=…` | GET (htmx) | Next page of library rows | FR-021 |
-| `/items/{id}` | GET | Item page: status or failure reason; when done: video details, TL;DR, key points (timestamp links into the video, anchor links into the transcript), verdict (shown below the TL;DR and key points, FR-012b), audience, completeness note, caption kind/language; transcript in a collapsed section | US1, FR-012–016b |
+| `/items/{id}` | GET | Item page: status or failure reason; when done: video details, TL;DR, verdict and audience (before the key points, FR-012b), key points (timestamp links into the video, anchor links into the transcript), completeness note, caption kind/language; transcript in a collapsed section | US1, FR-012–016b |
 | `/items/{id}/status` | GET (htmx) | Status fragment (or the gist once done), used for the initial render and resync after reconnect; not polled | FR-007 |
-| `/events` | GET (SSE) | `text/event-stream`. On connect, the current fragment for every unfinished item; then one `item-{id}` event (HTML fragment) per change, plus a heartbeat comment every `Winnow:EventHeartbeatSeconds`. Same auth as pages | FR-007, research R8 |
+| `/events` | GET (SSE) | `text/event-stream`. On connect, the current fragment for every unfinished item and for each `?item={id}` (repeatable: what the page showed as unfinished, so one that finished before or between connections is still updated); then one `item-{id}` event (HTML fragment) per change, plus a heartbeat comment every `Winnow:EventHeartbeatSeconds`. An item page also gets `finished` once its gist is sent, and closes the stream. `?view=rows` sends library rows; each unfinished row re-reads its state whenever the stream opens. Same auth as pages | FR-007, research R8 |
 | `/items/{id}/retry` | POST | Retry a failed item | FR-008 |
 | `/items/{id}/delete` | POST | Delete after a confirmation step | FR-023 |
 | `/login` | GET/POST | `forms`: username/password form. `oidc`: GET starts the IdP challenge. Not available in `none` mode | FR-028–029 |

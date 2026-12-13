@@ -61,13 +61,15 @@ public sealed partial class US1_GetGistTests : IDisposable
         return response.ItemIdFromRedirect();
     }
 
-    private async Task<string> WaitForDoneAsync(string id)
+    private Task<string> WaitForDoneAsync(string id) => WaitForPageAsync(id, "done");
+
+    private async Task<string> WaitForPageAsync(string id, string status)
     {
         var deadline = DateTime.UtcNow + Wait;
         while (DateTime.UtcNow < deadline)
         {
             var html = await _browser.GetStringAsync($"/items/{id}", Ct);
-            if (html.Contains("data-status=\"done\"", StringComparison.Ordinal))
+            if (html.Contains($"data-status=\"{status}\"", StringComparison.Ordinal))
             {
                 return html;
             }
@@ -75,7 +77,7 @@ public sealed partial class US1_GetGistTests : IDisposable
             await Task.Delay(50, Ct);
         }
 
-        throw new TimeoutException("The item never finished.");
+        throw new TimeoutException($"The item never became {status}.");
     }
 
     [Fact]
@@ -84,10 +86,9 @@ public sealed partial class US1_GetGistTests : IDisposable
         var (_, gate) = Prepare();
 
         var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
-        var page = await _browser.GetStringAsync($"/items/{id}", Ct);
-        Assert.Contains("data-status=\"fetchingcaptions\"", page);
+        var page = await WaitForPageAsync(id, "fetchingcaptions"); // a worker takes it a moment after the submit
         Assert.Contains("Reading the captions", page);
-        Assert.Contains($"sse-connect=\"/events\"", page);
+        Assert.Contains($"sse-connect=\"/events?item={id}\"", page);
         Assert.Contains($"sse-swap=\"item-{id}\"", page);
 
         using var events = await SseReader.ConnectAsync(_browser, "/events", Ct);
@@ -138,7 +139,7 @@ public sealed partial class US1_GetGistTests : IDisposable
     }
 
     [Fact]
-    public async Task US1_S3_The_verdict_comes_after_the_tldr_and_key_points_and_is_worded_as_a_suggestion()
+    public async Task US1_S3_The_verdict_comes_between_the_tldr_and_the_key_points_and_is_worded_as_a_suggestion()
     {
         var (_, gate) = Prepare();
         gate.Set();
@@ -149,7 +150,7 @@ public sealed partial class US1_GetGistTests : IDisposable
         var tldr = html.IndexOf("Schools should nurture", StringComparison.Ordinal);
         var points = html.IndexOf("Key point number 4", StringComparison.Ordinal);
         var verdict = html.IndexOf("Suggestion:", StringComparison.Ordinal);
-        Assert.True(tldr >= 0 && tldr < points && points < verdict, "TL;DR, then key points, then the verdict");
+        Assert.True(tldr >= 0 && tldr < verdict && verdict < points, "the TL;DR, then the verdict, then key points");
         Assert.Contains("Worth skimming", html);
         Assert.Contains("worth jumping to", html);
     }

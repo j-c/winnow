@@ -32,7 +32,24 @@ WINNOW_TEST_POSTGRES="Host=localhost;Database=winnow_test;Username=…;Password=
 Optional live adapter contract tests:
 
 ```bash
-WINNOW_LIVE_LLM=1 dotnet test --filter Category=LiveLlm
+WINNOW_LIVE_LLM=1 dotnet test --solution Winnow.sln --filter-trait "Category=LiveLlm"
+```
+
+Each adapter's live test reads a key, base URL and model from the environment and skips
+when the key is missing. This feature is validated against Azure model inference
+(Microsoft Foundry); the model variables are deployment names:
+
+```bash
+export WINNOW_LIVE_LLM=1
+# openai-compatible adapter: Foundry OpenAI v1 endpoint
+export WINNOW_LIVE_OPENAI_BASEURL=https://<resource>.openai.azure.com/openai/v1/
+export WINNOW_LIVE_OPENAI_KEY=<key>
+export WINNOW_LIVE_OPENAI_MODEL=<deployment name>
+# anthropic adapter: Claude on Foundry
+export WINNOW_LIVE_ANTHROPIC_BASEURL=https://<resource>.services.ai.azure.com/anthropic
+export WINNOW_LIVE_ANTHROPIC_KEY=<key>
+export WINNOW_LIVE_ANTHROPIC_MODEL=<claude deployment name>
+dotnet test --solution Winnow.sln --filter-trait "Category=LiveLlm"
 ```
 
 ## 2. Run locally
@@ -49,6 +66,12 @@ dotnet run -- \
   --Llm:Tasks:gist:InputTokenLimit=100000
 ```
 
+For Azure model inference (Microsoft Foundry), the provider used to validate this
+feature, use `BaseUrl=https://<resource>.openai.azure.com/openai/v1/` and the deployment
+name as `Model`. For Claude on Foundry, use `Type=anthropic` and
+`BaseUrl=https://<resource>.services.ai.azure.com/anthropic`. See
+[contracts/configuration.md](./contracts/configuration.md).
+
 Expected: a startup log warning that authentication is disabled. The app is at
 `http://localhost:8080`.
 
@@ -58,7 +81,7 @@ Use a phone, or browser dev tools at 360×740.
 
 | # | Do | Expect | Spec |
 |---|---|---|---|
-| 1 | Paste a captioned public video URL | Status moves queued → fetching captions → summarising → done without a reload; the gist shows TL;DR, key points, verdict (below them), audience | US1-S1, FR-007 |
+| 1 | Paste a captioned public video URL | Status moves queued → fetching captions → summarising → done without a reload; the gist shows TL;DR, then verdict and audience, then key points | US1-S1, FR-007 |
 | 2 | Tap a key point timestamp | YouTube opens at that time (±a few seconds) | US1-S2 |
 | 3 | Expand the transcript; tap a key point's transcript link | Full timed transcript; it jumps to the matching segment | US1-S4 |
 | 4 | Submit the same video as a `youtu.be` link with `?t=30` | The existing gist is shown immediately; no new LLM call in the logs | US3-S2, SC-006 |
@@ -67,7 +90,7 @@ Use a phone, or browser dev tools at 360×740.
 | 7 | Stop the app while an item is summarising; start it again | The item finishes without resubmitting | US2-S7, FR-009 |
 | 8 | Delete a gist, then resubmit the video | It disappears, then is processed afresh | US3-S4 |
 | 9 | `curl -X POST localhost:8080/api/v1/items -H 'content-type: application/json' -d '{"url":"…"}'` then poll `GET /api/v1/items/{id}` | 202 + id; the item later has a `gist` matching the UI | US4 |
-| 10 | Switch `Llm:Tasks:gist:Provider` to a second provider type (e.g. `anthropic`, or an OpenAI-compatible proxy) and restart | New gists come from the new provider/model (shown in API output); no code change | SC-007 |
+| 10 | Switch `Llm:Tasks:gist:Provider` to a second provider type (on Azure: from the OpenAI v1 deployment to the Claude deployment, `anthropic`) and restart | New gists come from the new provider/model (shown in API output); no code change | SC-007 |
 
 ## 4. Auth modes
 

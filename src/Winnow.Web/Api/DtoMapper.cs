@@ -46,7 +46,7 @@ public static class DtoMapper
     public static Video ToVideo(this Item item)
     {
         var video = YouTubeVideoId.FromValue(item.VideoId);
-        return new Video(item.VideoId, video.WatchUrl(), item.Title, item.ChannelName, item.ChannelUrl, item.DurationSeconds, item.ThumbnailUrl, item.PublishedAt);
+        return new Video(item.VideoId, video.WatchUrl(), item.Title, item.ChannelName, item.ChannelUrl, item.DurationSeconds, item.ThumbnailUrl ?? video.ThumbnailUrl(), item.PublishedAt);
     }
 
     public static Gist ToDto(this Core.Gists.Gist gist, Item item, Core.Transcripts.Transcript? transcript)

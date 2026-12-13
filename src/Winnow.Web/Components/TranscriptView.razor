@@ -1,4 +1,4 @@
-<div id="transcript-@Item.Id" hx-get="/items/@Item.Id/transcript" hx-trigger="sse:item-@Item.Id" hx-sync="this:replace" hx-swap="outerHTML">
+<div id="transcript-@Item.Id" hx-get="/items/@Item.Id/transcript" hx-trigger="sse:item-@Item.Id" hx-sync="this:replace" hx-select="#transcript-@Item.Id > *" hx-swap="innerHTML">
 @if (Transcript is { } transcript)
 {
     <details class="transcript">

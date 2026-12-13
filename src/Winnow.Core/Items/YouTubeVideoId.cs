@@ -86,6 +86,9 @@ public readonly partial record struct YouTubeVideoId
     public string WatchUrl(int? startSeconds = null) =>
         $"https://www.youtube.com/watch?v={Value}" + (startSeconds is { } t ? $"&t={t}s" : string.Empty);
 
+    /// <summary>YouTube's own 16:9 picture for the video. The address follows from the ID, so it needs no lookup.</summary>
+    public string ThumbnailUrl() => $"https://i.ytimg.com/vi/{Value}/mqdefault.jpg";
+
     public override string ToString() => Value ?? string.Empty;
 
     private static string? ExtractId(Uri uri, string[] segments)

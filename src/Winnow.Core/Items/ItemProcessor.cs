@@ -51,6 +51,11 @@ public sealed class ItemProcessor(
         var fetched = await captions.FetchAsync(YouTubeVideoId.FromValue(item.VideoId), ct);
         if (fetched.Content is not { } content)
         {
+            if (fetched.FailedVideo is { } known)
+            {
+                item.SetVideoDetails(known, time.GetUtcNow());
+            }
+
             await FailAsync(item, fetched.Failure!.Code, fetched.Failure.Message, ct);
             return;
         }

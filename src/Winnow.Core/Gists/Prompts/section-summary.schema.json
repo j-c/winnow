@@ -14,9 +14,9 @@
         "additionalProperties": false,
         "required": ["text", "startSeconds", "quote", "worthJumpingTo"],
         "properties": {
-          "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
           "startSeconds": { "type": "integer", "minimum": 0 },
-          "quote": { "type": ["string", "null"], "maxLength": 300 },
+          "quote": { "type": ["string", "null"], "maxLength": 1000 },
           "worthJumpingTo": { "type": "boolean" }
         }
       }

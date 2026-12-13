@@ -97,6 +97,8 @@ public sealed class YtDlpCaptionSourceTests : IDisposable
         var result = await Source().FetchAsync(Id("kXxdN0xAvdc"), TestContext.Current.CancellationToken);
 
         Assert.Equal(FailureCode.NoCaptions, result.Failure!.Code);
+        Assert.False(string.IsNullOrWhiteSpace(result.FailedVideo?.Title));
+        Assert.False(string.IsNullOrWhiteSpace(result.FailedVideo?.ChannelName));
     }
 
     [Theory]
@@ -116,6 +118,20 @@ public sealed class YtDlpCaptionSourceTests : IDisposable
         Assert.False(result.IsSuccess);
         Assert.Equal(expected, result.Failure!.Code);
         Assert.False(string.IsNullOrWhiteSpace(result.Failure.Message));
+    }
+
+    [Fact]
+    public async Task A_live_stream_keeps_its_own_title_without_the_time_yt_dlp_adds()
+    {
+        var script = """
+            #!/usr/bin/env bash
+            echo '{"id":"x","live_status":"is_live","title":"Music 2026-12-13 13:49","fulltitle":"Music","subtitles":{}}'
+            """;
+
+        var result = await Source(script).FetchAsync(Id("rFZHOHl-L8A"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(FailureCode.NoCaptions, result.Failure!.Code);
+        Assert.Equal("Music", result.FailedVideo!.Title);
     }
 
     [Fact]

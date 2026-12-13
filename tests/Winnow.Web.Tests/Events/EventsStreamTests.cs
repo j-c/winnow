@@ -76,6 +76,29 @@ public sealed partial class EventsStreamTests : IDisposable
         Assert.Equal("queued", seen[$"item-{second}"]);
     }
 
+    [Theory]
+    [InlineData("/events?item=", true)]
+    [InlineData("/events?view=rows&item=", false)]
+    public async Task An_item_the_page_is_waiting_for_is_in_the_snapshot_even_when_it_has_finished(string stream, bool closes)
+    {
+        ScriptProcessing("aaaaaaaaaaa", gated: false);
+        var id = (await _browser.SubmitLinkAsync("https://youtu.be/aaaaaaaaaaa", Ct)).ItemIdFromRedirect();
+        while (!(await _browser.GetStringAsync($"/items/{id}", Ct)).Contains("data-status=\"done\"", StringComparison.Ordinal))
+        {
+            await Task.Delay(20, Ct);
+        }
+
+        using var events = await SseReader.ConnectAsync(_browser, stream + id + "&item=unknown", Ct);
+        var message = await events.ReadUntilAsync(m => m.Name is not null, Wait, Ct);
+
+        Assert.Equal($"item-{id}", message.Name);
+        Assert.Equal("done", Status(message));
+        if (closes)
+        {
+            Assert.Equal("finished", (await events.ReadUntilAsync(m => m.Name is not null, Wait, Ct)).Name);
+        }
+    }
+
     [Fact]
     public async Task Finished_items_are_not_in_the_snapshot()
     {
