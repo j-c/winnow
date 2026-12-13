@@ -30,12 +30,16 @@ deployer configuration, and there is one set of prompts, shipped inside the asse
 | `gpt-6.1-sol` | 25 | 25 |
 | Claude Haiku 5.5 | 22 | 23 |
 | Claude Sonnet 5.5 | 14 | 21 |
+| Claude Opus 5.5 | 14 | 19 |
 
-So wording explains much of the difference between models, but not all of it. The reworded prompt was tried on the same four videos
+So wording explains much of the difference between models, but not all of it, and it trades one video for another: the rewording
+fixed a talk the owner would watch (Opus 0 to 9 of 10, Sonnet 1 to 10 of 10) and made both models skip a taste test the owner would
+skim (Opus 4 to 0 of 5, Sonnet 3 to 1 of 5). A larger or dearer model did not match better. The reworded prompt was tried on the same four videos
 it was written for; it needs more rated videos before it is used. Its changes to `gist.system.txt`:
 
 - "watch", added: *An introduction, personal stories and a closing are normal and are no reason to choose "skim": if useful key
   points are spread over most of the video's length, choose "watch".*
 - "skim", added: the useful parts *together take clearly less than half of the video*.
 - Attribution, added: *When someone asks for a score or opinion and an answer follows, the captions do not show who answered: write
-  "it gets 3 out of 10", not "he gives it 3".* Claude Sonnet 5.5 still named a speaker in most runs.
+  "it gets 3 out of 10", not "he gives it 3".* Claude Sonnet 5.5 still credited the wrong
+  speaker in most runs; Claude Opus 5.5 did not with either prompt.
