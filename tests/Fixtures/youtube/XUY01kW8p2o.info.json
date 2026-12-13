@@ -1,0 +1,60 @@
+{
+  "id": "XUY01kW8p2o",
+  "title": "Adele Vrana and Siko Bouterse, \u0022Whose Knowledge?\u0022",
+  "channel": "Creative Commons",
+  "channel_url": "https://www.youtube.com/channel/UCTwECeGqMZee77BjdoYtI2Q",
+  "uploader_url": "https://www.youtube.com/@creativecommons",
+  "duration": 2074,
+  "thumbnail": "https://i.ytimg.com/vi_webp/XUY01kW8p2o/maxresdefault.webp",
+  "upload_date": "20190822",
+  "language": "en-US",
+  "live_status": "not_live",
+  "availability": "public",
+  "license": "Creative Commons Attribution license (reuse allowed)",
+  "subtitles": {
+    "en-ehkg1hFWq8A": [
+      {
+        "ext": "json3",
+        "name": "English - Default"
+      }
+    ]
+  },
+  "automatic_captions": {
+    "en": [
+      {
+        "ext": "json3",
+        "name": "English"
+      }
+    ],
+    "ab": [
+      {
+        "ext": "json3",
+        "name": "Abkhazian"
+      }
+    ],
+    "aa": [
+      {
+        "ext": "json3",
+        "name": "Afar"
+      }
+    ],
+    "af": [
+      {
+        "ext": "json3",
+        "name": "Afrikaans"
+      }
+    ],
+    "ak": [
+      {
+        "ext": "json3",
+        "name": "Akan"
+      }
+    ],
+    "en-orig": [
+      {
+        "ext": "json3",
+        "name": "English (Original)"
+      }
+    ]
+  }
+}

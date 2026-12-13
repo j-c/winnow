@@ -1,0 +1,39 @@
+# Build output
+bin/
+obj/
+out/
+publish/
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+
+# Local data and secrets: never commit these (constitution Principle VI)
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+.env
+.env.*
+secrets/
+*.pfx
+*.key
+appsettings.Local.json
+appsettings.*.local.json
+
+# Test and coverage output
+TestResults/
+coverage/
+*.trx
+*.cobertura.xml
+playwright-report/
+
+# OS
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+
+# Full captions recorded for the evals: not ours to publish
+evals/recordings/

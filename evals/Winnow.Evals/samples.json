@@ -1,0 +1,17 @@
+{
+  "comment": "The review sample (SC-004). Each entry is a recorded caption track in tests/Fixtures/youtube. expect is 'gist', or 'insufficient_speech' for a video that should be refused. SC-004 asks for 10 gists. Entries without a fixture there need full recordings: see \"Full recordings for the evals\" in tests/Fixtures/README.md. verdicts is optional: what the owner would accept, for calibrating the verdict.",
+  "samples": [
+    { "video": "Jcl3--cbULk", "track": "en", "kind": "human", "language": "en", "expect": "gist", "note": "26-minute conference keynote, human English captions" },
+    { "video": "z04waXBXrAM", "track": "de", "kind": "human", "language": "de", "expect": "gist", "note": "76-second German video: quotes must stay German, the gist is in the configured language" },
+    { "video": "XUY01kW8p2o", "track": "en-ehkg1hFWq8A", "kind": "human", "language": "en", "expect": "gist", "note": "35-minute keynote with two speakers, track with an id suffix" },
+    { "video": "iufG3-wrFHA", "track": "en", "kind": "human", "language": "en", "expect": "gist", "note": "92-second video with several speakers: short input" },
+    { "video": "aqz-KE-bpKQ", "track": "en-orig", "kind": "auto", "language": "en", "expect": "insufficient_speech", "note": "film without dialogue: sound tags and a few words the recogniser invented" },
+    { "video": "4DWdnoLosZ8", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "note": "61-minute conference talk with Q&A, auto captions" },
+    { "video": "IK1dOnFauVY", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "note": "3-minute explainer, auto captions" },
+    { "video": "Ey-cE3MyIyw", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "16-minute entertainment video, auto captions" },
+    { "video": "mjTgkm-h__M", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["watch"], "note": "20-minute self-improvement video, auto captions" },
+    { "video": "wVS9mugPw4w", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["watch", "skim"], "note": "18-minute taste test with several speakers: who said what is easy to get wrong" },
+    { "video": "2hJkprFnzhY", "track": "en", "kind": "human", "language": "en", "expect": "gist", "note": "2 h 54 min podcast" },
+    { "video": "UygbJUvaaRI", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "7-minute comedy sketch: entertainment only" }
+  ]
+}

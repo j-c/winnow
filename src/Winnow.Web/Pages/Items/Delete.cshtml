@@ -1,0 +1,12 @@
+@page "/items/{id}/delete"
+@model Winnow.Web.Pages.Items.DeleteModel
+@{
+    ViewData["Title"] = "Delete";
+}
+<h1>Delete this gist?</h1>
+<p><strong>@(Model.Item.Title ?? Model.Item.SubmittedUrl)</strong></p>
+<p>This removes the gist and its transcript from Winnow. You can submit the video again later and it will be processed afresh.</p>
+<form method="post" class="actions">
+  <button type="submit" class="danger">Delete</button>
+  <a class="button secondary" href="/items/@Model.Item.Id">Cancel</a>
+</form>

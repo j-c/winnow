@@ -1,0 +1,9 @@
+@page "/auth-error"
+@model Winnow.Web.Pages.Account.StatusPageModel
+@{
+    ViewData["Title"] = "Sign-in problem";
+    Response.StatusCode = StatusCodes.Status502BadGateway;
+}
+<h1>Sign-in problem</h1>
+<p>Winnow could not complete the sign-in because the identity provider was unreachable or refused the request.</p>
+<p><a href="/login">Try again</a></p>

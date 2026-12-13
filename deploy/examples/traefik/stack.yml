@@ -1,0 +1,31 @@
+# Winnow behind Traefik: only the labels and network that differ from deploy/stack.yml.
+# Traefik is one option among many; any reverse proxy (or none) works. Placeholders only.
+#
+# Merge these labels and the `proxy` network into the winnow service of deploy/stack.yml
+# (or use `docker stack deploy -c deploy/stack.yml -c deploy/examples/traefik/stack.yml winnow`).
+#
+# Also set, on the winnow service:
+#   Winnow__PublicBaseUrl: https://winnow.example.com      # the address people type
+#   Network__TrustedNetworks__0: 10.0.0.0/8                # the overlay network Traefik shares with Winnow
+
+services:
+  winnow:
+    networks:
+      - winnow
+      - proxy
+    deploy:
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=proxy
+        - traefik.http.routers.winnow.rule=Host(`winnow.example.com`)
+        - traefik.http.routers.winnow.entrypoints=websecure
+        - traefik.http.routers.winnow.tls=true
+        - traefik.http.services.winnow.loadbalancer.server.port=8080
+        # /events is a long-lived stream: do not buffer or compress it.
+        - traefik.http.services.winnow.loadbalancer.responseforwarding.flushinterval=100ms
+
+networks:
+  winnow:
+  proxy:
+    external: true
+    name: proxy   # the overlay network your Traefik service is attached to

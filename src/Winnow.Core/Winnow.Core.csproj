@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- No EF Core, HTTP, ASP.NET or provider SDK references allowed here (Principle III; see ArchitectureTests). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <EmbeddedResource Include="Gists\Prompts\*.txt;Gists\Prompts\*.json" />
+    <EmbeddedResource Include="..\..\specs\001-youtube-gist\contracts\gist-output.schema.json" LogicalName="Winnow.Core.Gists.Prompts.gist-output.schema.json" />
+    <InternalsVisibleTo Include="Winnow.Core.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://winnow.example.com/schemas/gist-output.json",
+  "title": "Gist model output",
+  "description": "Structured output requested from the LLM for the final gist (research R3). Validated, then checked for faithfulness (research R5), before it is stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tldr", "keyPoints", "verdict", "verdictReason", "audience"],
+  "properties": {
+    "tldr": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "keyPoints": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "startSeconds", "quote", "worthJumpingTo"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "startSeconds": { "type": "integer", "minimum": 0 },
+          "quote": { "type": ["string", "null"], "maxLength": 300 },
+          "worthJumpingTo": { "type": "boolean" }
+        }
+      }
+    },
+    "verdict": { "type": "string", "enum": ["watch", "skim", "skip"] },
+    "verdictReason": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "audience": { "type": "string", "minLength": 1, "maxLength": 200 }
+  }
+}

@@ -1,0 +1,5 @@
+@model Winnow.Web.Components.ItemView
+@* ViewData["Resync"]: the row is inserted after the page loaded (see ItemRow). *@
+<li id="row-@Model.Item.Id" sse-swap="item-@Model.Item.Id">
+  <component type="typeof(ItemRow)" render-mode="Static" param-View="Model" param-Resync="@(ViewData["Resync"] is true)" />
+</li>

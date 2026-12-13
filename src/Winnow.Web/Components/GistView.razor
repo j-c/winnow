@@ -1,0 +1,55 @@
+<section class="gist">
+    <h2 class="visually-hidden">Gist</h2>
+    <p class="tldr">@Gist.Tldr</p>
+
+    <aside class="verdict" aria-label="Suggestion">
+        <p>Suggestion: <strong>@Display.VerdictLabel(Gist.Verdict)</strong> — @Gist.VerdictReason</p>
+        <p class="audience muted">Best for: @Gist.Audience</p>
+    </aside>
+
+    <h3>Key points</h3>
+    <ol class="key-points">
+        @foreach (var point in Gist.KeyPoints)
+        {
+            <li id="kp-@point.Ordinal">
+                <a class="time" href="@point.VideoUrl(video)" rel="noopener noreferrer" target="_blank" aria-label="Open the video at @Display.Clock(point.StartSeconds)">@Display.Clock(point.StartSeconds)</a>
+                <span class="kp-text">@point.Text</span>
+                @if (point.WorthJumpingTo)
+                {
+                    <span class="badge">worth jumping to</span>
+                }
+                @if (point.Quote is { } quote)
+                {
+                    <q class="quote">@quote</q>
+                }
+                <a class="in-transcript" href="#@point.TranscriptAnchor">in transcript</a>
+            </li>
+        }
+    </ol>
+
+    @if (Gist.Completeness == Completeness.Partial)
+    {
+        <p class="note partial" role="note">
+            This gist does not cover the whole video. Missing:
+            @string.Join(", ", Gist.UncoveredRanges.Select(r => $"{Display.Clock(r.StartSeconds)}–{Display.Clock(r.EndSeconds)}")).
+        </p>
+    }
+
+    @if (!string.IsNullOrEmpty(CaptionNote))
+    {
+        <p class="note captions" role="note">@CaptionNote</p>
+    }
+
+    <p class="muted small">Gist by @Gist.Model (@Gist.Provider) in @Display.Language(Gist.Language).</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Gist Gist { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Item Item { get; set; } = default!;
+
+    /// <summary>Set by the page when it knows how the captions were produced.</summary>
+    [Parameter] public string? CaptionNote { get; set; }
+
+    private YouTubeVideoId video => YouTubeVideoId.FromValue(Item.VideoId);
+}

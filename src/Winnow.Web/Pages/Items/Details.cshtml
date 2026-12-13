@@ -1,0 +1,14 @@
+@page "/items/{id}"
+@model Winnow.Web.Pages.Items.DetailsModel
+@{
+    var view = Model.View;
+    var stream = view.Item.Status == Winnow.Core.Items.ItemStatus.Done ? "/events" : $"/events?item={view.Item.Id}";
+    ViewData["Title"] = view.Item.Title ?? "Video";
+}
+<div hx-ext="sse" sse-connect="@stream" sse-close="finished">
+  <div id="item-@view.Item.Id" sse-swap="item-@view.Item.Id">
+    <component type="typeof(ItemFragment)" render-mode="Static" param-View="view" />
+  </div>
+  <component type="typeof(TranscriptView)" render-mode="Static" param-Item="view.Item" param-Transcript="@(view.Item.Status == Winnow.Core.Items.ItemStatus.Done ? view.Transcript : null)" />
+</div>
+<p><a href="/">Your videos</a> · <a href="/items/@view.Item.Id/delete">Delete</a></p>

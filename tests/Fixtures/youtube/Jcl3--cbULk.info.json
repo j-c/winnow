@@ -1,0 +1,60 @@
+{
+  "id": "Jcl3--cbULk",
+  "title": "Blender Conference 2019 Keynote - Ton Roosendaal",
+  "channel": "Blender",
+  "channel_url": "https://www.youtube.com/channel/UCSMOQeBJ2RAnuFungnQOxLg",
+  "uploader_url": "https://www.youtube.com/@BlenderOfficial",
+  "duration": 1539,
+  "thumbnail": "https://i.ytimg.com/vi_webp/Jcl3--cbULk/maxresdefault.webp",
+  "upload_date": "20191024",
+  "language": "en",
+  "live_status": "not_live",
+  "availability": "public",
+  "license": "Creative Commons Attribution license (reuse allowed)",
+  "subtitles": {
+    "en": [
+      {
+        "ext": "json3",
+        "name": "English"
+      }
+    ]
+  },
+  "automatic_captions": {
+    "en": [
+      {
+        "ext": "json3",
+        "name": "English"
+      }
+    ],
+    "ab": [
+      {
+        "ext": "json3",
+        "name": "Abkhazian"
+      }
+    ],
+    "aa": [
+      {
+        "ext": "json3",
+        "name": "Afar"
+      }
+    ],
+    "af": [
+      {
+        "ext": "json3",
+        "name": "Afrikaans"
+      }
+    ],
+    "ak": [
+      {
+        "ext": "json3",
+        "name": "Akan"
+      }
+    ],
+    "en-orig": [
+      {
+        "ext": "json3",
+        "name": "English (Original)"
+      }
+    ]
+  }
+}

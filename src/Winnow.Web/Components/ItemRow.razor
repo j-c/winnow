@@ -1,0 +1,58 @@
+@* One library or in-progress row: a compact view of an item. Drawn on the home page and pushed on /events?view=rows. *@
+<div class="row-main" data-status="@View.Item.Status.ToString().ToLowerInvariant()" data-item-id="@View.Item.Id" @attributes="ResyncAttributes">
+    <img class="thumb-sm" src="@Display.ThumbnailUrl(View.Item)" alt="" loading="lazy" width="96" height="54">
+    <div class="row-text">
+        <a class="row-title" href="/items/@View.Item.Id">@(View.Item.Title ?? View.Item.SubmittedUrl)</a>
+        @if (View.Item.ChannelName is { } channel)
+        {
+            <p class="muted small">
+                @channel
+                @if (View.Item.DurationSeconds is { } duration)
+                {
+                    <span> · @Display.Clock(duration)</span>
+                }
+            </p>
+        }
+        @if (View.Item.Status == ItemStatus.Failed)
+        {
+            <p class="error small" role="alert">@View.Item.FailureMessage</p>
+            @if (View.Item.Retryable)
+            {
+                <button type="button" class="retry" hx-post="/items/@View.Item.Id/retry?view=row" hx-target="closest .row-main" hx-swap="outerHTML">Retry</button>
+            }
+        }
+        else if (View.Item.Status == ItemStatus.Done)
+        {
+            @if (View.Gist is { } gist)
+            {
+                <p class="small"><span class="badge">@Display.VerdictLabel(gist.Verdict)</span></p>
+            }
+        }
+        else if (View.Item.Status is ItemStatus.Queued or ItemStatus.FetchingCaptions or ItemStatus.Summarising)
+        {
+            <p class="small" role="status"><span class="spinner" aria-hidden="true"></span> @Display.StatusLabel(View.Item.Status)…</p>
+        }
+        <p class="small"><a class="row-delete" href="/items/@View.Item.Id/delete">Delete</a></p>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ItemView View { get; set; } = default!;
+
+    /// <summary>Set for a row inserted after the page loaded: an event sent before it was bound to the stream is missed.</summary>
+    [Parameter] public bool Resync { get; set; }
+
+    /// <summary>
+    /// An unfinished row asks for its current state each time the stream opens, because whatever happened while there was no
+    /// connection (phones drop it in the background) is not sent again. Requests replace this element and never the list item
+    /// around it: a live update replaces the element too, so an answer that arrives after one has nothing left to overwrite.
+    /// </summary>
+    private Dictionary<string, object> ResyncAttributes => View.Item.Status is ItemStatus.Done or ItemStatus.Failed && !Resync
+        ? []
+        : new()
+        {
+            ["hx-get"] = $"/items/{View.Item.Id}/status?view=row",
+            ["hx-trigger"] = (Resync ? "load, " : string.Empty) + "htmx:sseOpen from:closest [sse-connect]",
+            ["hx-swap"] = "outerHTML",
+        };
+}

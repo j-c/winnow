@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Winnow.Core\Winnow.Core.csproj" />
+    <ProjectReference Include="..\..\src\Winnow.Infrastructure\Winnow.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Winnow.Web\Winnow.Web.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <Content Include="..\Fixtures\**\*" LinkBase="Fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

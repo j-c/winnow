@@ -1,0 +1,21 @@
+@if (Item.Status == ItemStatus.Failed)
+{
+    <section class="status failed" role="alert">
+        <h2>@Display.StatusLabel(Item.Status)</h2>
+        <p class="error">@Item.FailureMessage</p>
+        @if (Item.Retryable)
+        {
+            <button type="button" class="retry" hx-post="/items/@Item.Id/retry" hx-target="closest article" hx-swap="outerHTML">Retry</button>
+        }
+    </section>
+}
+else
+{
+    <section class="status" role="status" aria-live="polite">
+        <p><span class="spinner" aria-hidden="true"></span> @Display.StatusLabel(Item.Status)…</p>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public Item Item { get; set; } = default!;
+}

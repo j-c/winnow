@@ -1,0 +1,7 @@
+# Read automatically by gitleaks when it scans this repository.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake key used by the configuration tests to check that keys never reach the logs"
+regexes = ['''^sk-test-SECRET-1234567890$''']

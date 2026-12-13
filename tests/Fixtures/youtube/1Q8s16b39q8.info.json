@@ -1,0 +1,79 @@
+{
+  "id": "1Q8s16b39q8",
+  "title": "What does it take to run Wikipedia? | A WIKI MINUTE",
+  "channel": "Wikipedia",
+  "channel_url": "https://www.youtube.com/channel/UCgIIsBhcseFH1Kghmo0ULbA",
+  "uploader_url": "https://www.youtube.com/@wikipedia",
+  "duration": 60,
+  "thumbnail": "https://i.ytimg.com/vi/1Q8s16b39q8/maxresdefault.jpg",
+  "upload_date": "20250423",
+  "language": "en",
+  "live_status": "not_live",
+  "availability": "public",
+  "license": "Creative Commons Attribution license (reuse allowed)",
+  "subtitles": {
+    "ar": [
+      {
+        "ext": "json3",
+        "name": "Arabic"
+      }
+    ],
+    "fr": [
+      {
+        "ext": "json3",
+        "name": "French"
+      }
+    ],
+    "de": [
+      {
+        "ext": "json3",
+        "name": "German"
+      }
+    ],
+    "pt-BR": [
+      {
+        "ext": "json3",
+        "name": "Portuguese (Brazil)"
+      }
+    ],
+    "es": [
+      {
+        "ext": "json3",
+        "name": "Spanish"
+      }
+    ]
+  },
+  "automatic_captions": {
+    "ar": [
+      {
+        "ext": "json3",
+        "name": "Arabic"
+      }
+    ],
+    "fr": [
+      {
+        "ext": "json3",
+        "name": "French"
+      }
+    ],
+    "de": [
+      {
+        "ext": "json3",
+        "name": "German"
+      }
+    ],
+    "pt-BR": [],
+    "es": [
+      {
+        "ext": "json3",
+        "name": "Spanish"
+      }
+    ],
+    "en-orig": [
+      {
+        "ext": "json3",
+        "name": "English (Original)"
+      }
+    ]
+  }
+}

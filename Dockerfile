@@ -1,0 +1,55 @@
+# syntax=docker/dockerfile:1
+
+# ---- build -----------------------------------------------------------------
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY src/Winnow.Core/Winnow.Core.csproj src/Winnow.Core/
+COPY src/Winnow.Infrastructure/Winnow.Infrastructure.csproj src/Winnow.Infrastructure/
+COPY src/Winnow.Web/Winnow.Web.csproj src/Winnow.Web/
+RUN dotnet restore src/Winnow.Web/Winnow.Web.csproj
+COPY src/ src/
+# Winnow.Core embeds this schema as a resource.
+COPY specs/001-youtube-gist/contracts/gist-output.schema.json specs/001-youtube-gist/contracts/
+RUN dotnet publish src/Winnow.Web/Winnow.Web.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
+
+# ---- runtime ---------------------------------------------------------------
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+
+# yt-dlp reads captions; the version is pinned and logged at startup. Captions download without Deno
+# (verified with yt-dlp 2026.10.26); re-check when upgrading.
+ARG YTDLP_VERSION=2026.10.26
+ARG TARGETARCH
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && case "${TARGETARCH:-amd64}" in \
+         amd64) asset=yt-dlp_linux ;; \
+         arm64) asset=yt-dlp_linux_aarch64 ;; \
+         *) echo "unsupported architecture ${TARGETARCH}" >&2; exit 1 ;; \
+       esac \
+    && base="https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}" \
+    && curl -fsSL -o "/tmp/${asset}" "${base}/${asset}" \
+    && curl -fsSL -o /tmp/SHA2-256SUMS "${base}/SHA2-256SUMS" \
+    && (cd /tmp && grep " ${asset}\$" SHA2-256SUMS | sha256sum -c -) \
+    && install -m 0755 "/tmp/${asset}" /usr/local/bin/yt-dlp \
+    && rm -f "/tmp/${asset}" /tmp/SHA2-256SUMS
+
+WORKDIR /app
+COPY --from=build /app/publish .
+
+# The data volume: the SQLite database, and the session key ring when no DataProtection:Key secret is set.
+RUN mkdir /data && chown app:app /data
+VOLUME /data
+
+ENV ASPNETCORE_URLS=http://+:8080 \
+    Winnow__DataDirectory=/data \
+    DOTNET_EnableDiagnostics=0
+EXPOSE 8080
+USER app
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -fsS http://localhost:8080/healthz || exit 1
+
+# Helper commands take the place of the server: `docker run --rm -it <image> hash-password` or `generate-key`.
+ENTRYPOINT ["dotnet", "Winnow.Web.dll"]
