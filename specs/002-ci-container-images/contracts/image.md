@@ -1,0 +1,24 @@
+# Contract: published image
+
+What a deployer can rely on. The registry is `ghcr.io/<owner>/<repository>`, in lower case.
+
+| Event | Tags |
+|---|---|
+| Merge to `main`, all checks passed | `sha-<commit>` is added; `latest` moves forward |
+| Git tag `v<version>` on a commit of `main`, all checks passed | `<version>` is added to that commit's image |
+| Pull request, failed check, any other Git tag | none |
+
+- `<version>` is a semantic version, optionally with a pre-release part. Versions with build metadata (`+`) are refused, because image
+  tags cannot contain it.
+- There are no moving tags other than `latest` (no `1` or `1.2`).
+- `sha-` and version tags never change. Pin one of them, or the digest (`@sha256:...`), which the registry itself guarantees.
+- Nothing is deleted automatically.
+
+Labels: `org.opencontainers.image.revision` (commit), `.source` (repository), `.created` (build time), `.version` (the commit, because the
+image exists before it gets a version), and `io.github.yt-dlp.version`.
+
+Find the commit of an image:
+
+```bash
+docker buildx imagetools inspect ghcr.io/<owner>/<repository>:latest --format '{{json .Image.Config.Labels}}'
+```
