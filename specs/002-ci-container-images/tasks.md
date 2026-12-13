@@ -135,21 +135,37 @@ Not started. The constitution is amended (v1.3.0), so nothing blocks a version t
 
 ---
 
-## Phase 8: Polish, pull request and real validation
+## Phase 8: Polish, pull request and real checks (no owner needed)
+
+Approved by the owner on 2026-12-13: commit after each phase, push this branch, open its pull request, and the one throwaway pull request
+and two temporary tags of T039. Not approved: merging anything, or changing repository settings.
 
 - [ ] T035 Run everything in quickstart §1 again, plus `docker stack config` on both stacks; check that all new files pass `RepoHygieneTests`
 - [ ] T036 Map each acceptance scenario in `specs/002-ci-container-images/spec.md` to its test or quickstart step, in a table in `specs/002-ci-container-images/checklists/validation.md`
-- [ ] T037 Ask the owner, then push the branch and open the pull request. If GitHub refuses the workflow files, report which token permission is missing and stop
+- [ ] T037 Push the branch and open the pull request, with the owner's steps (T040 to T046) as a checklist in its description. If GitHub refuses the workflow files, report which token permission is missing and stop
 - [ ] T038 [US1] Confirm the good run on the feature's own pull request, its report and its duration (SC-001); fix what only GitHub shows; record in `specs/002-ci-container-images/checklists/validation.md`
-- [ ] T039 [US1] With the owner's approval, open the throwaway pull requests of quickstart §2, record which check failed in each, then close them and delete their branches. Use a made-up key, never a real one
+- [ ] T039 [US1] Open one throwaway pull request and push the mistakes of quickstart §2 to it one at a time, waiting for each run to finish. Record which check failed for each, then close it and delete its branch. Use a made-up key, never a real one. Then push the two refused tags of quickstart §2, confirm that both runs fail in *Validate*, and delete the tags
+
+**Checkpoint**: everything that can be shown before the merge has been shown and recorded. Hand over to the owner.
+
+---
+
+## Phase 9: The owner's part, in one sitting
+
+In this order; the steps are written out in `docs/releasing.md` and `docs/deployment.md`. Nothing here waits for anyone else, only for GitHub
+to finish a run (up to 20 minutes after T043 and up to 40 minutes after starting T045).
+
 - [ ] T040 **(owner)** Review the pull request, then make the repository public
 - [ ] T041 **(owner)** Add the rules for `main` and `v*` tags from `specs/002-ci-container-images/contracts/workflows.md`
 - [ ] T042 **(owner)** Create the environment `yt-dlp-update`, limited to `main`, with the Client ID and the App's key, by `docs/releasing.md`
-- [ ] T043 [US2] **(owner merges)** Confirm that the image is published within 20 minutes (SC-002), make the package public **(owner)**, pull it without a login and read its commit (SC-004)
-- [ ] T044 [US5] **(owner)** Deploy from `docs/deployment.md` only (SC-006); after another merge, update and roll back, timed (SC-005)
-- [ ] T045 [US4] Start the first `yt-dlp` update by hand, start it again, then, with the owner's approval, revert and start it once more (quickstart §4)
-- [ ] T046 [US3] **(owner)** Tag `v0.1.0`; compare digests; try the two refused tags of quickstart §3
-- [ ] T047 Complete `specs/002-ci-container-images/checklists/validation.md` and the Status section here, including what was not validated, and set the spec's status
+- [ ] T043 [US2] **(owner)** Merge. When the image is published, make the package public
+- [ ] T044 [US5] **(owner)** Deploy the image on the Swarm, pinned to its commit, following only `docs/deployment.md` (SC-006)
+- [ ] T045 [US4] **(owner)** Start the `yt-dlp` update by hand. It merges and publishes by itself, which gives the second image: update the Swarm to it, then roll back, and note how long the rollback took (SC-005)
+- [ ] T046 [US3] **(owner)** Tag `v0.1.0` on the newest commit of `main`
+
+## Phase 10: Record the results (no owner needed until the last merge)
+
+- [ ] T047 From the runs and the registry, confirm publishing within 20 minutes (SC-002), a pull without a login, the commit of each image (SC-004), the `yt-dlp` update, a later scheduled run that finds nothing to do, and equal digests for `0.1.0` and its commit. Add the owner's results from T044 and T045. Complete `specs/002-ci-container-images/checklists/validation.md` and the Status section here, including what was not validated, set the spec's status, and open a pull request for the owner to merge
 
 ---
 
@@ -159,7 +175,7 @@ Not started. The constitution is amended (v1.3.0), so nothing blocks a version t
 Setup (T001-T003) → Foundational (T004-T006) → US1 → US2 → US3
                                                  └──→ US4 (its script needs only T001)
 US5: texts after US2 and US4 are settled
-Phase 8: T035-T039 → T040 → T041, T042 → T043 → T044, T045 → T046 → T047
+T035 → T036 → T037 → T038 → T039 → owner: T040 → T041 → T042 → T043 → T044 → T045 → T046 → T047
 ```
 
 - US1 stands alone. US2 needs the checks of US1. US3 extends the files of US2. US4 needs US1 and US2 to run for real.
@@ -180,6 +196,7 @@ Phase 8: T035-T039 → T040 → T041, T042 → T043 → T044, T045 → T046 → 
 1. **MVP**: Phases 1 to 3. Pull requests are checked; useful even if nothing else ships.
 2. **Publishing**: Phases 4 and 5, tried against a local registry.
 3. **Updates and documentation**: Phases 6 and 7.
-4. **One pull request** for all of it, then the owner's settings, the merge and the real runs.
+4. **One pull request** for all of it, checked for real before the owner is involved.
+5. **The owner's part** in one sitting, then a small pull request with the recorded results.
 
-Commit after each phase or logical group, only with the owner's approval.
+Commit after each phase or logical group.
