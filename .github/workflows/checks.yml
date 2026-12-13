@@ -39,17 +39,6 @@ jobs:
     name: Build and tests
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: throwaway
-          POSTGRES_DB: winnow_test
-        ports:
-          - 5432:5432
-        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
-    env:
-      WINNOW_TEST_POSTGRES: Host=localhost;Port=5432;Database=winnow_test;Username=postgres;Password=throwaway
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
