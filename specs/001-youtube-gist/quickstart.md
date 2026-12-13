@@ -45,7 +45,7 @@ export WINNOW_LIVE_LLM=1
 export WINNOW_LIVE_OPENAI_BASEURL=https://<resource>.openai.azure.com/openai/v1/
 export WINNOW_LIVE_OPENAI_KEY=<key>
 export WINNOW_LIVE_OPENAI_MODEL=<deployment name>
-# anthropic adapter: Claude on Foundry
+# anthropic adapter: Claude on Foundry (for Amazon Bedrock, see contracts/configuration.md)
 export WINNOW_LIVE_ANTHROPIC_BASEURL=https://<resource>.services.ai.azure.com/anthropic
 export WINNOW_LIVE_ANTHROPIC_KEY=<key>
 export WINNOW_LIVE_ANTHROPIC_MODEL=<claude deployment name>
@@ -69,7 +69,8 @@ dotnet run -- \
 For Azure model inference (Microsoft Foundry), the provider used to validate this
 feature, use `BaseUrl=https://<resource>.openai.azure.com/openai/v1/` and the deployment
 name as `Model`. For Claude on Foundry, use `Type=anthropic` and
-`BaseUrl=https://<resource>.services.ai.azure.com/anthropic`. See
+`BaseUrl=https://<resource>.services.ai.azure.com/anthropic`; the `anthropic` adapter was
+validated against Claude on Amazon Bedrock. See
 [contracts/configuration.md](./contracts/configuration.md).
 
 Expected: a startup log warning that authentication is disabled. The app is at
@@ -90,7 +91,7 @@ Use a phone, or browser dev tools at 360×740.
 | 7 | Stop the app while an item is summarising; start it again | The item finishes without resubmitting | US2-S7, FR-009 |
 | 8 | Delete a gist, then resubmit the video | It disappears, then is processed afresh | US3-S4 |
 | 9 | `curl -X POST localhost:8080/api/v1/items -H 'content-type: application/json' -d '{"url":"…"}'` then poll `GET /api/v1/items/{id}` | 202 + id; the item later has a `gist` matching the UI | US4 |
-| 10 | Switch `Llm:Tasks:gist:Provider` to a second provider type (on Azure: from the OpenAI v1 deployment to the Claude deployment, `anthropic`) and restart | New gists come from the new provider/model (shown in API output); no code change | SC-007 |
+| 10 | Switch `Llm:Tasks:gist:Provider` to a second provider type (from an `openai-compatible` one to an `anthropic` one, e.g. Claude on Azure or Amazon Bedrock) and restart | New gists come from the new provider/model (shown in API output); no code change | SC-007 |
 
 ## 4. Auth modes
 

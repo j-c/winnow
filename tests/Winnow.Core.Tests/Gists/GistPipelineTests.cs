@@ -358,6 +358,34 @@ public sealed class GistPipelineTests
     }
 
     [Fact]
+    public async Task A_skim_verdict_without_jump_targets_is_asked_again_for_exactly_that()
+    {
+        // Seen live with Claude: good key points, "skim", and no point marked, twice in a row.
+        var unmarked = Good("skim", 0, 250, 400);
+        var llm = new FakeLlmClient().Returns(unmarked).Returns(Good("skim"));
+
+        var result = await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.FailureMessage);
+        Assert.Equal(2, llm.Requests.Count);
+        Assert.Contains("worthJumpingTo", llm.Requests[1].UserContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("could not be matched", llm.Requests[1].UserContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_skim_verdict_that_never_gets_jump_targets_fails_with_the_real_reason()
+    {
+        var unmarked = Good("skim", 0, 250, 400);
+        var llm = new FakeLlmClient().Returns(unmarked).Returns(unmarked);
+
+        var result = await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(FailureCode.ProviderInvalidResponse, result.FailureCode);
+        Assert.Contains("which parts", result.FailureMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("captions", result.FailureMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_skim_verdict_keeps_its_jump_targets()
     {
         var llm = new FakeLlmClient().Returns(Good("skim"));

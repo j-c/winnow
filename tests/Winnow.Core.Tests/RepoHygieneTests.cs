@@ -19,7 +19,7 @@ public sealed partial class RepoHygieneTests
         "youtube.com", "youtube-nocookie.com", "youtu.be", "ytimg.com", "googlevideo.com",
         "api.openai.com", "openrouter.ai", "api.anthropic.com", "anthropic.com", "claude.com", "claude.ai",
         "github.com", "githubusercontent.com", "ghcr.io", "nuget.org", "npmjs.org",
-        "microsoft.com", "asp.net", "aka.ms", "xunit.net", "json-schema.org", "w3.org", "yaml.org", "spec.openapis.org", "spec.commonmark.org",
+        "amazonaws.com", "api.aws", "microsoft.com", "asp.net", "aka.ms", "xunit.net", "json-schema.org", "w3.org", "yaml.org", "spec.openapis.org", "spec.commonmark.org",
         "datatracker.ietf.org", "rfc-editor.org", "docker.com", "traefik.io", "specify.dev", "keepachangelog.com", "semver.org",
         "htmx.org", "unpkg.com", "jsdelivr.net", "playwright.dev", "mozilla.org", "wikipedia.org",
     ];

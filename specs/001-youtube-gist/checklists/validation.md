@@ -11,6 +11,8 @@ checked, how, and what was **not** checked and why.
 | PostgreSQL persistence pass (T119, first half) | Every `Category=Persistence` test, including the queue tests, passed against PostgreSQL 17 in a container. |
 | `scripts/coverage.sh`, with the PostgreSQL run included | 100% of 2,255 lines in `src/`; floor 90%. Exclusions: `CommandLine.ReadPasswordFromConsole`, the OpenAPI-only `Problem` record, generated code under `obj/`, each justified in `plan.md` Complexity Tracking. |
 | `LiveLlm`, `openai-compatible` adapter (T119) | Passed 2026-12-13 against Azure model inference, `gpt-6-luna`, Global Standard, native structured output. One run before that failed with HTTP 404; see "Found and fixed". |
+| `LiveLlm`, `anthropic` adapter (T119) | Passed 2026-12-13 against Claude Haiku 5.5 and Claude Sonnet 5.5 on Amazon Bedrock (`bedrock-runtime` endpoint, Bedrock API key), native structured output, configuration only. |
+| Evals on Claude (T114, T132) | 2026-12-13, after T132. All 11 samples gave a gist or the expected refusal on both models. Verdicts that match the owner's on the four rated videos (25 runs a model): `gpt-6.1-sol` 25, Claude Haiku 5.5 22, Claude Sonnet 5.5 14 (it says "skim" where the owner would watch). Haiku left out the last third of one 16-minute video in 2 of 5 runs, and 3 of its 32 calls needed the adapter's repair attempt. |
 | Evals, 11 samples with full recordings (T114) | 2026-12-13, all checks passed on `gpt-6-luna` and on `gpt-6.1-sol` (10 gists and 1 expected refusal). After the verdict rules changed, the four videos the owner rated were run 5 times each on `gpt-6.1-sol`: 20 of 20 verdicts matched. |
 | SC-002 (decide within 2 minutes) | Confirmed by the owner, 2026-12-13. |
 | Real phone: submit, switch apps, come back | Confirmed by the owner, 2026-12-13, after T129. |
@@ -43,18 +45,18 @@ Both stacks also pass `docker stack config`.
 | Several at once, invalid link, too little speech, no captions, duplicate, delete and submit again | Checked through the API. |
 | Long video (2 h 54 min) with a 12,000-token input limit | 11 sections. The first run lost one and said so ("partial"); after T123, coverage was full in 3 of 3 eval runs. |
 | Restart while summarising | The process was killed with `kill -9`; after the start the item finished by itself. |
+| Provider switch (scenario 10) | One data directory, configuration changed and the app restarted: Azure (`openai-compatible`), then Amazon Bedrock (`anthropic`), then Azure. Each new gist shows its own provider and model, older gists are kept, and neither key is in the log. |
 | Logs | One record per model call with provider, model, tokens and latency. The key was not in them, nor were the prompt and caption lines searched for. |
 
 **Accuracy seen so far**: for `wVS9mugPw4w` (several speakers, no speaker names in the captions) `gpt-6-luna` credited a host's
 score to the guest in 6 of 6 runs, also with a prompt rule against guessing. `gpt-6.1-sol` did not do so in any of its 6 runs, and
-is the model in use.
+is the model in use. Claude Sonnet 5.5 made the same mistake in 5 of 5 runs; Claude Haiku 5.5 did not mention the score.
 
 ## Not done, and why
 
 | Item | Why |
 |---|---|
-| **Quickstart §3 scenario 10** (switching provider type) | Deferred together with the Claude deployment. |
-| **`LiveLlm` pass of the `anthropic` adapter** (T119) | Deferred 2026-12-13: the Azure subscription available cannot deploy Claude. The contract suite runs against WireMock stubs in every default run, including the Foundry URL shape (T121). |
+| **AWS credentials (SigV4) and Anthropic's own API** | The `anthropic` adapter was run live only against Amazon Bedrock with a Bedrock API key. |
 | **SC-004 review of 10 gists** (T114) | Not completed. The owner read a few gists on 2026-12-13, found no problems, and decided not to read all 10 at this stage. The automatic checks (no invented quotes, valid timestamps) pass on all 10, but they cannot show that every claim is right. |
 | **A real OpenID Connect provider** | Only the in-test fake provider was used. The fake speaks discovery, PKCE authorization-code and JWKS, but a real provider may differ (for example in how it reports `email_verified`). |
 | **Moving the service between nodes** | The sandbox swarm has one node. Cross-instance session validity was shown with two replicas instead of a drain. |

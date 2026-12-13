@@ -148,8 +148,12 @@ public sealed class GistPipeline(
         CancellationToken ct)
     {
         var current = first;
-        const string Nudge = "Your previous answer had key points that could not be matched to the captions, or too few of them. "
+        const string KeyPointNudge = "Your previous answer had key points that could not be matched to the captions, or too few of them. "
             + "Give the required number of key points; copy every startSeconds exactly from a [seconds] marker, and copy quotes exactly or use null.";
+        const string JumpNudge = "Your previous answer had the verdict \"skim\" but marked no usable key point with worthJumpingTo. "
+            + "If you choose \"skim\", set worthJumpingTo to true on the key points that mark the useful parts, with startSeconds copied exactly from a "
+            + "[seconds] marker. If you cannot name such parts, choose \"watch\" or \"skip\" instead.";
+        var failure = string.Empty;
         for (var attempt = 0; attempt < 2; attempt++)
         {
             ThrowIfCancelled(current.Error, ct);
@@ -195,13 +199,16 @@ public sealed class GistPipeline(
                 }
             }
 
+            failure = check.MissingJumpTarget
+                ? "The model advised skimming the video but did not say which parts to watch."
+                : "The model's key points could not be matched to the captions.";
             if (attempt == 0)
             {
-                current = await CompleteGistAsync(input, body, isNotes, Nudge, ct);
+                current = await CompleteGistAsync(input, body, isNotes, check.MissingJumpTarget ? JumpNudge : KeyPointNudge, ct);
             }
         }
 
-        return GistPipelineResult.Failed(FailureCode.ProviderInvalidResponse, "The model's key points could not be matched to the captions.");
+        return GistPipelineResult.Failed(FailureCode.ProviderInvalidResponse, failure);
     }
 
     private async Task<LlmResult<GistOutput>> CompleteGistAsync(GistInput input, string body, bool isNotes, string? nudge, CancellationToken ct)

@@ -125,6 +125,13 @@ Foundry exposes both wire protocols with API-key auth:
   Claude models on Foundry) need a later change, likely an optional
   `Llm:Providers:{name}:Auth` setting backed by `Azure.Identity`.
 
+**Claude on Amazon Bedrock, added 2026-12-13**: used for the live pass of the `anthropic`
+adapter. Bedrock serves the Messages API under `/anthropic` on
+`https://bedrock-runtime.{region}.amazonaws.com` (models named `global.anthropic.…`) and on
+`https://bedrock-mantle.{region}.api.aws` (models named `anthropic.…`), and takes an Amazon
+Bedrock API key as the bearer token the SDK sends. No code was needed. Signing with AWS
+credentials would need the SDK's separate Bedrock package and is out of scope.
+
 Rejected: a dedicated `azure` provider type or the Azure OpenAI SDK. The older
 `api-version` routes would need it, but the v1 routes do not, so it would add code and a
 dependency for no gain. Adapter tests pin both Foundry URL shapes against WireMock.

@@ -6,12 +6,14 @@ namespace Winnow.Core.Gists;
 
 /// <param name="KeyPoints">Key points that passed: timestamps snapped, unverifiable quotes removed.</param>
 /// <param name="NeedsRetry">Too few key points survived (or a Skim has no jump target left): ask the model again.</param>
+/// <param name="MissingJumpTarget">The key points are fine, but the verdict is Skim and none of them is marked as worth jumping to.</param>
 /// <param name="Notes">Human-readable record of what was changed, for the job log. Never contains transcript text.</param>
 public sealed record FaithfulnessResult(
     IReadOnlyList<KeyPointDraft> KeyPoints,
     int DroppedKeyPoints,
     int RemovedQuotes,
     bool NeedsRetry,
+    bool MissingJumpTarget,
     IReadOnlyList<string> Notes);
 
 /// <summary>
@@ -70,9 +72,14 @@ public static class FaithfulnessChecker
             kept.Add(draft with { StartSeconds = snapped.Value, Quote = quote, WorthJumpingTo = verdict == Verdict.Skim && draft.WorthJumpingTo });
         }
 
-        var needsRetry = kept.Count < Gist.MinimumKeyPoints(durationSeconds)
-            || (verdict == Verdict.Skim && !kept.Any(k => k.WorthJumpingTo));
-        return new FaithfulnessResult(kept, dropped, removedQuotes, needsRetry, notes);
+        var tooFew = kept.Count < Gist.MinimumKeyPoints(durationSeconds);
+        var missingJumpTarget = !tooFew && verdict == Verdict.Skim && !kept.Any(k => k.WorthJumpingTo);
+        if (missingJumpTarget)
+        {
+            notes.Add("The verdict is skim, but no remaining key point is marked as worth jumping to.");
+        }
+
+        return new FaithfulnessResult(kept, dropped, removedQuotes, tooFew || missingJumpTarget, missingJumpTarget, notes);
     }
 
     /// <summary>Start (whole seconds) of the nearest caption within the tolerance; the earlier one on a tie.</summary>

@@ -13,7 +13,7 @@ Rules:
   - "skip": there is little to learn, or the gist already gives almost everything useful. Sketches, stunts, pranks, staged challenges and reaction videos are "skip" unless the people in them explain something of substance. Being amusing or exciting is never a reason to watch.
   - "watch": useful substance runs through most of the video, and its explanations, examples or reasoning add a lot that the gist cannot carry.
   - "skim": the useful substance sits in a few identifiable parts and the rest can be missed. This includes a light or entertaining video in which someone who knows a craft or subject well explains, in a few places, how or why something is done. Do not choose it as a safe middle: if no part teaches something beyond the gist, choose "skip"; if most parts do, choose "watch".
-- Set worthJumpingTo to true only when the verdict is "skim", and only on the few key points that mark those useful parts; false on every other key point.
+- worthJumpingTo: with the verdict "skim", set it to true on the few key points that mark those useful parts, and on at least one: a "skim" that does not say where to jump is not a valid answer. Set it to false on every other key point, and on all of them with "watch" or "skip".
 - verdictReason: one sentence that justifies the verdict by naming what there is, or is not, to learn.
 - audience: who would get the most out of the video.
 

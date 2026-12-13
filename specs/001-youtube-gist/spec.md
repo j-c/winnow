@@ -24,7 +24,8 @@
 
 ### Session 2026-12-13
 
-- Q: The Azure subscription available for validation cannot deploy Claude. Does that block this feature? → A: No. Live validation goes ahead with an OpenAI-format model on Azure only. The live pass of the Anthropic adapter, and a live switch between provider types, are deferred; the adapter stays covered by the shared contract suite against a fake server.
+- Q: The Azure subscription available for validation cannot deploy Claude. Does that block this feature? → A: No. Live validation goes ahead with an OpenAI-format model on Azure only. The live pass of the Anthropic adapter, and a live switch between provider types, are deferred; the adapter stays covered by the shared contract suite against a fake server. *(Superseded the same day by the next answer.)*
+- Q: Is the Anthropic adapter validated live before this feature is merged? → A: Yes, against Claude on Amazon Bedrock, with an Amazon Bedrock API key. It is reached through the existing `anthropic` provider type by configuration alone.
 - Q: Where does the verdict go on the gist page? → A: After the TL;DR and before the key points (it was below them). It may bias the reader, but it lets them filter quickly before committing to the key points; that trade-off is accepted.
 
 ## User Scenarios & Testing *(mandatory)*

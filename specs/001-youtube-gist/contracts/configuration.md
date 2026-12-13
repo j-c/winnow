@@ -66,7 +66,7 @@ Providers are named (any name). Tasks refer to providers by name.
 | Key | Required | Notes |
 |---|---|---|
 | `Llm:Providers:{name}:Type` | yes | `openai-compatible` or `anthropic` |
-| `Llm:Providers:{name}:BaseUrl` | for `openai-compatible` | e.g. `https://api.openai.com/v1`, Azure `https://{resource}.openai.azure.com/openai/v1/`, a LiteLLM or OpenRouter URL, or a local Ollama `http://ollama:11434/v1`. For `anthropic`, optional: defaults to `https://api.anthropic.com`; Claude on Azure is `https://{resource}.services.ai.azure.com/anthropic` |
+| `Llm:Providers:{name}:BaseUrl` | for `openai-compatible` | e.g. `https://api.openai.com/v1`, Azure `https://{resource}.openai.azure.com/openai/v1/`, a LiteLLM or OpenRouter URL, or a local Ollama `http://ollama:11434/v1`. For `anthropic`, optional: defaults to `https://api.anthropic.com`; Claude on Azure is `https://{resource}.services.ai.azure.com/anthropic`, and on Amazon Bedrock `https://bedrock-runtime.{region}.amazonaws.com/anthropic` |
 | `Llm:Providers:{name}:ApiKey` | usually | **Secret.** May be omitted for keyless local endpoints |
 | `Llm:Providers:{name}:TimeoutSeconds` | no | Default `120` |
 | `Llm:Tasks:gist:Provider` | yes | Provider name |
@@ -99,6 +99,24 @@ Llm__Providers__azureclaude__ApiKey=<secret>
 
 Set `StructuredOutput=prompt` for models that do not support JSON-schema output. Azure
 does not report a cost, so call records have no `ReportedCost`.
+
+### Example: Claude on Amazon Bedrock
+
+Bedrock serves Anthropic's Messages API, so it needs no special provider type either. Use an Amazon Bedrock API key; signing
+with AWS credentials (SigV4, IAM roles) is not supported yet. The key needs permission to call the model, and a short-term key
+expires after at most 12 hours.
+
+```text
+Llm__Providers__bedrock__Type=anthropic
+Llm__Providers__bedrock__BaseUrl=https://bedrock-runtime.<region>.amazonaws.com/anthropic
+Llm__Providers__bedrock__ApiKey=<secret>
+Llm__Tasks__gist__Provider=bedrock
+Llm__Tasks__gist__Model=global.anthropic.<model>
+```
+
+Bedrock has a second endpoint, `https://bedrock-mantle.<region>.api.aws/anthropic`, where model names have the prefix
+`anthropic.` without `global.`. An account may be offered different models on each; "model does not exist" (404) on one is a
+reason to try the other.
 
 ## YouTube
 
