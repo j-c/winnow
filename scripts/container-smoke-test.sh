@@ -2,7 +2,7 @@
 # Builds the image and checks what a deployer relies on: the health check, a non-root user, the yt-dlp version in the
 # log, the labels, the helper commands, and that no secret value reaches the logs. Needs Docker; uses no network at run time.
 #   scripts/container-smoke-test.sh            # builds winnow:smoke
-#   IMAGE=ghcr.io/example/winnow:1 SKIP_BUILD=1 scripts/container-smoke-test.sh
+#   IMAGE=ghcr.io/j-c/winnow:latest SKIP_BUILD=1 scripts/container-smoke-test.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

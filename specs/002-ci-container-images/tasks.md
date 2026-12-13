@@ -12,7 +12,7 @@ owner, on GitHub or on the Swarm. Field rules are cited as `data-model.md Entity
 
 ## Status (updated 2026-12-13)
 
-Not started. The constitution is amended (v1.3.0), so nothing blocks a version tag once publishing works. The GitHub App exists (created by the owner). Its key is created and stored only after the repository is public (T042).
+T001 to T036 are done: everything works locally. The constitution is amended (v1.3.0), so nothing blocks a version tag once publishing works. The GitHub App exists (created by the owner). Its key is created and stored only after the repository is public (T042).
 
 ---
 
@@ -127,11 +127,11 @@ Not started. The constitution is amended (v1.3.0), so nothing blocks a version t
 
 **Independent Test**: quickstart §3, step 3, following only the documentation.
 
-- [ ] T030 [US5] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: no file in `deploy/`, `docs/` or `README.md` mentions `ghcr.io/example`, and the image name in both stacks is `ghcr.io/j-c/winnow:latest`
-- [ ] T031 [P] [US5] Update `deploy/stack.yml` and `deploy/examples/postgres/stack.yml`: the real image name with the tag `latest`, and a comment that recommends pinning an exact one (research R14)
-- [ ] T032 [P] [US5] Rewrite the image parts of `docs/deployment.md`: deploy from the published image without a login; pin by commit, version or digest; find an image's commit; update; roll back, with a backup of the data first, because an older image may not run on a database that a newer one has changed; `yt-dlp` updates are not tested against YouTube, how to recognise a bad one and what to do; private images with `docker login` and `--with-registry-auth`
-- [ ] T033 [P] [US5] Create `docs/releasing.md` for the maintainer: repository settings, the GitHub App step by step (Client ID, key in the environment, never in the repository), tagging a version, undoing or declining a `yt-dlp` release, running failed checks again (after a day, re-run all jobs, because the built image is kept for one day only), what to do when GitHub has paused the schedule
-- [ ] T034 [P] [US5] Update `README.md`: run from the published image, the local check commands, links to both documents
+- [X] T030 [US5] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: no file in `deploy/`, `docs/` or `README.md` mentions `ghcr.io/example`, and the image name in both stacks is `ghcr.io/j-c/winnow:latest`
+- [X] T031 [P] [US5] Update `deploy/stack.yml` and `deploy/examples/postgres/stack.yml`: the real image name with the tag `latest`, and a comment that recommends pinning an exact one (research R14)
+- [X] T032 [P] [US5] Rewrite the image parts of `docs/deployment.md`: deploy from the published image without a login; pin by commit, version or digest; find an image's commit; update; roll back, with a backup of the data first, because an older image may not run on a database that a newer one has changed; `yt-dlp` updates are not tested against YouTube, how to recognise a bad one and what to do; private images with `docker login` and `--with-registry-auth`
+- [X] T033 [P] [US5] Create `docs/releasing.md` for the maintainer: repository settings, the GitHub App step by step (Client ID, key in the environment, never in the repository), tagging a version, undoing or declining a `yt-dlp` release, running failed checks again (after a day, re-run all jobs, because the built image is kept for one day only), what to do when GitHub has paused the schedule
+- [X] T034 [P] [US5] Update `README.md`: run from the published image, the local check commands, links to both documents
 
 ---
 
@@ -140,8 +140,8 @@ Not started. The constitution is amended (v1.3.0), so nothing blocks a version t
 Approved by the owner on 2026-12-13: commit after each phase, push this branch, open its pull request, and the seven throwaway pull
 requests and two temporary tags of T039. Not approved: merging anything, or changing repository settings.
 
-- [ ] T035 Run everything in quickstart §1 again, plus `docker stack config` on both stacks; check that all new files pass `RepoHygieneTests`
-- [ ] T036 Map each acceptance scenario in `specs/002-ci-container-images/spec.md` to its test or quickstart step, in a table in `specs/002-ci-container-images/checklists/validation.md`
+- [X] T035 Run everything in quickstart §1 again, plus `docker stack config` on both stacks; check that all new files pass `RepoHygieneTests`
+- [X] T036 Map each acceptance scenario in `specs/002-ci-container-images/spec.md` to its test or quickstart step, in a table in `specs/002-ci-container-images/checklists/validation.md`
 - [ ] T037 Push the branch and open the pull request, with the owner's steps (T040 to T046) as a checklist in its description. If GitHub refuses the workflow files, report which token permission is missing and stop
 - [ ] T038 [US1] Confirm the good run on the feature's own pull request, its report and its duration (SC-001); fix what only GitHub shows; record in `specs/002-ci-container-images/checklists/validation.md`
 - [ ] T039 [US1] Open the seven throwaway pull requests of quickstart §2, record which check failed in each, then close them and delete their branches. Use a made-up key, never a real one. Then push the two refused tags of quickstart §2, confirm that both runs fail in *Validate*, and delete the tags

@@ -17,9 +17,9 @@ service to one node.
 ## Steps
 
 ```bash
-docker run --rm <image> generate-key | docker secret create winnow_session_key -
+docker run --rm ghcr.io/j-c/winnow generate-key | docker secret create winnow_session_key -
 printf '%s' '<connection string>'    | docker secret create winnow_db_connection -
-docker run --rm -it <image> hash-password | docker secret create winnow_forms_password_hash -
+docker run --rm -it ghcr.io/j-c/winnow hash-password | docker secret create winnow_forms_password_hash -
 printf '%s' '<provider api key>'     | docker secret create winnow_llm_main_key -
 docker stack deploy -c deploy/examples/postgres/stack.yml winnow
 ```

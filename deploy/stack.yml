@@ -4,7 +4,7 @@
 # Before deploying:
 #   1. Label the node that will hold the data:   docker node update --label-add winnow-data=true <node>
 #   2. Create the secrets (see docs/deployment.md), for example:
-#        docker run --rm -it <image> hash-password | docker secret create winnow_forms_password_hash -
+#        docker run --rm -it ghcr.io/j-c/winnow hash-password | docker secret create winnow_forms_password_hash -
 #        printf '%s' 'sk-...'                       | docker secret create winnow_llm_main_key -
 #   3. docker stack deploy -c deploy/stack.yml winnow
 #
@@ -12,7 +12,9 @@
 
 services:
   winnow:
-    image: ghcr.io/example/winnow:latest
+    # latest is the newest build. Pin an exact one, such as sha-<commit> or a version, so that nothing changes until you do:
+    # see "Choosing an image" in docs/deployment.md.
+    image: ghcr.io/j-c/winnow:latest
     environment:
       # --- Authentication (no default; choose none, forms or oidc) ---
       Auth__Mode: forms

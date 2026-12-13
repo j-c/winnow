@@ -284,4 +284,23 @@ public sealed partial class WorkflowTests
         Assert.Contains($"CHECK_BEFORE_MERGE = \"{JobNamed("checks.yml", "All checks passed").Job["name"]}\"", script, StringComparison.Ordinal);
         Assert.Contains($"CHECK_AFTER_MERGE = \"{JobNamed("publish.yml", "Published").Job["name"]}\"", script, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Stacks_and_documentation_name_the_published_image()
+    {
+        foreach (var stack in new[] { "deploy/stack.yml", "deploy/examples/postgres/stack.yml" })
+        {
+            var yaml = new DeserializerBuilder().Build().Deserialize<Dictionary<object, object>>(File.ReadAllText(Path.Combine(RepoPaths.Root, stack)));
+            Assert.Equal("ghcr.io/j-c/winnow:latest", Map(Map(yaml["services"])["winnow"])["image"]);
+        }
+
+        var readers = new[] { "deploy", "docs" }.SelectMany(d => Directory.GetFiles(Path.Combine(RepoPaths.Root, d), "*", SearchOption.AllDirectories))
+            .Append(Path.Combine(RepoPaths.Root, "README.md"));
+        Assert.All(readers, file =>
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("ghcr.io/example", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("<image>", text, StringComparison.Ordinal);
+        });
+    }
 }
