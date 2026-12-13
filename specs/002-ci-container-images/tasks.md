@@ -1,0 +1,185 @@
+# Tasks: Continuous Integration and Published Container Images
+
+**Input**: Design documents from `/specs/002-ci-container-images/`
+
+**Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md),
+[contracts/](./contracts/), [quickstart.md](./quickstart.md)
+
+**Tests**: Required by the constitution (Principle V). In each story they come first and must fail before the code is written.
+
+**Format**: `[ID] [P?] [Story?] Description`. **[P]** can run in parallel (different files, no unfinished dependency). **(owner)** needs the
+owner, on GitHub or on the Swarm. Field rules are cited as `data-model.md Entity.Field` and not repeated here.
+
+## Status (updated 2026-12-13)
+
+Not started. The GitHub App exists (created by the owner). Its key is created and stored only after the repository is public (T042).
+
+---
+
+## Phase 1: Setup
+
+- [ ] T001 [P] Create the package `scripts/ci/` with `scripts/ci/tests/`, run by `python3 -m unittest discover -s scripts/ci/tests -t scripts/ci`; standard library only (research R1). Ignore `__pycache__/` in `.gitignore`
+- [ ] T002 [P] Add the existing `YamlDotNet` package to `tests/Winnow.Core.Tests/Winnow.Core.Tests.csproj` and create `tests/Winnow.Core.Tests/WorkflowTests.cs` with a helper that loads `.github/workflows/*.yml` through `RepoPaths.Root`
+- [ ] T003 [P] Look up the commit hash of each action's current release (`actions/checkout`, `setup-dotnet`, `upload-artifact`, `download-artifact`, `create-github-app-token`) and the digests of the gitleaks and actionlint images; record name, version and hash in a table at the end of `specs/002-ci-container-images/research.md`
+
+---
+
+## Phase 2: Foundational (blocks every story)
+
+- [ ] T004 Extend `scripts/container-smoke-test.sh` first, so that it fails: platform is `linux/amd64`; label `org.opencontainers.image.revision` is a 40-character commit; label `io.github.yt-dlp.version` equals `yt-dlp --version` in the container (`data-model.md Published image.Source commit`, `data-model.md Published image.yt-dlp version`, `data-model.md Published image.Platform`). Make it build through `scripts/build-image.sh` unless `SKIP_BUILD` is set
+- [ ] T005 Create `scripts/build-image.sh`: reads `YTDLP_VERSION` from the `Dockerfile`, builds with the options of research R7 and the labels of contracts/image.md, commit from `git rev-parse HEAD`; T004 then passes
+- [ ] T006 General rules in `tests/Winnow.Core.Tests/WorkflowTests.cs`, applied to every workflow file: top-level permissions are read-only contents; `pull_request_target` is absent; every `uses:` is local or an `actions/` action with a full commit hash; every job has a time limit and, unless it calls another workflow, runs on `ubuntu-24.04`; no `run:` contains `${{ github.event` or `${{ github.head_ref` (research R9)
+
+**Checkpoint**: the image is built one way, with labels, and the workflow rules exist.
+
+---
+
+## Phase 3: User Story 1 - Every proposed change is checked (P1) 🎯 MVP
+
+**Goal**: A pull request shows whether the change is safe to merge, with a readable test report. Nothing is published.
+
+**Independent Test**: quickstart §1 and §2.
+
+### Tests
+
+- [ ] T007 [P] [US1] `scripts/ci/tests/test_test_report.py` with small TRX samples in `scripts/ci/tests/data/`, covering `data-model.md Test report.Totals`, `data-model.md Test report.Failed test`, `data-model.md Test report.Skipped test`, `data-model.md Test report.Line coverage` and every reason to fail in `data-model.md Test report.Result`. Also: error text cannot break out of its code block; output stays under 1 MiB with thousands of failures; a damaged TRX file fails with a clear message (research R3, R4)
+- [ ] T008 [P] [US1] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `checks.yml` starts only on `pull_request` and `workflow_call`; has the jobs of contracts/workflows.md under exactly those names; *All checks passed* needs all the others and runs always; a newer push cancels the older run for pull requests only; no job has write permission; the report step runs also after a failure
+
+### Implementation
+
+- [ ] T009 [US1] Write `scripts/ci/test_report.py`: Markdown to standard output and, when set, to `GITHUB_STEP_SUMMARY`; exit code by the rules of `data-model.md Test report.Result`; T007 passes
+- [ ] T010 [US1] Change `scripts/coverage.sh`: write a TRX file per project, run every project even after one fails, still merge and print coverage, and exit non-zero at the end if a project failed or coverage is below the floor
+- [ ] T011 [US1] Create `scripts/run-tests.sh`: script tests, `scripts/coverage.sh`, browser tests with TRX into `TestResults/`, then the report; a failure in one part does not stop the next, and the exit code is non-zero if any part failed (depends on T009, T010)
+- [ ] T012 [P] [US1] Create `scripts/secret-scan.sh`: pinned gitleaks image, full history, `--redact`, repository mounted read-only (research R6)
+- [ ] T013 [US1] Create `.github/workflows/checks.yml` by contracts/workflows.md. *Build and tests*: PostgreSQL service, Chromium install, named steps for build and tests, artifact kept 14 days. *Formatting*: `dotnet format --verify-no-changes` and pinned actionlint. *Secret scan*: full history checkout. *Container image*: build, smoke test, and, only when asked by the caller, the saved image as an artifact kept 1 day (depends on T003, T005, T008, T011, T012)
+- [ ] T014 [US1] Run quickstart §1 locally: the good case, then without `WINNOW_TEST_POSTGRES`, then without Chromium; the last two must fail and name the skipped tests. Run actionlint on `.github/workflows/`. Record the results in `specs/002-ci-container-images/checklists/validation.md`
+
+**Checkpoint**: every check works locally. Real runs follow in T038.
+
+---
+
+## Phase 4: User Story 2 - A merged change becomes an image (P1)
+
+**Goal**: After a merge whose checks pass, the tested image is in the registry as `sha-<commit>` and `latest`.
+
+**Independent Test**: quickstart §3, steps 1 to 3.
+
+### Tests
+
+- [ ] T015 [P] [US2] `scripts/ci/tests/test_publish_image.py`, with Docker and Git replaced by fakes, for `publish` and `latest`: a new commit is pushed; an existing `sha-` tag is kept and the run succeeds; only "not found" counts as absent, any other lookup error stops without a push; an image whose commit label differs from the commit is refused; the repository name is lower-cased; `latest` goes to the newest commit on `main` that has an image, also when runs finish in the wrong order; `latest` fails clearly when no recent commit has one (`data-model.md Reference.May move`, `data-model.md Published image.Digest`, research R8)
+- [ ] T016 [P] [US2] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `publish.yml` starts only on pushes to `main` and `v*` tags; *Publish* needs *Checks* and *Validate* and contains no build; `packages: write` appears only on *Publish* and *Latest*; *Publish* is grouped per commit and *Latest* in one group, neither cancelling a running job; *Latest* runs only for `main`; *Published* runs always and fails unless what it needs succeeded
+
+### Implementation
+
+- [ ] T017 [US2] Write the `publish` and `latest` commands of `scripts/ci/publish_image.py`; T015 passes
+- [ ] T018 [US2] Create `.github/workflows/publish.yml` by contracts/workflows.md: *Checks* calls `checks.yml` and asks for the image; *Publish* downloads, loads and pushes it; then *Latest* and *Published*. Login uses the built-in token through standard input (depends on T013, T016, T017)
+- [ ] T019 [US2] Try `publish_image.py` against a throwaway local registry as in quickstart §1 (publish twice, two commits in the wrong order); record in `specs/002-ci-container-images/checklists/validation.md`
+
+**Checkpoint**: merging publishes.
+
+---
+
+## Phase 5: User Story 3 - Pin, trace and roll back (P2)
+
+**Goal**: Versions are fixed names for images that already ran from `main`.
+
+**Independent Test**: quickstart §3, steps 4 to 6.
+
+### Tests
+
+- [ ] T020 [P] [US3] Extend `scripts/ci/tests/test_publish_image.py` for `validate` and versions: `v1.2.3` and `v1.0.0-rc.1` accepted; `vfoo`, `v1.2`, leading zeros and `+build` refused; a commit not on `main` refused; a version is added to the existing image of the commit without a push; with no image yet, the tested one is pushed under both tags; the same version on the same commit succeeds without a change; on another commit it fails and changes nothing (`data-model.md Reference.May move`)
+- [ ] T021 [P] [US3] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: in `publish.yml` *Checks* needs *Validate*, and a version tag never reaches *Latest*
+
+### Implementation
+
+- [ ] T022 [US3] Add `validate` and version handling to `scripts/ci/publish_image.py`; T020 passes
+- [ ] T023 [US3] Add *Validate* and the version path to `.github/workflows/publish.yml`, with the history it needs to find the commit on `main` (depends on T018, T022)
+- [ ] T024 [US3] Repeat T019 with versions, including the refused second commit; compare digests; record in `specs/002-ci-container-images/checklists/validation.md`
+
+**Checkpoint**: versions work against a local registry. No real version tag before T046.
+
+---
+
+## Phase 6: User Story 4 - Caption downloads keep working (P2)
+
+**Goal**: A newer `yt-dlp` is checked, merged and published without the owner.
+
+**Independent Test**: quickstart §4.
+
+### Tests
+
+- [ ] T025 [P] [US4] `scripts/ci/tests/test_ytdlp_update.py`, with GitHub faked and Git run on temporary repositories, covering every branch of the diagram in `data-model.md` ("`yt-dlp` release"): bad name, missing files, not newer, held before and reverted, closed pull request, open pull request replaced by a newer release, checks fail, checks never appear, time-out, branch changed by someone else before the merge, merged but publishing fails. The proposed commit changes exactly one line of `Dockerfile`; otherwise nothing is pushed
+- [ ] T026 [P] [US4] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `yt-dlp-update.yml` starts only on a schedule (twice a day) and by hand; uses the environment `yt-dlp-update`; the App's key is used only in the token step; the token is limited to this repository; two runs cannot overlap
+
+### Implementation
+
+- [ ] T027 [US4] Write `scripts/ci/ytdlp_update.py` by research R10: expected check names are constants that match contracts/workflows.md; merges with the exact commit it created; T025 passes
+- [ ] T028 [US4] Create `.github/workflows/yt-dlp-update.yml`: full history, App token, the script, an outcome in the job summary, and a clear message when the App's settings are missing (depends on T026, T027)
+- [ ] T029 [US4] Reword the `yt-dlp` comment in `Dockerfile`: the version is updated automatically, keep the `ARG` on one line, how to undo. Leave the version at 2026.10.26 so that the first real run has work to do
+
+**Checkpoint**: the update is ready; its first real run is T045.
+
+---
+
+## Phase 7: User Story 5 - Deploy and update from the documentation (P3)
+
+**Goal**: Someone who does not know the code can deploy, pin, update and roll back.
+
+**Independent Test**: quickstart §3, step 3, following only the documentation.
+
+- [ ] T030 [US5] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: no file in `deploy/`, `docs/` or `README.md` mentions `ghcr.io/example`, and the image name in both stacks is `ghcr.io/j-c/winnow`
+- [ ] T031 [P] [US5] Update `deploy/stack.yml` and `deploy/examples/postgres/stack.yml`: the real image name and a comment on pinning (research R14)
+- [ ] T032 [P] [US5] Rewrite the image parts of `docs/deployment.md`: deploy from the published image without a login; pin by commit, version or digest; find an image's commit; update; roll back, with a backup of the data first, because an older image may not run on a database that a newer one has changed; `yt-dlp` updates are not tested against YouTube, how to recognise a bad one and what to do; private images with `docker login` and `--with-registry-auth`
+- [ ] T033 [P] [US5] Create `docs/releasing.md` for the maintainer: repository settings, the GitHub App step by step (Client ID, key in the environment, never in the repository), tagging a version, undoing or declining a `yt-dlp` release, running a failed job again, what to do when GitHub has paused the schedule
+- [ ] T034 [P] [US5] Update `README.md`: run from the published image, the local check commands, links to both documents
+
+---
+
+## Phase 8: Polish, pull request and real validation
+
+- [ ] T035 Run everything in quickstart §1 again, plus `docker stack config` on both stacks; check that all new files pass `RepoHygieneTests`
+- [ ] T036 Map each acceptance scenario in `specs/002-ci-container-images/spec.md` to its test or quickstart step, in a table in `specs/002-ci-container-images/checklists/validation.md`
+- [ ] T037 Ask the owner, then push the branch and open the pull request. If GitHub refuses the workflow files, report which token permission is missing and stop
+- [ ] T038 [US1] Confirm the good run on the feature's own pull request, its report and its duration (SC-001); fix what only GitHub shows; record in `specs/002-ci-container-images/checklists/validation.md`
+- [ ] T039 [US1] With the owner's approval, open the throwaway pull requests of quickstart §2, record which check failed in each, then close them and delete their branches. Use a made-up key, never a real one
+- [ ] T040 **(owner)** Review the pull request, then make the repository public
+- [ ] T041 **(owner)** Add the rules for `main` and `v*` tags from `specs/002-ci-container-images/contracts/workflows.md`
+- [ ] T042 **(owner)** Create the environment `yt-dlp-update`, limited to `main`, with the Client ID and the App's key, by `docs/releasing.md`
+- [ ] T043 [US2] **(owner merges)** Confirm that the image is published within 20 minutes (SC-002), make the package public **(owner)**, pull it without a login and read its commit (SC-004)
+- [ ] T044 [US5] **(owner)** Deploy from `docs/deployment.md` only (SC-006); after another merge, update and roll back, timed (SC-005)
+- [ ] T045 [US4] Start the first `yt-dlp` update by hand, start it again, then, with the owner's approval, revert and start it once more (quickstart §4)
+- [ ] T046 [US3] After the constitution is amended with `/speckit-constitution` in its own commit: the owner tags `v0.1.0`; compare digests; try the two refused tags of quickstart §3
+- [ ] T047 Complete `specs/002-ci-container-images/checklists/validation.md` and the Status section here, including what was not validated, and set the spec's status
+
+---
+
+## Dependencies & Execution Order
+
+```text
+Setup (T001-T003) → Foundational (T004-T006) → US1 → US2 → US3
+                                                 └──→ US4 (its script needs only T001)
+US5: texts after US2 and US4 are settled
+Phase 8: T035-T039 → T040 → T041, T042 → T043 → T044, T045 → T046 → T047
+```
+
+- US1 stands alone. US2 needs the checks of US1. US3 extends the files of US2. US4 needs US1 and US2 to run for real.
+- Tasks that change `WorkflowTests.cs` (T002, T006, T008, T016, T021, T026, T030) share one file, so they run one after another even where
+  they are marked [P] against the other tasks of their phase.
+- The real runs of US2 to US5 come after the merge, because GitHub starts those workflows only from `main`. The branch for recording
+  results after the merge is a new one; the owner merges that too.
+
+## Parallel Examples
+
+- Setup: T001, T002 and T003.
+- US1: T007 with T008, and T012 with T009.
+- US2: T015 with T016. US3: T020 with T021. US4: T025 with T026.
+- US5: T031, T032, T033 and T034.
+
+## Implementation Strategy
+
+1. **MVP**: Phases 1 to 3. Pull requests are checked; useful even if nothing else ships.
+2. **Publishing**: Phases 4 and 5, tried against a local registry.
+3. **Updates and documentation**: Phases 6 and 7.
+4. **One pull request** for all of it, then the owner's settings, the merge and the real runs.
+
+Commit after each phase or logical group, only with the owner's approval.
