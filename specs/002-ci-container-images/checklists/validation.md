@@ -91,3 +91,29 @@ script takes as "publish it". Tried read-only from #4.
 The GitHub runs were not affected.
 
 **Not seen by the author**: how the report looks on the summary page. Its text was checked locally, its reasons on the runs.
+
+## On GitHub, after the merge (§3 and §4), 2026-12-13
+
+The pull request was merged before the repository was public. This did no harm: the first image was published from the private repository, and
+the settings followed.
+
+| Check | Result |
+|---|---|
+| First publish ([run 49111530272](https://github.com/j-c/winnow/actions/runs/49111530272)) | 6 minutes from the merge to the end of the run (SC-002: 20). `latest` and `sha-d4455011...` have the same digest. |
+| Settings | Read back from GitHub: rules for `main` (with *All checks passed*) and `v*` tags active without bypass; the environment `yt-dlp-update` is limited to `main`. The required check was missing at first and was added. |
+| Pull without a login | Works, after the package was made public separately. |
+| Commit of an image (SC-004) | Read from the label with the documented command; it matches the tag, for both images. |
+| Published images | Both pass `scripts/container-smoke-test.sh` after being pulled. |
+| First automatic update ([run 49114345883](https://github.com/j-c/winnow/actions/runs/49114345883), started by hand) | Pull request #11 changed one line, 2026.10.26 to 2026.12.12. It passed the checks, merged itself and was published in 8 min 30 s, with no action by the owner. `latest` moved to the new image; the earlier one kept its digest. |
+| The new `yt-dlp` with YouTube | `yt-dlp` in the published image downloaded the captions of one public video. Not part of the checks. |
+
+**SC-007** (25 hours): the update itself takes minutes and the schedule starts it every 12 hours. Not timed from a real release.
+
+## Not done yet
+
+| Item | Why |
+|---|---|
+| Deploying the published image on the owner's Swarm, updating and rolling back there (T044, T045; SC-005, SC-006) | The owner will do this later. Done so far only on a throwaway Swarm with local images. |
+| A real version, `v0.1.0` (T046) | Not tagged yet. Versions were tried against a local registry, and refused tags on GitHub. |
+| A scheduled run that finds nothing to do | The first one is due after this was written. Covered by a unit test. |
+| Undoing and declining a `yt-dlp` release on GitHub | Optional. Covered by unit tests. |

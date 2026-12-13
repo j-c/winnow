@@ -12,7 +12,10 @@ owner, on GitHub or on the Swarm. Field rules are cited as `data-model.md Entity
 
 ## Status (updated 2026-12-13)
 
-T001 to T039 are done. Next is the owner's part, T040 to T046, from pull request #3. The constitution is amended (v1.3.0), so nothing blocks a version tag once publishing works. The GitHub App exists (created by the owner). Its key is created and stored only after the repository is public (T042).
+T001 to T043 are done: the repository and the image are public, and merges publish. The first automatic `yt-dlp` update has run (the first
+half of T045). Open, at a later date by the owner's decision: deploying the published image on the owner's Swarm (T044), updating and
+rolling back there (the rest of T045), and `v0.1.0` (T046). What was validated is in
+[checklists/validation.md](./checklists/validation.md).
 
 ---
 
@@ -155,10 +158,10 @@ requests and two temporary tags of T039. Not approved: merging anything, or chan
 In this order; the steps are written out in `docs/releasing.md` and `docs/deployment.md`. Nothing here waits for anyone else, only for GitHub
 to finish a run (up to 20 minutes after T043 and up to 40 minutes after starting T045).
 
-- [ ] T040 **(owner)** Review the pull request, then make the repository public
-- [ ] T041 **(owner)** Add the rules for `main` and `v*` tags from `specs/002-ci-container-images/contracts/workflows.md`
-- [ ] T042 **(owner)** Create the environment `yt-dlp-update`, limited to `main`, with the Client ID and the App's key, by `docs/releasing.md`
-- [ ] T043 [US2] **(owner)** Merge. When the image is published, make the package public
+- [X] T040 **(owner)** Review the pull request, then make the repository public
+- [X] T041 **(owner)** Add the rules for `main` and `v*` tags from `specs/002-ci-container-images/contracts/workflows.md`
+- [X] T042 **(owner)** Create the environment `yt-dlp-update`, limited to `main`, with the Client ID and the App's key, by `docs/releasing.md`
+- [X] T043 [US2] **(owner)** Merge. When the image is published, make the package public
 - [ ] T044 [US5] **(owner)** Deploy the image on the Swarm, pinned to its commit, following only `docs/deployment.md` (SC-006)
 - [ ] T045 [US4] **(owner)** Start the `yt-dlp` update by hand. It merges and publishes by itself, which gives the second image: update the Swarm to it, then roll back, and note how long the rollback took (SC-005)
 - [ ] T046 [US3] **(owner)** Tag `v0.1.0` on the newest commit of `main`
