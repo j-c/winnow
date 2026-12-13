@@ -33,7 +33,7 @@ public readonly partial record struct YouTubeVideoId
         Value = value;
     }
 
-    public string? Value { get; }
+       public string? Value { get; }
 
     [GeneratedRegex("^[A-Za-z0-9_-]{11}$")]
     private static partial Regex IdPattern();
