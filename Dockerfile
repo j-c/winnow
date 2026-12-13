@@ -52,4 +52,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://localhost:8080/healthz || exit 1
 
 # Helper commands take the place of the server: `docker run --rm -it <image> hash-password` or `generate-key`.
-ENTRYPOINT ["dotnet", "Winnow.Web.dll"]
+ENTRYPOINT ["dotnet", "Wrong.dll"]
