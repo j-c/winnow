@@ -90,8 +90,8 @@ for the non-deterministic parts.
   human-readable format (e.g. Markdown or JSON). Export MAY be delivered by a dedicated
   later feature rather than alongside the features that create the data. Until it
   ships, every feature plan MUST confirm that its stored data stays exportable (no
-  opaque or proprietary-only formats) and that export remains on the roadmap. Export
-  MUST exist before the first tagged release.
+  opaque or proprietary-only formats) and that export remains on the roadmap. Export has
+  no deadline and does not block a tagged release.
 - API keys and other secrets MUST be supplied via Docker Swarm secrets (mounted files
   under `/run/secrets/`) or an equivalent dedicated secrets store. They MUST NOT be
   committed to the repository, baked into images, placed as plain values in stack or
@@ -175,4 +175,4 @@ the app at the network or proxy layer.
 - Compliance is checked at plan time (Constitution Check) and at review time; unjustified
   violations block merge.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+**Version**: 1.3.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-13
