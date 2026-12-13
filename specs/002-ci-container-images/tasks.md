@@ -66,14 +66,14 @@ Not started. The constitution is amended (v1.3.0), so nothing blocks a version t
 
 ### Tests
 
-- [ ] T015 [P] [US2] `scripts/ci/tests/test_publish_image.py`, with Docker and Git replaced by fakes, for `publish` and `latest`: a new commit is pushed; an existing `sha-` tag is kept and the run succeeds; only "not found" counts as absent, any other lookup error stops without a push; an image whose commit label differs from the commit is refused; the repository name is lower-cased; `latest` goes to the newest commit on `main` that has an image, also when runs finish in the wrong order; `latest` fails clearly when no recent commit has one (`data-model.md Reference.May move`, `data-model.md Published image.Digest`, research R8)
-- [ ] T016 [P] [US2] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `publish.yml` starts only on pushes to `main`; *Publish* needs *Checks* and contains no build; `packages: write` appears only on *Publish* and *Latest*; *Publish* is grouped per commit and *Latest* in one group, neither cancelling a running job; *Published* runs always and fails unless *Checks* and *Publish* succeeded and *Latest* succeeded or was cancelled (research R8)
+- [X] T015 [P] [US2] `scripts/ci/tests/test_publish_image.py`, with Docker and Git replaced by fakes, for `publish` and `latest`: a new commit is pushed; an existing `sha-` tag is kept and the run succeeds; only "not found" counts as absent, any other lookup error stops without a push; an image whose commit label differs from the commit is refused; the repository name is lower-cased; `latest` goes to the newest commit on `main` that has an image, also when runs finish in the wrong order; `latest` fails clearly when no recent commit has one (`data-model.md Reference.May move`, `data-model.md Published image.Digest`, research R8)
+- [X] T016 [P] [US2] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `publish.yml` starts only on pushes to `main`; *Publish* needs *Checks* and contains no build; `packages: write` appears only on *Publish* and *Latest*; *Publish* is grouped per commit and *Latest* in one group, neither cancelling a running job; *Published* runs always and fails unless *Checks* and *Publish* succeeded and *Latest* succeeded or was cancelled (research R8)
 
 ### Implementation
 
-- [ ] T017 [US2] Write the `publish` and `latest` commands of `scripts/ci/publish_image.py`, keeping `data-model.md Published image.Digest` and `data-model.md Reference.May move`; T015 passes
-- [ ] T018 [US2] Create `.github/workflows/publish.yml` by contracts/workflows.md, for `main` only (versions follow in T023): *Checks* calls `checks.yml` and asks for the image; *Publish* downloads, loads and pushes it; then *Latest* and *Published*. Login uses the built-in token through standard input (depends on T013, T016, T017)
-- [ ] T019 [US2] Try `publish_image.py` against a throwaway local registry as in quickstart §1 (publish twice, two commits in the wrong order); record in `specs/002-ci-container-images/checklists/validation.md`
+- [X] T017 [US2] Write the `publish` and `latest` commands of `scripts/ci/publish_image.py`, keeping `data-model.md Published image.Digest` and `data-model.md Reference.May move`; T015 passes
+- [X] T018 [US2] Create `.github/workflows/publish.yml` by contracts/workflows.md, for `main` only (versions follow in T023): *Checks* calls `checks.yml` and asks for the image; *Publish* downloads, loads and pushes it; then *Latest* and *Published*. Login uses the built-in token through standard input (depends on T013, T016, T017)
+- [X] T019 [US2] Try `publish_image.py` against a throwaway local registry as in quickstart §1 (publish twice, two commits in the wrong order); record in `specs/002-ci-container-images/checklists/validation.md`
 
 **Checkpoint**: merging publishes.
 
@@ -87,14 +87,14 @@ Not started. The constitution is amended (v1.3.0), so nothing blocks a version t
 
 ### Tests
 
-- [ ] T020 [P] [US3] Extend `scripts/ci/tests/test_publish_image.py` for `validate` and versions: `v1.2.3` and `v1.0.0-rc.1` accepted; `vfoo`, `v1.2`, leading zeros and `+build` refused; a commit not on `main` refused; a version is added to the existing image of the commit without a push; with no image yet, the tested one is pushed under both tags; the same version on the same commit succeeds without a change; on another commit it fails and changes nothing (`data-model.md Reference.May move`)
-- [ ] T021 [P] [US3] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `publish.yml` also starts on `v*` tags and on nothing else; *Checks* and *Publish* need *Validate*; *Latest* runs only for `main`; *Published* also needs *Validate* and accepts a skipped *Latest* only for a version tag
+- [X] T020 [P] [US3] Extend `scripts/ci/tests/test_publish_image.py` for `validate` and versions: `v1.2.3` and `v1.0.0-rc.1` accepted; `vfoo`, `v1.2`, leading zeros and `+build` refused; a commit not on `main` refused; a version is added to the existing image of the commit without a push; with no image yet, the tested one is pushed under both tags; the same version on the same commit succeeds without a change; on another commit it fails and changes nothing (`data-model.md Reference.May move`)
+- [X] T021 [P] [US3] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `publish.yml` also starts on `v*` tags and on nothing else; *Checks* and *Publish* need *Validate*; *Latest* runs only for `main`; *Published* also needs *Validate* and accepts a skipped *Latest* only for a version tag
 
 ### Implementation
 
-- [ ] T022 [US3] Add `validate` and version handling to `scripts/ci/publish_image.py`, keeping `data-model.md Reference.May move`; T020 passes
-- [ ] T023 [US3] Add the `v*` trigger, *Validate* and the version path to `.github/workflows/publish.yml`, with the history it needs to find the commit on `main` (depends on T018, T022)
-- [ ] T024 [US3] Repeat T019 with versions, including the refused second commit; compare digests; record in `specs/002-ci-container-images/checklists/validation.md`
+- [X] T022 [US3] Add `validate` and version handling to `scripts/ci/publish_image.py`, keeping `data-model.md Reference.May move`; T020 passes
+- [X] T023 [US3] Add the `v*` trigger, *Validate* and the version path to `.github/workflows/publish.yml`, with the history it needs to find the commit on `main` (depends on T018, T022)
+- [X] T024 [US3] Repeat T019 with versions, including the refused second commit; compare digests; record in `specs/002-ci-container-images/checklists/validation.md`
 
 **Checkpoint**: versions work against a local registry. No real version tag before T046.
 

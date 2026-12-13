@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Winnow.TestSupport;
@@ -164,5 +165,88 @@ public sealed partial class WorkflowTests
         Assert.All(steps[(smoke + 1)..], s => Assert.Equal("inputs.keep-image", s["if"]));
         Assert.NotEmpty(steps[(smoke + 1)..]);
         Assert.Equal("false", Map(Map(Map(Map(Load("checks.yml")["on"])["workflow_call"])["inputs"])["keep-image"])["default"]);
+    }
+
+    [Fact]
+    public void Publishing_starts_only_for_main_and_version_tags()
+    {
+        var push = Map(Assert.Single(Map(Load("publish.yml")["on"]), e => Equals(e.Key, "push")).Value);
+
+        Assert.Single(Map(Load("publish.yml")["on"]));
+        Assert.Equal(["main"], List(push["branches"]));
+        Assert.Equal(["v*"], List(push["tags"]));
+        Assert.Equal(2, push.Count);
+    }
+
+    [Fact]
+    public void Nothing_is_published_before_the_push_is_validated_and_every_check_has_passed()
+    {
+        var validate = JobNamed("publish.yml", "Validate").Id;
+        var (checksId, checks) = JobNamed("publish.yml", "Checks");
+        var (publishId, publish) = JobNamed("publish.yml", "Publish");
+        var latest = JobNamed("publish.yml", "Latest").Job;
+
+        Assert.Equal("./.github/workflows/checks.yml", checks["uses"]);
+        Assert.Equal("true", Map(checks["with"])["keep-image"]);
+        Assert.Equal([validate], List(checks["needs"]));
+        Assert.Equal([validate, checksId], List(publish["needs"]));
+        Assert.Equal([publishId], List(latest["needs"]));
+        Assert.DoesNotContain("if", publish.Keys); // an "if" could let it run after a failed check
+        Assert.Equal("github.ref == 'refs/heads/main'", latest["if"]);
+        Assert.DoesNotContain("docker build", Text("publish.yml"), StringComparison.Ordinal);
+        Assert.DoesNotContain("build-image", Text("publish.yml"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Only_the_jobs_that_publish_may_write_packages()
+    {
+        var writers = Files.Select(f => (string)f.Data).SelectMany(f => Jobs(f).Values.Select(Map).Where(j => WritePermissions(j).Length > 0)
+            .Select(j => (File: f, Job: (string)j["name"], Rights: string.Join(',', WritePermissions(j)))));
+
+        Assert.Equal([("publish.yml", "Latest", "packages"), ("publish.yml", "Publish", "packages")], writers.OrderBy(w => w.Job, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Publishing_waits_its_turn_per_commit_and_latest_waits_its_turn_overall()
+    {
+        var publish = Map(JobNamed("publish.yml", "Publish").Job["concurrency"]);
+        var latest = Map(JobNamed("publish.yml", "Latest").Job["concurrency"]);
+
+        Assert.Equal("publish-${{ needs.validate.outputs.commit }}", publish["group"]);
+        Assert.Equal("publish-latest", latest["group"]);
+        Assert.Equal("false", publish["cancel-in-progress"]);
+        Assert.Equal("false", latest["cancel-in-progress"]);
+        Assert.DoesNotContain("concurrency", Load("publish.yml").Keys); // a group for the whole run would drop merges
+    }
+
+    [Theory]
+    [InlineData("branch", "success success success success", true)]
+    [InlineData("branch", "success success success cancelled", true)] // replaced by a newer run that does the same work
+    [InlineData("branch", "success success success skipped", false)]
+    [InlineData("branch", "success success success failure", false)]
+    [InlineData("branch", "success failure skipped skipped", false)]
+    [InlineData("branch", "success success cancelled skipped", false)]
+    [InlineData("tag", "success success success skipped", true)]
+    [InlineData("tag", "failure skipped skipped skipped", false)]
+    [InlineData("tag", "success success failure skipped", false)]
+    public void Published_tells_a_published_image_from_a_failed_run(string refType, string results, bool published)
+    {
+        var job = JobNamed("publish.yml", "Published").Job;
+        Assert.Equal("always()", job["if"]);
+        Assert.Equal(["validate", "checks", "publish", "latest"], List(job["needs"]));
+        var step = Assert.Single(Steps(job));
+        var start = new ProcessStartInfo("bash") { ArgumentList = { "-e", "-c", (string)step["run"] }, RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (var (variable, result) in new[] { "VALIDATE", "CHECKS", "PUBLISH", "LATEST" }.Zip(results.Split(' ')))
+        {
+            Assert.Contains(variable, Map(step["env"]).Keys);
+            start.Environment[variable] = result;
+        }
+
+        start.Environment["GITHUB_REF_TYPE"] = refType;
+        using var bash = Process.Start(start)!;
+        bash.StandardOutput.ReadToEnd();
+        bash.WaitForExit();
+
+        Assert.Equal(published, bash.ExitCode == 0);
     }
 }

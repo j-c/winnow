@@ -86,7 +86,8 @@ provenance entry so that the registry shows one platform.
 tested is pushed under both.
 
 **Rationale**: One image per commit, so a version is exactly what already ran from `main`. *Checked*: adding a tag with
-`docker buildx imagetools create` keeps the digest.
+`docker buildx imagetools create --prefer-index=false` keeps the digest. Without that option buildx may wrap the image in a new index with
+another digest, so the script compares digests afterwards.
 
 **Never moving a tag**: before a push the script looks the tag up. Only an explicit "not found" counts as absent; a network or login
 error stops the job. An existing `sha-` tag is kept and the job goes on, so a run can be repeated. An existing version that points to
