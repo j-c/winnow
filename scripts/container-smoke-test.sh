@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the image and checks what a deployer relies on: the health check, a non-root user, the yt-dlp version in the
-# log, the helper commands, and that no secret value reaches the logs. Needs Docker; uses no network at run time.
+# log, the labels, the helper commands, and that no secret value reaches the logs. Needs Docker; uses no network at run time.
 #   scripts/container-smoke-test.sh            # builds winnow:smoke
 #   IMAGE=ghcr.io/example/winnow:1 SKIP_BUILD=1 scripts/container-smoke-test.sh
 set -euo pipefail
@@ -29,7 +29,7 @@ check() { # check <description> <command...>
 }
 
 if [ -z "${SKIP_BUILD:-}" ]; then
-  docker build -t "$IMAGE" .
+  IMAGE="$IMAGE" scripts/build-image.sh
 fi
 
 # The only secret: a dummy provider key, delivered the way Swarm does it (a file named after the setting).
@@ -65,6 +65,11 @@ check "the data volume is writable by the app user" docker exec "$NAME" sh -c 't
 check "generate-key prints a base64 key" bash -c "docker run --rm '$IMAGE' generate-key | grep -Eq '^[A-Za-z0-9+/]{43}=\$'"
 check "hash-password prints a hash" bash -c "printf 'pw\npw\n' | docker run --rm -i '$IMAGE' hash-password | grep -Eq '^AQAAAA'"
 check "the secret value is not in the container's environment" bash -c "! docker inspect -f '{{.Config.Env}}' $NAME | grep -q '$SENTINEL'"
+
+label() { docker image inspect -f "{{index .Config.Labels \"$1\"}}" "$IMAGE"; }
+check "the image is for linux/amd64" test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$IMAGE")" = linux/amd64
+check "a label names the source commit" bash -c "[[ '$(label org.opencontainers.image.revision)' =~ ^[0-9a-f]{40}\$ ]]"
+check "the yt-dlp label matches the program" test "$(label io.github.yt-dlp.version)" = "$(docker exec "$NAME" yt-dlp --version)"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed. Container log:" >&2

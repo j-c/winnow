@@ -82,6 +82,7 @@ specs/002-ci-container-images/
 scripts/
 ├── run-tests.sh                 # new: everything in "Build and tests"
 ├── coverage.sh                  # changed: TRX files, does not stop at the first failing project
+├── lint.sh                      # new: everything in "Formatting"
 ├── secret-scan.sh               # new
 ├── build-image.sh               # new: one way to build, with labels
 ├── container-smoke-test.sh      # changed: uses build-image.sh, checks platform and labels

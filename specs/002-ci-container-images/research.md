@@ -74,7 +74,7 @@ of the checked-out commit with `--redact`.
 
 **Rationale**: FR-012. *Checked*: an image pushed to a registry has the same digest as the local one. The saved file is 171 MB.
 
-**Build options**: `--pull --no-cache` so that the base image and its packages are current (FR-016), `--platform linux/amd64`, and no
+**Build options**: `--pull` so that the base image is current (FR-016; the runners start without a build cache, so its packages are too), `--platform linux/amd64`, and no
 provenance entry so that the registry shows one platform.
 
 **Alternatives**: Pushing to a temporary tag and promoting it: publishes an image before it has passed.
@@ -165,3 +165,17 @@ repository, so a fork publishes to its own. Everything that belongs to a deploym
 
 **Rationale**: A reader cannot deploy from a placeholder (SC-006). The name identifies the project, not an environment, and is public as
 soon as the repository is.
+
+## R15. Pinned tools
+
+Looked up on 2026-12-13. Workflows and scripts use the hash or digest; the version is a comment beside it.
+
+| Tool | Version | Hash or digest |
+|---|---|---|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-dotnet` | v6.1.0 | `0f4a354dd5547a28c70b7853dbd95d5b67886e73` |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| `actions/create-github-app-token` | v3.4.0 | `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` |
+| `ghcr.io/gitleaks/gitleaks` | v8.30.1 | `sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` |
+| `rhysd/actionlint` | 1.7.12 | `sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667` |

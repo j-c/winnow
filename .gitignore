@@ -29,6 +29,9 @@ coverage/
 *.cobertura.xml
 playwright-report/
 
+# Python (scripts/ci)
+__pycache__/
+
 # OS
 .DS_Store
 Thumbs.db

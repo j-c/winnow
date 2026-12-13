@@ -5,20 +5,25 @@
 # uncovered line in coverage/Summary.txt (see coverage/html) must also be tested or
 # excluded with [ExcludeFromCodeCoverage(Justification = "...")] and a matching entry
 # in the plan's Complexity Tracking (constitution Principle V, research R13).
+# Also writes one TestResults/<project>.trx per project. A failing project does not stop the others; the script fails at the end.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 FLOOR="${COVERAGE_FLOOR:-90}"
 
 dotnet tool restore >/dev/null
 rm -rf coverage TestResults
+failed=()
 # One run per test project, each with its own report file (a solution-wide run would overwrite one file).
 for project in tests/Winnow.*.Tests; do
   name="$(basename "$project")"
-  dotnet test --project "$project" --no-progress --ignore-exit-code 8 \
+  if ! dotnet test --project "$project" --no-progress --ignore-exit-code 8 \
     --coverage --coverage-settings coverage.settings.xml \
     --coverage-output-format cobertura --coverage-output "$name.cobertura.xml" \
+    --report-xunit-trx --report-xunit-trx-filename "$name.trx" \
     --results-directory TestResults \
-    --filter-not-trait "Category=LiveLlm" --filter-not-trait "Category=Playwright"
+    --filter-not-trait "Category=LiveLlm" --filter-not-trait "Category=Playwright"; then
+    failed+=("$name")
+  fi
 done
 
 dotnet reportgenerator \
@@ -37,3 +42,8 @@ if line < floor:
     print(f"FAIL: line coverage {line}% is below the {floor}% floor", file=sys.stderr)
     sys.exit(1)
 PY
+
+if [ "${#failed[@]}" -gt 0 ]; then
+  echo "FAIL: tests failed in ${failed[*]}" >&2
+  exit 1
+fi

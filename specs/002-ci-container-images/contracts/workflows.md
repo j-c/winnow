@@ -23,6 +23,7 @@ All run from any folder, locally or in CI, and exit with 0 only on success.
 |---|---|---|
 | `scripts/run-tests.sh` (new) | `WINNOW_TEST_POSTGRES`; Chromium installed | Script tests, all default tests with coverage, browser tests, then the report. Fails as the report does. |
 | `scripts/coverage.sh` (changed) | `COVERAGE_FLOOR` | As today, plus TRX files; runs every project even after a failure |
+| `scripts/lint.sh` (new) | none | C# formatting, actionlint on the workflows, shellcheck on the scripts |
 | `scripts/secret-scan.sh` (new) | none | Scans the full history |
 | `scripts/build-image.sh` (new) | `IMAGE` | Builds the amd64 image with the labels of [image.md](./image.md) |
 | `scripts/container-smoke-test.sh` (changed) | `IMAGE`, `SKIP_BUILD` | As today, plus platform, commit label and `yt-dlp` label |

@@ -11,7 +11,7 @@ Needs the .NET SDK, Docker, Python 3 and Playwright's Chromium.
 docker run -d --rm --name winnow-pg -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=winnow_test -p 55432:5432 postgres:17-alpine
 export WINNOW_TEST_POSTGRES="Host=localhost;Port=55432;Database=winnow_test;Username=postgres;Password=pw"
 scripts/run-tests.sh
-dotnet format Winnow.sln --verify-no-changes
+scripts/lint.sh
 scripts/secret-scan.sh
 scripts/container-smoke-test.sh
 ```
