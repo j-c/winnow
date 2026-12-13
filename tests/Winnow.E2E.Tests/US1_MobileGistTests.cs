@@ -16,7 +16,7 @@ namespace Winnow.E2E.Tests;
 [Trait("Category", "Playwright")]
 public sealed class US1_MobileGistTests : IAsyncLifetime
 {
-    private const string Video = "iG9CE55wbtY";
+    private const string Video = "Jcl3--cbULk";
     private readonly WinnowAppFactory _app = new();
     private readonly ManualResetEventSlim _gate = new(false);
     private PlaywrightHost? _host;

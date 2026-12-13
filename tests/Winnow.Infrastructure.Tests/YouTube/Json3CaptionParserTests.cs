@@ -13,36 +13,36 @@ public sealed class Json3CaptionParserTests
     [Fact]
     public void Human_captions_become_timed_segments()
     {
-        var segments = Json3CaptionParser.Parse(Fixture("iG9CE55wbtY.en.json3"));
+        var segments = Json3CaptionParser.Parse(Fixture("Jcl3--cbULk.en.json3"));
 
         Assert.Equal(100, segments.Count);
-        Assert.Equal(new TranscriptSegment(27.103, 2.575, "Good morning. How are you?"), segments[0]);
-        Assert.Equal(29.702, segments[1].StartSeconds, 3);
-        Assert.Equal(1.403, segments[1].DurationSeconds, 3);
+        Assert.Equal(new TranscriptSegment(3.3, 2, "Hello, hello, hello!"), segments[0]);
+        Assert.Equal(8.639, segments[1].StartSeconds, 3);
+        Assert.Equal(2, segments[1].DurationSeconds, 3);
         Assert.All(segments, s => Assert.False(string.IsNullOrWhiteSpace(s.Text)));
     }
 
     [Fact]
     public void Segments_are_sorted_by_start_and_valid_for_a_transcript()
     {
-        var segments = Json3CaptionParser.Parse(Fixture("kaf51btxK2A.de-DE-A98L2PYZtXg.json3"));
+        var segments = Json3CaptionParser.Parse(Fixture("z04waXBXrAM.de.json3"));
 
         Assert.Equal(segments.OrderBy(s => s.StartSeconds), segments);
-        var transcript = Transcript.Create("item", "de-DE", TranscriptKind.Human, segments);
+        var transcript = Transcript.Create("item", "de", TranscriptKind.Human, segments);
         Assert.Equal(segments.Sum(s => s.Text.Length), transcript.CharacterCount);
-        Assert.Contains("Tankrabatt", segments[1].Text);
+        Assert.Contains("60 Sekunden", segments[1].Text);
     }
 
     [Fact]
     public void Auto_captions_skip_window_definitions_and_newline_only_append_events()
     {
-        var segments = Json3CaptionParser.Parse(Fixture("C961WfHIkk4.en-orig.json3"));
+        var segments = Json3CaptionParser.Parse(Fixture("aqz-KE-bpKQ.en-orig.json3"));
 
         Assert.DoesNotContain(segments, s => string.IsNullOrWhiteSpace(s.Text));
         Assert.DoesNotContain(segments, s => s.Text.Contains('\n'));
-        Assert.Equal("[Applause]", segments[0].Text);
-        Assert.Equal(0.98, segments[0].StartSeconds, 3);
-        Assert.Contains(segments, s => s.Text == "[Music]");
+        Assert.Equal("[music]", segments[0].Text);
+        Assert.Equal(195.192, segments[0].StartSeconds, 3);
+        Assert.Contains(segments, s => s.Text == "Heat.");
     }
 
     [Fact]

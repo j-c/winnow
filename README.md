@@ -83,3 +83,6 @@ model provider. The design is written up in [`specs/001-youtube-gist/`](./specs/
 ## License
 
 See [LICENSE](./LICENSE).
+
+The recorded captions in `tests/Fixtures/youtube` are other people's work, under Creative Commons Attribution: see
+[ATTRIBUTION.md](./tests/Fixtures/ATTRIBUTION.md).

@@ -43,3 +43,8 @@ it was written for; it needs more rated videos before it is used. Its changes to
 - Attribution, added: *When someone asks for a score or opinion and an answer follows, the captions do not show who answered: write
   "it gets 3 out of 10", not "he gives it 3".* Claude Sonnet 5.5 still credited the wrong
   speaker in most runs; Claude Opus 5.5 did not with either prompt.
+
+## A translation can be taken for the original captions
+
+When YouTube does not report a video's language and there are no automatic captions, the first human track is used, and that can
+be a translation. Seen with `YihqZLN8NhI`, which lists `en-GB` before `de` and appears to be in German. Should be rare.

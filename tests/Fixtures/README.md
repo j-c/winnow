@@ -13,28 +13,32 @@ Files are keyed by YouTube video ID.
 | `<id>.<track>.json3` | The caption track `<track>` downloaded with `--sub-format json3`, **cut to the first N events**. |
 | `<id>.error.txt` | What `yt-dlp` printed to stderr when it failed for this video. |
 
-### Recorded from live videos (2026-11-23, yt-dlp 2026.10.26)
+### Recorded from live videos (2026-12-13)
+
+Only videos their publisher released under **Creative Commons Attribution**, because these files are public. Who made them and
+what was changed is in [ATTRIBUTION.md](./ATTRIBUTION.md). The recorder skips a video without that licence, and a test checks the
+committed files.
 
 | ID | Why it is here |
 |---|---|
-| `iG9CE55wbtY` | 20-minute talk. Human `en` captions plus 63 human translations; auto-captions with `en-orig`. Translations must never be chosen. |
-| `C961WfHIkk4` | 35-second short. **Auto-generated captions only**, and almost no speech (`[Music]`, `[Applause]`, "n", "oh"): the insufficient-speech case. Auto-caption json3 has window-definition events, newline-only `aAppend` events and overlapping spans. |
-| `RTbQKDy-umg` | Non-English (German) video with human `de` captions. |
-| `jNQXAC9IVRw` | 19-second video whose **language is not reported** (`null`), with two human tracks (`en`, `de`) and legacy auto keys without `-orig`. |
-| `kaf51btxK2A` | Language `de-DE`. Human track key is `de-DE-A98L2PYZtXg` (language plus a suffix); auto-captions list two originals (`en-US-orig`, `de-orig`) and an empty `de-DE`. |
-| `kXxdN0xAvdc` | 12-hour video with no captions; its only "subtitle" is the `live_chat` pseudo-track, which must be ignored. |
-| `2hJkprFnzhY` | 2 h 54 min video (10,429 s) with human `en` and `en-orig`. Metadata only. |
+| `Jcl3--cbULk` | 26-minute talk with human `en` captions; auto-captions with `en-orig`. The main fixture. |
+| `aqz-KE-bpKQ` | Film without dialogue. **Auto-generated captions only**: `[music]` and 19 invented words ("Heat."), just under the limit of 20, so the insufficient-speech case. Auto-caption json3 has window-definition events and newline-only `aAppend` events. |
+| `z04waXBXrAM` | Non-English (German) video with human `de` captions. |
+| `iufG3-wrFHA` | 92-second video whose **language is not reported** (`null`), with a human `en` track. |
+| `XUY01kW8p2o` | Language `en-US`. Human track key is `en-ehkg1hFWq8A` (language plus a track id). |
+| `1Q8s16b39q8` | English video whose five human tracks are all translations: the automatic `en-orig` must be chosen. |
 | `aaaaaaaaaaa` | A video that does not exist: `This video is unavailable`. |
 
 ### Hand-written (not recorded)
 
-These situations cannot be reproduced on demand, so the files contain the message
+These situations cannot be reproduced on demand, so the `.error.txt` files contain the message
 `yt-dlp` prints for them (taken from its extractor behaviour). They are fixtures for the
 **error classifier**, so they should be re-checked against the current `yt-dlp` when it
 is upgraded.
 
 | ID | Situation |
 |---|---|
+| `NoCaptions1` | Video details with no captions; the only "subtitle" is the `live_chat` pseudo-track, which must be ignored |
 | `PrivateVid1` | Private video |
 | `Removed0001` | Removed by the uploader |
 | `PremiereVd1` | Premiere that has not aired |

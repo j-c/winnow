@@ -15,7 +15,7 @@ namespace Winnow.E2E.Tests;
 [Trait("Category", "Playwright")]
 public sealed class MobileLayoutTests : IAsyncLifetime
 {
-    private const string Done = "iG9CE55wbtY";
+    private const string Done = "Jcl3--cbULk";
     private const string Failed = "fffffffffff";
     private readonly WinnowAppFactory _open = new();
     private readonly WinnowAppFactory _login = new WinnowAppFactory()

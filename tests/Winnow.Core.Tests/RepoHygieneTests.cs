@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Winnow.TestSupport;
 
@@ -130,6 +131,22 @@ public sealed partial class RepoHygieneTests
         }
 
         Assert.True(offenders.Count == 0, "Hosts that are neither examples nor well-known public services:\n" + string.Join('\n', offenders.Distinct()));
+    }
+
+    [Fact]
+    public void Committed_captions_come_only_from_creative_commons_videos_that_are_credited()
+    {
+        var credits = File.ReadAllText(Path.Combine(RepoPaths.Root, "tests", "Fixtures", "ATTRIBUTION.md"));
+        var tracks = Directory.GetFiles(RepoPaths.YouTubeFixtures, "*.json3");
+
+        Assert.NotEmpty(tracks);
+        Assert.All(tracks, track =>
+        {
+            var id = Path.GetFileName(track).Split('.')[0];
+            using var info = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.YouTubeFixtures, id + ".info.json")));
+            Assert.StartsWith("Creative Commons Attribution", info.RootElement.GetProperty("license").GetString(), StringComparison.Ordinal);
+            Assert.Contains($"`{id}`", credits, StringComparison.Ordinal);
+        });
     }
 
     [Fact]

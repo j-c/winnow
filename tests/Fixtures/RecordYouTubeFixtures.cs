@@ -22,15 +22,15 @@ var outDir = Arg("--out", "tests/Fixtures/youtube");
 Directory.CreateDirectory(outDir);
 
 // (video id, caption track key to download or null, track is auto-generated, max json3 events kept)
+// Only videos their publisher released under Creative Commons Attribution: these files are committed. See ATTRIBUTION.md.
 var videos = new (string Id, string? Track, bool Auto, int MaxEvents)[]
 {
-    ("iG9CE55wbtY", "en", false, 100),                 // human captions + 63 human translations, 20 min
-    ("C961WfHIkk4", "en-orig", true, 60),              // auto-generated captions only, 35 s short
-    ("RTbQKDy-umg", "de", false, 80),                  // non-English (German) human captions
-    ("jNQXAC9IVRw", "en", false, 40),                  // language not reported, two human tracks, 19 s
-    ("kaf51btxK2A", "de-DE-A98L2PYZtXg", false, 60),   // regional language, suffixed human track key, two auto originals
-    ("kXxdN0xAvdc", null, false, 0),                   // 12 h video, only a live_chat pseudo-track
-    ("2hJkprFnzhY", null, false, 0),                   // 2 h 54 min podcast (metadata only)
+    ("Jcl3--cbULk", "en", false, 100),                 // human English captions, 26 min talk
+    ("aqz-KE-bpKQ", "en-orig", true, 60),              // auto-generated captions only, a film without dialogue
+    ("z04waXBXrAM", "de", false, 80),                  // non-English (German) human captions
+    ("iufG3-wrFHA", "en", false, 40),                  // language not reported, 92 s, several speakers
+    ("XUY01kW8p2o", "en-ehkg1hFWq8A", false, 60),      // regional language (en-US), human track key with an id suffix
+    ("1Q8s16b39q8", "en-orig", true, 40),              // every human track is a translation, so the auto original is right
 };
 
 // With --samples, records the eval videos in full instead, for a git-ignored folder: whole transcripts belong to the
@@ -91,7 +91,7 @@ JsonObject TrackListing(JsonNode? node, bool limitTranslations)
 JsonObject Trim(JsonObject info)
 {
     var trimmed = new JsonObject();
-    foreach (var key in new[] { "id", "title", "channel", "channel_url", "uploader_url", "duration", "thumbnail", "upload_date", "language", "live_status", "availability" })
+    foreach (var key in new[] { "id", "title", "channel", "channel_url", "uploader_url", "duration", "thumbnail", "upload_date", "language", "live_status", "availability", "license" })
     {
         trimmed[key] = info[key]?.DeepClone();
     }
@@ -113,7 +113,14 @@ foreach (var (id, track, auto, maxEvents) in videos)
         continue;
     }
 
-    File.WriteAllText(Path.Combine(outDir, $"{id}.info.json"), Trim(JsonNode.Parse(stdout)!.AsObject()).ToJsonString(jsonOptions) + "\n");
+    var info = JsonNode.Parse(stdout)!.AsObject();
+    if (samplesFile.Length == 0 && info["license"]?.GetValue<string>()?.StartsWith("Creative Commons Attribution", StringComparison.Ordinal) != true)
+    {
+        Console.Error.WriteLine($"  skipped: {id} is not marked Creative Commons Attribution, so its captions must not be committed");
+        continue;
+    }
+
+    File.WriteAllText(Path.Combine(outDir, $"{id}.info.json"), Trim(info).ToJsonString(jsonOptions) + "\n");
 
     if (track is null)
     {

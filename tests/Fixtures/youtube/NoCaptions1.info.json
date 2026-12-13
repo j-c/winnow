@@ -1,0 +1,22 @@
+{
+  "id": "NoCaptions1",
+  "title": "Rain on a roof, 12 hours",
+  "channel": "Example Channel",
+  "channel_url": "https://www.youtube.com/channel/UCexample",
+  "uploader_url": "https://www.youtube.com/@example",
+  "duration": 43200,
+  "thumbnail": "https://i.ytimg.com/vi/NoCaptions1/hqdefault.jpg",
+  "upload_date": "20260101",
+  "language": null,
+  "live_status": "not_live",
+  "availability": "public",
+  "subtitles": {
+    "live_chat": [
+      {
+        "ext": "json",
+        "name": null
+      }
+    ]
+  },
+  "automatic_captions": {}
+}

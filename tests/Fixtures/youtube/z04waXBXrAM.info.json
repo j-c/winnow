@@ -1,0 +1,60 @@
+{
+  "id": "z04waXBXrAM",
+  "title": "Wie funktioniert Wikipedia? | A WIKI MINUTE",
+  "channel": "Wikipedia",
+  "channel_url": "https://www.youtube.com/channel/UCgIIsBhcseFH1Kghmo0ULbA",
+  "uploader_url": "https://www.youtube.com/@wikipedia",
+  "duration": 76,
+  "thumbnail": "https://i.ytimg.com/vi_webp/z04waXBXrAM/maxresdefault.webp",
+  "upload_date": "20231225",
+  "language": "de",
+  "live_status": "not_live",
+  "availability": "public",
+  "license": "Creative Commons Attribution license (reuse allowed)",
+  "subtitles": {
+    "de": [
+      {
+        "ext": "json3",
+        "name": "German"
+      }
+    ]
+  },
+  "automatic_captions": {
+    "de": [
+      {
+        "ext": "json3",
+        "name": "German"
+      }
+    ],
+    "ab": [
+      {
+        "ext": "json3",
+        "name": "Abkhazian"
+      }
+    ],
+    "aa": [
+      {
+        "ext": "json3",
+        "name": "Afar"
+      }
+    ],
+    "af": [
+      {
+        "ext": "json3",
+        "name": "Afrikaans"
+      }
+    ],
+    "ak": [
+      {
+        "ext": "json3",
+        "name": "Akan"
+      }
+    ],
+    "de-orig": [
+      {
+        "ext": "json3",
+        "name": "German (Original)"
+      }
+    ]
+  }
+}

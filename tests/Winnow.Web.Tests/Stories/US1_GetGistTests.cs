@@ -12,7 +12,7 @@ namespace Winnow.Web.Tests.Stories;
 /// <summary>User story 1: paste a link, get the gist (spec US1 scenarios S1–S6), through the real web app with fakes behind it.</summary>
 public sealed partial class US1_GetGistTests : IDisposable
 {
-    private const string TedVideo = "iG9CE55wbtY"; // human English captions, 1203 s
+    private const string TalkVideo = "Jcl3--cbULk"; // human English captions, 1539 s
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
     private readonly WinnowAppFactory _app = new();
@@ -40,7 +40,7 @@ public sealed partial class US1_GetGistTests : IDisposable
             "Teachers and parents.");
     }
 
-    private (CaptionContent Content, ManualResetEventSlim Gate) Prepare(string video = TedVideo, string track = "en", TranscriptKind kind = TranscriptKind.Human, string language = "en", string verdict = "skim") =>
+    private (CaptionContent Content, ManualResetEventSlim Gate) Prepare(string video = TalkVideo, string track = "en", TranscriptKind kind = TranscriptKind.Human, string language = "en", string verdict = "skim") =>
         Prepare(video, FixtureCaptions.Load(video, track, kind, language), verdict);
 
     private (CaptionContent Content, ManualResetEventSlim Gate) Prepare(string video, CaptionContent content, string verdict = "skim")
@@ -85,7 +85,7 @@ public sealed partial class US1_GetGistTests : IDisposable
     {
         var (_, gate) = Prepare();
 
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
+        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
         var page = await WaitForPageAsync(id, "fetchingcaptions"); // a worker takes it a moment after the submit
         Assert.Contains("Reading the captions", page);
         Assert.Contains($"sse-connect=\"/events?item={id}\"", page);
@@ -109,7 +109,7 @@ public sealed partial class US1_GetGistTests : IDisposable
     {
         var (content, gate) = Prepare();
         gate.Set();
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
+        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
         var html = await WaitForDoneAsync(id);
 
@@ -117,7 +117,7 @@ public sealed partial class US1_GetGistTests : IDisposable
         foreach (var i in new[] { 0, n / 4, n / 2, 3 * n / 4 })
         {
             var seconds = (int)Math.Floor(content.Segments[i].StartSeconds);
-            Assert.Contains($"href=\"https://www.youtube.com/watch?v={TedVideo}&amp;t={seconds}s\"", html);
+            Assert.Contains($"href=\"https://www.youtube.com/watch?v={TalkVideo}&amp;t={seconds}s\"", html);
         }
     }
 
@@ -126,14 +126,14 @@ public sealed partial class US1_GetGistTests : IDisposable
     {
         var (_, gate) = Prepare();
         gate.Set();
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
+        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
         var html = await WaitForDoneAsync(id);
 
-        Assert.Contains("Do schools kill creativity?", html);
-        Assert.Contains("TED", html);
-        Assert.Contains("20:03", html);
-        Assert.Contains($"href=\"https://www.youtube.com/watch?v={TedVideo}\"", html);
+        Assert.Contains("Blender Conference 2019 Keynote", html);
+        Assert.Contains(">Blender<", html);
+        Assert.Contains("25:39", html);
+        Assert.Contains($"href=\"https://www.youtube.com/watch?v={TalkVideo}\"", html);
         Assert.Contains("Schools should nurture creativity as much as literacy.", html);
         Assert.Contains("Teachers and parents.", html);
     }
@@ -143,7 +143,7 @@ public sealed partial class US1_GetGistTests : IDisposable
     {
         var (_, gate) = Prepare();
         gate.Set();
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
+        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
         var html = await WaitForDoneAsync(id);
 
@@ -160,7 +160,7 @@ public sealed partial class US1_GetGistTests : IDisposable
     {
         var (content, gate) = Prepare();
         gate.Set();
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
+        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
         var html = await WaitForDoneAsync(id);
 
@@ -170,7 +170,7 @@ public sealed partial class US1_GetGistTests : IDisposable
         Assert.Contains(first.Text.Replace("'", "&#x27;"), html);
         foreach (var segment in content.Segments)
         {
-            Assert.Contains($"watch?v={TedVideo}&amp;t={(int)Math.Floor(segment.StartSeconds)}s", html);
+            Assert.Contains($"watch?v={TalkVideo}&amp;t={(int)Math.Floor(segment.StartSeconds)}s", html);
         }
 
         var anchors = KeyPointAnchor().Matches(html).Select(m => m.Groups[1].Value).ToList();
@@ -182,7 +182,7 @@ public sealed partial class US1_GetGistTests : IDisposable
     public async Task US1_S4_The_transcript_endpoint_serves_it_once_the_item_is_done()
     {
         var (_, gate) = Prepare();
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
+        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
         var before = await _browser.GetStringAsync($"/items/{id}/transcript", Ct);
         Assert.DoesNotContain("<details", before);
@@ -195,24 +195,24 @@ public sealed partial class US1_GetGistTests : IDisposable
     }
 
     [Theory]
-    [InlineData("https://www.youtube.com/watch?v=iG9CE55wbtY")]
-    [InlineData("https://youtu.be/iG9CE55wbtY?si=tracking")]
-    [InlineData("https://m.youtube.com/watch?v=iG9CE55wbtY")]
-    [InlineData("https://www.youtube.com/shorts/iG9CE55wbtY")]
-    [InlineData("https://www.youtube.com/watch?v=iG9CE55wbtY&t=90s")]
-    [InlineData("https://www.youtube.com/watch?v=iG9CE55wbtY&list=PLabc&index=2")]
-    [InlineData("https://www.youtube.com/embed/iG9CE55wbtY")]
+    [InlineData("https://www.youtube.com/watch?v=Jcl3--cbULk")]
+    [InlineData("https://youtu.be/Jcl3--cbULk?si=tracking")]
+    [InlineData("https://m.youtube.com/watch?v=Jcl3--cbULk")]
+    [InlineData("https://www.youtube.com/shorts/Jcl3--cbULk")]
+    [InlineData("https://www.youtube.com/watch?v=Jcl3--cbULk&t=90s")]
+    [InlineData("https://www.youtube.com/watch?v=Jcl3--cbULk&list=PLabc&index=2")]
+    [InlineData("https://www.youtube.com/embed/Jcl3--cbULk")]
     public async Task US1_S5_Every_common_url_form_is_recognised_as_the_same_video(string link)
     {
         var (_, gate) = Prepare();
-        var first = await SubmitAndGetIdAsync("https://www.youtube.com/watch?v=" + TedVideo);
+        var first = await SubmitAndGetIdAsync("https://www.youtube.com/watch?v=" + TalkVideo);
 
         var again = await SubmitAndGetIdAsync(link);
 
         Assert.Equal(first, again);
         gate.Set();
         await WaitForDoneAsync(first);
-        Assert.Equal([TedVideo], _app.Captions.Fetched);
+        Assert.Equal([TalkVideo], _app.Captions.Fetched);
     }
 
     [Fact]
@@ -220,10 +220,10 @@ public sealed partial class US1_GetGistTests : IDisposable
     {
         var (_, gate) = Prepare();
         gate.Set();
-        var id = await SubmitAndGetIdAsync($"https://youtu.be/{TedVideo}");
+        var id = await SubmitAndGetIdAsync($"https://youtu.be/{TalkVideo}");
         await WaitForDoneAsync(id);
 
-        var response = await _browser.SubmitLinkAsync($"https://www.youtube.com/watch?v={TedVideo}", Ct);
+        var response = await _browser.SubmitLinkAsync($"https://www.youtube.com/watch?v={TalkVideo}", Ct);
 
         Assert.Equal(id, response.ItemIdFromRedirect());
         Assert.Single(_app.Llm.Requests, r => r.Task == "gist");
@@ -232,7 +232,7 @@ public sealed partial class US1_GetGistTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("not a link")]
-    [InlineData("https://example.com/watch?v=iG9CE55wbtY")]
+    [InlineData("https://example.com/watch?v=Jcl3--cbULk")]
     [InlineData("https://www.youtube.com/playlist?list=PL123")]
     public async Task US1_S5_An_invalid_link_shows_an_inline_error_and_queues_nothing(string link)
     {
@@ -250,7 +250,7 @@ public sealed partial class US1_GetGistTests : IDisposable
     [Fact]
     public async Task US1_S5_A_post_without_the_antiforgery_token_is_refused()
     {
-        var response = await _browser.PostAsync("/items", new FormUrlEncodedContent([new("Link", $"https://youtu.be/{TedVideo}")]), Ct);
+        var response = await _browser.PostAsync("/items", new FormUrlEncodedContent([new("Link", $"https://youtu.be/{TalkVideo}")]), Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Empty(_app.Captions.Fetched);
@@ -259,9 +259,9 @@ public sealed partial class US1_GetGistTests : IDisposable
     [Fact]
     public async Task US1_S6_Auto_generated_captions_are_called_out()
     {
-        var (_, gate) = Prepare("C961WfHIkk4", AutoCaptionsWithSpeech());
+        var (_, gate) = Prepare("aqz-KE-bpKQ", AutoCaptionsWithSpeech());
         gate.Set();
-        var id = await SubmitAndGetIdAsync("https://www.youtube.com/watch?v=C961WfHIkk4");
+        var id = await SubmitAndGetIdAsync("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
 
         var html = await WaitForDoneAsync(id);
 
@@ -272,10 +272,10 @@ public sealed partial class US1_GetGistTests : IDisposable
     [Fact]
     public async Task US1_S6_Captions_in_another_language_than_the_gist_are_called_out()
     {
-        var (content, gate) = Prepare("RTbQKDy-umg", "de", TranscriptKind.Human, "de");
+        var (content, gate) = Prepare("z04waXBXrAM", "de", TranscriptKind.Human, "de");
         Assert.NotEmpty(content.Segments);
         gate.Set();
-        var id = await SubmitAndGetIdAsync("https://www.youtube.com/watch?v=RTbQKDy-umg");
+        var id = await SubmitAndGetIdAsync("https://www.youtube.com/watch?v=z04waXBXrAM");
 
         var html = await WaitForDoneAsync(id);
 
@@ -287,11 +287,11 @@ public sealed partial class US1_GetGistTests : IDisposable
     public async Task US1_S6_A_partial_gist_lists_the_parts_it_does_not_cover()
     {
         var items = _app.Services.GetRequiredService<IItemRepository>();
-        var item = Item.Create("01PARTIAL0000000000000000AA", YouTubeVideoId.FromValue(TedVideo), "https://youtu.be/" + TedVideo, _app.Time.GetUtcNow());
+        var item = Item.Create("01PARTIAL0000000000000000AA", YouTubeVideoId.FromValue(TalkVideo), "https://youtu.be/" + TalkVideo, _app.Time.GetUtcNow());
         item.Claim("w", _app.Time.GetUtcNow().AddMinutes(5), _app.Time.GetUtcNow());
         item.BeginSummarising(_app.Time.GetUtcNow());
         await items.AddAsync(item, Ct);
-        var content = FixtureCaptions.Load(TedVideo, "en", TranscriptKind.Human, "en");
+        var content = FixtureCaptions.Load(TalkVideo, "en", TranscriptKind.Human, "en");
         await items.SaveTranscriptAsync(Transcript.Create(item.Id, "en", TranscriptKind.Human, content.Segments), Ct);
         var points = new[] { 0, 10, 20 }.Select(i => new KeyPointDraft("A point", (int)content.Segments[i].StartSeconds, null, false)).ToList();
         await items.SaveGistAsync(Gist.Create(item.Id, "en", "Tldr", Verdict.Watch, "why", "who", points, [new TimeRange(300, 900)], "p", "m", _app.Time.GetUtcNow(), 1203), Ct);
@@ -307,8 +307,8 @@ public sealed partial class US1_GetGistTests : IDisposable
     [Fact]
     public async Task US1_A_failed_video_shows_the_reason_in_plain_language()
     {
-        _app.Captions.For(TedVideo, CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language."));
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
+        _app.Captions.For(TalkVideo, CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language."));
+        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
         var deadline = DateTime.UtcNow + Wait;
         string html;
@@ -340,7 +340,7 @@ public sealed partial class US1_GetGistTests : IDisposable
         var (_, gate) = Prepare();
         gate.Set();
         var home = await _browser.GetStringAsync("/", Ct);
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TedVideo}");
+        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
         await WaitForDoneAsync(id);
 
         var fragment = await _browser.GetStringAsync($"/items/{id}/status", Ct);
