@@ -47,12 +47,12 @@ placeholders for anything that belongs to a deployment
 | III. Provider-Agnostic LLM Access | ✅ | No model calls. Live adapter tests stay manual. |
 | IV. Faithful Gists | ✅ | Not affected. |
 | V. Tested Core, Faked Models | ⚠️ justified | Scripts have unit tests, and the rules in the workflow files have automated tests. What only GitHub can show is checked by recorded runs, see Complexity Tracking. The checks enforce this principle from now on. |
-| VI. Owner's Data, Owner's Secrets | ✅ with a condition | The App's key is kept in a GitHub environment that only `main` can use. The image gets no secrets, and scan output is redacted. Stored data does not change and stays exportable; export stays on the roadmap. **Condition**: the rule "export MUST exist before the first tagged release" is amended, by the owner's decision of 2026-12-13, before the first version tag. No task in this feature creates a version tag before that. |
+| VI. Owner's Data, Owner's Secrets | ✅ | The App's key is kept in a GitHub environment that only `main` can use. The image gets no secrets, and scan output is redacted. Stored data does not change and stays exportable; export stays on the roadmap. The rule that tied the first tagged release to export was removed in constitution v1.3.0. |
 | Container image, Swarm, health check, non-root | ✅ | Same Dockerfile and stacks; the smoke test runs on every change. |
 | Public repository hygiene | ✅ | Only the project's own public image name is real ([research R14](./research.md#r14-names-in-stacks-and-documentation)). `RepoHygieneTests` covers the new files. |
 | Development Workflow | ✅ | The "before merge" list becomes automatic. The owner merges everything except the one-line `yt-dlp` change. |
 
-**Post-design re-check**: still passes, with the same condition.
+**Post-design re-check**: still passes.
 
 ## Project Structure
 

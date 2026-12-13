@@ -44,7 +44,7 @@ In every case *All checks passed* fails and no package version appears. Note how
 2. Make the package public. On a machine without a registry login, pull it and read its commit.
 3. Deploy with `deploy/stack.yml`, following only `docs/deployment.md`. It reports healthy (SC-006).
 4. After another merge, update, then roll back with the documented command. Time it (SC-005: 5 minutes).
-5. After the constitution is amended, tag `v0.1.0`. `0.1.0` has the same digest as the commit's `sha-` tag.
+5. Tag `v0.1.0`. `0.1.0` has the same digest as the commit's `sha-` tag.
 6. Tag something invalid (`vfoo`) and a commit that is not on `main`. Both runs fail in *Validate* and publish nothing.
 
 ## 4. `yt-dlp` updates (User Story 4)

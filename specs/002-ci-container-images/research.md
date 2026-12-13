@@ -94,7 +94,8 @@ another commit fails the job.
 
 **Moving `latest` safely**: the last job looks for the newest commit on `main` that has an image and points `latest` at it, instead of
 using its own commit. It runs one at a time, so the order in which merges finish does not matter. Publishing itself is grouped per commit,
-not globally, because GitHub keeps only one waiting run per group and would drop a merge.
+not globally, because GitHub keeps only one waiting run per group and would drop a merge. For *Latest* that is harmless: a cancelled job
+was replaced by a newer one that does the same work, so *Published* accepts it. It also accepts that *Latest* is skipped for a version.
 
 ## R9. Permissions
 

@@ -12,7 +12,7 @@ owner, on GitHub or on the Swarm. Field rules are cited as `data-model.md Entity
 
 ## Status (updated 2026-12-13)
 
-Not started. The GitHub App exists (created by the owner). Its key is created and stored only after the repository is public (T042).
+Not started. The constitution is amended (v1.3.0), so nothing blocks a version tag once publishing works. The GitHub App exists (created by the owner). Its key is created and stored only after the repository is public (T042).
 
 ---
 
@@ -42,17 +42,17 @@ Not started. The GitHub App exists (created by the owner). Its key is created an
 
 ### Tests
 
-- [ ] T007 [P] [US1] `scripts/ci/tests/test_test_report.py` with small TRX samples in `scripts/ci/tests/data/`, covering `data-model.md Test report.Totals`, `data-model.md Test report.Failed test`, `data-model.md Test report.Skipped test`, `data-model.md Test report.Line coverage` and every reason to fail in `data-model.md Test report.Result`. Also: error text cannot break out of its code block; output stays under 1 MiB with thousands of failures; a damaged TRX file fails with a clear message (research R3, R4)
+- [ ] T007 [P] [US1] `scripts/ci/tests/test_test_report.py` with small TRX samples in `scripts/ci/tests/data/`, covering `data-model.md Test report.Totals`, `data-model.md Test report.Failed test`, `data-model.md Test report.Skipped test`, `data-model.md Test report.Line coverage` and every reason to fail in `data-model.md Test report.Result`, missing coverage included. Also: error text cannot break out of its code block; output stays under 1 MiB with thousands of failures; a damaged TRX file fails with a clear message (research R3, R4)
 - [ ] T008 [P] [US1] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `checks.yml` starts only on `pull_request` and `workflow_call`; has the jobs of contracts/workflows.md under exactly those names; *All checks passed* needs all the others and runs always; a newer push cancels the older run for pull requests only; no job has write permission; the report step runs also after a failure
 
 ### Implementation
 
-- [ ] T009 [US1] Write `scripts/ci/test_report.py`: Markdown to standard output and, when set, to `GITHUB_STEP_SUMMARY`; exit code by the rules of `data-model.md Test report.Result`; T007 passes
+- [ ] T009 [US1] Write `scripts/ci/test_report.py`: Markdown to standard output and, when set, to `GITHUB_STEP_SUMMARY`; shows `data-model.md Test report.Totals`, `data-model.md Test report.Failed test`, `data-model.md Test report.Skipped test` and `data-model.md Test report.Line coverage`; exit code by the rules of `data-model.md Test report.Result`; T007 passes
 - [ ] T010 [US1] Change `scripts/coverage.sh`: write a TRX file per project, run every project even after one fails, still merge and print coverage, and exit non-zero at the end if a project failed or coverage is below the floor
 - [ ] T011 [US1] Create `scripts/run-tests.sh`: script tests, `scripts/coverage.sh`, browser tests with TRX into `TestResults/`, then the report; a failure in one part does not stop the next, and the exit code is non-zero if any part failed (depends on T009, T010)
 - [ ] T012 [P] [US1] Create `scripts/secret-scan.sh`: pinned gitleaks image, full history, `--redact`, repository mounted read-only (research R6)
 - [ ] T013 [US1] Create `.github/workflows/checks.yml` by contracts/workflows.md. *Build and tests*: PostgreSQL service, Chromium install, named steps for build and tests, artifact kept 14 days. *Formatting*: `dotnet format --verify-no-changes` and pinned actionlint. *Secret scan*: full history checkout. *Container image*: build, smoke test, and, only when asked by the caller, the saved image as an artifact kept 1 day (depends on T003, T005, T008, T011, T012)
-- [ ] T014 [US1] Run quickstart §1 locally: the good case, then without `WINNOW_TEST_POSTGRES`, then without Chromium; the last two must fail and name the skipped tests. Run actionlint on `.github/workflows/`. Record the results in `specs/002-ci-container-images/checklists/validation.md`
+- [ ] T014 [US1] Run quickstart §1 locally: the good case, then without `WINNOW_TEST_POSTGRES`, then without Chromium; the last two must fail and name the skipped tests. Then with a temporary failing test in `tests/Winnow.Core.Tests`: the run must fail, and the report must still cover every project and name that test. Run actionlint on `.github/workflows/`. Record the results in `specs/002-ci-container-images/checklists/validation.md`
 
 **Checkpoint**: every check works locally. Real runs follow in T038.
 
@@ -67,12 +67,12 @@ Not started. The GitHub App exists (created by the owner). Its key is created an
 ### Tests
 
 - [ ] T015 [P] [US2] `scripts/ci/tests/test_publish_image.py`, with Docker and Git replaced by fakes, for `publish` and `latest`: a new commit is pushed; an existing `sha-` tag is kept and the run succeeds; only "not found" counts as absent, any other lookup error stops without a push; an image whose commit label differs from the commit is refused; the repository name is lower-cased; `latest` goes to the newest commit on `main` that has an image, also when runs finish in the wrong order; `latest` fails clearly when no recent commit has one (`data-model.md Reference.May move`, `data-model.md Published image.Digest`, research R8)
-- [ ] T016 [P] [US2] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `publish.yml` starts only on pushes to `main` and `v*` tags; *Publish* needs *Checks* and *Validate* and contains no build; `packages: write` appears only on *Publish* and *Latest*; *Publish* is grouped per commit and *Latest* in one group, neither cancelling a running job; *Latest* runs only for `main`; *Published* runs always and fails unless what it needs succeeded
+- [ ] T016 [P] [US2] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `publish.yml` starts only on pushes to `main`; *Publish* needs *Checks* and contains no build; `packages: write` appears only on *Publish* and *Latest*; *Publish* is grouped per commit and *Latest* in one group, neither cancelling a running job; *Published* runs always and fails unless *Checks* and *Publish* succeeded and *Latest* succeeded or was cancelled (research R8)
 
 ### Implementation
 
-- [ ] T017 [US2] Write the `publish` and `latest` commands of `scripts/ci/publish_image.py`; T015 passes
-- [ ] T018 [US2] Create `.github/workflows/publish.yml` by contracts/workflows.md: *Checks* calls `checks.yml` and asks for the image; *Publish* downloads, loads and pushes it; then *Latest* and *Published*. Login uses the built-in token through standard input (depends on T013, T016, T017)
+- [ ] T017 [US2] Write the `publish` and `latest` commands of `scripts/ci/publish_image.py`, keeping `data-model.md Published image.Digest` and `data-model.md Reference.May move`; T015 passes
+- [ ] T018 [US2] Create `.github/workflows/publish.yml` by contracts/workflows.md, for `main` only (versions follow in T023): *Checks* calls `checks.yml` and asks for the image; *Publish* downloads, loads and pushes it; then *Latest* and *Published*. Login uses the built-in token through standard input (depends on T013, T016, T017)
 - [ ] T019 [US2] Try `publish_image.py` against a throwaway local registry as in quickstart §1 (publish twice, two commits in the wrong order); record in `specs/002-ci-container-images/checklists/validation.md`
 
 **Checkpoint**: merging publishes.
@@ -88,12 +88,12 @@ Not started. The GitHub App exists (created by the owner). Its key is created an
 ### Tests
 
 - [ ] T020 [P] [US3] Extend `scripts/ci/tests/test_publish_image.py` for `validate` and versions: `v1.2.3` and `v1.0.0-rc.1` accepted; `vfoo`, `v1.2`, leading zeros and `+build` refused; a commit not on `main` refused; a version is added to the existing image of the commit without a push; with no image yet, the tested one is pushed under both tags; the same version on the same commit succeeds without a change; on another commit it fails and changes nothing (`data-model.md Reference.May move`)
-- [ ] T021 [P] [US3] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: in `publish.yml` *Checks* needs *Validate*, and a version tag never reaches *Latest*
+- [ ] T021 [P] [US3] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: `publish.yml` also starts on `v*` tags and on nothing else; *Checks* and *Publish* need *Validate*; *Latest* runs only for `main`; *Published* also needs *Validate* and accepts a skipped *Latest* only for a version tag
 
 ### Implementation
 
-- [ ] T022 [US3] Add `validate` and version handling to `scripts/ci/publish_image.py`; T020 passes
-- [ ] T023 [US3] Add *Validate* and the version path to `.github/workflows/publish.yml`, with the history it needs to find the commit on `main` (depends on T018, T022)
+- [ ] T022 [US3] Add `validate` and version handling to `scripts/ci/publish_image.py`, keeping `data-model.md Reference.May move`; T020 passes
+- [ ] T023 [US3] Add the `v*` trigger, *Validate* and the version path to `.github/workflows/publish.yml`, with the history it needs to find the commit on `main` (depends on T018, T022)
 - [ ] T024 [US3] Repeat T019 with versions, including the refused second commit; compare digests; record in `specs/002-ci-container-images/checklists/validation.md`
 
 **Checkpoint**: versions work against a local registry. No real version tag before T046.
@@ -127,10 +127,10 @@ Not started. The GitHub App exists (created by the owner). Its key is created an
 
 **Independent Test**: quickstart §3, step 3, following only the documentation.
 
-- [ ] T030 [US5] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: no file in `deploy/`, `docs/` or `README.md` mentions `ghcr.io/example`, and the image name in both stacks is `ghcr.io/j-c/winnow`
-- [ ] T031 [P] [US5] Update `deploy/stack.yml` and `deploy/examples/postgres/stack.yml`: the real image name and a comment on pinning (research R14)
+- [ ] T030 [US5] In `tests/Winnow.Core.Tests/WorkflowTests.cs`: no file in `deploy/`, `docs/` or `README.md` mentions `ghcr.io/example`, and the image name in both stacks is `ghcr.io/j-c/winnow:latest`
+- [ ] T031 [P] [US5] Update `deploy/stack.yml` and `deploy/examples/postgres/stack.yml`: the real image name with the tag `latest`, and a comment that recommends pinning an exact one (research R14)
 - [ ] T032 [P] [US5] Rewrite the image parts of `docs/deployment.md`: deploy from the published image without a login; pin by commit, version or digest; find an image's commit; update; roll back, with a backup of the data first, because an older image may not run on a database that a newer one has changed; `yt-dlp` updates are not tested against YouTube, how to recognise a bad one and what to do; private images with `docker login` and `--with-registry-auth`
-- [ ] T033 [P] [US5] Create `docs/releasing.md` for the maintainer: repository settings, the GitHub App step by step (Client ID, key in the environment, never in the repository), tagging a version, undoing or declining a `yt-dlp` release, running a failed job again, what to do when GitHub has paused the schedule
+- [ ] T033 [P] [US5] Create `docs/releasing.md` for the maintainer: repository settings, the GitHub App step by step (Client ID, key in the environment, never in the repository), tagging a version, undoing or declining a `yt-dlp` release, running failed checks again (after a day, re-run all jobs, because the built image is kept for one day only), what to do when GitHub has paused the schedule
 - [ ] T034 [P] [US5] Update `README.md`: run from the published image, the local check commands, links to both documents
 
 ---
@@ -148,7 +148,7 @@ Not started. The GitHub App exists (created by the owner). Its key is created an
 - [ ] T043 [US2] **(owner merges)** Confirm that the image is published within 20 minutes (SC-002), make the package public **(owner)**, pull it without a login and read its commit (SC-004)
 - [ ] T044 [US5] **(owner)** Deploy from `docs/deployment.md` only (SC-006); after another merge, update and roll back, timed (SC-005)
 - [ ] T045 [US4] Start the first `yt-dlp` update by hand, start it again, then, with the owner's approval, revert and start it once more (quickstart §4)
-- [ ] T046 [US3] After the constitution is amended with `/speckit-constitution` in its own commit: the owner tags `v0.1.0`; compare digests; try the two refused tags of quickstart §3
+- [ ] T046 [US3] **(owner)** Tag `v0.1.0`; compare digests; try the two refused tags of quickstart §3
 - [ ] T047 Complete `specs/002-ci-container-images/checklists/validation.md` and the Status section here, including what was not validated, and set the spec's status
 
 ---

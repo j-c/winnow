@@ -113,6 +113,7 @@ release is published and that the change is visible in the history of `main`.
 3. **Given** no newer release, **When** the daily check runs, **Then** nothing is changed or published.
 4. **Given** a published `yt-dlp` update that turns out not to work, **When** the owner undoes it on `main`, **Then** the same release
    is not adopted again automatically.
+5. **Given** an open proposed update, **When** the owner closes it without merging, **Then** the same release is not proposed again.
 
 ---
 
@@ -174,7 +175,6 @@ following the documentation.
 - **FR-013**: Images MUST be published for amd64 only.
 - **FR-014**: Permission to publish MUST be limited to the publishing step and MUST NOT be available to pull requests.
 - **FR-015**: Published images, logs of the checks and other public output MUST NOT contain secrets or details of a real deployment.
-
 - **FR-016**: Each published image MUST be built on the base system that is current at that time, so that it has the latest security
   fixes of that base.
 
@@ -195,7 +195,7 @@ following the documentation.
 - **FR-024**: Only a change limited to the recorded `yt-dlp` version may be merged automatically. Every other change MUST be merged by
   the owner.
 - **FR-025**: The owner MUST be notified when an automatic update fails its checks or the daily check itself fails.
-- **FR-026**: A release the owner has undone MUST NOT be adopted again automatically; a later release may be.
+- **FR-026**: A release the owner has undone, or declined by closing its proposed change, MUST NOT be adopted again automatically; a later release may be.
 - **FR-027**: The downloaded `yt-dlp` MUST be verified against the checksum published with its release.
 
 **Documentation**
@@ -236,7 +236,7 @@ following the documentation.
 - The owner makes the repository and the image public; the checks cannot do that. A scan of the full history on 2026-12-13 found no
   secrets. Once public, the repository can require passing checks before a merge.
 - The Swarm does not update by itself, so an automatic `yt-dlp` update reaches a running Winnow only when the owner deploys it.
-- **Dependency**: the constitution (Principle VI) is amended before the first version tag, so that export no longer has to exist first.
+- **Dependency**: the constitution (Principle VI) was amended on 2026-12-13 (version 1.3.0), so export no longer has to exist before a version tag.
 - A version is a semantic version, such as `1.2.3`.
 - Some behaviour, such as publishing after a merge, can only be shown by real runs. The plan will say how each acceptance scenario is
   checked and justify any that has no automated test, as the constitution requires.

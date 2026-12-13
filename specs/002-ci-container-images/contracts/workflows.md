@@ -10,6 +10,8 @@
 
 - *Validate* refuses a tag that is not a valid version or whose commit is not on `main`, before any other work.
 - *All checks passed* and *Published* are the names that branch protection and the updater rely on. Renaming one breaks them.
+- *Published* succeeds when *Validate*, *Checks* and *Publish* succeeded and *Latest* succeeded, was replaced by a newer run, or was
+  skipped because of a version tag.
 - A newer push to a pull request cancels its older run. Runs on `main` and tags are never cancelled.
 - Every job has a time limit.
 
