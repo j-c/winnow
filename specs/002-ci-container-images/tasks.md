@@ -10,12 +10,10 @@
 **Format**: `[ID] [P?] [Story?] Description`. **[P]** can run in parallel (different files, no unfinished dependency). **(owner)** needs the
 owner, on GitHub or on the Swarm. Field rules are cited as `data-model.md Entity.Field` and not repeated here.
 
-## Status (updated 2026-12-13)
+## Status (updated 2026-12-14)
 
-T001 to T043 are done: the repository and the image are public, and merges publish. The first automatic `yt-dlp` update has run (the first
-half of T045). Open, at a later date by the owner's decision: deploying the published image on the owner's Swarm (T044), updating and
-rolling back there (the rest of T045), and `v0.1.0` (T046). What was validated is in
-[checklists/validation.md](./checklists/validation.md).
+Complete: all tasks, T001 to T047. The published image runs on the owner's Swarm, the update and the rollback were tried there, and `v0.1.0` is
+published. What was validated, and the few things that were not, is in [checklists/validation.md](./checklists/validation.md).
 
 ---
 
@@ -162,13 +160,13 @@ to finish a run (up to 20 minutes after T043 and up to 40 minutes after starting
 - [X] T041 **(owner)** Add the rules for `main` and `v*` tags from `specs/002-ci-container-images/contracts/workflows.md`
 - [X] T042 **(owner)** Create the environment `yt-dlp-update`, limited to `main`, with the Client ID and the App's key, by `docs/releasing.md`
 - [X] T043 [US2] **(owner)** Merge. When the image is published, make the package public
-- [ ] T044 [US5] **(owner)** Deploy the image on the Swarm, pinned to its commit, following only `docs/deployment.md` (SC-006)
-- [ ] T045 [US4] **(owner)** Start the `yt-dlp` update by hand. It merges and publishes by itself, which gives the second image: update the Swarm to it, then roll back, and note how long the rollback took (SC-005)
-- [ ] T046 [US3] **(owner)** Tag `v0.1.0` on the newest commit of `main`
+- [X] T044 [US5] **(owner)** Deploy the image on the Swarm, pinned to its commit, following only `docs/deployment.md` (SC-006)
+- [X] T045 [US4] **(owner)** Start the `yt-dlp` update by hand. It merges and publishes by itself, which gives the second image: update the Swarm to it, then roll back, and note how long the rollback took (SC-005)
+- [X] T046 [US3] **(owner)** Tag `v0.1.0` on the newest commit of `main`
 
 ## Phase 10: Record the results (no owner needed until the last merge)
 
-- [ ] T047 From the runs and the registry, confirm publishing within 20 minutes (SC-002), a pull without a login, the commit of each image (SC-004), the `yt-dlp` update, a later scheduled run that finds nothing to do, and equal digests for `0.1.0` and its commit. Add the owner's results from T044 and T045. Complete `specs/002-ci-container-images/checklists/validation.md` and the Status section here, including what was not validated, set the spec's status, and open a pull request for the owner to merge
+- [X] T047 From the runs and the registry, confirm publishing within 20 minutes (SC-002), a pull without a login, the commit of each image (SC-004), the `yt-dlp` update, a later scheduled run that finds nothing to do, and equal digests for `0.1.0` and its commit. Add the owner's results from T044 and T045. Complete `specs/002-ci-container-images/checklists/validation.md` and the Status section here, including what was not validated, set the spec's status, and open a pull request for the owner to merge
 
 ---
 

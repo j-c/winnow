@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: In progress; see [checklists/validation.md](./checklists/validation.md)
+**Status**: Implemented (2026-12-14); see [checklists/validation.md](./checklists/validation.md)
 
 **Input**: User description: "Continuous integration and published container images. Winnow's container image is built by hand
 today, and nothing runs on pull requests. GitHub should check every change and publish the image, so a Docker Swarm can pull it."
