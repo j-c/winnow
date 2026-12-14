@@ -9,7 +9,7 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 
 | | Idea | State |
 |---|---|---|
-| 1 | [Learning the owner's taste](#learning-the-owners-taste) | Probably next. Needs a constitution amendment first |
+| 1 | [Learning the owner's taste](#learning-the-owners-taste) | Probably next |
 | 2 | [Web pages, then papers](#more-kinds-of-content) | After 1, which does not depend on it |
 | 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Research before a spec |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
@@ -41,13 +41,13 @@ kind of content and the time it takes are recorded with each override: ten minut
 
 - A wrong "skip" is never corrected if the owner does not open the video. Should some skips be put up for checking?
 - How many overrides are needed before they help, and which ones are relevant to a new item?
-- Constitution: one copy of Winnow has one owner, one library and one taste; taste may change the verdict but never the gist; taste is personal
-  data, so it is exportable, can be reset, and goes only to the configured model provider. Whoever the deployer lets in can rate, and shapes the
-  same taste.
 
-**What is known (2026-12-13).** Four videos rated by the owner, 25 runs for each model and prompt:
+The constitution has the rules for this since v1.4.0: Principle II (one taste per copy), IV (taste never changes the gist) and VI (taste is
+the owner's data).
 
-| Verdicts that match the owner's | Prompt in use | Reworded prompt |
+**What is known (2026-12-13).** Four test videos with an expected verdict, 25 runs for each model and prompt:
+
+| Verdicts as expected | Prompt in use | Reworded prompt |
 |---|---|---|
 | `gpt-6.1-sol` | 25 | 25 |
 | Claude Haiku 5.5 | 22 | 23 |
@@ -55,9 +55,9 @@ kind of content and the time it takes are recorded with each override: ten minut
 | Claude Opus 5.5 | 14 | 19 |
 
 So wording explains much of the difference between models, but not all of it, and it trades one video for another: the rewording
-fixed a talk the owner would watch (Opus 0 to 9 of 10, Sonnet 1 to 10 of 10) and made both models skip a taste test the owner would
-skim (Opus 4 to 0 of 5, Sonnet 3 to 1 of 5). A larger or dearer model did not match better. The reworded prompt was tried on the same four videos
-it was written for; it needs more rated videos before it is used. Its changes to `gist.system.txt`:
+fixed a "watch" (Opus 0 to 9 of 10, Sonnet 1 to 10 of 10) and made both models skip a video that should be "skim"
+(Opus 4 to 0 of 5, Sonnet 3 to 1 of 5). A larger or dearer model did not match better. The reworded prompt was tried on the same four videos
+it was written for; it needs others before it is used. Its changes to `gist.system.txt`:
 
 - "watch", added: *An introduction, personal stories and a closing are normal and are no reason to choose "skim": if useful key
   points are spread over most of the video's length, choose "watch".*

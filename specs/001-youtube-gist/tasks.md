@@ -298,7 +298,7 @@ that matches the UI (spec US4).
 - [X] T121 [P] Azure model inference (Microsoft Foundry) as the live provider, with no new provider type: adapter tests for the Foundry URL shapes (`/openai/v1/` for `openai-compatible`, `/anthropic` prefix for `anthropic`) in `tests/Winnow.Infrastructure.Tests/Llm/OpenAiCompatibleLlmClientTests.cs` and `AnthropicLlmClientTests.cs`; Azure examples in `contracts/configuration.md`, `docs/configuration.md`, `quickstart.md` and `README.md`; spec clarification and research R3 updated
 - [X] T122 Fix: an output schema with an `$id` (the real gist schema has one) could be used only once per process, so every gist after the first failed. Found by the first live eval run. Each call now uses its own schema registry in `src/Winnow.Infrastructure/Llm/StructuredLlmClient.cs`, with a contract test for both adapters
 - [X] T123 Fix: sections of a long video were dropped when the model went slightly over the 300-character limits of its working notes. The limits in `section-summary.schema.json` are now 1,000 and the prompt asks for less than 250
-- [X] T124 Verdict calibration: `gist.system.txt` judges useful substance and not entertainment or genre; the eval samples can carry the verdicts the owner would accept (`verdicts` in `evals/Winnow.Evals/samples.json`)
+- [X] T124 Verdict calibration: `gist.system.txt` judges useful substance and not entertainment or genre; the eval samples can carry the verdicts to expect (`verdicts` in `evals/Winnow.Evals/samples.json`)
 - [X] T125 Fix (FR-007): a page stayed on its last status when the item finished before its event stream opened or while it was disconnected, and the transcript could miss an update that followed another at once. The page now names its unfinished items in `/events?item=`, and the transcript element stays in place when its content changes; tests in `EventsStreamTests.cs` and `US1_MobileGistTests.cs`
 - [X] T126 Every item shows a thumbnail, and a failed item keeps its title, channel and duration when YouTube gave them (FR-010)
 - [X] T127 Test reliability: the restart test could start a second host on the same database (its fake asked the factory for services while the host was being built), and US1-S1 expected a worker to have claimed the item at once
@@ -307,6 +307,7 @@ that matches the UI (spec US4).
 - [X] T130 The verdict and audience are shown between the TL;DR and the key points (FR-012b, spec clarification 2026-12-13); the links in a key point no longer stretch the lines of its text
 - [X] T131 Raise `Microsoft.Bcl.Cryptography`, brought in by the OpenID Connect package, past advisory GHSA-jhxf-6qff-p2jg; test hosts no longer use up the per-user limit on file watchers
 - [X] T132 Fix, found by the live run of the `anthropic` adapter: a model that answered "skim" without marking any key point as worth jumping to was asked again with a message about timestamps, repeated the mistake, and the item failed with a misleading error. The prompt now requires a marked point, the retry asks for exactly that, and the error says what was wrong; tests in `GistPipelineTests.cs`
+- [X] T133 Replace six eval samples with Creative Commons videos chosen for their characteristics, and take the expected verdicts from the written rules in `gist.system.txt` (`evals/Winnow.Evals/samples.json`, `Program.cs`)
 
 ---
 
