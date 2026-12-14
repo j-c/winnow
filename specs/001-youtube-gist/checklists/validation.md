@@ -12,9 +12,10 @@ checked, how, and what was **not** checked and why.
 | `scripts/coverage.sh`, with the PostgreSQL run included | 100% of 2,255 lines in `src/`; floor 90%. Exclusions: `CommandLine.ReadPasswordFromConsole`, the OpenAPI-only `Problem` record, generated code under `obj/`, each justified in `plan.md` Complexity Tracking. |
 | `LiveLlm`, `openai-compatible` adapter (T119) | Passed 2026-12-13 against Azure model inference, `gpt-6-luna`, Global Standard, native structured output. One run before that failed with HTTP 404; see "Found and fixed". |
 | `LiveLlm`, `anthropic` adapter (T119) | Passed 2026-12-13 against Claude Haiku 5.5 and Claude Sonnet 5.5 on Amazon Bedrock (`bedrock-runtime` endpoint, Bedrock API key), native structured output, configuration only. |
-| Evals on Claude (T114, T132) | 2026-12-13, after T132. All 11 samples gave a gist or the expected refusal on both models. Verdicts that match the owner's on the four rated videos (25 runs a model): `gpt-6.1-sol` 25, Claude Haiku 5.5 22, Claude Sonnet 5.5 14 (it says "skim" where the owner would watch). Haiku left out the last third of one 16-minute video in 2 of 5 runs, and 3 of its 32 calls needed the adapter's repair attempt. |
+| Evals on Claude (T114, T132) | 2026-12-13, after T132. All 11 samples gave a gist or the expected refusal on both models. Expected verdicts on four test videos (25 runs a model): `gpt-6.1-sol` 25, Claude Haiku 5.5 22, Claude Sonnet 5.5 14 (it says "skim" instead of "watch"). Haiku left out the last third of one 16-minute video in 2 of 5 runs, and 3 of its 32 calls needed the adapter's repair attempt. |
 | Test videos replaced | 2026-12-13: the committed captions now come only from Creative Commons Attribution videos, credited in `tests/Fixtures/ATTRIBUTION.md`. Five eval samples changed with them, so the eval rows here that say "11 samples" used the earlier five. The new five were run on `gpt-6.1-sol` with full recordings. |
-| Evals, 11 samples with full recordings (T114) | 2026-12-13, all checks passed on `gpt-6-luna` and on `gpt-6.1-sol` (10 gists and 1 expected refusal). After the verdict rules changed, the four videos the owner rated were run 5 times each on `gpt-6.1-sol`: 20 of 20 verdicts matched. |
+| Evals, 11 samples with full recordings (T114) | 2026-12-13, all checks passed on `gpt-6-luna` and on `gpt-6.1-sol` (10 gists and 1 expected refusal). After the verdict rules changed, four videos with an expected verdict were run 5 times each on `gpt-6.1-sol`: 20 of 20 verdicts matched. |
+| Eval samples replaced (T133) | 2026-12-15: six samples replaced with Creative Commons videos, with the expected verdicts written down before the run. All 12 samples passed on `gpt-6.1-sol` with full recordings (11 gists and 1 expected refusal; 5 of 5 expected verdicts), one run. The verdict figures in the other eval rows come from earlier samples. Not rerun on Claude. |
 | SC-002 (decide within 2 minutes) | Confirmed by the owner, 2026-12-13. |
 | Real phone: submit, switch apps, come back | Confirmed by the owner, 2026-12-13, after T129. |
 | SC-001 (61-minute talk, submit to gist) | `gpt-6.1-sol`: 40 s from the submit. `gpt-6-luna`: about 34 s, measured from an automatic retry and not from the submit. Limit 3 minutes. |
@@ -49,7 +50,7 @@ Both stacks also pass `docker stack config`.
 | Provider switch (scenario 10) | One data directory, configuration changed and the app restarted: Azure (`openai-compatible`), then Amazon Bedrock (`anthropic`), then Azure. Each new gist shows its own provider and model, older gists are kept, and neither key is in the log. |
 | Logs | One record per model call with provider, model, tokens and latency. The key was not in them, nor were the prompt and caption lines searched for. |
 
-**Accuracy seen so far**: for `wVS9mugPw4w` (several speakers, no speaker names in the captions) `gpt-6-luna` credited a host's
+**Accuracy seen so far**: for a video with several speakers and no speaker names in the captions, `gpt-6-luna` credited a host's
 score to the guest in 6 of 6 runs, also with a prompt rule against guessing. `gpt-6.1-sol` did not do so in any of its 6 runs, and
 is the model in use. Claude Sonnet 5.5 made the same mistake in 5 of 5 runs; Claude Haiku 5.5 did not mention the score.
 

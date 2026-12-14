@@ -92,7 +92,7 @@ foreach (var sample in manifest.GetProperty("samples").EnumerateArray())
     {
         var wanted = accepted.EnumerateArray().Select(v => v.GetString()!).ToList();
         var agrees = wanted.Contains(gist.Verdict.ToString(), StringComparer.OrdinalIgnoreCase);
-        Console.WriteLine($"   {(agrees ? "PASS" : "FAIL")}  verdict agrees with the owner: {gist.Verdict}, wanted {string.Join(" or ", wanted)}");
+        Console.WriteLine($"   {(agrees ? "PASS" : "FAIL")}  verdict follows the written rules: {gist.Verdict}, wanted {string.Join(" or ", wanted)}");
         failures += agrees ? 0 : 1;
     }
 }

@@ -66,6 +66,6 @@ dotnet run --project evals/Winnow.Evals -- --captions evals/recordings
 ```
 
 Videos can disappear or change their captions over time. If one does, pick a
-replacement with the same characteristics (see the table) and update the list at the top
-of `RecordYouTubeFixtures.cs` and this table. Long transcripts for sectioning tests are
-generated in code, not stored.
+replacement with the same characteristics (see the table), never one from your own or
+anyone else's library, and update the list at the top of `RecordYouTubeFixtures.cs` and
+this table. Long transcripts for sectioning tests are generated in code, not stored.
