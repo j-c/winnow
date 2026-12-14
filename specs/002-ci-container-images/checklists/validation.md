@@ -109,11 +109,21 @@ the settings followed.
 
 **SC-007** (25 hours): the update itself takes minutes and the schedule starts it every 12 hours. Not timed from a real release.
 
-## Not done yet
+## On the owner's Swarm, and the first version, 2026-12-14
+
+| Check | Result |
+|---|---|
+| Deploy a published image (T044, SC-006) | `sha-882abba8...` runs on the owner's Swarm behind a reverse proxy, with nothing built, and made a gist of a real video. The owner found the documentation sufficient. They also had a stack file written by an assistant from that documentation, and the commands written out for PowerShell, so this was not a test of the documentation alone. |
+| Update and roll back (T045, SC-005) | Updated to `sha-0d5765f1...`; `docker service rollback` took 25.7 s (limit: 5 minutes). The newest image was deployed again afterwards. Only documentation differed between the two images, so going back over a database change was not tried. |
+| First version, `v0.1.0` (T046, [run 49244398043](https://github.com/j-c/winnow/actions/runs/49244398043)) | Published in 4 minutes. `0.1.0` and the commit's tag `sha-0d5765f1...` have the same digest. |
+| A scheduled run that finds nothing to do ([run 49232432111](https://github.com/j-c/winnow/actions/runs/49232432111)) | "Nothing to do: main has yt-dlp 2026.12.12, the newest release is 2026.12.12." |
+
+**The schedule is not punctual.** In the first day, GitHub started no run for 17:23 UTC and started the one due at 05:23 UTC at 07:06, 1 h 43 min
+late. SC-007 allows 25 hours, so one missed run still fits, but two in a row may not.
+
+## Not validated
 
 | Item | Why |
 |---|---|
-| Deploying the published image on the owner's Swarm, updating and rolling back there (T044, T045; SC-005, SC-006) | The owner will do this later. Done so far only on a throwaway Swarm with local images. |
-| A real version, `v0.1.0` (T046) | Not tagged yet. Versions were tried against a local registry, and refused tags on GitHub. |
-| A scheduled run that finds nothing to do | The first one is due after this was written. Covered by a unit test. |
+| SC-007, 25 hours from a `yt-dlp` release to its image | Needs a new release while the schedule runs. |
 | Undoing and declining a `yt-dlp` release on GitHub | Optional. Covered by unit tests. |
