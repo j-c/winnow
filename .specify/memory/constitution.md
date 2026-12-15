@@ -19,16 +19,20 @@ work from a stable, agreed target.
 
 ### II. Simplicity & YAGNI (Single User)
 
-- Winnow is a single-user application. Designs MUST NOT introduce multi-tenancy, user
-  accounts, roles, sharing, or per-user data partitioning until a spec requires it.
+- Winnow is a personal app: each copy has one owner, one library and one taste. Designs
+  MUST NOT introduce multi-tenancy, user accounts or per-user data partitioning until a
+  spec requires it.
+- The deployer MAY let other people in. They work in the owner's library, and their
+  ratings shape the same taste. Separate access levels (read, contribute, administer)
+  MUST NOT be built until a spec requires them.
 - Prefer the fewest moving parts: one deployable app, one datastore, no message queues,
   microservices or external caches unless a spec demonstrates the need.
 - Any added complexity (new service, dependency, abstraction layer) MUST be justified
   in the plan's Complexity Tracking section.
 - Code SHOULD NOT preclude a later move to multiple users, but MUST NOT pay for it now.
 
-Rationale: there is one user today; speculative generality costs more than a
-future refactor.
+Rationale: each copy serves one person, and whom else to let in is for whoever runs it to
+decide; speculative generality costs more than a future refactor.
 
 ### III. Provider-Agnostic LLM Access
 
@@ -62,6 +66,8 @@ way this app goes stale.
   as if it were complete.
 - Saved items MUST retain the original source reference and enough context to be
   re-verified later.
+- The owner's taste MAY influence the verdict and the reason given for it. It MUST NOT
+  change what the gist says the source contains.
 
 Rationale: the whole point is to decide whether something is worth the user's time;
 an unfaithful gist is worse than none.
@@ -92,6 +98,15 @@ for the non-deterministic parts.
   ships, every feature plan MUST confirm that its stored data stays exportable (no
   opaque or proprietary-only formats) and that export remains on the roadmap. Export has
   no deadline and does not block a tagged release.
+- The owner's taste (ratings, reasons and anything learned from them) is the owner's data.
+  The owner MUST be able to see, correct, reset and export it.
+- The default taste MAY reflect the developer's general view of what is worth someone's
+  time. The project MUST NOT reveal what the developer or any other real person watches,
+  reads or rates, or the topics they follow, in the app, image, repository, commits or
+  pull requests. The exception is what a person has made public themselves, such as a
+  video in a bug report: it MAY be used to deal with that report, and for nothing else.
+- Examples and evaluation samples MUST be chosen for their characteristics, never taken
+  from a real person's library.
 - API keys and other secrets MUST be supplied via Docker Swarm secrets (mounted files
   under `/run/secrets/`) or an equivalent dedicated secrets store. They MUST NOT be
   committed to the repository, baked into images, placed as plain values in stack or
@@ -118,8 +133,9 @@ for the non-deterministic parts.
   scheme is HTTPS.
 
 Rationale: it's personal reading data and paid API credentials; both deserve care
-regardless of user count. Auth stays optional because deployers may already protect
-the app at the network or proxy layer.
+regardless of user count. What someone watches or reads says a lot about them, and test
+data is an easy way for it to become public. Auth stays optional because deployers may
+already protect the app at the network or proxy layer.
 
 ## Technical Constraints
 
@@ -136,10 +152,10 @@ the app at the network or proxy layer.
   `X-Forwarded-*` headers only from configured trusted proxies, and MUST support a
   configured external base URL for redirects and OIDC callbacks. Documentation MAY use
   Traefik as a worked example but MUST present it as one option.
-- The repository is intended to become public. It MUST NOT contain deployment-specific
-  details of any real environment: hostnames, domains, IP addresses, network layout,
-  hosting provider or location, IdP instance URLs, or credentials. Examples MUST use
-  placeholders (e.g. `winnow.example.com`).
+- The repository is public. It MUST NOT contain deployment-specific details of any real
+  environment: hostnames, domains, IP addresses, network layout, hosting provider or
+  location, IdP instance URLs, or credentials. Examples MUST use placeholders (e.g.
+  `winnow.example.com`).
 - Content types in scope: video, podcast/audio, web articles and academic papers.
   Ingestion for each type MUST degrade gracefully (Principle IV) when a source cannot
   be fetched or transcribed.
@@ -175,4 +191,4 @@ the app at the network or proxy layer.
 - Compliance is checked at plan time (Constitution Check) and at review time; unjustified
   violations block merge.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-13
+**Version**: 1.4.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-15
