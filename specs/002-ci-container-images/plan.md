@@ -8,9 +8,9 @@
 
 GitHub Actions runs one shared set of checks on every pull request, merge and version tag, and shows a test report on the run's page. After
 a merge, the exact image that passed the smoke test is pushed to GitHub Container Registry under its commit, and `latest` moves forward. A
-version tag adds a version to that same image. Twice a day a job looks for a newer `yt-dlp`; if there is one, it opens a pull request that
-changes one line, waits for the checks, merges it and confirms that the image was published. The workflow files stay thin: the work is in
-scripts that also run locally and have tests.
+version tag adds a version to that same image. Twice a day a job looks for a newer `yt-dlp` at least 3 days old (since 2026-12-16); if there
+is one, it opens a pull request that changes one line, waits for the checks, merges it and confirms that the image was published. The
+workflow files stay thin: the work is in scripts that also run locally and have tests.
 
 ## Technical Context
 
@@ -29,7 +29,7 @@ recorded real runs, see [research R13](./research.md#r13-testing-the-pipeline)
 **Project Type**: Delivery pipeline for the existing web application
 
 **Performance Goals**: pull request result within 15 minutes (SC-001); image within 20 minutes of a merge (SC-002); a new `yt-dlp` release
-within 25 hours (SC-007)
+within 25 hours after it is 3 days old (SC-007)
 
 **Constraints**: no paid keys; no YouTube or model calls in the checks; pull requests get no secrets and no write access; public logs;
 placeholders for anything that belongs to a deployment

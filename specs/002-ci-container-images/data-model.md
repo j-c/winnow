@@ -35,10 +35,11 @@ One commit has at most one published image.
 
 ```text
 newest release
- ├─ name or files not as expected ........ stop, run fails
+ ├─ name, files or date not as expected .. stop, run fails
  ├─ not newer than the one on main ....... nothing to do
  ├─ main held it before .................. skipped (undone by the owner)
  ├─ its pull request was closed .......... skipped (declined by the owner)
+ ├─ less than 3 days old ................. waiting, unless the owner skips the wait in a run started by hand
  └─ otherwise ............................ proposed
       ├─ checks fail or time out ......... stays open, run fails, next run tries again
       └─ checks pass ..................... merged

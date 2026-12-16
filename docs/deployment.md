@@ -18,13 +18,17 @@ login is needed and nothing has to be built.
 
 | Image | What it is | Changes |
 |---|---|---|
-| `ghcr.io/j-c/winnow:latest` | the newest build of `main`, with the newest `yt-dlp` | with every change |
+| `ghcr.io/j-c/winnow:latest` | the newest build of `main`, with the newest `yt-dlp` that is at least 3 days old | with every change |
 | `ghcr.io/j-c/winnow:sha-<commit>` | the build of one commit | never |
 | `ghcr.io/j-c/winnow:<version>`, such as `0.1.0` | a version | never |
 
 Pin a commit or a version, so that your Swarm runs what you chose until you choose again. A digest
 (`ghcr.io/j-c/winnow@sha256:...`) also works. A version keeps the `yt-dlp` it was made with; newer `yt-dlp` releases arrive as new
 commit builds and in `latest`.
+
+Every image has `yt-dlp` inside, and it runs with access to Winnow's secrets and data, so a bad `yt-dlp` release could read them. A new
+release goes into an image only once it is 3 days old, which gives the `yt-dlp` project time to find and withdraw a bad one, and a pinned
+image changes only when you choose. See [`yt-dlp` updates](./releasing.md#yt-dlp-updates).
 
 All builds are on the project's package page on GitHub. To see which commit and which `yt-dlp` an image holds, for example to find the tag to
 pin for the current `latest`:

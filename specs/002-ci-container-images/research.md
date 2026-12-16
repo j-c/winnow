@@ -111,9 +111,11 @@ environment variables.
 
 **Decision**: `yt-dlp-update.yml` runs twice a day and by hand. `scripts/ci/ytdlp_update.py`:
 
-1. reads the newest stable release and checks that its name looks like a `yt-dlp` version and that the Linux file and checksums exist;
+1. reads the newest stable release and checks that its name looks like a `yt-dlp` version, that the Linux file and checksums exist, and
+   that it has a publication time;
 2. stops if it is not newer than the `YTDLP_VERSION` in the Dockerfile, if `main` ever held it before, or if a pull request for it was
-   closed without merging;
+   closed without merging; then waits, with a run that passes and says until when, while the release is less than 3 days old, unless
+   the owner started the run by hand and skipped the wait (added 2026-12-16);
 3. recreates the branch `automation/yt-dlp` from the current `main` with one commit that changes only that line, and opens or updates one
    pull request;
 4. waits for *All checks passed* on exactly that commit, then merges exactly that commit;
@@ -123,13 +125,18 @@ environment variables.
 Recreating the branch each time picks up changes on `main`, retries outside failures, and leaves at most one open pull request. Because the
 job itself waits, every kind of failure ends as one failed scheduled run. Merging from the job, not with GitHub's auto-merge, means a
 missing branch protection rule cannot let an unchecked change in. Twice a day keeps SC-007 (25 hours) safe when GitHub starts a run late.
+The 3-day wait gives the `yt-dlp` project and its users time to find and withdraw a release that was taken over: such releases have
+usually been found within hours or days, and the release that GitHub marks as latest is then an earlier one. The wait applies to that
+latest release, not to the newest release that is old enough: simpler, and releases less than 3 days apart only delay an update, which the
+owner can force.
 
 **Alternatives**: Renovate can update a Dockerfile argument, but is a much wider tool with its own access to the repository. Dependabot
 does not update Dockerfile arguments.
 
 **Limits**: The checksum comes from the same release as the file, so it protects against a damaged download, not against a compromised
-`yt-dlp` project. GitHub pauses schedules in public repositories after 60 days without activity; the documentation must say how to
-turn it on again.
+`yt-dlp` project. The wait lowers that risk without removing it: a bad release found after 3 days, or adopted by skipping the wait, runs
+inside the Winnow container with access to its secrets and data. GitHub pauses schedules in public repositories after 60 days without
+activity; the documentation must say how to turn it on again.
 
 ## R11. Identity for the automatic change
 

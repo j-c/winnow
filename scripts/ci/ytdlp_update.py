@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Adopts a newer yt-dlp release without the owner: one pull request that changes one line, merged when every check has passed.
 
+Waits until the release is 3 days old, so that a release taken over by an attacker is likely to be found and withdrawn first; the owner
+can skip the wait in a run started by hand (SKIP_WAIT=true).
 Skips a release that main held before (the owner has undone it) and one whose pull request was closed (the owner has declined it).
 Fails, so that GitHub tells the owner, when anything goes wrong, publishing included.
 Design: specs/002-ci-container-images/research.md R10.
@@ -14,6 +16,7 @@ import re
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -26,6 +29,7 @@ RELEASES = "repos/yt-dlp/yt-dlp/releases/latest"
 NEEDED_FILES = ("yt-dlp_linux", "SHA2-256SUMS")
 RELEASE_NAME = re.compile(r"[0-9]{4}(?:\.[0-9]{1,2}){2}(?:\.[0-9]+)?")
 VERSION_LINE = re.compile(r"^ARG YTDLP_VERSION=(.*)$", re.MULTILINE)
+ADOPT_AFTER = timedelta(days=3)
 WAIT_MINUTES = 45
 POLL_SECONDS = 20
 
@@ -46,6 +50,14 @@ def output_of(*command, token=None):
     return result.stdout.strip()
 
 
+def now():
+    return datetime.now(timezone.utc)
+
+
+def when(moment):
+    return moment.strftime("%Y-%m-%d %H:%M UTC")
+
+
 def title(version):
     return f"chore: update yt-dlp to {version}"
 
@@ -63,7 +75,13 @@ def newest_release():
     missing = set(NEEDED_FILES) - {asset["name"] for asset in release["assets"]}
     if missing:
         raise Failed(f"yt-dlp {version} does not have {', '.join(sorted(missing))} yet")
-    return version
+    try:
+        published = datetime.fromisoformat(release["published_at"])
+    except (KeyError, TypeError, ValueError):
+        published = None
+    if published is None or published.utcoffset() is None:
+        raise Failed(f"yt-dlp {version} has no valid publication time: {release.get('published_at')!r}")
+    return version, published
 
 
 def version_in(dockerfile):
@@ -90,7 +108,7 @@ def require_only_the_version(numstat):
         raise Failed(f"The update would change more than the yt-dlp version:\n{numstat}")
 
 
-def propose(current, version):
+def propose(current, version, skipped_wait):
     """One commit on top of the current main, and one open pull request for it. Returns both."""
     output_of("git", "checkout", "-q", "-B", BRANCH, "origin/main")
     dockerfile = Path("Dockerfile")
@@ -105,6 +123,7 @@ def propose(current, version):
 
     body = (f"Updates yt-dlp from {current} to {version} ([release notes](https://github.com/yt-dlp/yt-dlp/releases/tag/{version})).\n\n"
             "Merges itself when every check has passed, and is then published. The checks do not try YouTube itself.\n\n"
+            + (f"The owner skipped the wait: this release is less than {ADOPT_AFTER.days} days old.\n\n" if skipped_wait else "") +
             "To decline this release, close this pull request. To undo it later, revert the merge. Either way it is not proposed again.")
     if pulls := own_pulls("open"):
         number = str(pulls[0]["number"])
@@ -129,7 +148,7 @@ def wait_for(check, commit):
 
 
 def update():
-    version = newest_release()
+    version, published = newest_release()
     current = version_in(output_of("git", "show", "origin/main:Dockerfile"))
     if parse(version) <= parse(current):
         return f"Nothing to do: main has yt-dlp {current}, the newest release is {version}."
@@ -137,15 +156,21 @@ def update():
         return f"Skipped: yt-dlp {version} was on main before and has been undone. A later release will be adopted."
     if any(pull["title"] == title(version) and not pull["mergedAt"] for pull in own_pulls("closed")):
         return f"Skipped: yt-dlp {version} was declined by closing its pull request. A later release will be adopted."
+    ready = published + ADOPT_AFTER
+    too_young = now() < ready
+    if too_young and os.environ.get("SKIP_WAIT") != "true":
+        return (f"Waiting: yt-dlp {version} was published {when(published)} and is adopted from {when(ready)}, once it is "
+                f"{ADOPT_AFTER.days} days old. To adopt it now, run this workflow by hand with 'Skip the wait'.")
+    skipped_wait = too_young
 
-    commit, number = propose(current, version)
+    commit, number = propose(current, version, skipped_wait)
     print(f"Pull request {number}: yt-dlp {current} to {version}, commit {commit}. Waiting for the checks.", flush=True)
     wait_for(CHECK_BEFORE_MERGE, commit)
     output_of("gh", "pr", "merge", number, "--squash", "--match-head-commit", commit, "--subject", f"{title(version)} (#{number})", "--body", "")
     merged = output_of("gh", "pr", "view", number, "--json", "mergeCommit", "--jq", ".mergeCommit.oid")
     print(f"Merged as {merged}. Waiting for the image.", flush=True)
     wait_for(CHECK_AFTER_MERGE, merged)
-    return f"yt-dlp {version} is merged and published as `sha-{merged}`."
+    return f"yt-dlp {version} is merged and published as `sha-{merged}`." + (" The owner skipped the wait." if skipped_wait else "")
 
 
 def report(text):

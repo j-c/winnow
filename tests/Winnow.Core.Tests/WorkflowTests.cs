@@ -286,6 +286,24 @@ public sealed partial class WorkflowTests
     }
 
     [Fact]
+    public void Only_a_run_started_by_hand_can_skip_the_wait_for_a_new_release()
+    {
+        var (name, value) = Assert.Single(Map(Map(Map(Load("yt-dlp-update.yml")["on"])["workflow_dispatch"])["inputs"]));
+        var input = Map(value);
+        Assert.Equal("skip-wait", name);
+        Assert.Equal("boolean", input["type"]);
+        Assert.Equal("false", input["default"]);
+        var script = File.ReadAllText(Path.Combine(RepoPaths.Root, "scripts", "ci", "ytdlp_update.py"));
+        var days = Regex.Match(script, @"^ADOPT_AFTER = timedelta\(days=(\d+)\)$", RegexOptions.Multiline).Groups[1].Value;
+        Assert.Contains($"{days} days", (string)input["description"], StringComparison.Ordinal);
+
+        var (_, job) = Assert.Single(Jobs("yt-dlp-update.yml"));
+        var step = Assert.Single(Steps(Map(job)), s => s.ContainsKey("env") && Map(s["env"]).ContainsKey("SKIP_WAIT"));
+        Assert.Equal("${{ inputs.skip-wait }}", Map(step["env"])["SKIP_WAIT"]);
+        Assert.Equal("python3 scripts/ci/ytdlp_update.py", step["run"]);
+    }
+
+    [Fact]
     public void Stacks_and_documentation_name_the_published_image()
     {
         foreach (var stack in new[] { "deploy/stack.yml", "deploy/examples/postgres/stack.yml" })

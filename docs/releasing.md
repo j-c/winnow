@@ -9,7 +9,7 @@ For the maintainer: what happens by itself, how to make a version, and the GitHu
 |---|---|
 | A pull request is opened or updated | Every check runs. Nothing is published. The test report is on the run's summary page. |
 | A pull request is merged | The same checks run on `main`. If they pass, the image is published as `sha-<commit>` and `latest`. |
-| Twice a day | A newer `yt-dlp` release, if there is one, gets a pull request that merges and publishes itself. |
+| Twice a day | A newer `yt-dlp` release, once it is 3 days old, gets a pull request that merges and publishes itself. |
 
 The checks are scripts you can run yourself: see "Tests" in the [README](../README.md#tests).
 
@@ -27,10 +27,16 @@ The checks run again, and the commit's existing image also gets the tag `0.1.0`.
 
 The checks use recorded captions, so they do not show whether YouTube accepts a new release. Try one video after you deploy it.
 
+A release is adopted only once it is 3 days old. A release taken over by an attacker is usually found and withdrawn within hours or days,
+and a withdrawn release is never adopted. Until then, each run says when the release will be adopted. If a newer release comes out during
+the wait, the newer one is adopted once it is 3 days old. The wait lowers the risk but does not remove it: `yt-dlp` runs inside the Winnow
+container, with access to its secrets and data.
+
 - **Undo a release**: open its pull request, press *Revert* and merge the revert. The image with the earlier `yt-dlp` becomes `latest`, and the
   same release is not adopted again. A later one is.
 - **Decline a release** whose checks fail: close its pull request. Otherwise it is tried again twice a day, with an email each time.
-- **Update now**: *Actions → yt-dlp update → Run workflow*.
+- **Update now**: *Actions → yt-dlp update → Run workflow*. Tick *Skip the wait* to adopt a release that is less than 3 days old, for
+  example when YouTube no longer works with the one you have. Its pull request says that the wait was skipped.
 - **Paused schedule**: GitHub pauses schedules in public repositories after 60 days without activity. Turn it on again under *Actions → yt-dlp
   update*.
 

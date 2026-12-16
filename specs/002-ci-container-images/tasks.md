@@ -10,10 +10,11 @@
 **Format**: `[ID] [P?] [Story?] Description`. **[P]** can run in parallel (different files, no unfinished dependency). **(owner)** needs the
 owner, on GitHub or on the Swarm. Field rules are cited as `data-model.md Entity.Field` and not repeated here.
 
-## Status (updated 2026-12-14)
+## Status (updated 2026-12-16)
 
-Complete: all tasks, T001 to T047. The published image runs on the owner's Swarm, the update and the rollback were tried there, and `v0.1.0` is
-published. What was validated, and the few things that were not, is in [checklists/validation.md](./checklists/validation.md).
+Complete: all tasks, T001 to T048. The published image runs on the owner's Swarm, the update and the rollback were tried there, and `v0.1.0`
+is published. T048, added after completion, makes the updater wait until a `yt-dlp` release is 3 days old. What was validated, and the few
+things that were not, is in [checklists/validation.md](./checklists/validation.md).
 
 ---
 
@@ -167,6 +168,10 @@ to finish a run (up to 20 minutes after T043 and up to 40 minutes after starting
 ## Phase 10: Record the results (no owner needed until the last merge)
 
 - [X] T047 From the runs and the registry, confirm publishing within 20 minutes (SC-002), a pull without a login, the commit of each image (SC-004), the `yt-dlp` update, a later scheduled run that finds nothing to do, and equal digests for `0.1.0` and its commit. Add the owner's results from T044 and T045. Complete `specs/002-ci-container-images/checklists/validation.md` and the Status section here, including what was not validated, set the spec's status, and open a pull request for the owner to merge
+
+## Phase 11: After completion
+
+- [X] T048 [US4] Adopt a `yt-dlp` release only once it is 3 days old, unless the owner starts the update by hand and skips the wait (spec clarification 2026-12-16, FR-023, SC-007, research R10). Tests first in `scripts/ci/tests/test_ytdlp_update.py` and `tests/Winnow.Core.Tests/WorkflowTests.cs`; then `scripts/ci/ytdlp_update.py`, `.github/workflows/yt-dlp-update.yml`, `docs/releasing.md` and `docs/deployment.md`
 
 ---
 
