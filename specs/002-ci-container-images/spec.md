@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-13
 
-**Status**: Implemented (2026-12-14); see [checklists/validation.md](./checklists/validation.md)
+**Status**: Implemented (2026-12-14); amended 2026-12-16 (a 3-day wait before a `yt-dlp` release is adopted, T048); see
+[checklists/validation.md](./checklists/validation.md)
 
 **Input**: User description: "Continuous integration and published container images. Winnow's container image is built by hand
 today, and nothing runs on pull requests. GitHub should check every change and publish the image, so a Docker Swarm can pull it."
@@ -25,6 +26,13 @@ today, and nothing runs on pull requests. GitHub should check every change and p
 - Q: Are images rebuilt on a schedule when Winnow has not changed? → A: No. Fixes to the base system arrive with the next merge or
   `yt-dlp` update.
 - Q: What do the test runs leave behind? → A: A test report for every run, passed or failed, readable on GitHub.
+
+### Session 2026-12-16
+
+- Q: Is a new `yt-dlp` release adopted as soon as it appears? → A: No, only once it is 3 days old, so that a release taken over by an
+  attacker is likely to be found and withdrawn first. The owner can skip the wait when starting the update by hand. The images keep
+  `yt-dlp` inside; running it as a separate service may be a later spec, which would keep an image with `yt-dlp` inside for those who
+  accept the risk.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -96,8 +104,8 @@ the previous image. For any image, they can find the commit it was built from.
 ### User Story 4 - Caption downloads keep working when YouTube changes (Priority: P2)
 
 Winnow reads captions with `yt-dlp`, and each image holds one fixed version of it. When YouTube changes, that version can stop
-working even though Winnow has not changed. When a newer `yt-dlp` is released, an image that holds it appears in the registry without
-the owner doing anything. The owner decides when the Swarm uses it.
+working even though Winnow has not changed. When a newer `yt-dlp` release is 3 days old, an image that holds it appears in the registry
+without the owner doing anything. The owner decides when the Swarm uses it.
 
 **Why this priority**: Without it a published image can quietly stop doing its main job.
 
@@ -106,14 +114,16 @@ release is published and that the change is visible in the history of `main`.
 
 **Acceptance Scenarios**:
 
-1. **Given** a `yt-dlp` release newer than the recorded one, **When** the daily check runs and every check passes, **Then** the new
-   version is recorded on `main` and an image that holds it is published, with no action by the owner.
+1. **Given** a `yt-dlp` release newer than the recorded one and at least 3 days old, **When** the daily check runs and every check passes,
+   **Then** the new version is recorded on `main` and an image that holds it is published, with no action by the owner.
 2. **Given** a newer release with which any check fails, **When** the checks finish, **Then** `main` and the published images are
    unchanged, the proposed change stays open, and the owner is notified.
 3. **Given** no newer release, **When** the daily check runs, **Then** nothing is changed or published.
 4. **Given** a published `yt-dlp` update that turns out not to work, **When** the owner undoes it on `main`, **Then** the same release
    is not adopted again automatically.
 5. **Given** an open proposed update, **When** the owner closes it without merging, **Then** the same release is not proposed again.
+6. **Given** a newer release that is less than 3 days old, **When** the daily check runs, **Then** nothing changes and the run says when
+   the release will be adopted; **When** the owner starts the check by hand and skips the wait, **Then** it is adopted as in scenario 1.
 
 ---
 
@@ -142,6 +152,8 @@ following the documentation.
 - The place where `yt-dlp` releases are listed cannot be reached, or a listed release is incomplete: nothing changes, and the next daily
   check tries again.
 - A still newer `yt-dlp` is released while an earlier update is open: only the newest one is proposed.
+- A newer `yt-dlp` is released while another waits to be 3 days old: the newer one is adopted once it is 3 days old.
+- A release is withdrawn before it is 3 days old: it is never proposed.
 - An automatic change touches anything besides the `yt-dlp` version: it is not merged automatically.
 - Publishing is interrupted: no reference may point to an incomplete image.
 - An older image is started on data that a newer image has already changed: the documentation says what to expect.
@@ -190,8 +202,9 @@ following the documentation.
 **`yt-dlp` updates**
 
 - **FR-022**: A check for a newer stable `yt-dlp` release MUST run at least daily, and the owner MUST be able to start it by hand.
-- **FR-023**: A newer release MUST be proposed as a change that goes through every check in FR-001, and MUST be merged and published
-  without the owner when all of them pass.
+- **FR-023**: A newer release MUST be proposed once it is 3 days old, as a change that goes through every check in FR-001, and MUST be
+  merged and published without the owner when all of them pass. When the owner starts the check by hand, they MUST be able to skip the
+  wait.
 - **FR-024**: Only a change limited to the recorded `yt-dlp` version may be merged automatically. Every other change MUST be merged by
   the owner.
 - **FR-025**: The owner MUST be notified when an automatic update fails its checks or the daily check itself fails.
@@ -223,8 +236,8 @@ following the documentation.
 - **SC-004**: For every published image, the owner can name the source commit within 1 minute.
 - **SC-005**: The owner can roll back to the previous image within 5 minutes by following the documentation.
 - **SC-006**: A deployment made only from the documentation and a published image reaches a healthy state without building anything.
-- **SC-007**: An image with a new `yt-dlp` release that passes the checks can be pulled within 25 hours of that release, with no action
-  by the owner.
+- **SC-007**: An image with a new `yt-dlp` release that passes the checks can be pulled within 25 hours after the release is 3 days
+  old, with no action by the owner.
 
 ## Assumptions
 

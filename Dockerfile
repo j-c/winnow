@@ -16,8 +16,9 @@ RUN dotnet publish src/Winnow.Web/Winnow.Web.csproj -c Release --no-restore -o /
 # ---- runtime ---------------------------------------------------------------
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 
-# yt-dlp reads captions; the version is pinned and logged at startup. Newer releases are adopted automatically: keep the ARG
-# on one line, and see docs/releasing.md for how to undo one. Captions download without Deno (verified with yt-dlp 2026.10.26).
+# yt-dlp reads captions; the version is pinned and logged at startup. Newer releases are adopted automatically once they are 3 days
+# old: keep the ARG on one line, and see docs/releasing.md for how to undo one. Captions download without Deno (verified with yt-dlp
+# 2026.10.26).
 ARG YTDLP_VERSION=2026.12.12
 ARG TARGETARCH
 RUN apt-get update \

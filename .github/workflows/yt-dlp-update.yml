@@ -1,11 +1,17 @@
-# Adopts newer yt-dlp releases without the owner: proposes a one-line change, waits for the checks, merges it and waits until
-# the image is published. Every failure ends as a failed run, so GitHub tells the owner. Setup and undoing: docs/releasing.md.
+# Adopts newer yt-dlp releases without the owner, once they are 3 days old: proposes a one-line change, waits for the checks, merges
+# it and waits until the image is published. Every failure ends as a failed run, so GitHub tells the owner. Setup and undoing:
+# docs/releasing.md.
 name: yt-dlp update
 
 on:
   schedule:
     - cron: "23 5,17 * * *"
   workflow_dispatch:
+    inputs:
+      skip-wait:
+        description: "Skip the wait: adopt the newest release even if it is less than 3 days old"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,4 +57,6 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
           READ_TOKEN: ${{ github.token }}
+          # Empty on a scheduled run, so only a run started by hand can skip the wait.
+          SKIP_WAIT: ${{ inputs.skip-wait }}
         run: python3 scripts/ci/ytdlp_update.py

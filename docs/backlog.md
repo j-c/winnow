@@ -15,7 +15,8 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
 
 Not placed: [sharing from a phone](#sharing-from-a-phone), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
-[topic brief](#topic-brief), [letting other people in](#letting-other-people-in), export. Parked: [following channels](#following-channels).
+[topic brief](#topic-brief), [letting other people in](#letting-other-people-in), export, [`yt-dlp` as a separate
+service](#yt-dlp-as-a-separate-service). Parked: [following channels](#following-channels).
 
 ## Learning the owner's taste
 
@@ -111,6 +112,15 @@ until somebody needs it. Today everyone who gets in can do everything, and sign-
 
 Parked on 2026-12-14: the owner doubts that it would bring much. Gist new videos from chosen channels automatically. YouTube publishes each
 channel's latest 15 videos as a feed that needs no key (tried on three channels).
+
+## `yt-dlp` as a separate service
+
+**Why.** `yt-dlp` runs inside Winnow's container as the same user, so a bad `yt-dlp` release could read Winnow's secrets (the model's API
+key, the password hash) and its database, which records what the owner brings to it. Since 2026-12-16 an automatic update waits until a
+release is 3 days old, which lowers that risk without removing it.
+
+**Scope to consider**: run `yt-dlp` in a container of its own, with no secrets and no access to Winnow's data, and have Winnow ask it for
+captions. Keep an image with `yt-dlp` inside, as today, for those who prefer one container and accept the risk.
 
 ## A translation can be taken for the original captions
 

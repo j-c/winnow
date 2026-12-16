@@ -60,6 +60,7 @@ updated (10 s), rolled back with `docker service rollback` (15 s), restored the 
 | US4-3 nothing newer | `test_the_same_or_an_older_release...` | §4 |
 | US4-4 undone | `test_a_release_the_owner_has_undone...` | §4, optional |
 | US4-5 declined | `test_a_release_declined_by_closing...` | none |
+| US4-6 a release waits until it is 3 days old (T048) | `test_a_release_younger_than_three_days_waits`, `test_the_owner_can_skip_the_wait`, `Only_a_run_started_by_hand_can_skip...` | none |
 | US5-1 deploy, update, pin and roll back from the documentation | none (needs a Swarm) | local Swarm, and §3 |
 | US5-2 pull without a login | none (needs the public package) | §3 |
 
@@ -107,7 +108,8 @@ the settings followed.
 | First automatic update ([run 49114345883](https://github.com/j-c/winnow/actions/runs/49114345883), started by hand) | Pull request #11 changed one line, 2026.10.26 to 2026.12.12. It passed the checks, merged itself and was published in 8 min 30 s, with no action by the owner. `latest` moved to the new image; the earlier one kept its digest. |
 | The new `yt-dlp` with YouTube | `yt-dlp` in the published image downloaded the captions of one public video. Not part of the checks. |
 
-**SC-007** (25 hours): the update itself takes minutes and the schedule starts it every 12 hours. Not timed from a real release.
+**SC-007** (25 hours; since 2026-12-16, 25 hours after the release is 3 days old): the update itself takes minutes and the schedule starts
+it every 12 hours. Not timed from a real release.
 
 ## On the owner's Swarm, and the first version, 2026-12-14
 
@@ -121,9 +123,18 @@ the settings followed.
 **The schedule is not punctual.** In the first day, GitHub started no run for 17:23 UTC and started the one due at 05:23 UTC at 07:06, 1 h 43 min
 late. SC-007 allows 25 hours, so one missed run still fits, but two in a row may not.
 
+## The 3-day wait (T048), 2026-12-16
+
+| Check | Result |
+|---|---|
+| Unit tests of the updater | 29 passed, 8 of them new: a release less than 3 days old waits and the run says until when; it is adopted once 3 days old; a newer release during the wait starts its own; only `SKIP_WAIT=true` skips the wait, and the pull request and the run say so; a declined release is reported as declined; a release without a valid publication time stops the run |
+| Workflow tests | The input `skip-wait` is a boolean that defaults to `false`, its description names the same number of days as the script, and it reaches only the update step |
+| Everything else | `scripts/ci` tests: 70 passed. .NET: 848 tests, 820 passed, 28 skipped here (PostgreSQL and browser; CI runs them). `scripts/lint.sh` passed; `scripts/secret-scan.sh` found no leaks |
+
 ## Not validated
 
 | Item | Why |
 |---|---|
-| SC-007, 25 hours from a `yt-dlp` release to its image | Needs a new release while the schedule runs. |
+| SC-007, 25 hours from the end of a `yt-dlp` release's 3-day wait to its image | Needs a new release while the schedule runs. |
+| A run on GitHub that waits, and one that skips the wait | Needs a release less than 3 days old. Covered by unit tests. |
 | Undoing and declining a `yt-dlp` release on GitHub | Optional. Covered by unit tests. |

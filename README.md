@@ -79,7 +79,7 @@ The PostgreSQL persistence tests run when `WINNOW_TEST_POSTGRES` holds a connect
 `scripts/run-tests.sh` shows how to start one.
 
 GitHub runs the same scripts on every pull request and shows a test report on the run's page. After a merge the image is published, and newer
-`yt-dlp` releases are adopted automatically: see [releasing](./docs/releasing.md).
+`yt-dlp` releases are adopted automatically once they are 3 days old: see [releasing](./docs/releasing.md).
 
 ## How it is built
 
