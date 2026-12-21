@@ -158,7 +158,7 @@ moment. The [backlog](../../backlog.md#more-kinds-of-content) has the order (web
 | Transcript row | Transcript, for checking | Extracted text, for checking (an article's reader view already is the text) |
 | Can't load | Archived copy, then YouTube | Archived PDF or page snapshot (paywalls, removed pages), then the original |
 | Phone full-screen view | Watch view | Source view: the passage fills the screen, the key point card sits at the bottom |
-| Keyboard | <kbd>K</kbd> or <kbd>Space</kbd> plays and pauses | <kbd>Space</kbd> scrolls as normal; <kbd>P</kbd> and <kbd>N</kbd> still move between key points |
+| Keyboard | <kbd>K</kbd> or <kbd>Space</kbd> plays and pauses | <kbd>Space</kbd> scrolls as normal; <kbd>,</kbd> and <kbd>.</kbd> still move between key points |
 
 For the taste spec: if the stored verdict stays type-neutral (for example full, skim, skip) and only its label changes by source, a rating
 works the same for every kind of content.
