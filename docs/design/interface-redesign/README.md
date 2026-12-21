@@ -228,8 +228,8 @@ The hi-fi design needs all of these; the lo-fi mockups leave most of them out to
 |---|---|
 | <kbd>K</kbd> or <kbd>Space</kbd> | Play or pause (as on YouTube) |
 | <kbd>J</kbd> / <kbd>L</kbd> | Back or forward 10 seconds (as on YouTube) |
-| <kbd>P</kbd> / <kbd>N</kbd> | Previous or next key point |
-| <kbd>Shift</kbd>+<kbd>P</kbd> / <kbd>Shift</kbd>+<kbd>N</kbd> | Previous or next gist |
+| <kbd>,</kbd> / <kbd>.</kbd> | Previous or next key point |
+| <kbd>Ctrl</kbd>+<kbd>,</kbd> / <kbd>Ctrl</kbd>+<kbd>.</kbd> | Previous or next gist |
 | <kbd>M</kbd> | Marked points only, on or off |
 | <kbd>T</kbd> | Show or hide the transcript |
 | <kbd>E</kbd> | Export |
