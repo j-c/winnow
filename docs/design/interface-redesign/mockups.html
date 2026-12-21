@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winnow interface redesign mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e4edf7);--mute:light-dark(#4a5c73,#9fb2c8);
+--sky:light-dark(#4fb3e8,#14476e);--skyink:light-dark(#0b2440,#eaf5ff);--org:#ff7a1a;--orgink:light-dark(#b34d00,#ffa25e);
+--line:light-dark(#d7e0ea,#24384f);--soft:light-dark(#f1f6fb,#102136);
+--abg:light-dark(#fafafa,#111111);--acard:light-dark(#ffffff,#1b1b1b);--aink:light-dark(#111111,#f2f2f2);--amute:light-dark(#5a5a5a,#a6a6a6);
+--aline:light-dark(#e3e3e3,#2d2d2d);--ahi:light-dark(#fff5bf,#3a3310);--ahib:light-dark(#f5c400,#ffd43b);
+--watch:light-dark(#1f5ccc,#8ab4ff);--skim:light-dark(#a8480a,#ff9f63);--skip:light-dark(#5f5f5f,#adadad);
+--frame:light-dark(#1a2230,#000000);--aon:#1a1600;--aring:light-dark(#9c7c00,#ffd43b);--anw:light-dark(#7a5a00,#ffd43b);--mark:light-dark(#a8480a,#ff9f63);--paper:light-dark(#ffffff,#e9edf2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(32px,6vw,50px)}h2{font-size:clamp(26px,4vw,38px)}h3{font-size:20px;margin-top:1.2em}
+p{margin:0 0 .8em}a{color:inherit}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.top{background:var(--sky);color:var(--skyink)}
+.top .lead{font-size:clamp(18px,2.4vw,22px);max-width:64ch}
+.note{font-size:13px;opacity:.85}
+.bps{display:flex;flex-wrap:wrap;gap:18px 22px;align-items:flex-end;margin-top:26px}
+.bps figure{margin:0;max-width:100%}.bps svg{display:block;max-width:100%;height:auto}
+.bps figcaption{font-size:13px;line-height:1.3;margin-top:6px}.bps figcaption b{display:block;font-size:15px;font-family:Outfit,sans-serif}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(5vw,16px)}
+.scroll{overflow-x:auto;display:flex;gap:6px;max-width:1240px;margin:0 auto}
+.scroll a{flex:none;text-decoration:none;padding:10px 14px;border-radius:999px;font-size:15px;min-height:44px;display:flex;align-items:center}
+.scroll a:hover,.scroll a:focus-visible{background:var(--soft)}
+@media(max-width:900px){.nav{position:static}}
+section+section{border-top:1px solid var(--line)}
+.idea{font-size:19px;max-width:66ch}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;margin:24px 0}
+figure.m{margin:0}figure.m figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:60ch}
+figure.m figcaption b{color:var(--ink)}
+.desk{margin:28px 0}
+.fit{position:relative;width:100%}
+.fit>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 32px;margin-top:20px}
+.cols h3{margin-top:.6em;font-size:18px}.cols ul{padding-left:1.1em;margin:0}.cols li{margin-bottom:4px}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 32px;padding:0;list-style:none}
+.dec li{padding:10px 0;border-bottom:1px solid var(--line)}
+.dec b{font-family:Outfit,sans-serif;font-weight:600}
+.rules{display:grid;gap:0;margin-top:18px}
+.rules>div{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rules b{font-family:Outfit,sans-serif;font-size:17px}
+.rules .kw{display:block;margin-top:6px}.rules .kw b{font-size:15px}
+.rules small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+@media(max-width:560px){.rules>div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.chain{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.chain div{flex:1 1 220px;padding:16px;border-radius:12px;background:var(--soft)}
+.chain b{display:block;font-family:Outfit,sans-serif;font-size:18px}
+.chain span{font-size:13px;font-weight:600;color:var(--orgink)}
+table{border-collapse:collapse;width:100%;margin-top:16px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-family:Outfit,sans-serif;font-weight:600;font-size:16px}
+td:first-child{font-weight:600}
+.same{columns:2 320px;gap:32px;padding-left:1.1em}.same li{margin-bottom:6px;break-inside:avoid}
+.inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 32px}
+.inv h3{font-size:18px}.inv ul{padding-left:1.1em;margin:0}.inv li{margin-bottom:4px;font-size:15px}
+kbd{font:600 13px Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--soft)}
+.old{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.old figure{margin:0}.old svg{width:100%;max-width:120px;height:auto;display:block}
+.old figcaption{font-size:14px;margin-top:6px}.old b{display:block;font-family:Outfit,sans-serif}
+@media(max-width:620px){.old{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.src{font-size:14px;color:var(--mute)}
+.code{position:relative;margin:12px 0}.code pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;max-height:420px}.code button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer}.code button:focus-visible{outline:2px solid var(--org)}
+.exg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start}
+.dimbg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.kt{align-items:flex-start}.kth{flex:none;width:var(--tw,132px);aspect-ratio:16/9;border-radius:8px;overflow:hidden;position:relative;background:#111}.kth svg{display:block;width:100%;height:100%}.kth .tl{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.78);color:#fff;font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px;font-variant-numeric:tabular-nums}.kth .pp{position:absolute;left:6px;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center}.kth .pp svg{width:12px;height:12px;fill:#fff}.kp.now .kth{outline:3px solid var(--aring);outline-offset:1px}.kth.fig{background:#fff;border:1px solid var(--aline)}
+.tryon{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 8px;font-weight:600}.tryb{display:flex;flex-wrap:wrap;gap:6px}.tryb button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}.tryb button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tryb button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.scheme{padding:18px 0;border-bottom:1px solid var(--line)}.scheme h3{margin-top:0}.scheme>p{max-width:70ch}
+.swrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.sw{background:var(--abg);color:var(--aink);border:1px solid var(--aline);border-radius:14px;padding:14px;font:14px/1.45 Inter,system-ui,sans-serif}.sw p{margin:0}
+.sws{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12px;color:var(--amute)}.sws span{display:flex;align-items:center;gap:5px}.sws i{width:18px;height:18px;border-radius:5px;border:1px solid var(--aline)}
+.callout{padding:16px 18px;border-radius:12px;background:var(--soft);max-width:74ch}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}.stack td:first-child{padding-inline-start:0;font-family:Outfit,sans-serif;font-size:16px}.stack td:first-child::before{display:none}}
+
+/* ---------- mockups ---------- */
+.ph{width:360px;height:740px;background:var(--abg);color:var(--aink);border:10px solid var(--frame);border-radius:34px;overflow:hidden;position:relative;font:15px/1.45 Inter,system-ui,sans-serif}
+.dk{background:var(--abg);color:var(--aink);border:1px solid var(--aline);border-radius:12px;overflow:hidden;position:relative;font:14px/1.45 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.ph p,.dk p{margin:0}
+.sb{height:26px;font-size:12px;padding:5px 18px 0;color:var(--amute)}
+.ab{height:52px;display:flex;align-items:center;gap:2px;padding:0 4px;border-bottom:1px solid var(--aline);background:var(--acard)}
+.ab .t{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
+.wm{font-family:Outfit,sans-serif;font-weight:700;font-size:20px;letter-spacing:-.01em;padding:0 10px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;flex:none;color:var(--aink)}
+.ib svg,.btn svg,.ts svg,.badge svg,.inp svg{width:16px;height:16px;fill:currentColor}
+.pad{padding:12px 16px}
+.ttl{font-weight:600;font-size:18px;line-height:1.25}
+.mt{color:var(--amute);font-size:13px;margin-top:2px}
+.lbl{font-size:12px;font-weight:600;color:var(--amute);margin-bottom:4px}
+.vd{margin:4px 12px 8px;padding:12px;background:var(--acard);border:1px solid var(--aline);border-radius:12px}
+.chip{display:inline-block;font-weight:600;font-size:13px;padding:3px 10px;border-radius:999px;border:1.5px solid currentColor}
+.chip.watch{color:var(--watch)}.chip.skim{color:var(--skim)}.chip.skip{color:var(--skip)}
+.vd .r{margin-top:6px}
+.rate{margin-top:10px;border:1.5px dashed var(--amute);border-radius:10px;padding:8px}
+.rate .lbl{margin-bottom:6px}
+.rb{display:flex;flex-wrap:wrap;gap:6px}
+.btn{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--aline);background:var(--abg);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--aink);white-space:nowrap}
+.btn.pri{background:var(--aink);color:var(--abg);border-color:var(--aink)}
+.btn.org{background:var(--ahib);color:var(--aon);border-color:var(--ahib)}
+.btn.sm{min-height:36px;font-size:13px;padding:0 10px}
+.ctas{display:flex;flex-wrap:wrap;gap:8px;margin:4px 12px 6px}
+.rch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rch span{font-size:12px;color:var(--amute);border:1px solid var(--aline);border-radius:999px;padding:4px 10px}
+.kh{padding:10px 16px 4px;font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.kh .mt{font-weight:400}
+.kp{display:flex;gap:10px;padding:8px 12px 8px 8px;margin:0 6px;border-radius:12px}
+.kp+.kp{margin-top:2px}
+.kp.now{background:var(--ahi);box-shadow:inset 0 0 0 1.5px var(--aring)}
+.ts{flex:none;min-width:66px;height:44px;border-radius:10px;border:1px solid var(--aline);background:var(--acard);display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;color:var(--aink);font-variant-numeric:tabular-nums;padding:0 6px}
+.ts.loc{min-width:92px;font-size:12px}
+.kp.now .ts{background:var(--ahib);border-color:var(--ahib);color:var(--aon)}
+.kp .x{padding-top:2px}
+.q{font-style:italic;color:var(--amute);margin-top:3px}
+.mk{font-size:12px;font-weight:600;color:var(--mark);margin-top:3px}
+.nw{font-size:12px;font-weight:700;color:var(--anw);margin-top:3px}
+.vid{position:relative}.vid svg{display:block;width:100%;height:auto}
+.vid .poster{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35)}
+.st{position:relative;height:26px;margin:0 12px}
+.st:before{content:"";position:absolute;left:0;right:0;top:11px;height:4px;border-radius:2px;background:var(--aline)}
+.st .pr{position:absolute;left:0;top:11px;height:4px;border-radius:2px;background:var(--ahib)}
+.st i{position:absolute;top:7px;width:3px;height:12px;margin-left:-1px;background:var(--amute);border-radius:2px}
+.st i.m{background:var(--mark)}
+.st i.on{background:var(--ahib);height:16px;top:5px;width:4px}
+.pc{display:flex;align-items:center;gap:2px;padding:0 6px 6px;border-bottom:1px solid var(--aline);flex-wrap:wrap}
+.pc .tm{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--amute);padding:0 6px}
+.pc .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--aline);border-radius:10px;overflow:hidden}
+.seg span{min-height:40px;display:flex;align-items:center;padding:0 10px;font-size:13px;font-weight:600;color:var(--amute)}
+.seg span.on{background:var(--aink);color:var(--abg)}
+.dockh{height:48px;display:flex;align-items:center;padding:0 4px;background:#0d121a;color:#e8eef4}
+.dockh .ib{color:#e8eef4}
+.dockh .t{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.tx{padding:4px 16px}
+.tp{display:flex;gap:10px;padding:6px;border-radius:10px;margin:0 -6px}
+.tp.now{background:var(--ahi)}
+.tp .tt{flex:none;font-size:12px;font-weight:600;color:var(--amute);width:38px;padding-top:2px;font-variant-numeric:tabular-nums}
+.tp p{font-size:14px;line-height:1.55;color:var(--amute)}
+.tp.now p{color:var(--aink)}
+.bar{position:absolute;left:0;right:0;bottom:0;background:var(--acard);border-top:1px solid var(--aline);display:flex;justify-content:space-around;align-items:center;padding:8px 8px 20px}
+.big{width:60px;height:60px;border-radius:50%;background:var(--aink);color:var(--abg);display:grid;place-items:center;flex:none}.big svg{width:22px;height:22px;fill:currentColor}
+.tabs{display:flex;gap:4px;padding:6px 12px;border-bottom:1px solid var(--aline)}
+.tabs span{min-height:40px;display:flex;align-items:center;padding:0 14px;border-radius:8px;font-weight:600;font-size:13px;color:var(--amute)}
+.tabs span.on{background:var(--abg);color:var(--aink);box-shadow:inset 0 0 0 1px var(--aline)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--amute);border:1px solid var(--aline);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.badge svg{width:11px;height:11px}
+.badge.ok{color:var(--watch);border-color:currentColor}
+.li{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--aline);align-items:flex-start}
+.li.on{background:var(--ahi)}
+.li .th{flex:none;width:96px;height:54px;border-radius:8px;overflow:hidden;position:relative}
+.li .th svg{width:100%;height:100%;display:block}
+.li .th .rs{position:absolute;left:0;bottom:0;height:4px;background:var(--ahib)}
+.li .w{font-weight:600;font-size:14px;line-height:1.3}
+.li .mt{font-size:12px}
+.li .ln{margin-top:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.li .res{font-size:12px;font-weight:600;color:var(--anw)}
+.add{display:flex;gap:6px;flex:1;max-width:560px}
+.inp{flex:1;min-height:44px;border:1px solid var(--aline);border-radius:10px;background:var(--abg);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--amute);font-size:14px;white-space:nowrap;overflow:hidden}
+.chips{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap}
+.chips span{min-height:36px;display:flex;align-items:center;padding:0 12px;border-radius:999px;border:1px solid var(--aline);font-size:13px;font-weight:600;color:var(--amute)}
+.chips span.on{background:var(--aink);color:var(--abg);border-color:var(--aink)}
+.gt{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--aline);flex-wrap:wrap}
+.gt .sp{flex:1}
+.win{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--aline);background:var(--acard)}
+.win i{width:10px;height:10px;border-radius:50%;background:var(--aline)}
+.win span{margin-left:12px;font-size:12px;color:var(--amute)}
+.tab{height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--aline);background:var(--acard)}
+.dg{display:grid}
+.dc{overflow:hidden;position:relative}
+.dc+.dc{border-left:1px solid var(--aline)}
+.rail{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0}
+.rail .th{width:44px;height:44px;border-radius:8px;overflow:hidden}.rail .th svg{width:100%;height:100%}
+.rail .th.on{outline:3px solid var(--aring)}
+.card{margin:10px 12px;padding:14px;border-radius:14px;background:var(--acard);border:1px solid var(--aline)}
+.fb{margin:0 12px;padding:14px;border-radius:12px;background:var(--acard);border:1px solid var(--aline)}
+.prog{height:6px;border-radius:3px;background:var(--aline);margin:8px 0;position:relative;overflow:hidden}.prog i{position:absolute;left:0;top:0;bottom:0;background:var(--watch)}
+.sh{padding:16px 16px 6px;font-size:12px;font-weight:700;color:var(--amute)}
+.sr{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:56px;border-bottom:1px solid var(--aline);background:var(--acard)}
+.sr .k{flex:1}.sr .k p:first-child{font-weight:500}
+.tg{width:48px;height:28px;border-radius:14px;background:var(--aline);position:relative;flex:none}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tg.on{background:var(--watch)}.tg.on:after{left:23px}
+.val{color:var(--amute);font-size:14px;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.val svg{width:14px;height:14px;fill:currentColor}
+.snav{padding:8px}.snav p{padding:10px 12px;border-radius:8px;font-weight:500}.snav p.on{background:var(--ahi);font-weight:600}
+.page{background:var(--paper);color:#1d232b;margin:12px auto;box-shadow:0 2px 10px rgba(0,0,0,.2);padding:26px 28px;position:relative}
+.pl{height:7px;border-radius:3px;background:#cfd6de;margin:7px 0}
+.hl{background:rgba(255,212,59,.5);box-shadow:0 0 0 4px rgba(255,212,59,.5);border-radius:3px;padding:2px 0}
+.hl .pl{background:#7a6a2a}
+.fig{border:1px solid #cfd6de;border-radius:4px;height:120px;margin:12px 0;position:relative}
+.reader{padding:18px 22px;font-size:15px;line-height:1.6}
+.reader h4{font:600 22px/1.2 Outfit,sans-serif;margin:0 0 6px}
+.reader p{margin:0 0 12px}
+.reader .hlp{background:var(--ahi);box-shadow:0 0 0 6px var(--ahi);border-radius:4px}
+.kpbar{position:absolute;left:0;right:0;bottom:0;background:var(--acard);border-top:1px solid var(--aline);border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.15);padding:8px 12px 18px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--aline);margin:0 auto 8px}
+@media(prefers-reduced-motion:no-preference){.scroll a{transition:background .15s}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<div class="in">
+<h1>Winnow player: combined direction</h1>
+<p class="lead">On desktop, Winnow works like A, with D's list of gists on the left and no tabs. On a phone, it reads like B and watches in a full-screen view. Papers and articles use the same layout, with a reader where the player sits.</p>
+<div class="bps" id="bps"></div>
+<p class="note" style="margin-top:18px">The same gist at four window sizes, drawn to scale. All videos, papers, articles and gist text on this page are invented. Mockups follow your light or dark setting.</p>
+</div>
+</header>
+
+<nav class="nav"><div class="scroll">
+<a href="#decided">Decided so far</a><a href="#widths">Layouts by width</a><a href="#desktop">Desktop</a><a href="#pictures">Key point pictures</a><a href="#phone">Phone</a><a href="#fallback">When YouTube won't play</a><a href="#text">Papers and articles</a><a href="#controls">Controls and states</a><a href="#export">Export</a><a href="#settings">Settings</a><a href="#colours">Colour schemes</a><a href="#earlier">Earlier directions</a>
+</div></nav>
+
+<section class="band" id="decided"><div class="in">
+<h2>Decided so far</h2>
+<ul class="dec">
+<li><b>Desktop follows A.</b> The gist and key points are the focus, and everything sits side by side with no tabs.</li>
+<li><b>The list of gists sits on the left,</b> as in D's desktop, so you move between gists without going back to the library.</li>
+<li><b>Phone watching follows B:</b> a full-screen watch view, and the reading page stays free of a player.</li>
+<li><b>Two ways to play:</b> "Play video" plays the whole thing and you jump to any key point; "Play the 3 marked points" plays only those.</li>
+<li><b>The transcript is secondary.</b> It stays for checking gists, so it's shown smaller and can be switched off in settings.</li>
+<li><b>Videos that can't be embedded</b> play from an archived copy that Winnow downloads.</li>
+<li><b>Phone watch mode keeps its tabs</b> (key points, gist, transcript); desktop has none.</li>
+<li><b>On a phone the player stays on screen while a video plays,</b> in the watch view or docked above the reading page.</li>
+<li><b>Export a gist</b> as Markdown or JSON, with key points and the transcript or article text. Details still to be decided.</li>
+<li><b>Key point pictures stay</b> on laptop, desktop and 21:9 layouts, Auto by default, to be judged in use.</li>
+<li><b>Colour scheme: Highlighter,</b> chosen for accessibility. A yellow marker shows the current point; Watch is blue, Skim orange, Skip grey.</li>
+<li><b>Four layouts, not five.</b> 21:9 at a third shares the tablet layout (it is close to a 13-inch iPad Pro); 21:9 at half shares the laptop and desktop layout.</li>
+<li><b>Key points always stay in the gist column,</b> after the verdict. Only the phone's watch view moves them, into its Key points tab under the video.</li>
+</ul>
+</div></section>
+
+<section class="band" id="widths"><div class="in">
+<h2>Layouts by width</h2>
+<p class="idea">Four layouts cover phones through a full 21:9 screen. Widths are CSS pixels, which is what layouts respond to: a modern phone's screen has two to three times as many physical pixels, but reports about 360 to 440.</p>
+<div class="rules">
+<div><b>Phone<small>Under 768 px wide, such as an iPhone 16 (393) or 16 Pro Max (440, on a screen 1320 physical pixels wide)</small></b><div><p>One column. The reading page has no player until you play. Playing opens the watch view, and the player stays on screen for as long as the video plays: if you go back to the reading page, it docks at the top until you pause or close it. Turned sideways, the video fills the screen with the current key point beside it.</p><p class="kw"><b>Key points:</b> on the reading page, right after the verdict. In the watch view, in the Key points tab under the video, which opens first.</p></div></div>
+<div><b>Tablet<small>768 to 1279 px, such as a 13-inch iPad Pro upright (1032 × 1376), an 11-inch iPad Pro (834 × 1210), or 21:9 at a third (1147 × 1440)</small></b><div><p>Two columns: gist on the left, player on the right with the transcript under it. The list of gists is a rail of thumbnails that opens over the page. The tall window's extra height goes to the transcript.</p><p class="kw"><b>Key points:</b> in the gist column, under the TL;DR and verdict, always visible beside the video. The player column only carries the marker strip.</p></div></div>
+<div><b>Laptop and desktop<small>1280 to 2399 px, such as 1440 and 1920 monitors, a 13-inch iPad Pro sideways (1376 × 1032), or 21:9 at half (1720 × 1440)</small></b><div><p>Three columns: list of gists, gist, then player with the transcript under it.</p><p class="kw"><b>Key points:</b> in the middle column, under the TL;DR and verdict.</p></div></div>
+<div><b>21:9 full screen<small>2400 px and up, such as 3440 × 1440 or 2560 × 1080</small></b><div><p>Four columns: the transcript moves beside the player, so the video can be large without pushing anything below the fold. If the transcript is switched off, the player takes its space.</p><p class="kw"><b>Key points:</b> in the gist column, which stops at reading width (about 760 px) rather than stretching.</p></div></div>
+</div>
+</div></section>
+
+<section class="band" id="desktop"><div class="in">
+<h2>Desktop</h2>
+<p class="idea">The gist stays in the middle and reads on its own. The player only starts when you ask, and the key point you're on stays highlighted wherever you scroll.</p>
+<div class="desk" id="dk1440"></div>
+<div class="desk" id="dkWide"></div>
+<div class="desk" id="dkThird"></div>
+<div class="cols">
+<div><h3>Playing</h3><p>Before anything plays, the player column shows the thumbnail with "Play video" and "Play the 3 marked points". Tapping a key point's time starts the video there. Winnow's own row under the video adds previous and next key point, and a switch between the whole video and marked points only.</p></div>
+<div><h3>Knowing where you are</h3><p>The current key point is highlighted in the gist and on the marker strip under the video. Scroll away and a "Back to now" button appears at the bottom of the gist column. The transcript follows along in smaller, muted text.</p></div>
+<div><h3>Several gists in a row</h3><p>Click another gist in the list and the middle and right columns change, while the list keeps its scroll position. Each gist remembers where you stopped. The previous and next gist buttons above the title, and <kbd>Shift</kbd>+<kbd>N</kbd> / <kbd>Shift</kbd>+<kbd>P</kbd>, step through the list in order.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="pictures"><div class="in">
+<h2>Key point pictures on wide screens</h2>
+<p class="idea">An example for laptop, desktop and full 21:9 layouts: each key point shows a frame from its moment in the video, so you can see what's on screen before you play it. Phones and tablets keep the plain time buttons.</p>
+<div class="desk" id="dkPics"></div>
+<div class="desk" id="dkPicsPaper"></div>
+<div class="cols">
+<div><h3>How it works</h3><ul><li>The picture is the play button: tap it to play from that moment. The time sits in its corner.</li><li>The key point playing now gets an orange ring on its picture as well as the highlight.</li><li>At 2400 px and up the pictures grow, since the gist column has a fixed reading width and the room is there.</li><li>Pictures are decoration for screen readers; the text carries the meaning.</li></ul></div>
+<div><h3>Where the pictures come from</h3><ul><li>Winnow grabs one frame per key point when it writes the gist, a second or two after the timestamp to avoid fades. Each is a few KB.</li><li>That needs the video itself: the archived copy, or a short download of just those moments. YouTube's own thumbnails only exist at a few fixed points, so they can't be used.</li><li>For papers, the picture is the figure or table the key point refers to, cut from the PDF. Text-only passages get no picture, and the row lines up without one.</li></ul></div>
+<div class="cost"><h3>What it costs or risks</h3><ul><li>A talk filmed as one person at a lectern gives near-identical frames that add nothing. Winnow could skip pictures when the frames look alike, or prefer frames where the slide changes.</li><li>Each row gets taller, so fewer key points fit on screen at once.</li><li>A setting chooses Auto, On or Off. Auto, the suggested default, shows pictures only when a gist's frames clearly differ from each other, as in slides, demos and tutorials.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="phone"><div class="in">
+<h2>Phone</h2>
+<p class="idea">The reading page shows no player, and watch mode keeps the key points, gist and transcript tabs. Both play buttons and every key point's time open the watch view, and closing it puts you back where you were reading.</p>
+<div class="phones" id="phones"></div>
+<div class="cols">
+<div><h3>Whole video, jump anywhere</h3><p>"Play video" starts at the beginning. In watch mode the full list of key points sits under the video, so you can tap any one to jump, as in A. The current point is highlighted and the list keeps it in view.</p></div>
+<div><h3>Marked points only</h3><p>"Play the 3 marked points" plays each marked part and stops where the next key point starts, then moves to the next marked one. The switch under the video changes to the whole video from where you are.</p></div>
+<div><h3>Turning the phone sideways</h3><p>The video fills the screen, with the current key point and previous and next buttons beside it, not on top of it. YouTube doesn't allow anything over its player; archived copies have no such limit.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="fallback"><div class="in">
+<h2>When a video can't play from YouTube</h2>
+<p class="idea">Winnow tries three sources in order, and the gist shows which one is playing.</p>
+<div class="chain">
+<div><span>First</span><b>YouTube embed</b>When the owner allows embedding. Winnow stores whether they do when it writes the gist.</div>
+<div><span>Then</span><b>Archived copy</b>Winnow's own player plays the downloaded file, also when the video has since been taken down.</div>
+<div><span>Last</span><b>Open on YouTube</b>Only when there's no archive yet. The panel also offers "Archive now".</div>
+</div>
+<div class="phones" id="fbPhones"></div>
+<div class="cols">
+<div><h3>What the archived copy makes easier</h3><ul><li>Winnow's own player can report its position as it plays, so the highlight is exact without polling.</li><li>YouTube's rules don't apply: a small floating player, picture-in-picture and controls laid over the video are all allowed.</li><li>It keeps working if the video goes private or is removed. The library then says "Removed from YouTube, archived copy plays".</li></ul></div>
+<div><h3>What it costs or risks</h3><ul><li>Storage: very roughly 1 GB an hour of video at 720p, and about twice that at 1080p. Settings shows space used and the quality to keep.</li><li>YouTube's terms don't allow downloading outside its own features. For a personal self-hosted archive, that's a risk to weigh rather than a technical limit.</li><li>Downloads can fail or take a while, so the gist shows download progress and a retry.</li></ul></div>
+<div><h3>A setting worth having</h3><p>"Prefer the archived copy when there is one" makes Winnow use the file even when embedding works. You'd get the exact highlight, picture-in-picture and no YouTube ads.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="text"><div class="in">
+<h2>Papers and articles</h2>
+<p class="idea">The page and the layout stay the same. What changes is what sits in the player's place, and what a key point points to: a passage instead of a moment.</p>
+<div class="desk" id="dkPaper"></div>
+<div class="phones" id="textPhones"></div>
+<h3>What changes</h3>
+<table class="stack"><thead><tr><th>Part</th><th>Video</th><th>Paper or article</th></tr></thead><tbody id="map"></tbody></table>
+<h3>What stays the same</h3>
+<ul class="same">
+<li>The library and list of gists: one list, newest first, with a small mark for video, paper or article.</li>
+<li>The gist page order: title and source, TL;DR, verdict, key points.</li>
+<li>The rating slot next to the verdict.</li>
+<li>How the current key point is highlighted, and the "Back to now" button.</li>
+<li>Previous and next gist, and the keyboard keys for moving between key points.</li>
+<li>The layouts by width, and the full-screen view on phones.</li>
+<li>Falling back to an archived copy when the original can't load.</li>
+</ul>
+<div class="callout" style="margin-top:20px"><p style="margin:0"><b>One point for the rating spec.</b> "Watch" doesn't fit a paper, so text sources say "Read", "Skim" or "Skip". If the stored verdict stays type-neutral (full, skim, skip) and only the label changes by source, the rating works the same across all three. That's worth checking against the taste and rating spec.</p></div>
+</div></section>
+
+<section class="band" id="controls"><div class="in">
+<h2>Controls and states for the hi-fi</h2>
+<p class="idea">The lo-fi renders leave these out to keep the interaction visible. The hi-fi needs all of them.</p>
+<div class="inv">
+<div><h3>App shell</h3><ul><li>Winnow wordmark goes to the library.</li><li>Add field: paste a YouTube, paper or article link and press Add or Enter. It checks the link and, for a duplicate, offers "Already in your library, open it".</li><li>Search across titles, sources and key points.</li><li>Settings, and a keyboard shortcuts panel on <kbd>?</kbd>.</li><li>A "Skip to gist" link for keyboard users.</li></ul></div>
+<div><h3>Library and list of gists</h3><ul><li>Search field and type filter (all, videos, papers, articles). Order stays newest first, and the verdict never sorts or hides anything.</li><li>Each row: thumbnail, title, source, length, verdict, resume bar, archive state.</li><li>Gist being written, with its steps (fetching, transcribing, writing); failed, with retry.</li><li>Empty library on first run, with the add field as the next step.</li><li>Up and down arrow keys move through the list on desktop.</li><li>Select several gists to export them together.</li></ul></div>
+<div><h3>Gist page</h3><ul><li>Back (phone) and previous or next gist.</li><li>Open the original, copy the link, archive state and "Archive now".</li><li>Export as Markdown or JSON (<kbd>E</kbd> on desktop).</li><li>"Play video" and "Play the 3 marked points".</li><li>Transcript row at the end, collapsed, labelled for checking.</li><li>A menu for your existing gist actions.</li></ul></div>
+<div><h3>Player</h3><ul><li>YouTube's own controls inside the video: play, volume, captions, quality, full screen.</li><li>Winnow's row under it: previous and next key point, back and forward 10 seconds, play or pause, time, speed (0.75 to 2×), whole video or marked points only.</li><li>Marker strip: tap a marker to jump to that key point.</li><li>For archived copies, Winnow's own full controls plus picture-in-picture.</li><li>End of video: rating slot and "Next gist".</li></ul></div>
+<div><h3>Keyboard on desktop</h3><ul><li><kbd>K</kbd> or <kbd>Space</kbd> play or pause; <kbd>J</kbd> / <kbd>L</kbd> back or forward 10 seconds, as on YouTube.</li><li><kbd>P</kbd> / <kbd>N</kbd> previous or next key point; <kbd>Shift</kbd> with them for previous or next gist.</li><li><kbd>M</kbd> marked points only; <kbd>T</kbd> show or hide transcript; <kbd>/</kbd> search; <kbd>Esc</kbd> close watch mode or a panel.</li><li>Clicking inside a YouTube embed sends key presses to YouTube instead of Winnow, so Winnow should take focus back after a click on its own controls.</li></ul></div>
+<div><h3>States and accessibility</h3><ul><li>Loading skeletons, offline notice, video private or removed, source failed to load.</li><li>Visible focus on every control; touch targets of 44 px or more.</li><li>"Now playing" is a word, not only a colour, and screen readers hear the new key point (quietly, only while following).</li><li>With reduced motion turned on, the list jumps to the current point instead of scrolling.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="export"><div class="in">
+<h2>Export</h2>
+<p class="idea">A placeholder until the details are settled: any gist exports as Markdown or JSON, with its key points and, by default, the transcript or the article's text.</p>
+<div class="exg">
+<div class="phones" id="exPhones" style="margin-top:0"></div>
+<div>
+<h3 style="margin-top:0">Where it lives</h3>
+<ul style="padding-left:1.1em">
+<li>Desktop and tablet: an Export button in the toolbar above the gist, or <kbd>E</kbd>. It opens a small dialog with the same choices as the phone sheet.</li>
+<li>Phone: Export in the gist's menu, as a sheet with Download, Copy and Share (the phone's own share sheet, to send it to notes or files).</li>
+<li>Library: select several gists and export them together, as one Markdown file each or one JSON file holding all of them.</li>
+<li>Papers and articles export the same way; the paper's or article's text takes the transcript's place, and each key point carries its page and section or paragraph instead of a time.</li>
+</ul>
+<h3>Open questions for later</h3>
+<ul style="padding-left:1.1em">
+<li>Should Markdown start with a metadata block (front matter) for note apps?</li>
+<li>Should the rating go in once it exists?</li>
+<li>Should an archived video or saved PDF go along with the export, or only a link to it?</li>
+</ul>
+</div>
+</div>
+<div class="exg" style="margin-top:12px">
+<div><h3>Markdown sample</h3><div class="code"><button type="button" data-copy="mdS">Copy</button><pre id="mdS"></pre></div></div>
+<div><h3>JSON sample</h3><div class="code"><button type="button" data-copy="jsS">Copy</button><pre id="jsS"></pre></div></div>
+</div>
+<p class="src">Both samples use the invented talk from the mockups, cut short. VIDEO_ID stands for the real YouTube id.</p>
+</div></section>
+
+<section class="band" id="settings"><div class="in">
+<h2>Settings</h2>
+<p class="idea">One screen, grouped by what you're doing. On desktop the groups sit in a list on the left; on a phone they're one scrolling page.</p>
+<div class="desk" id="dkSettings"></div>
+<div class="phones" id="setPhones"></div>
+</div></section>
+
+<section class="band" id="colours"><div class="in">
+<h2>Colour schemes</h2>
+<p class="idea">Highlighter was chosen, for accessibility; every mockup on this page uses it. The other three stay for reference, each in light and dark. They change the app's neutrals, the accent that marks the current key point, and the three verdict colours. The layout stays the same.</p>
+<div class="tryon"><span>Try one on every mockup on this page:</span><div id="tryBtns" class="tryb"></div></div>
+<div id="schemes"></div>
+<div class="cols">
+<div><h3>Checked in every scheme</h3><ul><li>Body text is 14:1 or better against its background, and muted text at least 4.9:1.</li><li>Verdict labels and the "Now playing" label are at least 4.5:1 on their surface.</li><li>Verdicts and the current point always carry words, so the colours never have to work alone, including for colour-blind readers.</li></ul></div>
+<div><h3>Why Highlighter</h3><ul><li>In a simulation of the common colour-blindness types (Machado and others, 2009), blue Watch, orange Skim and grey Skip stay clearly apart. Ember's berry Skim and grey Skip almost merged for red-green types.</li><li>The yellow fill on the current key point is about three times as visible as Ember's pale peach.</li><li>Its one closer pair is the yellow "now playing" and orange Skim for red-green types; they still differ, and one is a highlighted row, the other a labelled chip.</li></ul></div>
+
+</div>
+</div></section>
+
+<section class="band" id="earlier"><div class="in">
+<h2>Earlier directions</h2>
+<p>The four directions from the first round, for reference. A's desktop and B's phone watch mode were chosen; D gave the list on the left, and C's idea of lining up transcript paragraphs with key points carries over to the transcript.</p>
+<div class="old" id="old"></div>
+<p class="src" style="margin-top:18px">YouTube rules referred to on this page: <a href="https://developers.google.com/youtube/terms/required-minimum-functionality">YouTube required minimum functionality</a> (player at least 200 × 200 px, nothing over the player, autoplay only when visible) and the <a href="https://developers.google.com/youtube/js_api_reference">YouTube player API reference</a> (no progress events; errors 101 and 150 mean embedding is blocked).</p>
+</div></section>
+
+<script>
+{
+const DUR=2292;
+const sec=t=>t.split(':').reduce((a,b)=>a*60+ +b,0);
+const I={
+play:'<svg viewBox="0 0 16 16"><path d="M4 2.5l9 5.5-9 5.5z"/></svg>',
+pause:'<svg viewBox="0 0 16 16"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg>',
+back:'<svg viewBox="0 0 16 16"><path d="M10.5 2L4.5 8l6 6 1.4-1.4L7.3 8l4.6-4.6z"/></svg>',
+fwd:'<svg viewBox="0 0 16 16"><path d="M5.5 2l6 6-6 6-1.4-1.4L8.7 8 4.1 3.4z"/></svg>',
+close:'<svg viewBox="0 0 16 16"><path d="M3.4 2L8 6.6 12.6 2 14 3.4 9.4 8l4.6 4.6-1.4 1.4L8 9.4 3.4 14 2 12.6 6.6 8 2 3.4z"/></svg>',
+next:'<svg viewBox="0 0 16 16"><path d="M2 3l7 5-7 5zM10 3h2.5v10H10z"/></svg>',
+prev:'<svg viewBox="0 0 16 16"><path d="M14 3L7 8l7 5zM3.5 3H6v10H3.5z"/></svg>',
+ext:'<svg viewBox="0 0 16 16"><path d="M9 2h5v5h-2V5.4L7.7 9.7 6.3 8.3 10.6 4H9zM3 4h4v2H4v6h6V9h2v5H2V4z"/></svg>',
+up:'<svg viewBox="0 0 16 16"><path d="M8 3l6 6-1.4 1.4L8 5.8l-4.6 4.6L2 9z"/></svg>',
+dots:'<svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="13" cy="8" r="1.6"/></svg>',
+search:'<svg viewBox="0 0 16 16"><path d="M6.5 1a5.5 5.5 0 0 1 4.4 8.8l3.7 3.7-1.4 1.4-3.7-3.7A5.5 5.5 0 1 1 6.5 1zm0 2a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>',
+gear:'<svg viewBox="0 0 16 16"><path d="M7 0h2l.4 2.2 1.5.7 1.9-1.3 1.4 1.4-1.3 1.9.7 1.5L16 7v2l-2.2.4-.7 1.5 1.3 1.9-1.4 1.4-1.9-1.3-1.5.7L9 16H7l-.4-2.2-1.5-.7-1.9 1.3-1.4-1.4 1.3-1.9-.7-1.5L0 9V7l2.2-.4.7-1.5-1.3-1.9 1.4-1.4 1.9 1.3 1.5-.7zm1 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>',
+help:'<svg viewBox="0 0 16 16"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0zm0 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm-.9 8.5h1.8v1.8H7.1zM8 3.7c1.6 0 2.8 1 2.8 2.4 0 1.2-.8 1.7-1.5 2.1-.4.3-.5.4-.5.9H7.2c0-1.1.5-1.6 1.1-2 .5-.3.8-.5.8-1 0-.4-.4-.8-1.1-.8s-1.1.4-1.2 1H5.2C5.3 4.7 6.4 3.7 8 3.7z"/></svg>',
+link:'<svg viewBox="0 0 16 16"><path d="M6.6 9.4l2.8-2.8 1.4 1.4-2.8 2.8zM4.5 9l1.4 1.4-1.4 1.4a1 1 0 0 0 1.4 1.4l1.4-1.4L8.7 13l-1.4 1.4a3 3 0 0 1-4.2-4.2zm7-2l-1.4-1.4 1.4-1.4a1 1 0 0 0-1.4-1.4L8.7 4.2 7.3 2.8l1.4-1.4a3 3 0 0 1 4.2 4.2z"/></svg>',
+box:'<svg viewBox="0 0 16 16"><path d="M1 2h14v4H1zm1 5h12v8H2zm4 2v1.5h4V9z"/></svg>',
+chev:'<svg viewBox="0 0 16 16"><path d="M5.5 2l6 6-6 6-1.4-1.4L8.7 8 4.1 3.4z"/></svg>',
+r10:'<svg viewBox="0 0 16 16"><path d="M8 2V0L4 3l4 3V4a4 4 0 1 1-4 4H2a6 6 0 1 0 6-6z"/></svg>',
+f10:'<svg viewBox="0 0 16 16"><path d="M8 2V0l4 3-4 3V4a4 4 0 1 0 4 4h2a6 6 0 1 1-6-6z"/></svg>',
+dl:'<svg viewBox="0 0 16 16"><path d="M7 1h2v7.6l2.6-2.6 1.4 1.4L8 12.4 3 7.4 4.4 6 7 8.6zM2 13h12v2H2z"/></svg>',
+doc:'<svg viewBox="0 0 16 16"><path d="M3 0h7l4 4v12H3zm6 1v4h4zM5 8h6v1.5H5zm0 3h6v1.5H5z"/></svg>'
+};
+const K=[
+{t:'0:48',x:'Most stress in apps comes from defaults nobody chose, not from features.',q:''},
+{t:'2:14',x:'A test phone with 20 popular apps on default settings got 140 notifications in one day.',q:'"Nobody chose that. The defaults chose it."',m:1},
+{t:'7:40',x:'Batching alerts into three digests a day halved how often people checked their phone; muting did not.',q:''},
+{t:'13:05',x:'Whatever you ship switched on is what most people live with.',q:'"The default is the only setting most people ever see."',m:1},
+{t:'19:30',x:'A long history of 1990s pagers that adds colour but no new argument.',q:''},
+{t:'26:48',x:'Three questions before adding any alert: who asked for it, what breaks if it waits, and can it be batched.',q:'',m:1},
+{t:'33:10',x:'Q&A, mostly about enterprise tools, with one useful answer on quiet hours.',q:''}];
+const TITLE='Designing calm software',META='Northbank DevConf · 38:12 · added 19/12/2026';
+const TLDR='A product designer argues that most stress in apps comes from defaults, not features. Batching notifications works better than muting them, and she gives three questions to ask before adding any alert.';
+const WHY='The defaults section and the three-question test are worth it; the pager history and Q&A are padding.';
+const FOR='For people who design or build apps that send notifications.';
+const TX=[
+{t:'2:14',p:'So let\'s start with the phone on the table. We set up a clean test phone, installed the twenty most popular apps, left every setting at its default, and counted.'},
+{t:'2:51',p:'A hundred and forty notifications in one day. Nobody chose that. The defaults chose it.'},
+{t:'7:40',p:'Our first instinct was muting. Give people a big switch and let them turn things off. It barely moved anything.'},
+{t:'8:22',p:'What did work was batching. We held everything that wasn\'t urgent and delivered it three times a day. Checking dropped by about half within two weeks.'},
+{t:'9:05',p:'Nobody asked for batching. People asked for fewer alerts, and batching gave them that without losing anything.'},
+{t:'9:48',p:'Which brings me to the part of this talk I care about most: who decides what is switched on when the app arrives.'}];
+const LIB=[
+{w:TITLE,m:'Northbank DevConf · 38:12',v:'skim',c:['#1c2433','#e9eef5'],res:34,rl:'Resume at 7:52'},
+{w:'Postgres indexes that lie to you',m:'Query Plan Club · 41:05',v:'watch',c:['#16324a','#7fd1c7']},
+{w:'Sleep timing and recall in shift workers',m:'Paper · 18 pages · 35 min',v:'skim',c:['#f4f1ea','#9aa6b2'],t:'paper'},
+{w:'A year on a cargo bike',m:'Slow Roads · 18:42',v:'skip',c:['#3d5a2c','#f2d06b']},
+{w:'Planning raised beds in a weekend',m:'Backyard Almanac · 12:30',v:'watch',c:['#5a3b24','#c9e3a5'],ar:1},
+{w:'The quiet cost of always-on dashboards',m:'Article · The Long Ops · 12 min',v:'watch',vl:'Read',c:['#e8eef4','#26324a'],t:'article'},
+{w:'Why sourdough collapses',m:'Crumb & Crust · 24:18',v:'skim',c:['#6b4a2a','#f5e6c8']}];
+const VN={watch:'Watch',skim:'Skim',skip:'Skip'};
+
+const scene=`<svg viewBox="0 0 360 203" aria-hidden="true"><rect width="360" height="203" fill="#1e2a3e"/><rect y="120" width="360" height="83" fill="#161e2c"/><rect x="22" y="24" width="196" height="116" rx="4" fill="#e9eef5"/><text x="36" y="64" font-family="Outfit,sans-serif" font-size="19" font-weight="700" fill="#1c2433">The default is</text><text x="36" y="88" font-family="Outfit,sans-serif" font-size="19" font-weight="700" fill="#1c2433">the design</text><rect x="36" y="102" width="92" height="6" rx="3" fill="#ff7a1a"/><rect x="36" y="116" width="140" height="4" rx="2" fill="#b9c3d0"/><rect x="0" y="168" width="360" height="35" fill="#0e131c"/><ellipse cx="288" cy="170" rx="44" ry="6" fill="#0a0e15"/><path d="M262 170c0-38 10-58 26-58s26 20 26 58z" fill="#3b6ea8"/><path d="M288 112c10 0 18 8 21 22l-21-6z" fill="#2f5b8c"/><circle cx="288" cy="94" r="15" fill="#e8bf9c"/><path d="M273 92c0-12 7-18 15-18s15 6 15 16c-4-5-9-7-15-7s-11 3-15 9z" fill="#3a2a22"/><rect x="246" y="128" width="30" height="42" rx="3" fill="#232c3c"/><rect x="243" y="124" width="36" height="7" rx="2" fill="#2e3a4f"/></svg>`;
+const thumb=(c,t)=>t?`<svg viewBox="0 0 112 63" aria-hidden="true"><rect width="112" height="63" fill="${c[0]}"/><rect x="34" y="6" width="44" height="57" fill="#fff" stroke="${c[1]}"/>${[14,20,26,32,38,44].map(y=>`<rect x="39" y="${y}" width="${y%12?34:24}" height="2.5" fill="${c[1]}"/>`).join('')}</svg>`:`<svg viewBox="0 0 112 63" aria-hidden="true"><rect width="112" height="63" fill="${c[0]}"/><rect x="8" y="9" width="58" height="34" rx="3" fill="${c[1]}"/><circle cx="88" cy="28" r="9" fill="${c[1]}" opacity=".85"/><path d="M76 63c0-16 5-24 12-24s12 8 12 24z" fill="${c[1]}" opacity=".6"/></svg>`;
+
+const sb='<div class="sb">9:41</div>';
+const rate=(big)=>`<div class="rate"><p class="lbl">Rating slot, coming soon</p><div class="rb"><span class="btn sm${big?' pri':''}">Agree</span><span class="btn sm">Should be Watch</span><span class="btn sm">Should be Skip</span></div><div class="rch"><span>padded</span><span>the gist was enough</span></div></div>`;
+const verdict=(o={})=>`<div class="vd"><span class="chip ${o.v||'skim'}">${o.vl||'Skim'}</span><p class="r">${o.why||WHY}</p><p class="mt">${o.for||FOR}</p>${o.norate?'':rate()}</div>`;
+const ctas=(o={})=>`<div class="ctas"><span class="btn pri">${o.i||I.play} ${o.a||'Play video'}</span><span class="btn org">${o.i||I.play} ${o.b||'Play the 3 marked points · 4 min'}</span></div>`;
+const kp=(i,o={})=>{const k=(o.list||K)[i];return `<div class="kp${o.now===i?' now':''}"><span class="ts${o.list?' loc':''}">${o.list?'':I.play}${k.t}</span><div class="x"><p>${k.x}</p>${k.q&&!o.short?`<p class="q">${k.q}</p>`:''}${k.m?`<p class="mk">${o.mkl||'Worth jumping to'}</p>`:''}${o.now===i?`<p class="nw">${o.nwl||'Now playing'}</p>`:''}</div></div>`};
+const kps=(a,b,o={})=>(o.list||K).slice(a,b).map((k,j)=>kp(a+j,o)).join('');
+const strip=(now,prog)=>`<div class="st"><div class="pr" style="width:${prog}%"></div>${K.map((k,i)=>`<i class="${k.m?'m':''}${i===now?' on':''}" style="left:${(sec(k.t)/DUR*100).toFixed(1)}%"></i>`).join('')}</div>`;
+const vid=(poster)=>`<div class="vid">${scene}${poster?`<div class="poster"><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${'<span class="btn pri">'+I.play+' Play video</span><span class="btn org">'+I.play+' Play the 3 marked points</span>'}</div></div>`:''}</div>`;
+const pctl=(o={})=>`<div class="pc"><span class="ib">${I.prev}</span><span class="ib">${I.r10}</span><span class="ib">${o.paused?I.play:I.pause}</span><span class="ib">${I.f10}</span><span class="ib">${I.next}</span><span class="tm">${o.tm||'8:31 / 38:12'}</span><span class="sp"></span>${o.nospeed?'':'<span class="btn sm">1.25×</span>'}<span class="seg"><span class="${o.marked?'':'on'}">Whole video</span><span class="${o.marked?'on':''}">Marked only</span></span></div>`;
+const tx=(a,b,now)=>TX.slice(a,b).map((p,j)=>`<div class="tp${now===a+j?' now':''}"><span class="tt">${p.t}</span><p>${p.p}</p></div>`).join('');
+const li=(x,o={})=>`<div class="li${o.on?' on':''}"><div class="th">${thumb(x.c,x.t)}${x.res?`<span class="rs" style="width:${x.res}%"></span>`:''}</div><div><p class="w">${x.w}</p><p class="mt">${x.m}</p><div class="ln"><span class="chip ${x.v}">${x.vl||VN[x.v]}</span>${x.ar?`<span class="badge ok">${I.box}Archived copy</span>`:''}${x.rl&&!o.short?`<span class="res">${x.rl}</span>`:''}</div></div></div>`;
+const ph=(inner,cap)=>`<figure class="m"><div class="fit" data-w="360"><div class="ph">${inner}</div></div><figcaption>${cap}</figcaption></figure>`;
+const dk=(w,h,inner,cap,url)=>`<figure class="m"><div class="fit" data-w="${w}"><div class="dk" style="width:${w}px;height:${h}px"><div class="win"><i></i><i></i><i></i><span>${url||'winnow.example.com'}</span></div>${inner}</div></div><figcaption>${cap}</figcaption></figure>`;
+const put=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
+const topbar=`<div class="tab"><span class="wm">Winnow</span><div class="add"><span class="inp">${I.link} Paste a YouTube, paper or article link</span><span class="btn pri">Add</span></div><span style="flex:1"></span><span class="ib">${I.search}</span><span class="ib">${I.help}</span><span class="ib">${I.gear}</span></div>`;
+const listCol=(n,sel)=>`<div style="padding:8px 12px 0"><span class="inp">${I.search} Search gists</span></div><div class="chips"><span class="on">All</span><span>Videos</span><span>Papers</span><span>Articles</span></div>${LIB.slice(0,n).map((x,i)=>li(x,{on:i===(sel||0),short:1})).join('')}`;
+const gtool=(o={})=>`<div class="gt"><span class="btn sm">${I.back} Previous</span><span class="btn sm">Next ${I.fwd}</span><span class="sp"></span>${o.badge||''}<span class="btn sm">${I.ext} ${o.orig||'Open on YouTube'}</span><span class="btn sm">${I.dl} Export</span><span class="ib">${I.link}</span><span class="ib">${I.dots}</span></div>`;
+const gistHead=`<div class="pad"><p class="ttl" style="font-size:22px">${TITLE}</p><p class="mt">${META}</p></div><div class="pad" style="padding-top:0"><p class="lbl">TL;DR</p><p>${TLDR}</p></div>`;
+const txRow=`<div class="kh" style="border-top:1px solid var(--aline);margin-top:8px;padding-top:12px;min-height:52px"><span>Transcript <span class="mt">for checking · 38 min</span></span><span class="btn sm">Show</span></div>`;
+const backNow=`<span class="btn pri" style="position:absolute;left:50%;transform:translateX(-50%);bottom:16px;box-shadow:0 6px 18px rgba(0,0,0,.25)">${I.up} Back to now: 7:40</span>`;
+
+/* header breakpoint drawings */
+const DEV=[
+{n:'Phone',s:'393 × 852 (iPhone 16)',w:393,h:852,c:[['Gist',1,'g']]},
+{n:'Tablet',s:'1032 × 1376 (13" iPad Pro); also 21:9 at a third',w:1032,h:1376,c:[['',56,'l'],['Gist',500,'g'],['Player',476,'p']]},
+{n:'Laptop and desktop',s:'1440 × 900; also 21:9 at half',w:1440,h:900,c:[['List',300,'l'],['Gist',600,'g'],['Player',540,'p']]},
+{n:'21:9 full screen',s:'3440 × 1440',w:3440,h:1440,c:[['List',320,'l'],['Gist',760,'g'],['Player',1600,'p'],['Transcript',760,'t']]}];
+const drawDev=d=>{const H=150,W=Math.round(d.w/d.h*H),pad=3,ih=H-2*pad-10,iw=W-2*pad;let x=pad,y=pad+10,out='';const tot=d.c.reduce((a,c)=>a+c[1],0);
+d.c.forEach(c=>{const fr=c[1]/tot;if(d.rows){const hh=ih*fr;out+=blk(c,pad,y,iw,hh);y+=hh}else{const ww=iw*fr;out+=blk(c,x,y,ww,ih);x+=ww}});
+return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${d.n} layout"><rect x="1" y="1" width="${W-2}" height="${H-2}" rx="6" fill="var(--skyink)" opacity=".12"/><rect x="1" y="1" width="${W-2}" height="${H-2}" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="${pad}" y="${pad}" width="${iw}" height="7" rx="2" fill="currentColor" opacity=".35"/>${out}</svg>`};
+const blk=(c,x,y,w,h)=>{const g=1.2;let s=`<rect x="${x+g}" y="${y+g}" width="${w-2*g}" height="${h-2*g}" rx="3" fill="currentColor" opacity="${c[2]==='g'?.22:c[2]==='l'?.12:.08}"/>`;
+if(c[2]==='p'){const vh=Math.min((w-2*g)*9/16,h*.62);s+=`<rect x="${x+g}" y="${y+g}" width="${w-2*g}" height="${vh}" rx="3" fill="#ff7a1a"/>`;}
+if(c[2]==='g'){for(let i=0;i<6;i++){const yy=y+10+i*9;if(yy<y+h-6)s+=`<rect x="${x+5}" y="${yy}" width="${Math.max(4,(w-10)*(i%3===2?.55:.85))}" height="3" rx="1.5" fill="currentColor" opacity=".5"/>`}}
+if(c[0]&&w>30){const ty=c[2]==='p'?y+h-8:y+h-8;s+=`<text x="${x+w/2}" y="${ty}" text-anchor="middle" font-size="9" font-family="Inter,sans-serif" font-weight="600" fill="currentColor">${c[0]}</text>`}
+return s};
+put('bps',DEV.map(d=>`<figure>${drawDev(d)}<figcaption><b>${d.n}</b>${d.s}</figcaption></figure>`).join(''));
+
+/* desktop 1440 */
+put('dk1440',dk(1440,900,topbar+`<div class="dg" style="grid-template-columns:300px minmax(0,1fr) 540px;height:813px"><div class="dc">${listCol(7,0)}</div><div class="dc">${gtool()}${gistHead}${verdict()}${ctas()}<div class="kh">Key points <span class="mt">7</span></div>${kps(0,5,{now:2})}${backNow}</div><div class="dc">${vid()}${strip(2,37)}${pctl()}<div class="kh">Transcript <span class="mt">following · hide with T</span></div><div class="tx">${tx(1,6,3)}</div></div></div>`,
+'<b>Laptop and desktop, 1280 to 2399 px, including 21:9 at half width.</b> List of gists on the left, the gist in the middle, the player on the right. The gist reads the same whether or not anything plays. Winnow\'s row under the video has key point steps, 10-second skips, speed and the whole or marked switch. The transcript follows along in muted text.'));
+
+/* desktop ultrawide 3440 */
+put('dkWide',dk(3440,1440,`<div style="zoom:1">`+topbar+`<div class="dg" style="grid-template-columns:320px 760px minmax(0,1fr) 760px;height:1353px"><div class="dc">${listCol(7,0)}</div><div class="dc">${gtool()}${gistHead}${verdict()}${ctas()}<div class="kh">Key points <span class="mt">7</span></div>${kps(0,7,{now:2})}${txRow}</div><div class="dc" style="padding:24px">${vid()}<div style="height:10px"></div>${strip(2,37)}${pctl()}</div><div class="dc"><div class="kh">Transcript <span class="mt">following</span></div><div class="tx">${tx(0,6,3)}${tx(0,6)}</div></div></div></div>`,
+'<b>21:9 full screen, 3440 × 1440, drawn to scale.</b> Four columns: the gist stops at reading width, the video gets the big column, and the transcript runs beside it instead of under it. With the transcript switched off, the player takes its space.'));
+
+/* tablet 1032 */
+put('dkThird',dk(1032,1376,topbar+`<div class="dg" style="grid-template-columns:56px 500px minmax(0,1fr);height:1289px"><div class="dc rail">${LIB.slice(0,6).map((x,i)=>`<div class="th${i===0?' on':''}">${thumb(x.c,x.t)}</div>`).join('')}</div><div class="dc">${gtool()}${gistHead}${verdict()}${ctas({b:'Play 3 marked points'})}<div class="kh">Key points <span class="mt">7</span></div>${kps(0,7,{now:2})}${txRow}</div><div class="dc">${vid()}${strip(2,37)}${pctl({nospeed:1})}<div class="kh">Transcript <span class="mt">following</span></div><div class="tx">${tx(0,6,3)}${tx(0,6)}</div></div></div>`,
+'<b>Tablet: a 13-inch iPad Pro upright, 1032 × 1376, and 21:9 at a third.</b> Two columns. Key points stay in the gist column beside the video; the list of gists is a rail of thumbnails that opens over the page, and the extra height goes to the transcript under the player.'));
+
+/* phone */
+const phHead=(t)=>`<div class="ab"><span class="ib">${I.back}</span><span class="t">${t}</span><span class="ib">${I.back}</span><span class="ib">${I.fwd}</span><span class="ib">${I.dots}</span></div>`;
+const watchHead=(t)=>`<div class="dockh"><span class="ib">${I.close}</span><span class="t">${t}</span><span class="ib">${I.ext}</span></div>`;
+put('phones',
+ph(sb+`<div class="ab"><span class="wm">Winnow</span><span style="flex:1"></span><span class="ib">${I.search}</span><span class="ib">${I.gear}</span></div><div style="padding:10px 12px 0;display:flex;gap:6px"><span class="inp">${I.link} Paste a link</span><span class="btn pri">Add</span></div><div class="chips"><span class="on">All</span><span>Videos</span><span>Papers</span><span>Articles</span></div>`+LIB.slice(0,6).map(x=>li(x)).join(''),
+'<b>Library.</b> Add field at the top, search and settings in the bar, type filter, newest first. Rows show the resume point and archive state.')+
+ph(sb+phHead('Gist')+`<div class="pad"><p class="ttl">${TITLE}</p><p class="mt">Northbank DevConf · 38:12</p></div><div class="pad" style="padding-top:0"><p class="lbl">TL;DR</p><p>${TLDR}</p></div>${verdict()}${ctas({b:'Play 3 marked points'})}<div class="kh">Key points</div>${kps(0,2,{short:1})}`,
+'<b>Reading.</b> Back, then previous and next gist, then more actions. No player on the page. "Play video" and "Play 3 marked points" sit under the verdict; every key point\'s time is a play button too.')+
+ph(sb+watchHead(TITLE)+vid()+strip(2,37)+pctl({nospeed:1})+`<div class="tabs"><span class="on">Key points</span><span>Gist</span><span>Transcript</span></div>${kps(1,5,{now:2,short:1})}`,
+'<b>Watch mode, whole video.</b> All key points under the video; tap any to jump, and the current one stays highlighted. Winnow\'s row: key point steps, 10-second skips, and the whole or marked switch. Close returns to the gist where you left it.')+
+ph(sb+watchHead('Marked points · 2 of 3')+vid()+strip(3,58)+pctl({marked:1,tm:'13:22 / 38:12',nospeed:1})+`<div class="tabs"><span class="on">Key points</span><span>Gist</span><span>Transcript</span></div><div class="kh">Marked points</div>${[1,3,5].map(i=>kp(i,{now:3,short:1})).join('')}<div class="pad"><span class="btn" style="width:100%;justify-content:center">${I.play} Play the whole video from here</span></div>`,
+'<b>Watch mode, marked points only.</b> Only the three marked points are listed, with your place in the run in the header. Each one stops where the next key point begins. One tap switches to the whole video from the current moment.')+
+ph(sb+`<div class="dockh"><span class="ib">${I.up}</span><span class="t">${TITLE}</span><span class="ib">${I.pause}</span><span class="ib">${I.close}</span></div>`+vid()+strip(2,37)+`<div class="kh">Key points</div>`+kps(1,5,{now:2,short:1}),
+'<b>Back on the reading page while it plays.</b> Leaving the watch view doesn\'t stop the video: the player docks at the top and the key points keep following. The arrow returns to the watch view; pause or close removes the player.'));
+
+/* fallback phones */
+put('fbPhones',
+ph(sb+phHead('Gist')+`<div class="vid">${scene.replace('#1e2a3e','#2d3a2a').replace('#161e2c','#22301f')}</div>`+`<div class="pad" style="padding-bottom:4px"><span class="badge ok">${I.box}Playing the archived copy · embedding is off for this video</span></div>`+pctl({tm:'4:10 / 12:30',nospeed:1})+`<div class="pad"><p class="ttl">Planning raised beds in a weekend</p><p class="mt">Backyard Almanac · 12:30</p></div><div class="kh">Key points</div><div class="kp now"><span class="ts">${I.play}4:10</span><div class="x"><p>Paths of 60 cm fit a wheelbarrow; narrower ones get trampled.</p><p class="nw">Now playing</p></div></div>`,
+'<b>Archived copy playing.</b> A small label says which source is playing. The archived copy plays in Winnow\'s own player, so the highlight is exact and picture-in-picture works.')+
+ph(sb+phHead('Gist')+`<div class="pad"><p class="ttl">A walk through the old tram depot</p><p class="mt">Inner City Rails · 22:05</p></div><div class="fb"><p class="ttl" style="font-size:16px">This video can't play inside Winnow</p><p class="mt" style="margin:4px 0 8px">Its owner doesn't allow embedding, and there's no archived copy yet.</p><p class="lbl">Downloading for the archive · 62%</p><div class="prog"><i style="width:62%"></i></div><div class="rb" style="margin-top:10px"><span class="btn pri">${I.ext} Open on YouTube at 5:20</span></div></div><div class="pad"><p class="lbl">TL;DR</p><p>A volunteer guide walks through a closed tram depot, pointing out three restored cars and the original timber roof trusses.</p></div>`,
+'<b>No copy yet.</b> If archiving is set to "only when embedding is blocked", the download starts as soon as the gist is written. Until it finishes, the panel shows progress and opens YouTube at the key point you tapped.'));
+
+/* papers */
+const PK=[
+{t:'p. 2 · Abstract',x:'Moving sleep two hours earlier improved next-day recall by about 9% over six months.'},
+{t:'p. 6 · §3.2',x:'The effect held only for workers on fixed rosters, not rotating ones.',q:'"No benefit was detectable among rotating-roster participants."',m:1},
+{t:'p. 9 · Fig. 4',x:'Recall gains appear after week six and level off by week twelve.',m:1},
+{t:'p. 11 · Table 2',x:'Dropout was 31%, mostly in the rotating group, which weakens that comparison.'},
+{t:'p. 14 · §5',x:'The authors call for a randomised trial; the cohort design cannot show cause.',m:1}];
+const PT='Sleep timing and recall in shift workers: a six-month cohort study',PM='R. Okafor, L. Brandt, M. Ishikawa · Journal of Applied Chronobiology · 2025 · 18 pages · about 35 min';
+const PTLDR='Shift workers who moved their sleep two hours earlier recalled more the next day, but only on fixed rosters. High dropout and a non-randomised design mean the result is promising rather than settled.';
+const pdfPage=(w)=>`<div class="page" style="width:${w}px"><p style="font:600 11px Inter;color:#6b7480;margin-bottom:10px">3. Results · page 6</p>${[1,1,.7,1,1,.9].map(f=>`<div class="pl" style="width:${f*100}%"></div>`).join('')}<div class="hl">${[1,1,.6].map(f=>`<div class="pl" style="width:${f*100}%"></div>`).join('')}</div>${[1,.95,1,.8,1,1,.6].map(f=>`<div class="pl" style="width:${f*100}%"></div>`).join('')}<div class="fig"><svg viewBox="0 0 300 120" width="100%" height="100%" preserveAspectRatio="none"><path d="M10 100 L60 96 L110 88 L160 60 L210 44 L260 40 L290 39" fill="none" stroke="#3b6ea8" stroke-width="2.5"/><path d="M10 100 L60 99 L110 98 L160 97 L210 96 L260 96 L290 95" fill="none" stroke="#9aa6b2" stroke-width="2.5"/></svg></div>${[1,1,.75].map(f=>`<div class="pl" style="width:${f*100}%"></div>`).join('')}</div>`;
+put('dkPaper',dk(1440,900,topbar+`<div class="dg" style="grid-template-columns:300px minmax(0,1fr) 540px;height:813px"><div class="dc">${listCol(7,2)}</div><div class="dc">${gtool({orig:'Open original PDF'})}<div class="pad"><p class="ttl" style="font-size:21px">${PT}</p><p class="mt">${PM}</p></div><div class="pad" style="padding-top:0"><p class="lbl">TL;DR</p><p>${PTLDR}</p></div>${verdict({why:'The fixed-roster result and Figure 4 are the substance; skip the methods unless you need them.',for:'For people managing or studying shift work.',norate:1})}${ctas({i:I.doc,a:'Open the paper',b:'Read the 3 marked passages'})}<div class="kh">Key points</div>${kps(0,4,{list:PK,now:1,short:0,mkl:'Worth reading',nwl:'You\'re here'})}</div><div class="dc" style="background:#7d8792"><div class="pc" style="background:var(--acard);padding-top:6px"><span class="ib">${I.prev}</span><span class="tm">Page 6 of 18</span><span class="ib">${I.next}</span><span class="sp"></span><span class="btn sm">Zoom 100%</span><span class="seg"><span class="on">PDF</span><span>Text</span></span></div>${pdfPage(470)}</div></div>`,
+'<b>A paper on desktop.</b> Same three columns. The player\'s place holds the PDF, with page controls and a switch to the extracted text. Tapping "p. 6 · §3.2" scrolls the PDF to that passage and highlights it; as you scroll the PDF, the key point you\'re reading lights up in the gist ("You\'re here").','winnow.example.com/gist/sleep-timing'));
+put('textPhones',
+ph(sb+phHead('Gist')+`<div class="pad"><p class="ttl">The quiet cost of always-on dashboards</p><p class="mt">Dana Whitlow · The Long Ops · 2,800 words · 12 min</p></div><div class="pad" style="padding-top:0"><p class="lbl">TL;DR</p><p>Teams that keep live dashboards on screen all day react faster to noise but not to real incidents. The writer suggests checking dashboards at set times and relying on alerts in between.</p></div>${verdict({v:'watch',vl:'Read',why:'Short, well argued and practical; the second half has the useful part.',for:'For people who run or build monitoring.',norate:1})}${ctas({i:I.doc,a:'Open the article',b:'Read 3 marked passages'})}`,
+'<b>An article, reading.</b> Same page. The source line shows writer, publication and reading time; the verdict says "Read". The two buttons open the article, or step through the marked passages.')+
+ph(sb+watchHead('Marked passages · 2 of 3')+`<div class="reader"><h4>The quiet cost of always-on dashboards</h4><p style="color:var(--amute)">…which is why the wall of graphs felt like vigilance. It was closer to the opposite.</p><p class="hlp">In the six weeks we tracked, the team responded to 41 dashboard blips. Thirty-eight were noise. The three real incidents were all caught first by alerts, not by anyone watching.</p><p style="color:var(--amute)">That pattern repeated at two other teams we spoke to, and…</p></div><div class="kpbar"><div class="hdl"></div><p class="nw" style="margin:0 0 4px">You're here · ¶ 14</p><p style="font-weight:600">Almost all dashboard alerts in the study were noise; real incidents came through alerts.</p><div style="display:flex;justify-content:space-between;margin-top:10px"><span class="btn">${I.prev} Passage</span><span class="btn">All key points</span><span class="btn">Passage ${I.next}</span></div></div>`,
+'<b>An article, source mode.</b> The phone\'s full-screen view for text: the passage is highlighted in a clean reading view, and the key point card sits at the bottom with previous and next passage in thumb reach. Nothing moves on by itself; you choose when to go on.'));
+const MAP=[
+['What you add','A YouTube link','A PDF or paper page link (DOI), or a web article link'],
+['Source line','Channel · length','Authors · journal or publication · year · pages or reading time'],
+['Verdict labels','Watch, Skim, Skip','Read, Skim, Skip'],
+['What a key point points to','A time, such as 7:40','A page and section, figure or table for papers; a heading or paragraph for articles'],
+['Right column (desktop)','Video player','PDF viewer for papers, with a switch to the extracted text; a clean reader view for articles'],
+['Tapping a key point','Plays from that time','Scrolls the source to the passage and highlights it, including the quote if there is one'],
+['Where am I','Follows playback time ("Now playing")','Follows what\'s in view as you scroll the source ("You\'re here")'],
+['Marked points','"Play the 3 marked points" moves on by itself','"Read the 3 marked passages" moves on when you press Next'],
+['Transcript row','Transcript, for checking','Extracted text, for checking. For articles, the reader view already is the text'],
+['When it can\'t load','Archived copy, then YouTube','Archived PDF or page snapshot (paywalls, removed pages), then the original'],
+['Phone full-screen view','Watch mode','Source mode: the passage fills the screen, the key point card sits at the bottom'],
+['Keyboard','K or Space plays and pauses','Space scrolls the source as normal; P and N still move between key points']];
+const MH=['Part','Video','Paper or article'];put('map',MAP.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${MH[i]}">${c}</td>`).join('')}</tr>`).join(''));
+
+/* settings */
+const SET=[
+['Appearance',[['Theme','System, light or dark','seg:System|Light|Dark'],['Text size','','val:Default'],['Key point pictures','Laptop, desktop and 21:9 screens. Auto shows them only when the frames differ','seg:Auto|On|Off']]],
+['Playing videos',[['Play inside Winnow','Off opens every video on YouTube','tg:1'],['Prefer the archived copy when there is one','Exact highlight, picture-in-picture, no YouTube ads','tg:0'],['Default speed','','val:1×'],['Follow along','Keep the current key point in view while playing','tg:1'],['At the end of a video','','val:Show rating and next gist']]],
+['Archiving videos',[['Archive videos','','val:Only when embedding is blocked'],['Quality to keep','','val:720p'],['Storage used','18.6 GB in /srv/winnow/archive','val:Manage'],['Check for removed videos','Marks gists whose video left YouTube','tg:1']]],
+['Papers and articles',[['Open sources in','','val:Winnow reader'],['Keep a copy of each source','For paywalls and removed pages','tg:1']]],
+['Transcript and text',[['Show transcript section','Off hides it everywhere; it stays stored for checking','tg:1']]],
+['Export',[['Default format','','seg:Markdown|JSON'],['Include transcript or article text','','tg:1'],['Timestamps link to the video','Markdown only','tg:1']]],
+['Keyboard shortcuts',[['View all shortcuts','','val:']]],
+['About',[['Version','','val:Your current tag']]]];
+const ctl=s=>{const [k,v]=s.split(':');if(k==='tg')return `<span class="tg${v==='1'?' on':''}"></span>`;if(k==='seg')return `<span class="seg">${v.split('|').map((o,i)=>`<span class="${i?'':'on'}">${o}</span>`).join('')}</span>`;return `<span class="val">${v}${I.chev}</span>`};
+const setRows=(groups)=>groups.map(([g,rows])=>`<p class="sh">${g}</p>${rows.map(r=>`<div class="sr"><div class="k"><p>${r[0]}</p>${r[1]?`<p class="mt">${r[1]}</p>`:''}</div>${ctl(r[2])}</div>`).join('')}`).join('');
+put('dkSettings',dk(1440,860,topbar+`<div class="dg" style="grid-template-columns:300px minmax(0,1fr);height:773px"><div class="dc snav"><p class="ttl" style="padding:12px 12px 8px">Settings</p>${SET.map((s,i)=>`<p class="${i===1?'on':''}">${s[0]}</p>`).join('')}<p style="color:var(--amute);font-size:13px;margin-top:10px">Your existing settings, such as models and providers, join this list.</p></div><div class="dc" style="max-width:820px">${setRows(SET.slice(1,5))}</div></div>`,
+'<b>Settings on desktop.</b> Groups on the left, settings on the right at a readable width. Settings Winnow already has, such as models and providers, join the same list.','winnow.example.com/settings'));
+put('setPhones',
+ph(sb+`<div class="ab"><span class="ib">${I.back}</span><span class="t">Settings</span></div>`+setRows(SET.slice(0,3)),
+'<b>Settings on a phone, top.</b> Theme follows the system unless you choose light or dark. Playing and archiving sit together, since they decide what plays.')+
+ph(sb+`<div class="ab"><span class="ib">${I.back}</span><span class="t">Settings</span></div>`+setRows(SET.slice(2,8)),
+'<b>Further down.</b> Archive storage, papers and articles, the transcript switch for checking, export defaults, shortcuts and version.'));
+
+/* earlier directions */
+const sch=(kind)=>{
+const f='fill="currentColor"';
+const base='<rect x="2" y="2" width="116" height="196" rx="16" fill="none" stroke="currentColor" stroke-width="3"/>';
+const lines=(y0,n)=>Array.from({length:n},(_,i)=>`<rect x="14" y="${y0+i*12}" width="${i%3==2?60:92}" height="5" rx="2.5" ${f} opacity=".45"/>`).join('');
+const v=(y)=>`<rect x="2" y="${y}" width="116" height="62" fill="#ff7a1a"/>`;
+if(kind==='a')return base+v(14)+lines(88,8);
+if(kind==='b')return `<rect x="2" y="2" width="70" height="140" rx="12" fill="none" stroke="currentColor" stroke-width="3" opacity=".6"/><rect x="46" y="56" width="72" height="142" rx="12" fill="var(--bg)" stroke="currentColor" stroke-width="3"/><rect x="47" y="70" width="70" height="40" fill="#ff7a1a"/><rect x="54" y="118" width="56" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="82" cy="182" r="8" ${f}/>`;
+if(kind==='c')return base+`<rect x="14" y="16" width="60" height="6" rx="3" ${f}/>`+lines(28,3)+`<rect x="14" y="68" width="60" height="6" rx="3" ${f}/>`+lines(80,3)+`<rect x="2" y="132" width="116" height="48" fill="#ff7a1a"/>`;
+return `<rect x="2" y="2" width="26" height="196" rx="8" fill="none" stroke="currentColor" stroke-width="3"/><rect x="8" y="34" width="14" height="14" rx="3" fill="#ff7a1a"/><rect x="34" y="2" width="84" height="196" rx="14" fill="none" stroke="currentColor" stroke-width="3"/><rect x="35" y="16" width="82" height="46" fill="#ff7a1a"/>`;
+};
+put('old',[['a','A. Docked player','Chosen for desktop'],['b','B. Read and watch modes','Chosen for phone watching'],['c','C. Chaptered transcript','Paragraph alignment kept'],['d','D. Review queue','List on the left kept']].map(([k,n,d])=>`<figure><svg viewBox="0 0 120 200" role="img" aria-label="${n}">${sch(k)}</svg><figcaption><b>${n}</b>${d}</figcaption></figure>`).join(''));
+
+/* key point pictures */
+const SL=[['Defaults,','not features'],['140 alerts','in one day'],['Batch','beats mute'],['The default is','the design'],['Pagers,','1994'],['Three questions','before an alert'],['Questions','from the room']];
+const frame=(i)=>{const t=SL[i],dark=i===4;return `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="${dark?'#2b2418':'#1e2a3e'}"/><rect x="8" y="9" width="${i===6?60:96}" height="56" rx="2" fill="${dark?'#d9c9a8':'#e9eef5'}"/><text x="14" y="30" font-family="Outfit,sans-serif" font-size="11" font-weight="700" fill="#1c2433">${t[0]}</text><text x="14" y="44" font-family="Outfit,sans-serif" font-size="11" font-weight="700" fill="#1c2433">${t[1]}</text><rect x="14" y="51" width="${30+i*5}" height="3" rx="1.5" fill="#ff7a1a"/><rect y="74" width="160" height="16" fill="#0e131c"/><circle cx="${i===6?110:128}" cy="40" r="7" fill="#e8bf9c"/><path d="M${i===6?98:116} 74c0-16 5-26 12-26s12 10 12 26z" fill="#3b6ea8"/>${i===6?'<circle cx="138" cy="44" r="6" fill="#c9a27e"/><path d="M128 74c0-14 4-22 10-22s10 8 10 22z" fill="#6a7a50"/>':''}</svg>`};
+const kpT=(i,o={})=>{const k=K[i];return `<div class="kp kt${o.now===i?' now':''}"><div class="kth">${frame(i)}<span class="pp">${I.play}</span><span class="tl">${k.t}</span></div><div class="x"><p>${k.x}</p>${k.q&&!o.short?`<p class="q">${k.q}</p>`:''}${k.m?'<p class="mk">Worth jumping to</p>':''}${o.now===i?'<p class="nw">Now playing</p>':''}</div></div>`};
+put('dkPics',dk(1440,900,topbar+`<div class="dg" style="grid-template-columns:300px minmax(0,1fr) 540px;height:813px"><div class="dc">${listCol(7,0)}</div><div class="dc">${gtool()}<div class="pad"><p class="ttl" style="font-size:22px">${TITLE}</p><p class="mt">${META}</p></div>${verdict({norate:1})}${ctas()}<div class="kh">Key points <span class="mt">7</span></div>${K.slice(0,6).map((k,i)=>kpT(i,{now:2})).join('')}</div><div class="dc">${vid()}${strip(2,37)}${pctl()}<div class="kh">Transcript <span class="mt">following</span></div><div class="tx">${tx(1,6,3)}</div></div></div>`,
+'<b>Laptop and desktop with key point pictures.</b> Each key point carries a frame from its moment; the picture is the play button, with the time in its corner. The point playing now has an orange ring as well as the highlight. (TL;DR scrolled out of view to show more points.)'));
+const figT=(kind)=>kind==='fig'?`<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#fff"/><path d="M12 76 L40 74 L68 68 L96 44 L124 30 L148 28" fill="none" stroke="#3b6ea8" stroke-width="3"/><path d="M12 76 L40 75 L68 75 L96 74 L124 74 L148 73" fill="none" stroke="#9aa6b2" stroke-width="3"/><path d="M10 10 V80 H152" fill="none" stroke="#6b7480" stroke-width="1.5"/></svg>`:`<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#fff"/>${[0,1,2,3,4].map(r=>`<rect x="10" y="${12+r*15}" width="140" height="1" fill="#9aa6b2"/>${[0,1,2].map(c=>`<rect x="${16+c*46}" y="${16+r*15}" width="${c?24:34}" height="5" fill="${r===0?'#3d4652':'#b6bfc9'}"/>`).join('')}`).join('')}</svg>`;
+const kpP=(i,pic,now)=>{const k=PK[i];return `<div class="kp kt${now?' now':''}">${pic?`<div class="kth fig">${figT(pic)}<span class="tl">${k.t.split(' · ')[1]}</span></div>`:`<span class="ts loc" style="width:132px">${k.t}</span>`}<div class="x"><p>${k.x}</p>${k.q?`<p class="q">${k.q}</p>`:''}${k.m?'<p class="mk">Worth reading</p>':''}${now?'<p class="nw">You\'re here</p>':''}</div></div>`};
+put('dkPicsPaper',dk(1440,700,topbar+`<div class="dg" style="grid-template-columns:300px minmax(0,1fr) 540px;height:613px"><div class="dc">${listCol(5,2)}</div><div class="dc"><div class="pad"><p class="ttl" style="font-size:20px">${PT}</p><p class="mt">${PM}</p></div><div class="kh">Key points</div>${kpP(1,0,1)}${kpP(2,'fig')}${kpP(3,'tab')}${kpP(4,0)}</div><div class="dc" style="background:#7d8792">${pdfPage(470)}</div></div>`,
+'<b>A paper with pictures.</b> Key points that refer to a figure or table show it, cut from the PDF; text-only passages keep their page and section button, and the rows still line up.','winnow.example.com/gist/sleep-timing'));
+
+/* export */
+const EXMD=`# ${TITLE}
+
+Northbank DevConf · 38:12 · https://www.youtube.com/watch?v=VIDEO_ID
+Gist written 19/12/2026 · exported 21/12/2026
+
+**Verdict: Skim.** ${WHY}
+${FOR}
+
+## TL;DR
+
+${TLDR}
+
+## Key points
+
+${K.slice(0,3).map(k=>`- [${k.t}](https://youtu.be/VIDEO_ID?t=${sec(k.t)}) ${k.x}${k.m?' *(worth jumping to)*':''}${k.q?`\n  > ${k.q}`:''}`).join('\n')}
+- …
+
+## Transcript
+
+${TX.slice(0,2).map(p=>`**[${p.t}]** ${p.p}`).join('\n\n')}
+
+…`;
+const EXJS=JSON.stringify({winnow_export:1,source:{type:'video',url:'https://www.youtube.com/watch?v=VIDEO_ID',title:TITLE,channel:'Northbank DevConf',duration_s:DUR,playback:'embed'},gist:{created:'2026-12-19',tldr:TLDR,verdict:{value:'skim',label:'Skim',reason:WHY,for:FOR},key_points:K.slice(0,2).map(k=>Object.assign({at_s:sec(k.t),label:k.t,text:k.x},k.q?{quote:k.q.replace(/"/g,'')}:{},{worth_jumping_to:!!k.m}))},transcript:TX.slice(0,2).map(p=>({at_s:sec(p.t),text:p.p})),exported:'2026-12-21'},null,2);
+{const a=document.getElementById('mdS');if(a)a.textContent=EXMD;const b=document.getElementById('jsS');if(b)b.textContent=EXJS;}
+document.querySelectorAll('[data-copy]').forEach(btn=>btn.addEventListener('click',()=>{const t=document.getElementById(btn.dataset.copy).textContent;navigator.clipboard.writeText(t).then(()=>{btn.textContent='Copied'},()=>{btn.textContent='Select and copy'})}));
+put('exPhones',ph(sb+phHead('Gist')+`<div class="pad"><p class="ttl">${TITLE}</p><p class="mt">Northbank DevConf · 38:12</p></div><div class="pad" style="padding-top:0"><p class="lbl">TL;DR</p><p>${TLDR}</p></div><div class="dimbg"></div><div class="sheet" style="position:absolute;left:0;right:0;bottom:0;background:var(--acard);border-radius:18px 18px 0 0;padding:8px 0 18px"><div class="hdl"></div><p class="ttl" style="padding:4px 16px 8px">Export gist</p><div style="padding:0 16px 8px"><span class="seg" style="width:100%"><span class="on" style="flex:1;justify-content:center">Markdown</span><span style="flex:1;justify-content:center">JSON</span></span></div><div class="sr"><div class="k"><p>Verdict, TL;DR and key points</p><p class="mt">Always included</p></div><span class="tg on" style="opacity:.5"></span></div><div class="sr"><div class="k"><p>Transcript</p><p class="mt">38 min · about 6,000 words</p></div><span class="tg on"></span></div><div class="sr"><div class="k"><p>Timestamps link to the video</p></div><span class="tg on"></span></div><div style="display:flex;gap:8px;padding:14px 16px 0"><span class="btn pri" style="flex:1;justify-content:center">${I.dl} Download</span><span class="btn">Copy</span><span class="btn">Share</span></div></div>`,
+'<b>Export on a phone.</b> From the gist\'s menu. Choose Markdown or JSON and whether to include the transcript, then download, copy or share. The verdict, TL;DR and key points always go in.'));
+
+/* colour schemes */
+const SCH=[
+{id:'marker',n:'Highlighter (chosen)',d:'Black and white with a yellow marker on the current point, like highlighting a printout. The highest contrast, all three verdicts stay apart for every common kind of colour blindness, and it suits papers and articles.',
+L:{abg:'#fafafa',acard:'#ffffff',aink:'#111111',amute:'#5a5a5a',aline:'#e3e3e3',ahi:'#fff5bf',ahib:'#f5c400',aon:'#1a1600',aring:'#9c7c00',anw:'#7a5a00',watch:'#1f5ccc',skim:'#a8480a',skip:'#5f5f5f',mark:'#a8480a'},
+D:{abg:'#111111',acard:'#1b1b1b',aink:'#f2f2f2',amute:'#a6a6a6',aline:'#2d2d2d',ahi:'#3a3310',ahib:'#ffd43b',aon:'#1a1600',aring:'#ffd43b',anw:'#ffd43b',watch:'#8ab4ff',skim:'#ff9f63',skip:'#adadad',mark:'#ff9f63'}},
+{id:'ember',n:'Ember, with fixes',d:'Neutral greys with an orange accent for the current key point, with a darker ring in light mode and Skim in berry. Set aside: for red-green colour blindness, berry Skim looks almost the same as grey Skip.',
+L:{abg:'#f6f8fa',acard:'#ffffff',aink:'#16202b',amute:'#5d6b7a',aline:'#e1e6ec',ahi:'#fff1e4',ahib:'#ff7a1a',aon:'#1b1006',aring:'#d45a00',anw:'#b34d00',watch:'#1d5fd6',skim:'#a3236a',skip:'#5b6573',mark:'#a3236a'},
+D:{abg:'#0f1822',acard:'#18242f',aink:'#e8eef4',amute:'#93a3b3',aline:'#2a3946',ahi:'#3a2a1c',ahib:'#ff7a1a',aon:'#1b1006',aring:'#ff7a1a',anw:'#ffa25e',watch:'#7fb0ff',skim:'#ff8ac4',skip:'#aab4c0',mark:'#ff8ac4'}},
+{id:'harbour',n:'Harbour',d:'Cool blue-grey with a teal accent. Calm and quiet, closest to a reading app, with a softer highlight than Ember.',
+L:{abg:'#f3f6f7',acard:'#ffffff',aink:'#10242b',amute:'#53696f',aline:'#d8e3e6',ahi:'#ddf3ef',ahib:'#0b7a6e',aon:'#ffffff',aring:'#0b7a6e',anw:'#0b7a6e',watch:'#0b5fbf',skim:'#94560a',skip:'#5b6c73',mark:'#94560a'},
+D:{abg:'#0d1618',acard:'#152227',aink:'#e2eef0',amute:'#8ea8ae',aline:'#24373c',ahi:'#11312c',ahib:'#2fc4b2',aon:'#04201c',aring:'#2fc4b2',anw:'#2fc4b2',watch:'#7db6ff',skim:'#f0b45a',skip:'#a6b6bb',mark:'#f0b45a'}},
+{id:'graphite',n:'Graphite',d:'Graphite neutrals with a violet accent. Feels most like a developer tool, and the accent never competes with the verdict colours.',
+L:{abg:'#f6f6f9',acard:'#ffffff',aink:'#17171f',amute:'#5a5a6c',aline:'#e2e2ea',ahi:'#eeeaff',ahib:'#6a4cf0',aon:'#ffffff',aring:'#6a4cf0',anw:'#5a3de0',watch:'#0a6d7c',skim:'#9a5800',skip:'#5f5f6d',mark:'#9a5800'},
+D:{abg:'#0f0f13',acard:'#191921',aink:'#ececf3',amute:'#a0a0b4',aline:'#2a2a36',ahi:'#241e44',ahib:'#9d88ff',aon:'#120b2e',aring:'#9d88ff',anw:'#b3a3ff',watch:'#5ccfdf',skim:'#f2b551',skip:'#a8a8b8',mark:'#f2b551'}}];
+const vstyle=(v,mode)=>Object.keys(v).map(k=>`--${k}:${v[k]}`).join(';')+`;color-scheme:${mode}`;
+const SWN=[['abg','Background'],['acard','Surface'],['aink','Text'],['ahib','Accent'],['watch','Watch'],['skim','Skim'],['skip','Skip']];
+const mini=(v,mode)=>`<div class="sw" style="${vstyle(v,mode)}"><p class="lbl" style="padding:0 2px 6px">${mode==='light'?'Light':'Dark'}</p><div class="sws">${SWN.map(([k,l])=>`<span><i style="background:${v[k]}"></i>${l}</span>`).join('')}</div><div class="vd" style="margin:8px 0"><span class="chip skim">Skim</span> <span class="chip watch">Watch</span> <span class="chip skip">Skip</span><p class="r" style="font-size:13px">${WHY}</p></div>${strip(2,37)}<div style="margin:6px -6px 0">${kp(2,{now:2,short:1})}${kp(3,{short:1})}</div><div class="ctas" style="margin:8px 0 0"><span class="btn org sm">${I.play} Play the 3 marked points</span></div></div>`;
+put('schemes',SCH.map(s=>`<div class="scheme"><h3>${s.n}</h3><p>${s.d}</p><div class="swrow">${mini(s.L,'light')}${mini(s.D,'dark')}</div></div>`).join(''));
+put('tryBtns',SCH.map((s,i)=>`<button type="button" data-s="${i}" aria-pressed="${i===0}">${s.n.replace(' (chosen)','').replace(', with fixes','')}</button>`).join(''));
+document.querySelectorAll('#tryBtns button').forEach(b=>b.addEventListener('click',()=>{const s=SCH[+b.dataset.s];Object.keys(s.L).forEach(k=>document.documentElement.style.setProperty('--'+k,`light-dark(${s.L[k]},${s.D[k]})`));document.querySelectorAll('#tryBtns button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))}));
+
+/* scale mockups to fit */
+const fitAll=()=>{document.querySelectorAll('.fit').forEach(f=>{const w=+f.dataset.w,c=f.firstElementChild;f.style.maxWidth=w+'px';const s=Math.min(1,f.clientWidth/w);c.style.transform=`scale(${s})`;f.style.height=(c.offsetHeight*s)+'px'})};
+const ro=new ResizeObserver(fitAll);ro.observe(document.body);
+fitAll();
+}
+</script>
+</body>
+</html>

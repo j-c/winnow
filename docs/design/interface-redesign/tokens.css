@@ -1,0 +1,31 @@
+/*
+ * Winnow colour tokens: the "Highlighter" scheme chosen in the interface redesign (2026-12-21).
+ * Framework-neutral: plain CSS custom properties. Light and dark follow the system setting.
+ * Contrast figures and the reasons for each colour are in README.md, "Colour".
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Neutrals */
+  --wn-bg: light-dark(#fafafa, #111111);           /* page background */
+  --wn-surface: light-dark(#ffffff, #1b1b1b);      /* cards, panels, columns */
+  --wn-text: light-dark(#111111, #f2f2f2);
+  --wn-text-muted: light-dark(#5a5a5a, #a6a6a6);
+  --wn-line: light-dark(#e3e3e3, #2d2d2d);         /* borders, dividers, scrubber track */
+
+  /* Current key point ("now playing" for video, "you're here" for text) */
+  --wn-now-bg: light-dark(#fff5bf, #3a3310);       /* row highlight, highlighted passage */
+  --wn-now-fill: light-dark(#f5c400, #ffd43b);     /* filled controls: current time button, progress, primary accent button */
+  --wn-on-now-fill: #1a1600;                       /* text and icons on --wn-now-fill, both themes */
+  --wn-now-ring: light-dark(#9c7c00, #ffd43b);     /* 1.5 px row outline, thumbnail ring (meets 3:1 for outlines) */
+  --wn-now-text: light-dark(#7a5a00, #ffd43b);     /* the "Now playing" / "You're here" label */
+
+  /* Verdicts: always shown with their word, never by colour alone */
+  --wn-verdict-watch: light-dark(#1f5ccc, #8ab4ff); /* "Read" for papers and articles uses the same colour */
+  --wn-verdict-skim: light-dark(#a8480a, #ff9f63);
+  --wn-verdict-skip: light-dark(#5f5f5f, #adadad);
+
+  /* "Worth jumping to" / "Worth reading" marks and their scrubber ticks share the Skim colour,
+     because they only appear on Skim gists. */
+  --wn-mark: var(--wn-verdict-skim);
+}
