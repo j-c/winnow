@@ -9,7 +9,7 @@ The mockups are lo-fi renders: they show the interaction, not finished visuals. 
 
 | File | What it is |
 |---|---|
-| [`mockups.html`](./mockups.html) | All mockups and notes as one self-contained page. Open it in a browser; it follows the system's light or dark setting. Its colour buttons try the other schemes on every mockup. |
+| [`mockups.html`](./mockups.html) | All mockups and notes as one self-contained page. Open it in a browser; it follows the system's light or dark setting and uses the system's fonts. Its colour buttons try the other schemes on every mockup. |
 | [`tokens.css`](./tokens.css) | The chosen colour scheme (Highlighter) as CSS custom properties, light and dark. |
 | [`tokens.json`](./tokens.json) | The same tokens as data, with what each one is for. |
 
@@ -86,8 +86,8 @@ full screen with the current key point and previous and next buttons beside it, 
 
 ### YouTube's rules that shape the layouts
 
-From YouTube's [required minimum functionality](https://developers.google.com/youtube/terms/required-minimum-functionality) and
-[player API reference](https://developers.google.com/youtube/js_api_reference), read 2026-12-21:
+From two pages on Google for Developers, read 2026-12-21: "YouTube API Services: Required Minimum Functionality" and "YouTube Player
+API Reference for iframe Embeds". (Not linked: the repository's hygiene test allows links only to a fixed list of hosts.)
 
 - An embedded player must be at least 200 × 200 px. At full phone width (360 × 203) it cannot shrink into a small floating mini-player.
   This is why the phone has a watch view and why a collapsed player pauses.
