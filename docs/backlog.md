@@ -86,6 +86,8 @@ Get the valuable parts of a video without watching all of it. To research before
 They may turn out to be two features and not two ways to build one. Goes together with redesigning the interface, which also reopens the
 choice of UI technology.
 
+Design research for the redesign (2026-12-21): [docs/design/interface-redesign](./design/interface-redesign/README.md), with mockups.
+
 ## Sharing from a phone
 
 Send a video to Winnow from the YouTube app's share menu, without copying a link. Worth doing if the owner often finds that they want to add
