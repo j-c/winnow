@@ -73,5 +73,27 @@ public sealed class InMemoryTasteRepository : ITasteRepository
         return Task.CompletedTask;
     }
 
+    /// <summary>What <see cref="ListRatedAsync"/> returns.</summary>
+    public List<RatedItem> Rated { get; } = [];
+
+    public TasteDescription? Description { get; private set; }
+
+    public Task<IReadOnlyList<RatedItem>> ListRatedAsync(IReadOnlyCollection<string>? ids, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RatedItem>>([.. Rated.Where(r => ids is null || ids.Contains(r.Rating.Id))]);
+
+    public Task<TasteDescription?> GetDescriptionAsync(CancellationToken cancellationToken) => Task.FromResult(Description);
+
+    public Task SaveDescriptionAsync(TasteDescription description, CancellationToken cancellationToken)
+    {
+        Description = description;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteDescriptionAsync(CancellationToken cancellationToken)
+    {
+        Description = null;
+        return Task.CompletedTask;
+    }
+
     public Task<TasteText?> GetTasteTextAsync(string hash, CancellationToken cancellationToken) => Task.FromResult(_texts.GetValueOrDefault(hash));
 }

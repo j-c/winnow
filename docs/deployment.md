@@ -124,8 +124,12 @@ environment:
 
 `InputTokenLimit` decides when a long transcript is split into sections. An optional `section-summary` task can use a smaller
 model for the sections. An optional `verdict` task can use another model for the suggestion, which is made from the finished gist and never
-from the captions. Models judge differently: read a few suggestions after a change. Only captions and the video's public details are sent to the
-model. Winnow shows no cost estimates;
+from the captions. Models judge differently: read a few suggestions after a change.
+
+**What is sent to the model:** the captions and the video's public details for the gist. For a suggestion, the finished gist, the description of
+what is worth your time, and a short line about each of your ratings that is used: your verdict and reasons, up to 100 characters of your own
+words, whether you watched it, what had been suggested, the channel, the length, the share of filler, and the start of the TL;DR. This goes only to
+the provider of the `verdict` task. None of it is written to the log. Winnow shows no cost estimates;
 if your provider or proxy reports a cost, it is stored with the usage record.
 
 ## What is kept when you delete a gist

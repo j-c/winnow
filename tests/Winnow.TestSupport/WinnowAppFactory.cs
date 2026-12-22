@@ -111,7 +111,7 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
             services.RemoveAll<ILlmClient>();
             services.AddSingleton<ILlmClient>(Llm);
             services.RemoveAll<SuggestionSettings>();
-            services.AddSingleton(new SuggestionSettings([TimeSpan.Zero, TimeSpan.Zero])); // the clock stands still in tests
+            services.AddSingleton(sp => new SuggestionSettings([TimeSpan.Zero, TimeSpan.Zero], sp.GetRequiredService<Winnow.Infrastructure.Configuration.WinnowOptions>().RatingLimit)); // the clock stands still in tests
             services.RemoveAll<ICaptionSource>();
             services.AddSingleton<ICaptionSource>(Captions);
             services.AddSingleton<ILoggerProvider>(Logs);

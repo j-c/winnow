@@ -16,6 +16,7 @@ internal static class V010Seed
     public const string Skim = "01JD0000000000000000000002";
     public const string Skip = "01JD0000000000000000000003";
     public const string Failed = "01JD0000000000000000000004";
+    public const string Rating = "01JD0000000000000000000009";
     public const string Queued = "01JD0000000000000000000005";
 
     public static readonly DateTimeOffset CreatedAt = new(2026, 11, 23, 12, 0, 0, TimeSpan.Zero);
@@ -65,5 +66,15 @@ internal static class V010Seed
             await db.Database.ExecuteSqlRawAsync(statement.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal));
 #pragma warning restore EF1002
         }
+
+        // The steps of spec 003 are published one by one: somebody may have rated before the later migrations came.
+        await db.GetService<IMigrator>().MigrateAsync("Ratings");
+#pragma warning disable EF1002
+        await db.Database.ExecuteSqlRawAsync(
+            $"""
+            INSERT INTO "Ratings" ("Id", "ItemId", "Verdict", "Reasons", "Words", "SuggestionId", "RatedAt")
+            VALUES ('{Rating}', '{Skip}', 'Watch', '["NeededTheDetail"]', 'my words', '{Skip}', {Time(CreatedAt)})
+            """);
+#pragma warning restore EF1002
     }
 }

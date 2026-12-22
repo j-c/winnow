@@ -377,6 +377,29 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                     b.ToTable("Suggestions", (string)null);
                 });
 
+            modelBuilder.Entity("Winnow.Core.Taste.TasteDescription", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EditedFromDefaultHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TasteDescription", (string)null);
+                });
+
             modelBuilder.Entity("Winnow.Core.Taste.TasteText", b =>
                 {
                     b.Property<string>("Hash")

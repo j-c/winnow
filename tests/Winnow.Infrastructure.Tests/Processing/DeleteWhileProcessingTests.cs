@@ -64,7 +64,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         var settings = new GistPipelineSettings("en", 15, 3.0);
         return new SuggestionService(
             _db.Repository, _db.Taste, new AdditionsWriter(_llm, new Catalog(), settings, NullLogger<AdditionsWriter>.Instance), new VerdictMaker(_llm, new Catalog()),
-            _db.Ids, new ProcessingSignal(_db.Clock), _events, new SuggestionSettings([]), _db.Clock, NullLogger<SuggestionService>.Instance);
+            new TasteDescriptionService(_db.Taste, _db.Clock), _db.Ids, new ProcessingSignal(_db.Clock), _events, new SuggestionSettings([]), _db.Clock, NullLogger<SuggestionService>.Instance);
     }
 
     private DeleteService Deletes() => new(_db.Repository, _db.Taste, _registry, _events, _db.Clock);

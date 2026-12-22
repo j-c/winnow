@@ -52,6 +52,17 @@ public abstract class MigrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_rating_given_before_the_later_migrations_is_kept_with_what_it_answers()
+    {
+        var rated = Assert.Single(await H.Taste.ListRatedAsync(null, default));
+
+        Assert.Equal((V010Seed.Rating, Verdict.Watch, "my words"), (rated.Rating.Id, rated.Rating.Verdict, rated.Rating.Words));
+        Assert.Equal([RatingReason.NeededTheDetail], rated.Rating.Reasons);
+        Assert.Equal("Why Skip.", rated.Answered!.Reason);
+        Assert.Equal(3, rated.Gist.KeyPoints.Count);
+    }
+
+    [Fact]
     public async Task A_later_suggestion_is_newer_than_the_one_that_was_moved()
     {
         var draft = new VerdictDraft(Verdict.Watch, "Now worth it.", false, [], "main", "model-y");

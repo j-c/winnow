@@ -70,7 +70,7 @@ public sealed class ItemProcessorTests
             var pipeline = new GistPipeline(h.Llm, new Catalog(), new GistPipelineSettings("en", 15, 3.0), new FixedTime(), NullLogger<GistPipeline>.Instance);
             var suggestions = new SuggestionService(
                 h.Items, h.Taste, new AdditionsWriter(h.Llm, new Catalog(), new GistPipelineSettings("en", 15, 3.0), NullLogger<AdditionsWriter>.Instance),
-                new VerdictMaker(h.Llm, new Catalog()), new UlidGenerator(new FixedTime()), h.Signal, events,
+                new VerdictMaker(h.Llm, new Catalog()), new TasteDescriptionService(h.Taste, new FixedTime()), new UlidGenerator(new FixedTime()), h.Signal, events,
                 new SuggestionSettings([TimeSpan.Zero, TimeSpan.Zero]), new FixedTime(), NullLogger<SuggestionService>.Instance);
             h.Suggestions = suggestions;
             h.Processor = new ItemProcessor(h.Items, h.Captions, pipeline, suggestions, h.Taste, events, new ItemProcessorSettings(minimumSpokenWords), new FixedTime(), NullLogger<ItemProcessor>.Instance);
@@ -520,5 +520,24 @@ public sealed class ItemProcessorTests
         Assert.Equal(SuggestionState.Pending, h.Item.SuggestionState);
         Assert.Equal(1, h.Signal.Version);
         Assert.Single(h.Published);
+    }
+
+    [Fact]
+    public async Task A_suggestion_uses_the_owners_description_and_ratings_and_records_both()
+    {
+        var h = await ReadyToProcessAsync();
+        await h.Taste.SaveDescriptionAsync(TasteDescription.Create("Only proofs.", TasteText.Default, Now), Ct);
+        h.Taste.Rated.AddRange([RatedItems.Rated("older", day: 1), RatedItems.Rated("newer", day: 2), RatedItems.Rated("item-1", day: 3)]);
+
+        await h.Processor.ProcessAsync(h.Item, Ct);
+
+        var suggestion = Assert.Single(h.Taste.Suggestions);
+        Assert.Equal(["r-newer", "r-older"], suggestion.RatingIds);
+        var text = await h.Taste.GetTasteTextAsync(suggestion.TasteHash!, Ct);
+        Assert.Equal(("Only proofs.", true), (text!.Text, text.IsOwners));
+        var request = h.Llm.Requests.Single(r => r.Task == "verdict");
+        Assert.Contains("Only proofs.", request.SystemPrompt);
+        Assert.DoesNotContain(TasteText.Default[..60], request.SystemPrompt);
+        Assert.Equal(2, request.UserContent.Split("\n- skip").Length - 1);
     }
 }

@@ -35,7 +35,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddSingleton<GistPipeline>();
         services.TryAddSingleton<AdditionsWriter>();
         services.TryAddSingleton<VerdictMaker>();
-        services.TryAddSingleton(SuggestionSettings.Default);
+        services.TryAddSingleton(sp => new SuggestionSettings(SuggestionSettings.DefaultRetryDelays, sp.GetRequiredService<WinnowOptions>().RatingLimit));
+        services.TryAddSingleton(sp => new TasteDescriptionService(sp.GetRequiredService<ITasteRepository>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<SuggestionService>();
         services.TryAddSingleton<RatingService>();
         services.TryAddSingleton<ItemProcessor>();

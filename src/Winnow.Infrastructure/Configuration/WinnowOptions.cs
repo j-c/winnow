@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Winnow.Core.Taste;
 
 namespace Winnow.Infrastructure.Configuration;
 
@@ -25,6 +26,9 @@ public sealed class WinnowOptions
 
     /// <summary>Fewer spoken words than this means "too little speech to summarise".</summary>
     public int MinimumSpokenWords { get; set; } = 20;
+
+    /// <summary>The most ratings a verdict is given (003 FR-019).</summary>
+    public int RatingLimit { get; set; } = SuggestionSettings.DefaultRatingLimit;
 
     /// <summary>How long a worker owns an item before another may take it over.</summary>
     public int LeaseMinutes { get; set; } = 15;
@@ -63,6 +67,11 @@ internal sealed class WinnowOptionsValidator : IValidateOptions<WinnowOptions>
         if (options.MinimumSpokenWords < 0)
         {
             errors.Add("Winnow:MinimumSpokenWords must not be negative.");
+        }
+
+        if (options.RatingLimit is < 1 or > 100)
+        {
+            errors.Add("Winnow:RatingLimit must be between 1 and 100.");
         }
 
         if (options.LeaseMinutes < 1)

@@ -6,7 +6,7 @@ using Winnow.Core.Transcripts;
 namespace Winnow.Web.Components;
 
 /// <summary>Everything a fragment needs to draw one item.</summary>
-public sealed record ItemView(Item Item, Gist? Gist = null, Transcript? Transcript = null, Suggestion? Suggestion = null, Rating? Rating = null);
+public sealed record ItemView(Item Item, Gist? Gist = null, Transcript? Transcript = null, Suggestion? Suggestion = null, Rating? Rating = null, SuggestionBasis? Basis = null);
 
 public static class Display
 {

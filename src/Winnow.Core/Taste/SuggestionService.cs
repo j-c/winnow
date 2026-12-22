@@ -7,9 +7,12 @@ using Winnow.Core.Llm;
 namespace Winnow.Core.Taste;
 
 /// <param name="RetryDelays">How long to wait before each further try after a temporary provider error.</param>
-public sealed record SuggestionSettings(IReadOnlyList<TimeSpan> RetryDelays)
+/// <param name="RatingLimit">The most ratings a verdict is given (FR-019).</param>
+public sealed record SuggestionSettings(IReadOnlyList<TimeSpan> RetryDelays, int RatingLimit = SuggestionSettings.DefaultRatingLimit)
 {
-    public static SuggestionSettings Default { get; } = new([TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(8)]);
+    public const int DefaultRatingLimit = 30;
+
+    public static IReadOnlyList<TimeSpan> DefaultRetryDelays { get; } = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(8)];
 }
 
 public enum SuggestAgainOutcome
@@ -21,13 +24,14 @@ public enum SuggestAgainOutcome
 
 /// <summary>
 /// Makes the suggestion for a finished gist (003 FR-013 to FR-017): writes the additions first if an older gist has none, asks for the
-/// verdict, and stores it with what it was based on. The gist is only read.
+/// verdict with the owner's description and ratings, and stores it with what it was based on. The gist is only read.
 /// </summary>
 public sealed class SuggestionService(
     IItemRepository items,
     ITasteRepository taste,
     AdditionsWriter writer,
     VerdictMaker maker,
+    TasteDescriptionService description,
     IIdGenerator ids,
     IProcessingSignal signal,
     IItemEvents events,
@@ -88,16 +92,18 @@ public sealed class SuggestionService(
             return false;
         }
 
-        var description = TasteText.Create(TasteText.Default, isOwners: false, time.GetUtcNow());
+        var current = await description.GetAsync(ct);
+        var ratings = RatingSelector.Select(item, await taste.ListRatedAsync(null, ct), settings.RatingLimit);
         var result = await RetryAsync(
-            item.Id, VerdictMaker.TaskName, () => maker.MakeAsync(gist, item.DurationSeconds, description.Text, ct), r => r.Error, ct);
+            item.Id, VerdictMaker.TaskName, () => maker.MakeAsync(gist, item.DurationSeconds, current.Text, ratings, ct), r => r.Error, ct);
         if (result.Verdict is not { } verdict)
         {
             return false;
         }
 
-        var suggestion = Suggestion.Create(ids.NewId(), item.Id, verdict, description.Hash, [], time.GetUtcNow());
-        await taste.AddSuggestionAsync(suggestion, description, ct);
+        var now = time.GetUtcNow();
+        var suggestion = Suggestion.Create(ids.NewId(), item.Id, verdict, current.Hash, [.. ratings.Select(r => r.Rating.Id)], now);
+        await taste.AddSuggestionAsync(suggestion, TasteText.Create(current.Text, !current.IsDefault, now), ct);
         return true;
     }
 

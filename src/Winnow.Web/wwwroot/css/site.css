@@ -107,7 +107,7 @@ input[type="text"], input[type="url"], input[type="password"] {
 .verdict p { margin: 0 0 4px; }
 .note { padding: 8px 12px; border-left: 4px solid var(--border); background: var(--surface); }
 .transcript { margin-top: var(--gap); }
-.transcript summary { min-height: var(--touch); line-height: var(--touch); cursor: pointer; }
+.basis summary, .transcript summary { min-height: var(--touch); line-height: var(--touch); cursor: pointer; }
 .segments { list-style: none; padding: 0; }
 .segments li { margin: 0 0 6px; overflow-wrap: anywhere; }
 

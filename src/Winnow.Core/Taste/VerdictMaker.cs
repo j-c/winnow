@@ -26,10 +26,11 @@ public sealed class VerdictMaker(ILlmClient llm, ILlmTaskCatalog tasks)
     private const string JumpNudge = "Your previous answer had the verdict \"skim\" but no usable label in jumpTo. If you choose \"skim\", name the key points or "
         + "the substance parts worth jumping to by their labels. If you cannot name any, choose \"watch\" or \"skip\" instead.";
 
-    public async Task<VerdictResult> MakeAsync(Gist gist, int? durationSeconds, string taste, CancellationToken cancellationToken)
+    public async Task<VerdictResult> MakeAsync(
+        Gist gist, int? durationSeconds, string taste, IReadOnlyList<RatedItem> ratings, CancellationToken cancellationToken)
     {
-        var system = VerdictPrompt.System(taste, gist.Language);
-        var user = VerdictPrompt.User(gist, durationSeconds);
+        var system = VerdictPrompt.System(taste, gist.Language, ratings.Count > 0);
+        var user = VerdictPrompt.User(gist, durationSeconds, ratings);
         var task = tasks.Get(TaskName);
         for (var attempt = 0; attempt < 2; attempt++)
         {

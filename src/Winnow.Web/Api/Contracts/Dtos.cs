@@ -64,7 +64,13 @@ public sealed record Suggestion(
     bool WithAdditions,
     string Provider,
     string Model,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool TasteChangedSince,
+    IReadOnlyList<ConsideredRating> RatingsConsidered,
+    int RatingsRemovedSince);
+
+/// <summary>A rating that the model was given for a suggestion.</summary>
+public sealed record ConsideredRating(string Id, string? Title, string Verdict);
 
 /// <param name="Watched">Left out: the mark stays as it is.</param>
 /// <param name="SuggestionId">The suggestion the client showed; left out: the current one.</param>

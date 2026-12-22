@@ -71,7 +71,7 @@ public sealed class US2_WhatWatchingAddsTests : IDisposable
     public async Task US2_S4_A_gist_from_before_has_no_list_and_claims_nothing_until_a_new_suggestion_writes_one()
     {
         var id = await _app.SeedGistAsync("aaaaaaaaaaa", additions: null, cancellationToken: Ct);
-        Assert.DoesNotContain("atching adds", await _browser.PageAsync($"/items/{id}", Ct));
+        Assert.DoesNotContain("class=\"additions\"", await _browser.PageAsync($"/items/{id}", Ct));
         _app.Llm.Returns(new AdditionsOutput([new(300, "a late example", "substance")]));
 
         await _browser.TapAsync($"/items/{id}/suggestion", Ct);

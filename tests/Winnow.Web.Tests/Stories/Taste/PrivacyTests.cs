@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Taste;
 using Winnow.TestSupport;
 using Winnow.Web.Tests.Auth;
 
@@ -47,6 +49,25 @@ public sealed class PrivacyTests : IDisposable
 
         Assert.DoesNotContain("secret", _app.Logs.All, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("EntertainmentOnly", _app.Logs.All);
+    }
+
+    [Fact]
+    public async Task Description_and_ratings_go_only_to_the_verdict_step_and_never_into_the_log()
+    {
+        using var client = _app.CreateClient();
+        await _app.Services.GetRequiredService<TasteDescriptionService>().SaveAsync("Secret description", Ct);
+        var rated = await _app.SeedGistAsync("aaaaaaaaaaa", "Secret title", "Secret maker", additions: [], cancellationToken: Ct);
+        await client.PutAsJsonAsync($"/api/v1/items/{rated}/rating", new { verdict = "skip", words = "Secret words" }, Ct);
+        var older = await _app.SeedGistAsync("bbbbbbbbbbb", "Another", "Else", additions: null, cancellationToken: Ct);
+        _app.Llm.Returns(new AdditionsOutput([]));
+
+        await client.PostAsync($"/api/v1/items/{older}/suggestion", null, Ct);
+        await _app.WaitForItemAsync(older, i => i.SuggestionState == SuggestionState.Ready, Ct);
+
+        Assert.Contains("Secret description", _app.Llm.Requests.Single(r => r.Task == "verdict").SystemPrompt);
+        Assert.Contains("Secret words", _app.Llm.Requests.Single(r => r.Task == "verdict").UserContent);
+        Assert.All(_app.Llm.Requests.Where(r => r.Task != "verdict"), r => Assert.DoesNotContain("secret", r.SystemPrompt + r.UserContent, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("secret", _app.Logs.All, StringComparison.OrdinalIgnoreCase);
     }
 
     public static TheoryData<string, string> TasteRoutes => new()

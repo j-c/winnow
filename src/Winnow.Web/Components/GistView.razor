@@ -43,6 +43,10 @@
     }
 
     <p class="muted small">Gist by @Gist.Model (@Gist.Provider) in @Display.Language(Gist.Language).</p>
+    @if (Suggestion is not null)
+    {
+        <BasisView Suggestion="Suggestion" Basis="Basis" />
+    }
     @if (Item.SuggestionState == SuggestionState.Ready)
     {
         <p class="small"><a class="again" href="/items/@Item.Id/suggestion" hx-post="/items/@Item.Id/suggestion" hx-swap="none">Suggest again</a></p>
@@ -58,6 +62,8 @@
     [Parameter] public Suggestion? Suggestion { get; set; }
 
     [Parameter] public Rating? Rating { get; set; }
+
+    [Parameter] public SuggestionBasis? Basis { get; set; }
 
     /// <summary>The antiforgery token, on a page that was requested as a whole: then the rating form works without JavaScript.</summary>
     [Parameter] public string? Token { get; set; }

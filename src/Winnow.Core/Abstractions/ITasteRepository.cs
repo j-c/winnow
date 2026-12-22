@@ -39,6 +39,18 @@ public interface ITasteRepository
     /// </summary>
     Task AdoptKeptRatingAsync(string itemId, string videoId, CancellationToken cancellationToken);
 
+    /// <summary>Ratings with what they were given on, those of deleted gists included, in no particular order.</summary>
+    /// <param name="ids">Only these; null for all.</param>
+    Task<IReadOnlyList<RatedItem>> ListRatedAsync(IReadOnlyCollection<string>? ids, CancellationToken cancellationToken);
+
+    /// <summary>The owner's description; null while the default is in use.</summary>
+    Task<TasteDescription?> GetDescriptionAsync(CancellationToken cancellationToken);
+
+    Task SaveDescriptionAsync(TasteDescription description, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the owner's description and every text of theirs that suggestions were made with.</summary>
+    Task DeleteDescriptionAsync(CancellationToken cancellationToken);
+
     /// <summary>A description that suggestions were made with; null when it was never used or has been deleted.</summary>
     Task<TasteText?> GetTasteTextAsync(string hash, CancellationToken cancellationToken);
 }

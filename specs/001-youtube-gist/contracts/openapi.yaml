@@ -306,7 +306,7 @@ components:
         worthJumpingTo: { type: boolean }
     Suggestion:
       type: object
-      required: [id, verdict, reason, closeCall, withAdditions, provider, model, createdAt]
+      required: [id, verdict, reason, closeCall, withAdditions, provider, model, createdAt, tasteChangedSince, ratingsConsidered, ratingsRemovedSince]
       properties:
         id: { type: string }
         verdict: { type: string, enum: [watch, skim, skip] }
@@ -316,6 +316,18 @@ components:
         provider: { type: string }
         model: { type: string }
         createdAt: { type: string, format: date-time }
+        tasteChangedSince: { type: boolean, description: Verdicts are now made with another description }
+        ratingsConsidered:
+          type: array
+          items: { $ref: '#/components/schemas/ConsideredRating' }
+        ratingsRemovedSince: { type: integer, minimum: 0 }
+    ConsideredRating:
+      type: object
+      required: [id, verdict]
+      properties:
+        id: { type: string }
+        title: { type: [string, 'null'] }
+        verdict: { type: string, enum: [watch, skim, skip] }
     RateRequest:
       type: object
       required: [verdict]

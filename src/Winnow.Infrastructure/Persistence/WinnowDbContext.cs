@@ -28,6 +28,8 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
 
     public DbSet<Rating> Ratings => Set<Rating>();
 
+    public DbSet<TasteDescription> TasteDescriptions => Set<TasteDescription>();
+
     public DbSet<TasteText> TasteTexts => Set<TasteText>();
 
     public DbSet<LlmCallRecord> LlmCalls => Set<LlmCallRecord>();
@@ -130,6 +132,15 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(r => r.Words).HasMaxLength(Rating.MaxWordsLength);
             e.Property(r => r.SuggestionId).HasMaxLength(IdLength).IsFixedLength();
             e.HasOne<Suggestion>().WithMany().HasForeignKey(r => r.SuggestionId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<TasteDescription>(e =>
+        {
+            e.ToTable("TasteDescription");
+            e.HasKey(d => d.Id);
+            e.Property(d => d.Id).ValueGeneratedNever();
+            e.Property(d => d.Text).HasMaxLength(TasteText.MaxLength);
+            e.Property(d => d.EditedFromDefaultHash).HasMaxLength(HashLength);
         });
 
         modelBuilder.Entity<TasteText>(e =>

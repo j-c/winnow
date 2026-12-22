@@ -19,7 +19,7 @@ public class VerdictMakerTests
         "item-1", "en", "tldr", "who", [new("a", 0, null), new("b", 100, null), new("c", 200, null)], [],
         [new(50, "aside", AdditionKind.Filler), new(150, "example", AdditionKind.Substance)], "p", "m", DateTimeOffset.UnixEpoch, 600);
 
-    private static Task<VerdictResult> MakeAsync(FakeLlmClient llm, string taste = "Be useful.") => new VerdictMaker(llm, new Catalog()).MakeAsync(Gist(), 600, taste, Ct);
+    private static Task<VerdictResult> MakeAsync(FakeLlmClient llm, string taste = "Be useful.") => new VerdictMaker(llm, new Catalog()).MakeAsync(Gist(), 600, taste, [], Ct);
 
     [Fact]
     public async Task Asks_the_verdict_task_and_takes_provider_and_model_from_the_call()

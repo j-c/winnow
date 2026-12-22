@@ -23,6 +23,7 @@ using Winnow.TestSupport;
 //     [--captions evals/recordings]   full recordings (see tests/Fixtures/README.md) instead of the shortened fixtures
 //     [--repeat 5]                    runs of each sample: verdicts vary, so one run says little
 //     [--parallel 4]                  runs at the same time; providers refuse too many
+//     [--taste yes]                   instead of the samples: do ratings teach it the taste of three invented owners? (taste-samples.json)
 var options = ParseArguments(args);
 var configuration = new ConfigurationBuilder()
     .AddEnvironmentVariables()
@@ -48,6 +49,11 @@ var pipeline = new GistPipeline(
     provider.GetRequiredService<ILoggerFactory>().CreateLogger<GistPipeline>());
 
 var maker = new VerdictMaker(provider.GetRequiredService<ILlmClient>(), provider.GetRequiredService<ILlmTaskCatalog>());
+
+if (options.Taste)
+{
+    return await TasteEval.RunAsync(maker, options.Repeat, options.Parallel);
+}
 
 var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "samples.json"))).RootElement;
 var samples = manifest.GetProperty("samples").EnumerateArray().Where(s => options.Only is null || options.Only.Contains(s.GetProperty("video").GetString())).ToList();
@@ -127,7 +133,7 @@ async Task<Outcome> RunAsync(JsonElement sample, int run)
         Check(finding.Passed, $"{finding.Check}: {finding.Detail}");
     }
 
-    var judged = await maker.MakeAsync(gist, content.Details.DurationSeconds, TasteText.Default, CancellationToken.None);
+    var judged = await maker.MakeAsync(gist, content.Details.DurationSeconds, TasteText.Default, [], CancellationToken.None);
     if (judged.Verdict is not { } verdict)
     {
         Check(false, $"no verdict: {judged.Error}");
@@ -188,6 +194,7 @@ static EvalOptions ParseArguments(string[] args)
             "--only" => options with { Only = args[i + 1].Split(',') },
             "--captions" => options with { Captions = Path.GetFullPath(args[i + 1]) },
             "--repeat" => options with { Repeat = int.Parse(args[i + 1], CultureInfo.InvariantCulture) },
+            "--taste" => options with { Taste = args[i + 1] == "yes" },
             "--parallel" => options with { Parallel = int.Parse(args[i + 1], CultureInfo.InvariantCulture) },
             _ => throw new ArgumentException($"Unknown argument {args[i]}."),
         };
@@ -196,7 +203,7 @@ static EvalOptions ParseArguments(string[] args)
     return options;
 }
 
-internal sealed record EvalOptions(string SecretsDirectory = "/run/secrets", IReadOnlyList<string>? Only = null, string? Captions = null, int Repeat = 1, int Parallel = 4);
+internal sealed record EvalOptions(string SecretsDirectory = "/run/secrets", IReadOnlyList<string>? Only = null, string? Captions = null, int Repeat = 1, int Parallel = 4, bool Taste = false);
 
 /// <param name="AsExpected">Null for a sample without an expected verdict.</param>
 internal sealed record Outcome(string Video, string Note, int Failures, bool? AsExpected, bool CloseCall, bool Entertainment, long WeightedTokens, string? Model);
@@ -205,6 +212,8 @@ internal sealed record Outcome(string Video, string Note, int Failures, bool? As
 internal sealed class ConsoleRecorder : ILlmCallRecorder
 {
     private static readonly AsyncLocal<Usage?> Current = new();
+
+    public static Usage Begin() => Begin(new StringBuilder());
 
     public static Usage Begin(StringBuilder log) => Current.Value = new Usage(log);
 

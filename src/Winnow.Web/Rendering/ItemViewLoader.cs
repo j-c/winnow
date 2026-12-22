@@ -1,11 +1,12 @@
 using Winnow.Core.Abstractions;
 using Winnow.Core.Items;
+using Winnow.Core.Taste;
 using Winnow.Web.Components;
 
 namespace Winnow.Web.Rendering;
 
 /// <summary>Reads an item with what its fragment needs: the gist, its suggestion and the transcript once it is done.</summary>
-public sealed class ItemViewLoader(IItemRepository items, ITasteRepository taste)
+public sealed class ItemViewLoader(IItemRepository items, ITasteRepository taste, TasteDescriptionService description)
 {
     public async Task<ItemView?> LoadAsync(string id, CancellationToken cancellationToken)
     {
@@ -22,8 +23,9 @@ public sealed class ItemViewLoader(IItemRepository items, ITasteRepository taste
 
         var gist = await items.GetGistAsync(item.Id, cancellationToken);
         var transcript = await items.GetTranscriptAsync(item.Id, cancellationToken);
-        return new ItemView(
-            item, gist, transcript, await taste.GetSuggestionAsync(item.Id, cancellationToken), await taste.GetRatingAsync(item.Id, cancellationToken));
+        var suggestion = await taste.GetSuggestionAsync(item.Id, cancellationToken);
+        var basis = suggestion is null ? null : await SuggestionBasis.OfAsync(suggestion, taste, description, cancellationToken);
+        return new ItemView(item, gist, transcript, suggestion, await taste.GetRatingAsync(item.Id, cancellationToken), basis);
     }
 
     /// <summary>What library rows need: the suggestions and ratings, read for all of them at once, but neither gist nor transcript.</summary>

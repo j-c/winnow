@@ -27,7 +27,7 @@
 
     @if (View.Item.Status == ItemStatus.Done && View.Gist is { } gist)
     {
-        <GistView Gist="gist" Item="View.Item" Suggestion="View.Suggestion" Rating="View.Rating" Token="@Token" CaptionNote="@Display.CaptionNote(View.Transcript, gist.Language)" />
+        <GistView Gist="gist" Item="View.Item" Suggestion="View.Suggestion" Rating="View.Rating" Basis="View.Basis" Token="@Token" CaptionNote="@Display.CaptionNote(View.Transcript, gist.Language)" />
     }
     else
     {

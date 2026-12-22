@@ -372,6 +372,29 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                     b.ToTable("Suggestions", (string)null);
                 });
 
+            modelBuilder.Entity("Winnow.Core.Taste.TasteDescription", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EditedFromDefaultHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TasteDescription", (string)null);
+                });
+
             modelBuilder.Entity("Winnow.Core.Taste.TasteText", b =>
                 {
                     b.Property<string>("Hash")

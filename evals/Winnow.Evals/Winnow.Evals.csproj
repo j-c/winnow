@@ -10,6 +10,6 @@
     <ProjectReference Include="..\..\src\Winnow.Core\Winnow.Core.csproj" />
     <ProjectReference Include="..\..\src\Winnow.Infrastructure\Winnow.Infrastructure.csproj" />
     <ProjectReference Include="..\..\tests\Winnow.TestSupport\Winnow.TestSupport.csproj" />
-    <Content Include="samples.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="samples.json;taste-samples.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

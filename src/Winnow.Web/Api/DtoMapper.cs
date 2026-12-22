@@ -55,12 +55,13 @@ public static class DtoMapper
 
     /// <param name="answered">The suggestion that the rating answers, which may have been replaced since.</param>
     public static ItemDetail ToDetail(
-        this Item item, Core.Gists.Gist? gist, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion, Core.Taste.Rating? rating = null, Core.Taste.Suggestion? answered = null)
+        this Item item, Core.Gists.Gist? gist, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion, Core.Taste.Rating? rating = null, Core.Taste.Suggestion? answered = null,
+        Core.Taste.SuggestionBasis? basis = null)
     {
         var summary = item.ToSummary(suggestion, rating);
         return new ItemDetail(
             summary.Id, summary.Status, summary.Video, summary.Verdict, summary.CloseCall, summary.OwnersVerdict, summary.Watched, summary.Failure, summary.CreatedAt, summary.CompletedAt,
-            gist is null || item.Status != ItemStatus.Done ? null : gist.ToDto(item, transcript, suggestion, rating?.ToDto(item, answered)));
+            gist is null || item.Status != ItemStatus.Done ? null : gist.ToDto(item, transcript, suggestion, rating?.ToDto(item, answered), basis));
     }
 
     public static Video ToVideo(this Item item)
@@ -69,7 +70,7 @@ public static class DtoMapper
         return new Video(item.VideoId, video.WatchUrl(), item.Title, item.ChannelName, item.ChannelUrl, item.DurationSeconds, item.ThumbnailUrl ?? video.ThumbnailUrl(), item.PublishedAt);
     }
 
-    public static Suggestion ToDto(this Core.Taste.Suggestion suggestion) => new(
+    public static Suggestion ToDto(this Core.Taste.Suggestion suggestion, Core.Taste.SuggestionBasis? basis) => new(
         suggestion.Id,
         suggestion.Verdict.Wire(),
         suggestion.Reason,
@@ -77,7 +78,10 @@ public static class DtoMapper
         suggestion.WithAdditions,
         suggestion.Provider,
         suggestion.Model,
-        suggestion.CreatedAt);
+        suggestion.CreatedAt,
+        basis?.TasteChangedSince ?? false,
+        [.. (basis?.Considered ?? []).Select(r => new ConsideredRating(r.Rating.Id, r.Item.Title, r.Rating.Verdict.Wire()))],
+        basis?.RemovedSince ?? 0);
 
     public static Rating ToDto(this Core.Taste.Rating rating, Item item, Core.Taste.Suggestion? answered) => new(
         rating.Id,
@@ -94,7 +98,8 @@ public static class DtoMapper
         answered is null ? null : new Suggested(answered.Verdict.Wire(), answered.Reason),
         rating.RatedAt);
 
-    public static Gist ToDto(this Core.Gists.Gist gist, Item item, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion, Rating? rating = null)
+    public static Gist ToDto(this Core.Gists.Gist gist, Item item, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion, Rating? rating = null,
+        Core.Taste.SuggestionBasis? basis = null)
     {
         var video = YouTubeVideoId.FromValue(item.VideoId);
         return new Gist(
@@ -103,7 +108,7 @@ public static class DtoMapper
             [.. gist.KeyPoints.Select(k => new KeyPoint(k.Text, k.StartSeconds, k.VideoUrl(video), k.Quote, suggestion?.MarksKeyPoint(k.Ordinal) ?? false))],
             gist.Additions is null ? null : [.. gist.Additions.Select((a, i) => new Addition(
                 a.What, a.StartSeconds, video.WatchUrl(a.StartSeconds), a.Kind == Core.Gists.AdditionKind.Substance ? "substance" : "filler", suggestion?.MarksAddition(i + 1) ?? false))],
-            suggestion?.ToDto(),
+            suggestion?.ToDto(basis),
             item.SuggestionState.Wire(),
             rating,
             gist.Audience,

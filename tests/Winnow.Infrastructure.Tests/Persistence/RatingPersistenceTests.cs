@@ -225,6 +225,48 @@ public abstract class RatingPersistenceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Rated_items_are_listed_with_what_they_were_given_on_also_when_their_gist_was_deleted()
+    {
+        var (kept, _, keptRating) = await RatedAsync("aaaaaaaaaaa");
+        var (there, answered, rating) = await RatedAsync("bbbbbbbbbbb");
+        await H.Repository.AddAsync(NewItem("ccccccccccc"), default);
+        await H.Taste.RemoveKeepingRatingAsync(kept.Id, Now, default);
+
+        var all = await H.Taste.ListRatedAsync(null, default);
+        var one = Assert.Single(await H.Taste.ListRatedAsync([rating.Id, "01JD0000000000000000000000"], default));
+
+        Assert.Equal(new[] { keptRating.Id, rating.Id }.Order(), all.Select(r => r.Rating.Id).Order());
+        Assert.NotNull(all.Single(r => r.Rating.Id == keptRating.Id).Item.RemovedAt);
+        Assert.Equal((there.Id, answered.Id, 3), (one.Item.Id, one.Answered!.Id, one.Gist.KeyPoints.Count));
+        Assert.Empty(await H.Taste.ListRatedAsync([], default));
+    }
+
+    [Fact]
+    public async Task The_owners_description_is_one_replaced_and_deleted_with_every_text_they_wrote()
+    {
+        Assert.Null(await H.Taste.GetDescriptionAsync(default));
+        var item = NewItem("aaaaaaaaaaa");
+        await H.Repository.AddAsync(item, default);
+        foreach (var (text, own) in new[] { ("default", false), ("mine", true) })
+        {
+            var taste = TasteText.Create(text, own, Now);
+            await H.Taste.AddSuggestionAsync(Suggestion.Create(H.Ids.NewId(), item.Id, new VerdictDraft(Verdict.Watch, "r", false, [], "p", "m"), taste.Hash, [], Now), taste, default);
+        }
+
+        await H.Taste.SaveDescriptionAsync(TasteDescription.Create("first", "default", Now), default);
+        await H.Taste.SaveDescriptionAsync(TasteDescription.Create("Zweite ✓", "default", Now.AddDays(1)), default);
+
+        var stored = await H.Taste.GetDescriptionAsync(default);
+        Assert.Equal(("Zweite ✓", TasteText.HashOf("default"), Now.AddDays(1)), (stored!.Text, stored.EditedFromDefaultHash, stored.UpdatedAt));
+
+        await H.Taste.DeleteDescriptionAsync(default);
+        Assert.Null(await H.Taste.GetDescriptionAsync(default));
+        Assert.Null(await H.Taste.GetTasteTextAsync(TasteText.HashOf("mine"), default));
+        Assert.NotNull(await H.Taste.GetTasteTextAsync(TasteText.HashOf("default"), default));
+        Assert.Equal(TasteText.HashOf("mine"), (await H.Taste.GetSuggestionAsync(item.Id, default))!.TasteHash);
+    }
+
+    [Fact]
     public async Task Deleting_an_item_for_good_takes_its_rating_and_suggestions_with_it()
     {
         var (item, _, _) = await RatedAsync("aaaaaaaaaaa");

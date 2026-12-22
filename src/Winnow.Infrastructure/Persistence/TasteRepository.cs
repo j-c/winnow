@@ -125,6 +125,45 @@ public sealed class TasteRepository(IDbContextFactory<WinnowDbContext> factory) 
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<RatedItem>> ListRatedAsync(IReadOnlyCollection<string>? ids, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var ratings = await db.Ratings.AsNoTracking().Where(r => ids == null || ids.Contains(r.Id)).ToListAsync(cancellationToken);
+        string[] itemIds = [.. ratings.Select(r => r.ItemId)];
+        string[] suggestionIds = [.. ratings.Select(r => r.SuggestionId).OfType<string>()];
+        var items = await db.Items.IgnoreQueryFilters().AsNoTracking().Where(i => itemIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, cancellationToken);
+        var gists = await db.Gists.AsNoTracking().Include(g => g.KeyPoints.OrderBy(k => k.Ordinal)).Where(g => itemIds.Contains(g.ItemId)).ToDictionaryAsync(g => g.ItemId, cancellationToken);
+        var answered = await db.Suggestions.AsNoTracking().Where(s => suggestionIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
+        return [.. from rating in ratings
+                   where gists.ContainsKey(rating.ItemId)
+                   select new RatedItem(rating, items[rating.ItemId], gists[rating.ItemId], rating.SuggestionId is { } id ? answered.GetValueOrDefault(id) : null)];
+    }
+
+    public async Task<TasteDescription?> GetDescriptionAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.TasteDescriptions.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task SaveDescriptionAsync(TasteDescription description, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.TasteDescriptions.ExecuteDeleteAsync(cancellationToken);
+        db.TasteDescriptions.Add(description);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task DeleteDescriptionAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.TasteDescriptions.ExecuteDeleteAsync(cancellationToken);
+        await db.TasteTexts.Where(t => t.IsOwners).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public async Task<TasteText?> GetTasteTextAsync(string hash, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);

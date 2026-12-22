@@ -153,7 +153,7 @@ public static class ItemsEndpoints
         await loader.LoadAsync(id, ct) is { } view ? Results.Ok(await ToDetailAsync(view, taste, ct)) : Problems.NotFound();
 
     private static async Task<ItemDetail> ToDetailAsync(ItemView view, ITasteRepository taste, CancellationToken ct) =>
-        view.Item.ToDetail(view.Gist, view.Transcript, view.Suggestion, view.Rating, await AnsweredAsync(view.Rating, taste, ct));
+        view.Item.ToDetail(view.Gist, view.Transcript, view.Suggestion, view.Rating, await AnsweredAsync(view.Rating, taste, ct), view.Basis);
 
     private static async Task<Core.Taste.Suggestion?> AnsweredAsync(Core.Taste.Rating? rating, ITasteRepository taste, CancellationToken ct) =>
         rating?.SuggestionId is { } suggestionId ? await taste.GetSuggestionByIdAsync(suggestionId, ct) : null;
