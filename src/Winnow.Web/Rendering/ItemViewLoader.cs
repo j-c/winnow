@@ -22,13 +22,16 @@ public sealed class ItemViewLoader(IItemRepository items, ITasteRepository taste
 
         var gist = await items.GetGistAsync(item.Id, cancellationToken);
         var transcript = await items.GetTranscriptAsync(item.Id, cancellationToken);
-        return new ItemView(item, gist, transcript, await taste.GetSuggestionAsync(item.Id, cancellationToken));
+        return new ItemView(
+            item, gist, transcript, await taste.GetSuggestionAsync(item.Id, cancellationToken), await taste.GetRatingAsync(item.Id, cancellationToken));
     }
 
-    /// <summary>What library rows need: the suggestion, read for all of them at once, but neither gist nor transcript.</summary>
+    /// <summary>What library rows need: the suggestions and ratings, read for all of them at once, but neither gist nor transcript.</summary>
     public async Task<IReadOnlyList<ItemView>> LoadRowsAsync(IReadOnlyList<Item> page, CancellationToken cancellationToken)
     {
-        var suggestions = await taste.GetSuggestionsAsync([.. page.Where(i => i.Status == ItemStatus.Done).Select(i => i.Id)], cancellationToken);
-        return [.. page.Select(item => new ItemView(item, Suggestion: suggestions.GetValueOrDefault(item.Id)))];
+        string[] done = [.. page.Where(i => i.Status == ItemStatus.Done).Select(i => i.Id)];
+        var suggestions = await taste.GetSuggestionsAsync(done, cancellationToken);
+        var ratings = await taste.GetRatingsAsync(done, cancellationToken);
+        return [.. page.Select(item => new ItemView(item, Suggestion: suggestions.GetValueOrDefault(item.Id), Rating: ratings.GetValueOrDefault(item.Id)))];
     }
 }

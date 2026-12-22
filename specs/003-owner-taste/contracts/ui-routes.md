@@ -40,10 +40,11 @@ The page header gets a link "Taste".
 
 ## States
 
-- **Verdict being made again**: the previous suggestion stays, with "Making a new suggestion…". The page is updated over the event stream, which
-  stays open until the suggestion is there.
+- **Verdict being made again**: "Suggest again" loads the page again, because the event stream of a gist page is closed once its gist is finished.
+  The previous suggestion stays, with "Making a new suggestion…", and the page is updated over its new stream, which stays open until the
+  suggestion is there.
 - **Verdict failed**: "Winnow could not make a suggestion", or "… a new suggestion" with the previous one still shown, and "Try again".
-- **While a fragment is replaced**, text typed into the reason field is kept.
+- **While a live update redraws the gist**, text typed into the reason field is kept, with the focus and the cursor.
 - **Library row**: the owner's verdict as "You: …", otherwise the suggestion, with "Close call" where it applies. Order and number of rows do
   not depend on it.
 - **Check with fewer than 10 rated gists**: the result, with "Too few ratings to conclude anything".

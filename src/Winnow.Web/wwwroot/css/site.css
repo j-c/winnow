@@ -134,3 +134,28 @@ button.retry { margin-top: 4px; }
 .button.secondary { background: none; color: var(--accent); border: 1px solid var(--border); }
 button.danger { background: var(--danger); color: #fff; }
 .rows li.more { text-align: center; border-style: dashed; }
+
+/* What watching adds beyond the gist (spec 003). Filler is named in words; its colour only makes it step back. */
+.additions-list { list-style: none; margin: 0; padding: 0; }
+.additions-list li { margin: 0 0 8px; overflow-wrap: anywhere; }
+.additions-list .time { margin-top: calc((1.5em - var(--touch)) / 2); margin-bottom: calc((1.5em - var(--touch)) / 2); }
+.additions-list .filler { color: var(--muted); }
+
+/* The owner's rating (spec 003). */
+.you-said { font-size: 1.0625rem; }
+.badge.own { background: var(--accent); color: var(--accent-text); }
+.rating { margin: 8px 0; }
+.rating form { margin: 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+.verdict .choices { margin: 0 0 8px; }
+button.choice, .chip { background: none; color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); }
+button.choice[aria-pressed="true"], .chip:has(input:checked) { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+button.choice[aria-pressed="true"]::before, .chip:has(input:checked)::before { content: "✓\00a0"; }
+/* The checkbox covers its label, so the whole chip is one touch target. */
+.chip { position: relative; display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 12px; }
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.reasons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; border: 0; }
+.reasons legend { padding: 0 0 4px; }
+.words { flex: 1 0 100%; }
+textarea { width: 100%; min-height: var(--touch); padding: 8px 12px; font: inherit; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); resize: vertical; }

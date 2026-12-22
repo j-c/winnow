@@ -69,6 +69,30 @@ public static class ItemsEndpoints
             .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson)
             .Produces<Problem>(StatusCodes.Status409Conflict, ProblemJson);
 
+        items.MapPut("/{id}/rating", RateAsync)
+            .WithName("rateItem")
+            .Accepts<RateRequest>("application/json")
+            .Produces<Contracts.Rating>()
+            .Produces<Problem>(StatusCodes.Status400BadRequest, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status409Conflict, ProblemJson);
+
+        items.MapDelete("/{id}/rating", RemoveRatingAsync)
+            .WithName("removeRating")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson);
+
+        foreach (var watched in new[] { true, false })
+        {
+            items.MapMethods("/{id}/watched", [watched ? HttpMethods.Put : HttpMethods.Delete], (string id, RatingService ratings, CancellationToken ct) => SetWatchedAsync(id, watched, ratings, ct))
+                .WithName(watched ? "markWatched" : "unmarkWatched")
+                .Produces(StatusCodes.Status204NoContent)
+                .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
+                .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson);
+        }
+
         return routes;
     }
 
@@ -96,8 +120,10 @@ public static class ItemsEndpoints
         }
 
         var item = result.Item!;
-        var suggestion = result.Duplicate && item.Status == ItemStatus.Done ? await taste.GetSuggestionAsync(item.Id, ct) : null;
-        var body = new SubmitResult(result.Duplicate, item.ToSummary(suggestion));
+        var known = result.Duplicate && item.Status == ItemStatus.Done;
+        var body = new SubmitResult(
+            result.Duplicate,
+            item.ToSummary(known ? await taste.GetSuggestionAsync(item.Id, ct) : null, known ? await taste.GetRatingAsync(item.Id, ct) : null));
         return result.Duplicate
             ? Results.Ok(body)
             : Results.Accepted($"/api/v1/items/{item.Id}", body);
@@ -120,15 +146,47 @@ public static class ItemsEndpoints
         var found = await repository.ListNewestFirstAsync(before, pageSize + 1, ct);
         var page = found.Take(pageSize).ToList();
         var rows = await loader.LoadRowsAsync(page, ct);
-        return Results.Ok(new ItemPage([.. rows.Select(r => r.Item.ToSummary(r.Suggestion))], found.Count > pageSize ? LibraryCursor.Encode(page[^1].Id) : null));
+        return Results.Ok(new ItemPage([.. rows.Select(r => r.Item.ToSummary(r.Suggestion, r.Rating))], found.Count > pageSize ? LibraryCursor.Encode(page[^1].Id) : null));
     }
 
-    private static async Task<IResult> GetAsync(string id, ItemViewLoader loader, CancellationToken ct) =>
-        await loader.LoadAsync(id, ct) is { } view ? Results.Ok(ToDetail(view)) : Problems.NotFound();
+    private static async Task<IResult> GetAsync(string id, ItemViewLoader loader, ITasteRepository taste, CancellationToken ct) =>
+        await loader.LoadAsync(id, ct) is { } view ? Results.Ok(await ToDetailAsync(view, taste, ct)) : Problems.NotFound();
 
-    private static ItemDetail ToDetail(ItemView view) => view.Item.ToDetail(view.Gist, view.Transcript, view.Suggestion);
+    private static async Task<ItemDetail> ToDetailAsync(ItemView view, ITasteRepository taste, CancellationToken ct) =>
+        view.Item.ToDetail(view.Gist, view.Transcript, view.Suggestion, view.Rating, await AnsweredAsync(view.Rating, taste, ct));
 
-    private static async Task<IResult> SuggestAgainAsync(string id, SuggestionService suggestions, ItemViewLoader loader, CancellationToken ct)
+    private static async Task<Core.Taste.Suggestion?> AnsweredAsync(Core.Taste.Rating? rating, ITasteRepository taste, CancellationToken ct) =>
+        rating?.SuggestionId is { } suggestionId ? await taste.GetSuggestionByIdAsync(suggestionId, ct) : null;
+
+    private static async Task<IResult> RateAsync(string id, HttpContext context, RatingService ratings, ItemViewLoader loader, ITasteRepository taste, CancellationToken ct)
+    {
+        if (await RatingRequests.ReadAsync(context, ct) is not { } input)
+        {
+            return Problems.InvalidRequest(RatingRequests.Expected);
+        }
+
+        switch (await ratings.RateAsync(id, input, ct))
+        {
+            case RateOutcome.NotFound:
+                return Problems.NotFound();
+            case RateOutcome.NotFinished:
+                return Problems.NotFinished();
+            case RateOutcome.Invalid:
+                return Problems.InvalidRequest($"The suggestion must be one of this item, and words can have {Core.Taste.Rating.MaxWordsLength} characters at most.");
+        }
+
+        return await loader.LoadAsync(id, ct) is { Rating: { } rating } view
+            ? Results.Ok(rating.ToDto(view.Item, await AnsweredAsync(rating, taste, ct)))
+            : Problems.NotFound();
+    }
+
+    private static async Task<IResult> RemoveRatingAsync(string id, RatingService ratings, CancellationToken ct) =>
+        await ratings.RemoveAsync(id, ct) ? Results.NoContent() : Problems.NotFound();
+
+    private static async Task<IResult> SetWatchedAsync(string id, bool watched, RatingService ratings, CancellationToken ct) =>
+        await ratings.SetWatchedAsync(id, watched, ct) ? Results.NoContent() : Problems.NotFound();
+
+    private static async Task<IResult> SuggestAgainAsync(string id, SuggestionService suggestions, ItemViewLoader loader, ITasteRepository taste, CancellationToken ct)
     {
         switch (await suggestions.RequestAsync(id, ct))
         {
@@ -138,14 +196,14 @@ public static class ItemsEndpoints
                 return Problems.NotFinished();
         }
 
-        return await loader.LoadAsync(id, ct) is { } view ? Results.Accepted($"/api/v1/items/{id}", ToDetail(view)) : Problems.NotFound();
+        return await loader.LoadAsync(id, ct) is { } view ? Results.Accepted($"/api/v1/items/{id}", await ToDetailAsync(view, taste, ct)) : Problems.NotFound();
     }
 
-    private static async Task<IResult> DeleteAsync(string id, DeleteService deletes, CancellationToken ct) =>
-        await deletes.DeleteAsync(id, ct) ? Results.NoContent() : Problems.NotFound();
+    private static async Task<IResult> DeleteAsync(string id, bool? forgetRating, DeleteService deletes, CancellationToken ct) =>
+        await deletes.DeleteAsync(id, forgetRating ?? false, ct) ? Results.NoContent() : Problems.NotFound();
 
     private static async Task<IResult> GetTranscriptAsync(string id, IItemRepository repository, CancellationToken ct) =>
-        await repository.GetTranscriptAsync(id, ct) is { } transcript ? Results.Ok(transcript.ToDto()) : Problems.NotFound();
+        await repository.GetAsync(id, ct) is not null && await repository.GetTranscriptAsync(id, ct) is { } transcript ? Results.Ok(transcript.ToDto()) : Problems.NotFound();
 
     private static async Task<IResult> RetryAsync(string id, RetryService retries, IItemRepository repository, CancellationToken ct)
     {

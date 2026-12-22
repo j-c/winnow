@@ -209,6 +209,23 @@ public sealed class ItemsApiTests : IDisposable
     }
 
     [Fact]
+    public async Task What_watching_adds_is_listed_empty_or_null_and_carries_the_marks_of_the_suggestion()
+    {
+        var with = await _app.SeedGistAsync("ccccccccccc", additions: [new(20, "greeting", AdditionKind.Filler), new(300, "an example", AdditionKind.Substance)], verdict: "skim", marks: ["A2"], cancellationToken: Ct);
+        var nothing = await _app.SeedGistAsync("ddddddddddd", additions: [], cancellationToken: Ct);
+        var older = await _app.SeedGistAsync("eeeeeeeeeee", additions: null, cancellationToken: Ct);
+        async Task<JsonElement> AdditionsAsync(string id) => (await _client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{id}", Ct)).GetProperty("gist").GetProperty("additions");
+
+        var parts = await AdditionsAsync(with);
+
+        Assert.Equal(("greeting", "filler", false), (parts[0].GetProperty("what").GetString(), parts[0].GetProperty("kind").GetString(), parts[0].GetProperty("worthJumpingTo").GetBoolean()));
+        Assert.Equal(("an example", "substance", true), (parts[1].GetProperty("what").GetString(), parts[1].GetProperty("kind").GetString(), parts[1].GetProperty("worthJumpingTo").GetBoolean()));
+        Assert.Equal((300, "https://www.youtube.com/watch?v=ccccccccccc&t=300s"), (parts[1].GetProperty("startSeconds").GetInt32(), parts[1].GetProperty("videoUrl").GetString()));
+        Assert.Equal(0, (await AdditionsAsync(nothing)).GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, (await AdditionsAsync(older)).ValueKind);
+    }
+
+    [Fact]
     public async Task A_suggestion_can_be_made_again_through_the_api()
     {
         var id = await _app.SeedGistAsync("ccccccccccc", additions: [], cancellationToken: Ct);

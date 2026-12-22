@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Winnow.Core.Abstractions;
+using Winnow.Core.Items;
 using Winnow.Core.Taste;
 
 namespace Winnow.Infrastructure.Persistence;
@@ -31,6 +32,97 @@ public sealed class TasteRepository(IDbContextFactory<WinnowDbContext> factory) 
             .Select(Suggestion.Current)
             .OfType<Suggestion>()
             .ToDictionary(s => s.ItemId);
+    }
+
+    public async Task<Suggestion?> GetSuggestionByIdAsync(string id, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.Suggestions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+    }
+
+    public async Task<Rating?> GetRatingAsync(string itemId, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.Ratings.AsNoTracking().SingleOrDefaultAsync(r => r.ItemId == itemId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<string, Rating>> GetRatingsAsync(IReadOnlyCollection<string> itemIds, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.Ratings.AsNoTracking().Where(r => itemIds.Contains(r.ItemId)).ToDictionaryAsync(r => r.ItemId, cancellationToken);
+    }
+
+    public async Task SaveRatingAsync(Rating rating, bool isNew, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        db.Entry(rating).State = isNew ? EntityState.Added : EntityState.Modified;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException) when (isNew && db.Ratings.Any(r => r.ItemId == rating.ItemId))
+        {
+            // Two taps at the same moment: the other one made the rating, and this one is the later word on it.
+            db.ChangeTracker.Clear();
+            var stored = await db.Ratings.SingleAsync(r => r.ItemId == rating.ItemId, cancellationToken);
+            stored.Rate(rating.Verdict, rating.SuggestionId, rating.RatedAt);
+            stored.Explain(rating.Reasons, rating.Words);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    public async Task<bool> DeleteRatingAsync(string itemId, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.Ratings.Where(r => r.ItemId == itemId).ExecuteDeleteAsync(cancellationToken) > 0;
+    }
+
+    public async Task<bool> RemoveKeepingRatingAsync(string itemId, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var removed = await db.Items
+            .Where(i => i.Id == itemId && db.Ratings.Any(r => r.ItemId == itemId))
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(i => i.RemovedAt, at)
+                    .SetProperty(i => i.SubmittedUrl, i => "https://www.youtube.com/watch?v=" + i.VideoId)
+                    .SetProperty(i => i.ThumbnailUrl, (string?)null)
+                    .SetProperty(i => i.PublishedAt, (DateOnly?)null)
+                    .SetProperty(i => i.SuggestionState, SuggestionState.Ready)
+                    .SetProperty(i => i.LeaseOwner, (string?)null)
+                    .SetProperty(i => i.LeaseExpiresAt, (DateTimeOffset?)null),
+                cancellationToken);
+        if (removed == 0)
+        {
+            return false;
+        }
+
+        await db.LlmCalls.Where(c => c.ItemId == itemId).ExecuteUpdateAsync(set => set.SetProperty(c => c.ItemId, (string?)null), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task AdoptKeptRatingAsync(string itemId, string videoId, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var kept = await db.Items.IgnoreQueryFilters().AsNoTracking()
+            .Where(i => i.VideoId == videoId && i.RemovedAt != null)
+            .Select(i => new { i.Id, i.WatchedAt })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (kept is null)
+        {
+            return;
+        }
+
+        var answered = await db.Ratings.Where(r => r.ItemId == kept.Id).Select(r => r.SuggestionId).FirstOrDefaultAsync(cancellationToken);
+        await db.Suggestions.Where(s => s.Id == answered)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.ItemId, itemId).SetProperty(s => s.OfEarlierGist, true), cancellationToken);
+        await db.Ratings.Where(r => r.ItemId == kept.Id).ExecuteUpdateAsync(set => set.SetProperty(r => r.ItemId, itemId), cancellationToken);
+        await db.Items.Where(i => i.Id == itemId).ExecuteUpdateAsync(set => set.SetProperty(i => i.WatchedAt, i => i.WatchedAt ?? kept.WatchedAt), cancellationToken);
+        await db.Items.IgnoreQueryFilters().Where(i => i.Id == kept.Id).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<TasteText?> GetTasteTextAsync(string hash, CancellationToken cancellationToken)

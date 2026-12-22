@@ -109,6 +109,8 @@ public sealed class SubmissionServiceTests
 
         public Task<IReadOnlyList<Item>> ListUnfinishedAsync(CancellationToken cancellationToken) => inner.ListUnfinishedAsync(cancellationToken);
 
+        public Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken) => inner.SetWatchedAsync(id, at, cancellationToken);
+
         public Task<bool> DeleteAsync(string id, CancellationToken cancellationToken) => inner.DeleteAsync(id, cancellationToken);
 
         public Task SaveTranscriptAsync(Winnow.Core.Transcripts.Transcript transcript, CancellationToken cancellationToken) => inner.SaveTranscriptAsync(transcript, cancellationToken);

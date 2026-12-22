@@ -31,24 +31,36 @@ public static class DtoMapper
 
     public static string Wire(this Core.Transcripts.TranscriptKind kind) => kind == Core.Transcripts.TranscriptKind.Human ? "human" : "auto_generated";
 
-    public static ItemSummary ToSummary(this Item item, Core.Taste.Suggestion? suggestion = null) => new(
+    public static string Wire(this Core.Taste.RatingReason reason) => reason switch
+    {
+        Core.Taste.RatingReason.GistWasEnough => "gist_was_enough",
+        Core.Taste.RatingReason.NeededTheDetail => "needed_the_detail",
+        Core.Taste.RatingReason.NotMyInterest => "not_my_interest",
+        _ => "entertainment_only",
+    };
+
+    public static ItemSummary ToSummary(this Item item, Core.Taste.Suggestion? suggestion = null, Core.Taste.Rating? rating = null) => new(
         item.Id,
         item.Status.Wire(),
         item.ToVideo(),
         suggestion?.Verdict.Wire(),
         suggestion?.CloseCall ?? false,
+        rating?.Verdict.Wire(),
+        item.WatchedAt is not null,
         item.Status == ItemStatus.Failed && item.FailureCode is { } code
             ? new Failure(code.ToWireName(), item.FailureMessage ?? FailureMessages.For(code), item.Retryable)
             : null,
         item.CreatedAt,
         item.CompletedAt);
 
-    public static ItemDetail ToDetail(this Item item, Core.Gists.Gist? gist, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion)
+    /// <param name="answered">The suggestion that the rating answers, which may have been replaced since.</param>
+    public static ItemDetail ToDetail(
+        this Item item, Core.Gists.Gist? gist, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion, Core.Taste.Rating? rating = null, Core.Taste.Suggestion? answered = null)
     {
-        var summary = item.ToSummary(suggestion);
+        var summary = item.ToSummary(suggestion, rating);
         return new ItemDetail(
-            summary.Id, summary.Status, summary.Video, summary.Verdict, summary.CloseCall, summary.Failure, summary.CreatedAt, summary.CompletedAt,
-            gist is null || item.Status != ItemStatus.Done ? null : gist.ToDto(item, transcript, suggestion));
+            summary.Id, summary.Status, summary.Video, summary.Verdict, summary.CloseCall, summary.OwnersVerdict, summary.Watched, summary.Failure, summary.CreatedAt, summary.CompletedAt,
+            gist is null || item.Status != ItemStatus.Done ? null : gist.ToDto(item, transcript, suggestion, rating?.ToDto(item, answered)));
     }
 
     public static Video ToVideo(this Item item)
@@ -67,15 +79,33 @@ public static class DtoMapper
         suggestion.Model,
         suggestion.CreatedAt);
 
-    public static Gist ToDto(this Core.Gists.Gist gist, Item item, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion)
+    public static Rating ToDto(this Core.Taste.Rating rating, Item item, Core.Taste.Suggestion? answered) => new(
+        rating.Id,
+        item.RemovedAt is null ? item.Id : null,
+        item.Title,
+        YouTubeVideoId.FromValue(item.VideoId).WatchUrl(),
+        item.ChannelName,
+        item.ContentKind,
+        item.DurationSeconds,
+        rating.Verdict.Wire(),
+        [.. rating.Reasons.Select(r => r.Wire())],
+        rating.Words,
+        item.WatchedAt is not null,
+        answered is null ? null : new Suggested(answered.Verdict.Wire(), answered.Reason),
+        rating.RatedAt);
+
+    public static Gist ToDto(this Core.Gists.Gist gist, Item item, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion, Rating? rating = null)
     {
         var video = YouTubeVideoId.FromValue(item.VideoId);
         return new Gist(
             gist.Language,
             gist.Tldr,
             [.. gist.KeyPoints.Select(k => new KeyPoint(k.Text, k.StartSeconds, k.VideoUrl(video), k.Quote, suggestion?.MarksKeyPoint(k.Ordinal) ?? false))],
+            gist.Additions is null ? null : [.. gist.Additions.Select((a, i) => new Addition(
+                a.What, a.StartSeconds, video.WatchUrl(a.StartSeconds), a.Kind == Core.Gists.AdditionKind.Substance ? "substance" : "filler", suggestion?.MarksAddition(i + 1) ?? false))],
             suggestion?.ToDto(),
             item.SuggestionState.Wire(),
+            rating,
             gist.Audience,
             gist.Completeness == Core.Gists.Completeness.Full ? "full" : "partial",
             [.. gist.UncoveredRanges.Select(r => new UncoveredRange(r.StartSeconds, r.EndSeconds))],

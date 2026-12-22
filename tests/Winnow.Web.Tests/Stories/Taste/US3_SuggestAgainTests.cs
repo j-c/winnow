@@ -58,8 +58,8 @@ public sealed class US3_SuggestAgainTests : IDisposable
 
         var response = await SuggestAgainAsync(id);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("data-item-id=\"" + id, await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal($"/items/{id}", response.Headers.GetValues("HX-Redirect").Single());
         await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
         var html = await PageAsync(id);
         Assert.Contains("Safe to skip", html);
@@ -77,12 +77,13 @@ public sealed class US3_SuggestAgainTests : IDisposable
         using var gate = new ManualResetEventSlim(false);
         _app.Llm.ReturnsVerdictAfter(gate, "skip", "The new reason.");
 
-        var fragment = await (await SuggestAgainAsync(id)).Content.ReadAsStringAsync(Ct);
+        await SuggestAgainAsync(id);
 
-        Assert.Contains("Making a new suggestion…", fragment);
-        Assert.Contains("The old reason.", fragment);
-        Assert.DoesNotContain(">Suggest again<", fragment);
-        Assert.Contains($"sse-connect=\"/events?item={id}\"", await PageAsync(id));
+        var waiting = await PageAsync(id);
+        Assert.Contains("Making a new suggestion…", waiting);
+        Assert.Contains("The old reason.", waiting);
+        Assert.DoesNotContain(">Suggest again<", waiting);
+        Assert.Contains($"sse-connect=\"/events?item={id}\"", waiting);
         gate.Set();
         await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
         Assert.Contains("sse-connect=\"/events\"", await PageAsync(id));

@@ -2,41 +2,14 @@
     <h2 class="visually-hidden">Gist</h2>
     <p class="tldr">@Gist.Tldr</p>
 
-    <aside class="verdict" aria-label="Suggestion">
-        @if (Suggestion is { } suggestion)
-        {
-            <p>
-                Suggestion: <strong>@Display.VerdictLabel(suggestion.Verdict)</strong>
-                @if (suggestion.CloseCall)
-                {
-                    <span class="badge quiet">Close call</span>
-                }
-                — @suggestion.Reason
-            </p>
-        }
-        @if (Item.SuggestionState == SuggestionState.Pending)
-        {
-            @* Asks for the current state each time the stream opens: what happened without a connection is not sent again. *@
-            <p class="note" role="status" hx-get="/items/@Item.Id/status" hx-trigger="htmx:sseOpen from:closest [sse-connect]" hx-target="closest article" hx-swap="outerHTML">
-                <span class="spinner" aria-hidden="true"></span> Making a new suggestion…
-            </p>
-        }
-        else if (Item.SuggestionState == SuggestionState.Failed)
-        {
-            <p class="note" role="note">
-                Winnow could not make a @(Suggestion is null ? "suggestion" : "new suggestion").
-                <a class="again" href="/items/@Item.Id/suggestion" hx-post="/items/@Item.Id/suggestion" hx-target="closest article" hx-swap="outerHTML">Try again</a>
-            </p>
-        }
-        <p class="audience muted">Best for: @Gist.Audience</p>
-    </aside>
+    <VerdictView Gist="Gist" Item="Item" Suggestion="Suggestion" Rating="Rating" Token="@Token" />
 
     <h3>Key points</h3>
     <ol class="key-points">
         @foreach (var point in Gist.KeyPoints)
         {
             <li id="kp-@point.Ordinal">
-                <a class="time" href="@point.VideoUrl(video)" rel="noopener noreferrer" target="_blank" aria-label="Open the video at @Display.Clock(point.StartSeconds)">@Display.Clock(point.StartSeconds)</a>
+                <a class="time" href="@point.VideoUrl(video)" data-opens="@Item.Id" rel="noopener noreferrer" target="_blank" aria-label="Open the video at @Display.Clock(point.StartSeconds)">@Display.Clock(point.StartSeconds)</a>
                 <span class="kp-text">@point.Text</span>
                 @if (Suggestion?.MarksKeyPoint(point.Ordinal) == true)
                 {
@@ -50,6 +23,11 @@
             </li>
         }
     </ol>
+
+    @if (Gist.Additions is { } additions)
+    {
+        <AdditionsView Item="Item" Additions="additions" Suggestion="Suggestion" />
+    }
 
     @if (Gist.Completeness == Completeness.Partial)
     {
@@ -67,7 +45,7 @@
     <p class="muted small">Gist by @Gist.Model (@Gist.Provider) in @Display.Language(Gist.Language).</p>
     @if (Item.SuggestionState == SuggestionState.Ready)
     {
-        <p class="small"><a class="again" href="/items/@Item.Id/suggestion" hx-post="/items/@Item.Id/suggestion" hx-target="closest article" hx-swap="outerHTML">Suggest again</a></p>
+        <p class="small"><a class="again" href="/items/@Item.Id/suggestion" hx-post="/items/@Item.Id/suggestion" hx-swap="none">Suggest again</a></p>
     }
 </section>
 
@@ -78,6 +56,11 @@
 
     /// <summary>Winnow's current suggestion; null when none could be made.</summary>
     [Parameter] public Suggestion? Suggestion { get; set; }
+
+    [Parameter] public Rating? Rating { get; set; }
+
+    /// <summary>The antiforgery token, on a page that was requested as a whole: then the rating form works without JavaScript.</summary>
+    [Parameter] public string? Token { get; set; }
 
     /// <summary>Set by the page when it knows how the captions were produced.</summary>
     [Parameter] public string? CaptionNote { get; set; }

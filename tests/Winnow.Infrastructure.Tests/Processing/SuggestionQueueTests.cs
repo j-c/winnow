@@ -185,7 +185,7 @@ public sealed class SuggestionQueueTests : IAsyncLifetime
         await worker.StartAsync(Ct);
         await processor.Started.Task.WaitAsync(Wait, Ct);
 
-        Assert.True(await new DeleteService(_db.Repository, registry, new Winnow.TestSupport.RecordingItemEvents()).DeleteAsync(item.Id, Ct));
+        Assert.True(await new DeleteService(_db.Repository, _db.Taste, registry, new Winnow.TestSupport.RecordingItemEvents(), _db.Clock).DeleteAsync(item.Id, false, Ct));
 
         Assert.True(await processor.Cancelled.Task.WaitAsync(Wait, Ct));
         await worker.StopAsync(Ct);

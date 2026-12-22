@@ -37,6 +37,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddSingleton<VerdictMaker>();
         services.TryAddSingleton(SuggestionSettings.Default);
         services.TryAddSingleton<SuggestionService>();
+        services.TryAddSingleton<RatingService>();
         services.TryAddSingleton<ItemProcessor>();
         services.TryAddSingleton<IItemProcessor>(sp => sp.GetRequiredService<ItemProcessor>());
         services.TryAddSingleton<SubmissionService>();

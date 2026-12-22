@@ -20,6 +20,7 @@ public sealed class ItemProcessor(
     ICaptionSource captions,
     GistPipeline pipeline,
     SuggestionService suggestions,
+    ITasteRepository taste,
     IItemEvents events,
     ItemProcessorSettings settings,
     TimeProvider time,
@@ -51,7 +52,7 @@ public sealed class ItemProcessor(
     /// <remarks>Expects an item the queue has just claimed for this (<see cref="Item.IsMakingSuggestion"/>).</remarks>
     public async Task SuggestAgainAsync(Item item, CancellationToken cancellationToken)
     {
-        Publish(item);
+        // Nothing to publish yet: open pages have shown "making a new suggestion" since it was asked for.
         var made = await suggestions.MakeAsync(item, cancellationToken);
         if (await items.GetAsync(item.Id, CancellationToken.None) is null)
         {
@@ -116,6 +117,9 @@ public sealed class ItemProcessor(
     private async Task SuggestAndCompleteAsync(Item item, CancellationToken ct)
     {
         var made = await suggestions.MakeAsync(item, ct);
+
+        // Only now: had this attempt failed, the kept rating would still have the gist it was given on (003 research R9).
+        await taste.AdoptKeptRatingAsync(item.Id, item.VideoId, ct);
         item.Complete(time.GetUtcNow(), made);
         await SaveAndPublishAsync(item, ct);
     }

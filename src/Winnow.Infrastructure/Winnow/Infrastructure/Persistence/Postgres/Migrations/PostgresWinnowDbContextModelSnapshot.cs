@@ -149,6 +149,9 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                     b.Property<DateOnly?>("PublishedAt")
                         .HasColumnType("date");
 
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("Retryable")
                         .HasColumnType("boolean");
 
@@ -186,10 +189,14 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                         .HasColumnType("character(11)")
                         .IsFixedLength();
 
+                    b.Property<DateTimeOffset?>("WatchedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("VideoId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"RemovedAt\" IS NULL");
 
                     b.HasIndex("Status", "NextAttemptAt");
 
@@ -260,6 +267,50 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                     b.HasIndex("ItemId");
 
                     b.ToTable("LlmCalls", (string)null);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Taste.Rating", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .IsFixedLength();
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("RatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reasons")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("SuggestionId")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Words")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId")
+                        .IsUnique();
+
+                    b.HasIndex("SuggestionId");
+
+                    b.ToTable("Ratings", (string)null);
                 });
 
             modelBuilder.Entity("Winnow.Core.Taste.Suggestion", b =>
@@ -400,6 +451,20 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                     b.HasOne("Winnow.Core.Items.Item", null)
                         .WithMany()
                         .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Taste.Rating", b =>
+                {
+                    b.HasOne("Winnow.Core.Items.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Winnow.Core.Taste.Suggestion", null)
+                        .WithMany()
+                        .HasForeignKey("SuggestionId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 

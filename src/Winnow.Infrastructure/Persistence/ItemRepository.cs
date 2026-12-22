@@ -49,8 +49,19 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
     public async Task UpdateAsync(Item item, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        db.Items.Update(item);
+        var entry = db.Items.Update(item);
+        entry.Property(i => i.WatchedAt).IsModified = false;
+        entry.Property(i => i.RemovedAt).IsModified = false;
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var item = db.Items.Where(i => i.Id == id);
+        return (at is null
+            ? await item.ExecuteUpdateAsync(set => set.SetProperty(i => i.WatchedAt, (DateTimeOffset?)null), cancellationToken)
+            : await item.ExecuteUpdateAsync(set => set.SetProperty(i => i.WatchedAt, i => i.WatchedAt ?? at), cancellationToken)) > 0;
     }
 
     public async Task<IReadOnlyList<Item>> ListNewestFirstAsync(string? beforeId, int limit, CancellationToken cancellationToken)

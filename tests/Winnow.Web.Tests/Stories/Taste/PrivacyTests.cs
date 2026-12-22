@@ -35,11 +35,33 @@ public sealed class PrivacyTests : IDisposable
         Assert.DoesNotContain("I want useful information", _app.Logs.All);
     }
 
+    [Fact]
+    public async Task Rating_and_deleting_log_neither_words_reasons_title_nor_maker()
+    {
+        using var client = _app.CreateClient();
+        var id = await _app.SeedGistAsync("aaaaaaaaaaa", "Secret title", "Secret maker", additions: [], reason: "Secret reason.", cancellationToken: Ct);
+
+        await client.PutAsJsonAsync($"/api/v1/items/{id}/rating", new { verdict = "skip", reasons = new[] { "entertainment_only" }, words = "Secret words", watched = true }, Ct);
+        await client.PutAsJsonAsync($"/api/v1/items/{id}/rating", new { verdict = "nonsense", words = "Secret words" }, Ct);
+        await client.DeleteAsync($"/api/v1/items/{id}", Ct);
+
+        Assert.DoesNotContain("secret", _app.Logs.All, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("EntertainmentOnly", _app.Logs.All);
+    }
+
     public static TheoryData<string, string> TasteRoutes => new()
     {
         { "GET", "/items/{id}/suggestion" },
         { "POST", "/items/{id}/suggestion" },
         { "POST", "/api/v1/items/{id}/suggestion" },
+        { "GET", "/items/{id}/rating" },
+        { "POST", "/items/{id}/rating" },
+        { "POST", "/items/{id}/rating/remove" },
+        { "POST", "/items/{id}/watched" },
+        { "PUT", "/api/v1/items/{id}/rating" },
+        { "DELETE", "/api/v1/items/{id}/rating" },
+        { "PUT", "/api/v1/items/{id}/watched" },
+        { "DELETE", "/api/v1/items/{id}/watched" },
     };
 
     [Theory]

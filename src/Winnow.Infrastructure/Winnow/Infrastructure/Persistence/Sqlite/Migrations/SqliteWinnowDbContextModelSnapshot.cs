@@ -144,6 +144,9 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                     b.Property<DateOnly?>("PublishedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("RemovedAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Retryable")
                         .HasColumnType("INTEGER");
 
@@ -181,10 +184,14 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .IsFixedLength();
 
+                    b.Property<long?>("WatchedAt")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("VideoId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"RemovedAt\" IS NULL");
 
                     b.HasIndex("Status", "NextAttemptAt");
 
@@ -255,6 +262,50 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                     b.HasIndex("ItemId");
 
                     b.ToTable("LlmCalls", (string)null);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Taste.Rating", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(26)
+                        .HasColumnType("TEXT")
+                        .IsFixedLength();
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasMaxLength(26)
+                        .HasColumnType("TEXT")
+                        .IsFixedLength();
+
+                    b.Property<long>("RatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reasons")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SuggestionId")
+                        .HasMaxLength(26)
+                        .HasColumnType("TEXT")
+                        .IsFixedLength();
+
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Words")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId")
+                        .IsUnique();
+
+                    b.HasIndex("SuggestionId");
+
+                    b.ToTable("Ratings", (string)null);
                 });
 
             modelBuilder.Entity("Winnow.Core.Taste.Suggestion", b =>
@@ -395,6 +446,20 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                     b.HasOne("Winnow.Core.Items.Item", null)
                         .WithMany()
                         .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Taste.Rating", b =>
+                {
+                    b.HasOne("Winnow.Core.Items.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Winnow.Core.Taste.Suggestion", null)
+                        .WithMany()
+                        .HasForeignKey("SuggestionId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 

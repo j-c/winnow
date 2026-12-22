@@ -53,6 +53,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         _captions,
         new GistPipeline(_llm, new Catalog(), new GistPipelineSettings("en", 15, 3.0), _db.Clock, NullLogger<GistPipeline>.Instance),
         Suggestions(),
+        _db.Taste,
         _events,
         new ItemProcessorSettings(20),
         _db.Clock,
@@ -66,7 +67,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
             _db.Ids, new ProcessingSignal(_db.Clock), _events, new SuggestionSettings([]), _db.Clock, NullLogger<SuggestionService>.Instance);
     }
 
-    private DeleteService Deletes() => new(_db.Repository, _registry, _events);
+    private DeleteService Deletes() => new(_db.Repository, _db.Taste, _registry, _events, _db.Clock);
 
     private ProcessingWorker Worker() => new(
         "worker-1", _db.Queue, Processor(), new ProcessingSignal(_db.Clock), new WinnowOptions(), _db.Clock, NullLogger<ProcessingWorker>.Instance, _registry);
@@ -99,7 +100,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         }, Ct);
         Assert.NotNull(await _db.Repository.GetGistAsync(item.Id, Ct));
 
-        var deleted = await Deletes().DeleteAsync(item.Id, Ct);
+        var deleted = await Deletes().DeleteAsync(item.Id, false, Ct);
 
         Assert.True(deleted);
         Assert.Null(await _db.Repository.GetAsync(item.Id, Ct));
@@ -114,7 +115,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
     [Fact]
     public async Task Deleting_an_unknown_item_reports_it_and_publishes_nothing()
     {
-        Assert.False(await Deletes().DeleteAsync("nope", Ct));
+        Assert.False(await Deletes().DeleteAsync("nope", false, Ct));
         Assert.Empty(_events.Changes);
     }
 
@@ -136,7 +137,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         await worker.StartAsync(Ct);
         Assert.True(inCaptions.Wait(Wait), "The worker never reached the captions.");
 
-        await Deletes().DeleteAsync(item.Id, Ct);
+        await Deletes().DeleteAsync(item.Id, false, Ct);
         release.Set();
         await worker.StopAsync(Ct);
 
@@ -160,7 +161,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         using var processing = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         using var tracking = _registry.Track(claimed.Id, processing);
 
-        await Deletes().DeleteAsync(item.Id, Ct);
+        await Deletes().DeleteAsync(item.Id, false, Ct);
 
         Assert.True(processing.IsCancellationRequested);
     }

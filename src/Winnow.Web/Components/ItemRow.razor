@@ -23,7 +23,11 @@
         }
         else if (View.Item.Status == ItemStatus.Done)
         {
-            @if (View.Suggestion is { } suggestion)
+            @if (View.Rating is { } rating)
+            {
+                <p class="small"><span class="badge own">You: @Display.VerdictLabel(rating.Verdict)</span></p>
+            }
+            else if (View.Suggestion is { } suggestion)
             {
                 <p class="small">
                     <span class="badge">@Display.VerdictLabel(suggestion.Verdict)</span>

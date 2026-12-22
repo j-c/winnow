@@ -25,6 +25,8 @@ public sealed record ItemSummary(
     Video Video,
     string? Verdict,
     bool CloseCall,
+    string? OwnersVerdict,
+    bool Watched,
     Failure? Failure,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt);
@@ -35,6 +37,8 @@ public sealed record ItemDetail(
     Video Video,
     string? Verdict,
     bool CloseCall,
+    string? OwnersVerdict,
+    bool Watched,
     Failure? Failure,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt,
@@ -43,6 +47,9 @@ public sealed record ItemDetail(
 public sealed record SubmitResult(bool Duplicate, ItemSummary Item);
 
 public sealed record KeyPoint(string Text, int StartSeconds, string VideoUrl, string? Quote, bool WorthJumpingTo);
+
+/// <summary>A part of the video that the gist does not carry: <c>substance</c> teaches something, <c>filler</c> adds no new point.</summary>
+public sealed record Addition(string What, int StartSeconds, string VideoUrl, string Kind, bool WorthJumpingTo);
 
 public sealed record UncoveredRange(int StartSeconds, int EndSeconds);
 
@@ -59,12 +66,37 @@ public sealed record Suggestion(
     string Model,
     DateTimeOffset CreatedAt);
 
+/// <param name="Watched">Left out: the mark stays as it is.</param>
+/// <param name="SuggestionId">The suggestion the client showed; left out: the current one.</param>
+public sealed record RateRequest(string? Verdict, IReadOnlyList<string>? Reasons, string? Words, bool? Watched, string? SuggestionId);
+
+/// <summary>What Winnow had suggested when the owner rated.</summary>
+public sealed record Suggested(string Verdict, string Reason);
+
+/// <param name="ItemId">Null when the gist was deleted and only the rating kept.</param>
+public sealed record Rating(
+    string Id,
+    string? ItemId,
+    string? Title,
+    string VideoUrl,
+    string? Maker,
+    string ContentKind,
+    int? DurationSeconds,
+    string Verdict,
+    IReadOnlyList<string> Reasons,
+    string? Words,
+    bool Watched,
+    Suggested? Suggested,
+    DateTimeOffset RatedAt);
+
 public sealed record Gist(
     string Language,
     string Tldr,
     IReadOnlyList<KeyPoint> KeyPoints,
+    IReadOnlyList<Addition>? Additions,
     Suggestion? Suggestion,
     string SuggestionState,
+    Rating? Rating,
     string Audience,
     string Completeness,
     IReadOnlyList<UncoveredRange> UncoveredRanges,

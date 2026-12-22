@@ -26,6 +26,8 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
 
     public DbSet<Suggestion> Suggestions => Set<Suggestion>();
 
+    public DbSet<Rating> Ratings => Set<Rating>();
+
     public DbSet<TasteText> TasteTexts => Set<TasteText>();
 
     public DbSet<LlmCallRecord> LlmCalls => Set<LlmCallRecord>();
@@ -49,7 +51,10 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.HasKey(i => i.Id);
             e.Property(i => i.Id).HasMaxLength(IdLength).IsFixedLength();
             e.Property(i => i.VideoId).HasMaxLength(11).IsFixedLength();
-            e.HasIndex(i => i.VideoId).IsUnique();
+            // A deleted item whose rating is kept is hidden from everything that does not ask for it, and does not block its video.
+            e.HasQueryFilter(i => i.RemovedAt == null);
+            e.HasIndex(i => i.VideoId).IsUnique().HasFilter("\"RemovedAt\" IS NULL");
+            e.Ignore(i => i.ContentKind);
             e.Property(i => i.SubmittedUrl).HasMaxLength(2048);
             e.Property(i => i.FailureMessage).HasMaxLength(500);
             e.Property(i => i.LeaseOwner).HasMaxLength(100);
@@ -111,6 +116,20 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(s => s.RatingIds).HasConversion(JsonColumn.Converter<string>(), JsonColumn.Comparer<string>());
             e.Property(s => s.Provider).HasMaxLength(100);
             e.Property(s => s.Model).HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<Rating>(e =>
+        {
+            e.ToTable("Ratings");
+            e.HasKey(r => r.Id);
+            e.Property(r => r.Id).HasMaxLength(IdLength).IsFixedLength();
+            e.Property(r => r.ItemId).HasMaxLength(IdLength).IsFixedLength();
+            e.HasIndex(r => r.ItemId).IsUnique();
+            e.HasOne<Item>().WithMany().HasForeignKey(r => r.ItemId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(r => r.Reasons).HasConversion(JsonColumn.Converter<RatingReason>(), JsonColumn.Comparer<RatingReason>());
+            e.Property(r => r.Words).HasMaxLength(Rating.MaxWordsLength);
+            e.Property(r => r.SuggestionId).HasMaxLength(IdLength).IsFixedLength();
+            e.HasOne<Suggestion>().WithMany().HasForeignKey(r => r.SuggestionId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<TasteText>(e =>

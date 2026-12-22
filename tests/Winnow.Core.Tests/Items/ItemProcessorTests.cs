@@ -73,7 +73,7 @@ public sealed class ItemProcessorTests
                 new VerdictMaker(h.Llm, new Catalog()), new UlidGenerator(new FixedTime()), h.Signal, events,
                 new SuggestionSettings([TimeSpan.Zero, TimeSpan.Zero]), new FixedTime(), NullLogger<SuggestionService>.Instance);
             h.Suggestions = suggestions;
-            h.Processor = new ItemProcessor(h.Items, h.Captions, pipeline, suggestions, events, new ItemProcessorSettings(minimumSpokenWords), new FixedTime(), NullLogger<ItemProcessor>.Instance);
+            h.Processor = new ItemProcessor(h.Items, h.Captions, pipeline, suggestions, h.Taste, events, new ItemProcessorSettings(minimumSpokenWords), new FixedTime(), NullLogger<ItemProcessor>.Instance);
             return h;
         }
     }
@@ -361,6 +361,22 @@ public sealed class ItemProcessorTests
         Assert.Equal(("item-1", Verdict.Skip, "Little to gain.", true), (suggestion.ItemId, suggestion.Verdict, suggestion.Reason, suggestion.CloseCall));
         Assert.Equal(TasteText.Default, (await h.Taste.GetTasteTextAsync(suggestion.TasteHash!, Ct))!.Text);
         Assert.Equal(["gist", "verdict"], h.Llm.Requests.Select(r => r.Task));
+    }
+
+    [Fact]
+    public async Task A_kept_rating_is_taken_over_only_when_the_new_gist_is_there_and_also_without_a_suggestion()
+    {
+        var failing = await Harness.CreateAsync();
+        failing.Captions.For(VideoId, CaptionResult.Failed(FailureCode.NoCaptions, "none"));
+        await failing.Processor.ProcessAsync(failing.Item, Ct);
+        Assert.Empty(failing.Taste.Adopted);
+
+        var h = await ReadyToProcessAsync();
+        h.Llm.FailsVerdict(LlmErrorKind.InvalidOutput);
+        await h.Processor.ProcessAsync(h.Item, Ct);
+
+        Assert.Equal([("item-1", VideoId)], h.Taste.Adopted);
+        Assert.Equal(SuggestionState.Failed, h.Item.SuggestionState);
     }
 
     [Fact]

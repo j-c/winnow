@@ -6,7 +6,7 @@ using Winnow.Core.Transcripts;
 namespace Winnow.Web.Components;
 
 /// <summary>Everything a fragment needs to draw one item.</summary>
-public sealed record ItemView(Item Item, Gist? Gist = null, Transcript? Transcript = null, Suggestion? Suggestion = null);
+public sealed record ItemView(Item Item, Gist? Gist = null, Transcript? Transcript = null, Suggestion? Suggestion = null, Rating? Rating = null);
 
 public static class Display
 {
@@ -34,6 +34,22 @@ public static class Display
         Verdict.Watch => "Worth watching",
         Verdict.Skim => "Worth skimming",
         _ => "Safe to skip",
+    };
+
+    /// <summary>The name of a verdict on a button.</summary>
+    public static string VerdictName(Verdict verdict) => verdict switch
+    {
+        Verdict.Watch => "Watch",
+        Verdict.Skim => "Skim",
+        _ => "Skip",
+    };
+
+    public static string ReasonLabel(RatingReason reason) => reason switch
+    {
+        RatingReason.GistWasEnough => "The gist was enough",
+        RatingReason.NeededTheDetail => "Needed the detail",
+        RatingReason.NotMyInterest => "Not my interest",
+        _ => "Entertainment only",
     };
 
     /// <summary>Tells the reader when the captions were machine-made or in another language than the gist (FR-016).</summary>

@@ -128,6 +128,13 @@ from the captions. Models judge differently: read a few suggestions after a chan
 model. Winnow shows no cost estimates;
 if your provider or proxy reports a cost, it is stored with the usage record.
 
+## What is kept when you delete a gist
+
+A gist that you have not rated is deleted with its captions. A gist that you have rated disappears from the library too, but your rating is kept
+with everything it was given on: title and link, channel, length, the gist, its captions and the suggestions. The page that asks before deleting
+says so and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes over
+your rating, and what was left of the old one is deleted.
+
 ## Behind a reverse proxy
 
 Winnow needs nothing from a proxy except to pass requests on. To let it see the real address and HTTPS, tell it which proxies to

@@ -33,5 +33,45 @@ public sealed class InMemoryTasteRepository : ITasteRepository
         Task.FromResult<IReadOnlyDictionary<string, Suggestion>>(
             _suggestions.Where(s => itemIds.Contains(s.ItemId)).GroupBy(s => s.ItemId).Select(Suggestion.Current).OfType<Suggestion>().ToDictionary(s => s.ItemId));
 
+    public Dictionary<string, Rating> Ratings { get; } = [];
+
+    /// <summary>Items that were deleted with their rating kept, and videos whose kept rating a new item asked for. What the database does then
+    /// is tested against real databases (RatingPersistenceTests).</summary>
+    public List<string> Removed { get; } = [];
+
+    public List<(string ItemId, string VideoId)> Adopted { get; } = [];
+
+    public Task<Suggestion?> GetSuggestionByIdAsync(string id, CancellationToken cancellationToken) => Task.FromResult(_suggestions.SingleOrDefault(s => s.Id == id));
+
+    public Task<Rating?> GetRatingAsync(string itemId, CancellationToken cancellationToken) => Task.FromResult(Ratings.GetValueOrDefault(itemId));
+
+    public Task<IReadOnlyDictionary<string, Rating>> GetRatingsAsync(IReadOnlyCollection<string> itemIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, Rating>>(Ratings.Where(r => itemIds.Contains(r.Key)).ToDictionary());
+
+    public Task SaveRatingAsync(Rating rating, bool isNew, CancellationToken cancellationToken)
+    {
+        Ratings[rating.ItemId] = rating;
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> DeleteRatingAsync(string itemId, CancellationToken cancellationToken) => Task.FromResult(Ratings.Remove(itemId));
+
+    public Task<bool> RemoveKeepingRatingAsync(string itemId, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        var rated = Ratings.ContainsKey(itemId);
+        if (rated)
+        {
+            Removed.Add(itemId);
+        }
+
+        return Task.FromResult(rated);
+    }
+
+    public Task AdoptKeptRatingAsync(string itemId, string videoId, CancellationToken cancellationToken)
+    {
+        Adopted.Add((itemId, videoId));
+        return Task.CompletedTask;
+    }
+
     public Task<TasteText?> GetTasteTextAsync(string hash, CancellationToken cancellationToken) => Task.FromResult(_texts.GetValueOrDefault(hash));
 }

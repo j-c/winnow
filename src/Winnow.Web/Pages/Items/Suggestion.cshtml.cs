@@ -3,15 +3,14 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Items;
 using Winnow.Core.Taste;
-using Winnow.Web.Rendering;
 
 namespace Winnow.Web.Pages.Items;
 
 /// <summary>
-/// <c>/items/{id}/suggestion</c>: have the verdict of a finished gist made again (003 FR-017). htmx gets the fresh fragment; without
-/// JavaScript, GET asks first and POST goes back to the item page.
+/// <c>/items/{id}/suggestion</c>: have the verdict of a finished gist made again (003 FR-017). POST goes back to the item page, which
+/// waits for the new suggestion; without JavaScript, GET asks first.
 /// </summary>
-public sealed class SuggestionModel(IItemRepository items, SuggestionService suggestions, ItemViewLoader loader, FragmentRenderer renderer) : PageModel
+public sealed class SuggestionModel(IItemRepository items, SuggestionService suggestions) : PageModel
 {
     public Item Item { get; private set; } = default!;
 
@@ -36,13 +35,14 @@ public sealed class SuggestionModel(IItemRepository items, SuggestionService sug
                 return StatusCode(StatusCodes.Status409Conflict);
         }
 
+        // The whole page is loaded again, also for htmx: the live stream of a page is closed once its gist is finished, and a page that
+        // waits for a suggestion opens a new one.
         if (!Request.Headers.ContainsKey("HX-Request"))
         {
             return RedirectToPage("/Items/Details", new { id });
         }
 
-        return await loader.LoadAsync(id, cancellationToken) is { } view
-            ? Content(await renderer.RenderItemAsync(view), "text/html")
-            : NotFound();
+        Response.Headers["HX-Redirect"] = $"/items/{id}";
+        return StatusCode(StatusCodes.Status204NoContent);
     }
 }

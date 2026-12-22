@@ -15,6 +15,7 @@ public sealed class PostgresWinnowDbContext(DbContextOptions<PostgresWinnowDbCon
         modelBuilder.Entity<Gist>().Property(g => g.Additions).HasColumnType("jsonb");
         modelBuilder.Entity<Suggestion>().Property(s => s.JumpTo).HasColumnType("jsonb");
         modelBuilder.Entity<Suggestion>().Property(s => s.RatingIds).HasColumnType("jsonb");
+        modelBuilder.Entity<Rating>().Property(r => r.Reasons).HasColumnType("jsonb");
     }
 }
 

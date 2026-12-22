@@ -8,7 +8,7 @@
             {
                 var second = (int)Math.Floor(segment.StartSeconds);
                 <li @attributes="Anchor(second)">
-                    <a class="time" href="@video.WatchUrl(second)" rel="noopener noreferrer" target="_blank">@Display.Clock(segment.StartSeconds)</a>
+                    <a class="time" href="@video.WatchUrl(second)" data-opens="@Item.Id" rel="noopener noreferrer" target="_blank">@Display.Clock(segment.StartSeconds)</a>
                     <span>@segment.Text</span>
                 </li>
             }

@@ -55,6 +55,18 @@ public sealed class Item
 
     public DateOnly? PublishedAt { get; private set; }
 
+    /// <summary>
+    /// The item was deleted but its rating is kept, with everything that can calibrate a verdict (003 FR-008). Such an item is only
+    /// seen by the code that deals with taste. Written by the repository alone, so that no other update can undo it.
+    /// </summary>
+    public DateTimeOffset? RemovedAt { get; private set; }
+
+    /// <summary>The owner opened the source from Winnow, or says that they have seen it (003 FR-005). Written by the repository alone.</summary>
+    public DateTimeOffset? WatchedAt { get; private set; }
+
+    /// <summary>What kind of source this is. A column when there is a second kind.</summary>
+    public string ContentKind => "video";
+
     /// <summary>Only meaningful for a finished item (003 FR-016).</summary>
     public SuggestionState SuggestionState { get; private set; }
 
