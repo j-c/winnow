@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://winnow.example.com/schemas/additions-output.json",
+  "title": "Additions model output",
+  "description": "What watching adds to an existing gist, for gists made before spec 003. The gist output has the same list as its property 'additions'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["additions"],
+  "properties": {
+    "additions": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["startSeconds", "what", "kind"],
+        "properties": {
+          "startSeconds": { "type": "integer", "minimum": 0 },
+          "what": { "type": "string", "minLength": 1, "maxLength": 199 },
+          "kind": { "type": "string", "enum": ["substance", "filler"] }
+        }
+      }
+    }
+  }
+}

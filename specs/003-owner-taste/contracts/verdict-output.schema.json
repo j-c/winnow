@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://winnow.example.com/schemas/verdict-output.json",
+  "title": "Verdict model output",
+  "description": "Structured output requested from the LLM for the verdict on a finished gist (contracts/prompts.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdictReason", "verdict", "jumpTo", "closeCall"],
+  "properties": {
+    "verdictReason": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "verdict": { "type": "string", "enum": ["watch", "skim", "skip"] },
+    "jumpTo": { "type": "array", "maxItems": 24, "items": { "type": "string", "pattern": "^[KA][0-9]{1,2}$" } },
+    "closeCall": { "type": "boolean" }
+  }
+}
