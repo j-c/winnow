@@ -134,4 +134,26 @@ public sealed class Taste_US1_RateTests : IAsyncLifetime
         await UntilAsync(async () => (await RatingAsync())?.Words == "half a sentence");
         Assert.Equal(Verdict.Skim, (await RatingAsync())!.Verdict);
     }
+
+    [Fact]
+    public async Task Words_are_saved_also_when_the_gist_was_redrawn_after_the_last_letter()
+    {
+        await Button("Should be Skim").TapAsync();
+        await _page.GetByText("You said:").WaitForAsync();
+        _app.Llm.ReturnsVerdictAfter(_gate, "watch", "The new reason.");
+        await _page.GetByText("Suggest again").TapAsync();
+        await _page.GetByText("Making a new suggestion…").WaitForAsync();
+        var words = _page.GetByLabel("In your own words");
+        await words.TapAsync();
+        await _page.Keyboard.TypeAsync("all of it");
+        _gate.Set();
+        await _page.GetByText("The new reason.").WaitForAsync();
+
+        // The text was put back by a script, which browsers do not report as a change.
+        await words.BlurAsync();
+
+        await UntilAsync(async () => (await RatingAsync())?.Words == "all of it");
+        await _page.ReloadAsync();
+        await Assertions.Expect(words).ToHaveValueAsync("all of it");
+    }
 }

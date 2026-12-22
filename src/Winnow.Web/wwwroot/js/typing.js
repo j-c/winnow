@@ -15,7 +15,10 @@
     kept.forEach(function (old) {
       var field = document.getElementById(old.id);
       if (!field) { return; }
-      if (old.changed) { field.value = old.value; }
+      if (old.changed) {
+        field.value = old.value;
+        saveWhenLeft(field);
+      }
       if (old.focused && document.activeElement !== field) {
         field.focus({ preventScroll: true });
         field.setSelectionRange(old.start, old.end);
@@ -23,4 +26,14 @@
     });
     kept = [];
   });
+
+  // Browsers report a change only for what was typed since the field got the focus, not for text that a script put back. Without this, words
+  // that were finished before the update would stay on the screen and never be saved.
+  function saveWhenLeft(field) {
+    var reported = false;
+    field.addEventListener('change', function () { reported = true; });
+    field.addEventListener('blur', function () {
+      if (!reported && field.isConnected) { field.dispatchEvent(new Event('change', { bubbles: true })); }
+    }, { once: true });
+  }
 })();
