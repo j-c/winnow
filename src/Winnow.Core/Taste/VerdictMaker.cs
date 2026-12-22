@@ -27,7 +27,7 @@ public sealed class VerdictMaker(ILlmClient llm, ILlmTaskCatalog tasks)
         + "the substance parts worth jumping to by their labels. If you cannot name any, choose \"watch\" or \"skip\" instead.";
 
     public async Task<VerdictResult> MakeAsync(
-        Gist gist, int? durationSeconds, string taste, IReadOnlyList<RatedItem> ratings, CancellationToken cancellationToken)
+        Gist gist, int? durationSeconds, string taste, IReadOnlyList<RatedItem> ratings, CancellationToken cancellationToken, string? checkId = null)
     {
         var system = VerdictPrompt.System(taste, gist.Language, ratings.Count > 0);
         var user = VerdictPrompt.User(gist, durationSeconds, ratings);
@@ -40,7 +40,8 @@ public sealed class VerdictMaker(ILlmClient llm, ILlmTaskCatalog tasks)
                 attempt == 0 ? user : user + "\n\n" + JumpNudge,
                 PromptTemplates.Load(PromptTemplates.VerdictSchema),
                 gist.ItemId,
-                task.MaxOutputTokens);
+                task.MaxOutputTokens,
+                checkId);
             var result = await llm.CompleteStructuredAsync<VerdictOutput>(request, cancellationToken);
             if (result.Error is { Kind: LlmErrorKind.Cancelled })
             {

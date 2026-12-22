@@ -65,10 +65,10 @@ public abstract class TasteResetTests : IAsyncLifetime
     [Fact]
     public async Task SC009_After_both_resets_no_text_rating_or_deleted_gist_is_left_and_the_library_is()
     {
+        await H.Taste.SaveDescriptionAsync(TasteDescription.Create("OWNERSTEXT", TasteText.Default, H.Clock.GetUtcNow()), default);
         await RatedAsync("aaaaaaaaaaa", "LIBRARY");
         var (deleted, _) = await RatedAsync("bbbbbbbbbbb", "DELETED");
         await H.Taste.RemoveKeepingRatingAsync(deleted.Id, H.Clock.GetUtcNow(), default);
-        await H.Taste.SaveDescriptionAsync(TasteDescription.Create("OWNERSTEXT", TasteText.Default, H.Clock.GetUtcNow()), default);
         var before = await EverythingAsync();
         Assert.All(["OWNERSTEXT", "OWNERSWORDS", "DELETED captions"], text => Assert.Contains(text, before));
 
@@ -80,6 +80,14 @@ public abstract class TasteResetTests : IAsyncLifetime
         Assert.All(["OWNERSTEXT", "OWNERSWORDS", "DELETED"], text => Assert.DoesNotContain(text, after));
         Assert.All(["LIBRARY title", "LIBRARY captions", "LIBRARY tldr", "LIBRARY reason"], text => Assert.Contains(text, after));
         Assert.Empty(await H.Taste.ListRatingIdsAsync(default));
+    }
+
+    [Fact]
+    public async Task A_verdict_that_was_being_made_during_the_reset_does_not_bring_the_text_back()
+    {
+        await RatedAsync("aaaaaaaaaaa", "LIBRARY"); // made with a description of the owner's that is not there any more
+
+        Assert.DoesNotContain("OWNERSTEXT", await EverythingAsync());
     }
 
     [Fact]

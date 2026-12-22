@@ -51,6 +51,7 @@ builder.Services.AddSingleton<FragmentRenderer>();
 builder.Services.AddSingleton<ItemViewLoader>();
 builder.Services.AddSingleton<LibraryPageLoader>();
 builder.Services.AddSingleton<RatingsPageLoader>();
+builder.Services.AddSingleton<CheckViewLoader>();
 builder.Services.AddRazorPages();
 
 var app = builder.Build();

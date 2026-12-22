@@ -32,6 +32,10 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
 
     public DbSet<TasteText> TasteTexts => Set<TasteText>();
 
+    public DbSet<TasteCheck> TasteChecks => Set<TasteCheck>();
+
+    public DbSet<CheckResult> CheckResults => Set<CheckResult>();
+
     public DbSet<LlmCallRecord> LlmCalls => Set<LlmCallRecord>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -41,6 +45,7 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
         configurationBuilder.Properties<TranscriptKind>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<Verdict>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<SuggestionState>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<TasteCheckState>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<Completeness>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<LlmCallOutcome>().HaveConversion<string>().HaveMaxLength(32);
     }
@@ -151,6 +156,27 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(t => t.Text).HasMaxLength(TasteText.MaxLength);
         });
 
+        modelBuilder.Entity<TasteCheck>(e =>
+        {
+            e.ToTable("TasteChecks");
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Id).HasMaxLength(IdLength).IsFixedLength();
+            e.Property(c => c.Provider).HasMaxLength(100);
+            e.Property(c => c.Model).HasMaxLength(200);
+            e.Property(c => c.TasteHash).HasMaxLength(HashLength);
+        });
+
+        modelBuilder.Entity<CheckResult>(e =>
+        {
+            e.ToTable("CheckResults");
+            e.HasKey(r => new { r.CheckId, r.RatingId });
+            e.Property(r => r.CheckId).HasMaxLength(IdLength).IsFixedLength();
+            e.Property(r => r.RatingId).HasMaxLength(IdLength).IsFixedLength();
+            e.Ignore(r => r.Failed);
+            e.HasOne<TasteCheck>().WithMany().HasForeignKey(r => r.CheckId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Rating>().WithMany().HasForeignKey(r => r.RatingId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<LlmCallRecord>(e =>
         {
             e.ToTable("LlmCalls");
@@ -158,6 +184,8 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(r => r.Id).HasMaxLength(IdLength).IsFixedLength();
             e.Property(r => r.ItemId).HasMaxLength(IdLength).IsFixedLength();
             e.HasOne<Item>().WithMany().HasForeignKey(r => r.ItemId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(r => r.CheckId).HasMaxLength(IdLength).IsFixedLength();
+            e.HasOne<TasteCheck>().WithMany().HasForeignKey(r => r.CheckId).OnDelete(DeleteBehavior.SetNull);
             e.Property(r => r.Task).HasMaxLength(100);
             e.Property(r => r.Provider).HasMaxLength(100);
             e.Property(r => r.Model).HasMaxLength(200);

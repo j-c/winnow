@@ -52,6 +52,16 @@ public abstract class MigrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Model_calls_of_v010_are_kept_with_their_item_and_belong_to_no_check()
+    {
+        await using var db = await H.Factory.CreateDbContextAsync();
+
+        var call = Assert.Single(await db.LlmCalls.ToListAsync());
+
+        Assert.Equal((V010Seed.Call, V010Seed.Skip, null, 1000, 200), (call.Id, call.ItemId, call.CheckId, call.InputTokens, call.OutputTokens));
+    }
+
+    [Fact]
     public async Task A_rating_given_before_the_later_migrations_is_kept_with_what_it_answers()
     {
         var rated = Assert.Single(await H.Taste.ListRatedAsync(null, default));

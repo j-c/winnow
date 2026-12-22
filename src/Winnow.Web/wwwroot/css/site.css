@@ -114,6 +114,7 @@ input[type="text"], input[type="url"], input[type="password"] {
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .signout { margin: 0; }
 .badge.quiet { border-color: var(--border); }
+li .badge { margin-inline: 4px; }
 .again { display: inline-flex; align-items: center; min-height: 44px; }
 button.link { background: none; color: var(--accent); text-decoration: underline; padding: 0 8px; }
 .stack { display: grid; gap: 8px; max-width: 24rem; }
@@ -142,6 +143,13 @@ button.danger { background: var(--danger); color: #fff; }
 .description label { display: block; margin-bottom: 8px; font-weight: 600; }
 details summary { min-height: var(--touch); line-height: var(--touch); cursor: pointer; }
 .note summary { line-height: 1.5; }
+
+.counts { width: 100%; border-collapse: collapse; margin: 16px 0; }
+.counts caption { text-align: start; margin-bottom: 8px; }
+.counts th, .counts td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--border); text-align: start; font-weight: 400; }
+.counts thead th { color: var(--muted); font-size: 0.875rem; vertical-align: bottom; }
+.counts .total th, .counts .total td { font-weight: 600; }
+progress { width: 100%; accent-color: var(--accent); }
 
 /* What watching adds beyond the gist (spec 003). Filler is named in words; its colour only makes it step back. */
 .additions-list { list-style: none; margin: 0; padding: 0; }

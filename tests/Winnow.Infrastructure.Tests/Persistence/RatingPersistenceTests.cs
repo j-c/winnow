@@ -247,13 +247,13 @@ public abstract class RatingPersistenceTests : IAsyncLifetime
         Assert.Null(await H.Taste.GetDescriptionAsync(default));
         var item = NewItem("aaaaaaaaaaa");
         await H.Repository.AddAsync(item, default);
+        await H.Taste.SaveDescriptionAsync(TasteDescription.Create("first", "default", Now), default);
         foreach (var (text, own) in new[] { ("default", false), ("mine", true) })
         {
             var taste = TasteText.Create(text, own, Now);
             await H.Taste.AddSuggestionAsync(Suggestion.Create(H.Ids.NewId(), item.Id, new VerdictDraft(Verdict.Watch, "r", false, [], "p", "m"), taste.Hash, [], Now), taste, default);
         }
 
-        await H.Taste.SaveDescriptionAsync(TasteDescription.Create("first", "default", Now), default);
         await H.Taste.SaveDescriptionAsync(TasteDescription.Create("Zweite ✓", "default", Now.AddDays(1)), default);
 
         var stored = await H.Taste.GetDescriptionAsync(default);

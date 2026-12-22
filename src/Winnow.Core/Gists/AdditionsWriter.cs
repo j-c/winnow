@@ -19,13 +19,13 @@ public sealed class AdditionsWriter(ILlmClient llm, ILlmTaskCatalog tasks, GistP
 
     private const int MaxHalvings = 3;
 
-    public async Task<AdditionsResult> WriteAsync(Gist gist, Transcript transcript, int? durationSeconds, CancellationToken cancellationToken)
+    public async Task<AdditionsResult> WriteAsync(Gist gist, Transcript transcript, int? durationSeconds, CancellationToken cancellationToken, string? checkId = null)
     {
         var gistText = GistText(gist);
         for (var halvings = 0; ; halvings++)
         {
             var sections = Sections(transcript, gistText, 1 << halvings);
-            var (found, error) = await ReadAsync(gist, gistText, transcript, sections, cancellationToken);
+            var (found, error) = await ReadAsync(gist, gistText, transcript, sections, checkId, cancellationToken);
             if (error is { Kind: LlmErrorKind.ContextTooLong } && halvings < MaxHalvings)
             {
                 // The estimate was too optimistic for this model: try again with smaller sections.
@@ -59,7 +59,7 @@ public sealed class AdditionsWriter(ILlmClient llm, ILlmTaskCatalog tasks, GistP
     }
 
     private async Task<(List<AdditionOutput> Found, LlmError? Error)> ReadAsync(
-        Gist gist, string gistText, Transcript transcript, IReadOnlyList<TranscriptSection> sections, CancellationToken ct)
+        Gist gist, string gistText, Transcript transcript, IReadOnlyList<TranscriptSection> sections, string? checkId, CancellationToken ct)
     {
         var system = PromptTemplates.Fill(
             PromptTemplates.Load(PromptTemplates.AdditionsSystem),
@@ -79,7 +79,8 @@ public sealed class AdditionsWriter(ILlmClient llm, ILlmTaskCatalog tasks, GistP
                 $"The gist:\n{gistText}\n\nCaptions:\n{GistPipeline.TranscriptBody(section.Segments)}",
                 PromptTemplates.Load(PromptTemplates.AdditionsSchema),
                 gist.ItemId,
-                tasks.Get(TaskName).MaxOutputTokens);
+                tasks.Get(TaskName).MaxOutputTokens,
+                checkId);
             var result = await llm.CompleteStructuredAsync<AdditionsOutput>(request, ct);
             if (result.Error is { Kind: LlmErrorKind.Cancelled })
             {

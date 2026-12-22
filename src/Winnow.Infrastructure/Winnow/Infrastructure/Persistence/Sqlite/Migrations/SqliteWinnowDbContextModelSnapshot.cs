@@ -205,6 +205,11 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .IsFixedLength();
 
+                    b.Property<string>("CheckId")
+                        .HasMaxLength(26)
+                        .HasColumnType("TEXT")
+                        .IsFixedLength();
+
                     b.Property<long>("CreatedAt")
                         .HasColumnType("INTEGER");
 
@@ -259,9 +264,52 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CheckId");
+
                     b.HasIndex("ItemId");
 
                     b.ToTable("LlmCalls", (string)null);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Taste.CheckResult", b =>
+                {
+                    b.Property<string>("CheckId")
+                        .HasMaxLength(26)
+                        .HasColumnType("TEXT")
+                        .IsFixedLength();
+
+                    b.Property<string>("RatingId")
+                        .HasMaxLength(26)
+                        .HasColumnType("TEXT")
+                        .IsFixedLength();
+
+                    b.Property<bool>("CurrentCloseCall")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CurrentVerdict")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("DefaultCloseCall")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DefaultVerdict")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnersVerdict")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Watched")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CheckId", "RatingId");
+
+                    b.HasIndex("RatingId");
+
+                    b.ToTable("CheckResults", (string)null);
                 });
 
             modelBuilder.Entity("Winnow.Core.Taste.Rating", b =>
@@ -372,6 +420,56 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                     b.ToTable("Suggestions", (string)null);
                 });
 
+            modelBuilder.Entity("Winnow.Core.Taste.TasteCheck", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(26)
+                        .HasColumnType("TEXT")
+                        .IsFixedLength();
+
+                    b.Property<int>("Done")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("EndedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("InputTokens")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OutputTokens")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("StartedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TasteHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TasteChecks", (string)null);
+                });
+
             modelBuilder.Entity("Winnow.Core.Taste.TasteDescription", b =>
                 {
                     b.Property<int>("Id")
@@ -466,10 +564,30 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
 
             modelBuilder.Entity("Winnow.Core.Llm.LlmCallRecord", b =>
                 {
+                    b.HasOne("Winnow.Core.Taste.TasteCheck", null)
+                        .WithMany()
+                        .HasForeignKey("CheckId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Winnow.Core.Items.Item", null)
                         .WithMany()
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Taste.CheckResult", b =>
+                {
+                    b.HasOne("Winnow.Core.Taste.TasteCheck", null)
+                        .WithMany()
+                        .HasForeignKey("CheckId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Winnow.Core.Taste.Rating", null)
+                        .WithMany()
+                        .HasForeignKey("RatingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Winnow.Core.Taste.Rating", b =>

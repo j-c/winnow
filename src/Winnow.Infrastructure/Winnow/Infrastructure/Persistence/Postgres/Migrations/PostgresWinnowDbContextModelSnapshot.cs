@@ -210,6 +210,11 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                         .HasColumnType("character(26)")
                         .IsFixedLength();
 
+                    b.Property<string>("CheckId")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .IsFixedLength();
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -264,9 +269,52 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CheckId");
+
                     b.HasIndex("ItemId");
 
                     b.ToTable("LlmCalls", (string)null);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Taste.CheckResult", b =>
+                {
+                    b.Property<string>("CheckId")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .IsFixedLength();
+
+                    b.Property<string>("RatingId")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .IsFixedLength();
+
+                    b.Property<bool>("CurrentCloseCall")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CurrentVerdict")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<bool>("DefaultCloseCall")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("DefaultVerdict")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("OwnersVerdict")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<bool>("Watched")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("CheckId", "RatingId");
+
+                    b.HasIndex("RatingId");
+
+                    b.ToTable("CheckResults", (string)null);
                 });
 
             modelBuilder.Entity("Winnow.Core.Taste.Rating", b =>
@@ -377,6 +425,56 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                     b.ToTable("Suggestions", (string)null);
                 });
 
+            modelBuilder.Entity("Winnow.Core.Taste.TasteCheck", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .IsFixedLength();
+
+                    b.Property<int>("Done")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("InputTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("OutputTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("TasteHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TasteChecks", (string)null);
+                });
+
             modelBuilder.Entity("Winnow.Core.Taste.TasteDescription", b =>
                 {
                     b.Property<int>("Id")
@@ -471,10 +569,30 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
 
             modelBuilder.Entity("Winnow.Core.Llm.LlmCallRecord", b =>
                 {
+                    b.HasOne("Winnow.Core.Taste.TasteCheck", null)
+                        .WithMany()
+                        .HasForeignKey("CheckId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Winnow.Core.Items.Item", null)
                         .WithMany()
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Taste.CheckResult", b =>
+                {
+                    b.HasOne("Winnow.Core.Taste.TasteCheck", null)
+                        .WithMany()
+                        .HasForeignKey("CheckId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Winnow.Core.Taste.Rating", null)
+                        .WithMany()
+                        .HasForeignKey("RatingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Winnow.Core.Taste.Rating", b =>

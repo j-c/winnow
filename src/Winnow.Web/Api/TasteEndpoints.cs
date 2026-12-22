@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Taste;
+using Winnow.Infrastructure.Processing;
 using Winnow.Web.Api.Contracts;
 using Winnow.Web.Rendering;
 
@@ -77,7 +78,37 @@ public static class TasteEndpoints
             .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
             .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson);
 
+        taste.MapGet("/check", async (CheckViewLoader loader, CancellationToken ct) => Results.Ok((await loader.LoadAsync(ct, alwaysPlan: true)).ToDto()))
+            .WithName("getCheck")
+            .Produces<TasteCheckStatus>()
+            .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson);
+
+        taste.MapPost("/check", StartCheckAsync)
+            .WithName("startCheck")
+            .Produces<TasteCheckStatus>(StatusCodes.Status202Accepted)
+            .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status409Conflict, ProblemJson);
+
+        taste.MapDelete("/check", StopCheckAsync)
+            .WithName("stopCheck")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson);
+
         return routes;
+    }
+
+    private static async Task<IResult> StartCheckAsync(TasteCheckRunner runner, CheckViewLoader loader, CancellationToken ct) =>
+        await runner.TryStartAsync(ct) switch
+        {
+            CheckStart.Started => Results.Accepted("/api/v1/taste/check", (await loader.LoadAsync(ct, alwaysPlan: true)).ToDto()),
+            CheckStart.AlreadyRunning => Problems.CheckRunning(),
+            _ => Problems.NothingRated(),
+        };
+
+    private static async Task<IResult> StopCheckAsync(TasteCheckRunner runner, CancellationToken ct)
+    {
+        await runner.StopCheckAsync(ct);
+        return Results.NoContent();
     }
 
     private static IResult Export(TasteExport export) =>

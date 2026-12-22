@@ -4,7 +4,9 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Winnow.Core.Abstractions;
+using Winnow.Core.Gists;
 using Winnow.Core.Taste;
+using Winnow.Core.Transcripts;
 using Winnow.TestSupport;
 
 namespace Winnow.Web.Tests.Api;
@@ -143,5 +145,92 @@ public sealed class TasteApiTests : IDisposable
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync("/api/v1/taste/ratings", Ct)).StatusCode);
 
         Assert.Equal(0, (await GetAsync("/ratings")).GetProperty("ratings").GetArrayLength());
+    }
+
+    private async Task<JsonElement> UntilAsync(Func<JsonElement, bool> condition)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+        while (true)
+        {
+            var status = await GetAsync("/check");
+            if (condition(status))
+            {
+                return status;
+            }
+
+            Assert.True(DateTime.UtcNow < deadline, "It took too long: " + status);
+            await Task.Delay(20, Ct);
+        }
+    }
+
+    private static bool IsNull(JsonElement status, string name) => status.GetProperty(name).ValueKind == JsonValueKind.Null;
+
+    [Fact]
+    public async Task The_plan_of_a_check_counts_every_part_of_long_captions()
+    {
+        await AssertProblemAsync(await _client.PostAsync("/api/v1/taste/check", null, Ct), HttpStatusCode.Conflict, "nothing_rated");
+        await RatedAsync("aaaaaaaaaaa");
+        var longOne = await _app.SeedGistAsync("bbbbbbbbbbb", additions: null, cancellationToken: Ct);
+        var words = new string('w', 2000);
+        await _app.Services.GetRequiredService<IItemRepository>().SaveTranscriptAsync(
+            Transcript.Create(longOne, "en", TranscriptKind.Human, Enumerable.Range(0, 1000).Select(i => new TranscriptSegment(i, 1, words))), Ct);
+        await _client.PutAsJsonAsync($"/api/v1/items/{longOne}/rating", new { verdict = "skip" }, Ct);
+
+        var plan = (await GetAsync("/check")).GetProperty("plan");
+
+        Assert.Equal((2, 1), (plan.GetProperty("gists").GetInt32(), plan.GetProperty("missingAdditions").GetInt32()));
+        // Two million characters do not fit into one call. The parts are those that AdditionsWriter would read.
+        var parts = _app.Services.GetRequiredService<AdditionsWriter>().CountCalls(
+            (await _app.Services.GetRequiredService<IItemRepository>().GetGistAsync(longOne, Ct))!, (await _app.Services.GetRequiredService<IItemRepository>().GetTranscriptAsync(longOne, Ct))!);
+        Assert.InRange(parts, 2, 100);
+        Assert.Equal(4 + parts, plan.GetProperty("modelCalls").GetInt32());
+        Assert.Empty(_app.Llm.Requests);
+    }
+
+    [Fact]
+    public async Task A_check_is_started_followed_and_read()
+    {
+        using var gate = new ManualResetEventSlim(false);
+        var (item, rating) = await RatedAsync("aaaaaaaaaaa");
+        _app.Llm.Recorder = _app.Services.GetRequiredService<ILlmCallRecorder>();
+        _app.Llm.ReturnsVerdictAfter(gate, "skip", "Slow.").ReturnsVerdict("watch");
+
+        var started = await _client.PostAsync("/api/v1/taste/check", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
+        var running = (await JsonAsync(started)).GetProperty("running");
+        Assert.Equal((1, 0), (running.GetProperty("total").GetInt32(), running.GetProperty("done").GetInt32()));
+        await AssertProblemAsync(await _client.PostAsync("/api/v1/taste/check", null, Ct), HttpStatusCode.Conflict, "check_running");
+        gate.Set();
+
+        var status = await UntilAsync(s => !IsNull(s, "latest"));
+        Assert.True(IsNull(status, "running") && IsNull(status, "unfinished"));
+        var latest = status.GetProperty("latest");
+        Assert.Equal((200, 100, true, 0, false), (
+            latest.GetProperty("inputTokens").GetInt32(), latest.GetProperty("outputTokens").GetInt32(), latest.GetProperty("tooFew").GetBoolean(),
+            latest.GetProperty("failed").GetInt32(), latest.GetProperty("tasteChangedSince").GetBoolean()));
+        Assert.Equal((1, 1), (latest.GetProperty("default").GetProperty("agreed").GetInt32(), latest.GetProperty("default").GetProperty("of").GetInt32()));
+        Assert.Equal(0, latest.GetProperty("current").GetProperty("agreed").GetInt32());
+        Assert.Equal(1, latest.GetProperty("current").GetProperty("byVerdict").GetProperty("skip").GetProperty("of").GetInt32());
+        var difference = Assert.Single(latest.GetProperty("differences").EnumerateArray());
+        Assert.Equal((rating, item, "skip", "watch"), (
+            difference.GetProperty("ratingId").GetString(), difference.GetProperty("itemId").GetString(), difference.GetProperty("ownersVerdict").GetString(), difference.GetProperty("verdict").GetString()));
+    }
+
+    [Fact]
+    public async Task A_check_can_be_stopped_and_says_so()
+    {
+        using var gate = new ManualResetEventSlim(false);
+        await RatedAsync("aaaaaaaaaaa");
+        _app.Llm.ReturnsVerdictAfter(gate, "skip", "Slow.");
+        await _client.PostAsync("/api/v1/taste/check", null, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync("/api/v1/taste/check", Ct)).StatusCode);
+
+        var status = await GetAsync("/check");
+        Assert.True(IsNull(status, "running") && IsNull(status, "latest"));
+        Assert.Equal(("stopped", 0, 1), (
+            status.GetProperty("unfinished").GetProperty("state").GetString(), status.GetProperty("unfinished").GetProperty("done").GetInt32(), status.GetProperty("unfinished").GetProperty("total").GetInt32()));
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync("/api/v1/taste/check", Ct)).StatusCode);
     }
 }

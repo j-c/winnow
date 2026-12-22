@@ -10,6 +10,8 @@ public static class ProblemCodes
     public const string NotFound = "not_found";
     public const string NotRetryable = "not_retryable";
     public const string NotFinished = "not_finished";
+    public const string CheckRunning = "check_running";
+    public const string NothingRated = "nothing_rated";
 }
 
 public static class Problems
@@ -42,4 +44,10 @@ public static class Problems
 
     public static IResult NotFinished() =>
         Create(StatusCodes.Status409Conflict, ProblemCodes.NotFinished, "The item is not finished yet");
+
+    public static IResult CheckRunning() =>
+        Create(StatusCodes.Status409Conflict, ProblemCodes.CheckRunning, "A check is running already");
+
+    public static IResult NothingRated() =>
+        Create(StatusCodes.Status409Conflict, ProblemCodes.NothingRated, "Nothing has been rated yet");
 }

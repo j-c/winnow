@@ -46,7 +46,7 @@ Removing the two fields breaks clients of v0.1.0. That is allowed before 1.0 and
 | `GET`, `PUT`, `DELETE /api/v1/taste/ratings/{ratingId}` | For ratings whose gist was deleted, too |
 | `DELETE /api/v1/taste/ratings` | 204: all ratings, with everything kept for them |
 | `GET /api/v1/taste/export` | 200, the [export file](./taste-export.md) as a download |
-| `GET /api/v1/taste/check` | 200 `plan` (`gists`, `missingAdditions`, `modelCalls`), `running` (nullable), `latest` (nullable) |
+| `GET /api/v1/taste/check` | 200 `plan` (`gists`, `missingAdditions`, `modelCalls`), `running`, `unfinished` and `latest` (each nullable) |
 | `POST /api/v1/taste/check` | 202. 409 `check_running`. 409 `nothing_rated` |
 | `DELETE /api/v1/taste/check` | 204: stops the running one |
 
@@ -56,5 +56,8 @@ does not belong to the item gives 400.
 `modelCalls` counts two calls for each gist and one for each part of the captions that a missing list is written from. Repeats after an error come on
 top.
 
-`latest` has `finishedAt`, `model`, `inputTokens`, `outputTokens`, `tooFew` (under 10), `failed`, and for `default` and `current` each:
+`running` has `startedAt`, `total` and `done`. `unfinished` is the last check when it was stopped or interrupted; it also has `state`, `endedAt`
+and its tokens.
+
+`latest` has `finishedAt`, `provider`, `model`, `inputTokens`, `outputTokens`, `tasteChangedSince`, `tooFew` (under 10), `failed`, and for `default` and `current` each:
 `agreed`, `of`, `byVerdict`, `watchedAgreed`, `watchedOf`. It also has `wrongSkips`, `wrongSkipsMarkedClose` and `differences[]`.

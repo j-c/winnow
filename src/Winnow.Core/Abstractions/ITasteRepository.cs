@@ -58,7 +58,7 @@ public interface ITasteRepository
     /// </summary>
     Task<bool> ForgetRatingAsync(string ratingId, CancellationToken cancellationToken);
 
-    /// <summary>Forgets all ratings, with everything that was kept for them. Gists in the library stay.</summary>
+    /// <summary>Forgets all ratings, with everything that was kept for them, and the checks made with them. Gists in the library stay.</summary>
     Task ForgetAllRatingsAsync(CancellationToken cancellationToken);
 
     /// <summary>The owner's description; null while the default is in use.</summary>

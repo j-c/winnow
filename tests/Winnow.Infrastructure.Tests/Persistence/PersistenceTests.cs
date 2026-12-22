@@ -343,6 +343,7 @@ public abstract class PersistenceTests : IAsyncLifetime
         var item = NewItem();
         await H.Repository.AddAsync(item, default);
         var taste = TasteText.Create("Kurz, bitte. ✓", isOwners: true, H.Clock.GetUtcNow());
+        await H.Taste.SaveDescriptionAsync(TasteDescription.Create(taste.Text, TasteText.Default, H.Clock.GetUtcNow()), default);
         var older = NewSuggestion(item.Id, taste, "older");
         var newer = NewSuggestion(item.Id, taste, "newer", Verdict.Skim, new(JumpTarget.KeyPoint, 2), new(JumpTarget.Addition, 1));
 

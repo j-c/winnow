@@ -84,6 +84,43 @@ public sealed record DescribeRequest(string? Text);
 /// <param name="DefaultChanged">The default is another one than when the owner wrote theirs.</param>
 public sealed record Description(string Text, bool IsDefault, string DefaultText, bool DefaultChanged, DateTimeOffset? UpdatedAt);
 
+/// <summary>Everything about checks of the owner's taste (003 US5).</summary>
+/// <param name="Unfinished">The last check, when it was stopped or interrupted.</param>
+/// <param name="Latest">The last check that went through.</param>
+public sealed record TasteCheckStatus(CheckPlan Plan, RunningCheck? Running, UnfinishedCheck? Unfinished, CheckOutcome? Latest);
+
+/// <param name="ModelCalls">As long as none has to be repeated.</param>
+public sealed record CheckPlan(int Gists, int MissingAdditions, int ModelCalls);
+
+public sealed record RunningCheck(DateTimeOffset StartedAt, int Total, int Done);
+
+public sealed record UnfinishedCheck(string State, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int Total, int Done, int InputTokens, int OutputTokens);
+
+public sealed record CheckOutcome(
+    DateTimeOffset FinishedAt,
+    string Provider,
+    string Model,
+    int InputTokens,
+    int OutputTokens,
+    bool TasteChangedSince,
+    bool TooFew,
+    int Failed,
+    CheckCounts Default,
+    CheckCounts Current,
+    int WrongSkips,
+    int WrongSkipsMarkedClose,
+    IReadOnlyList<CheckDifference> Differences);
+
+/// <summary>On how many of how many gists the verdict is the same as the owner's.</summary>
+public sealed record CheckCounts(int Agreed, int Of, CountsByVerdict ByVerdict, int WatchedAgreed, int WatchedOf);
+
+public sealed record CountsByVerdict(CheckCount Watch, CheckCount Skim, CheckCount Skip);
+
+public sealed record CheckCount(int Agreed, int Of);
+
+/// <param name="ItemId">Null for a deleted gist.</param>
+public sealed record CheckDifference(string RatingId, string? ItemId, string? Title, string VideoUrl, string OwnersVerdict, string Verdict, bool CloseCall);
+
 /// <summary>What Winnow had suggested when the owner rated.</summary>
 public sealed record Suggested(string Verdict, string Reason);
 

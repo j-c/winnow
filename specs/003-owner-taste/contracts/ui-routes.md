@@ -47,6 +47,7 @@ The page header gets a link "Taste".
 - **While a live update redraws the gist**, text typed into the reason field is kept, with the focus and the cursor.
 - **Library row**: the owner's verdict as "You: …", otherwise the suggestion, with "Close call" where it applies. Order and number of rows do
   not depend on it.
+- **Check running**: "Checking… 5 of 30" with a progress bar and "Stop", over the live stream `/events?view=check`; the last result stays below it.
 - **Check with fewer than 10 rated gists**: the result, with "Too few ratings to conclude anything".
 - **Check**: tokens and model are in a folded "Details".
 

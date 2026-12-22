@@ -32,6 +32,7 @@ public sealed class PersistenceHarness : IAsyncDisposable
         Ids = new UlidGenerator(Clock);
         Repository = new ItemRepository(factory);
         Taste = new TasteRepository(factory);
+        Checks = new TasteCheckRepository(factory);
         Queue = new ItemQueue(factory, Clock);
         Recorder = new LlmCallRecorder(factory, NullLogger<LlmCallRecorder>.Instance);
     }
@@ -47,6 +48,8 @@ public sealed class PersistenceHarness : IAsyncDisposable
     public ItemRepository Repository { get; }
 
     public TasteRepository Taste { get; }
+
+    public TasteCheckRepository Checks { get; }
 
     public ItemQueue Queue { get; }
 

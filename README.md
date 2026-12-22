@@ -25,6 +25,8 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
   model. What a gist says never depends on your taste.
 - **Your taste is yours.** One page has the description of what is worth your time, in plain words, and everything you have rated. Rewrite it,
   correct or remove a rating, download it all as one readable file, or start again.
+- **See whether it helps.** A check judges everything you rated again, with the default taste and with yours, and shows how often each agrees
+  with you.
 - **A library.** Newest first with infinite scroll, duplicates detected (the same video in any URL form), delete with confirmation.
 - **An HTTP API** with the same abilities as the web UI ([`/openapi/v1.json`](./specs/001-youtube-gist/contracts/openapi.yaml)).
 - **Mobile first.** Made for a phone screen; light and dark follow your system.

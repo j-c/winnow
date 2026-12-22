@@ -87,6 +87,48 @@ public static class DtoMapper
         answered is null ? null : new Suggested(answered.Verdict.Wire(), answered.Reason),
         rating.RatedAt);
 
+    public static TasteCheckStatus ToDto(this Rendering.TasteCheckView view) => new(
+        new CheckPlan(view.Plan!.Gists, view.Plan.MissingAdditions, view.Plan.ModelCalls),
+        view.Running is { } running ? new RunningCheck(running.StartedAt, running.Total, running.Done) : null,
+        view.Unfinished is { } u
+            ? new UnfinishedCheck(u.State == Core.Taste.TasteCheckState.Stopped ? "stopped" : "interrupted", u.StartedAt, u.EndedAt, u.Total, u.Done, u.InputTokens, u.OutputTokens)
+            : null,
+        view.Latest is { } latest ? ToOutcome(latest) : null);
+
+    private static CheckOutcome ToOutcome(Rendering.FinishedCheck latest) => new(
+        latest.Check.EndedAt!.Value,
+        latest.Check.Provider,
+        latest.Check.Model,
+        latest.Check.InputTokens,
+        latest.Check.OutputTokens,
+        latest.TasteChangedSince,
+        latest.Summary.TooFew,
+        latest.Summary.Failed,
+        ToCounts(latest.Summary.Default),
+        ToCounts(latest.Summary.Current),
+        latest.Summary.WrongSkips,
+        latest.Summary.WrongSkipsMarkedClose,
+        [.. latest.Differences.Select(d => new CheckDifference(
+            d.Result.RatingId,
+            d.Rated.Item.RemovedAt is null ? d.Rated.Item.Id : null,
+            d.Rated.Item.Title,
+            YouTubeVideoId.FromValue(d.Rated.Item.VideoId).WatchUrl(),
+            d.Result.OwnersVerdict.Wire(),
+            d.Result.CurrentVerdict!.Value.Wire(),
+            d.Result.CurrentCloseCall))]);
+
+    private static CheckCounts ToCounts(Core.Taste.AgreementWithOwner counts)
+    {
+        return new CheckCounts(
+            counts.Total.Agreed,
+            counts.Total.Of,
+            new CountsByVerdict(Of(Core.Gists.Verdict.Watch), Of(Core.Gists.Verdict.Skim), Of(Core.Gists.Verdict.Skip)),
+            counts.Watched.Agreed,
+            counts.Watched.Of);
+
+        CheckCount Of(Core.Gists.Verdict verdict) => new(counts.ByVerdict[verdict].Agreed, counts.ByVerdict[verdict].Of);
+    }
+
     public static Gist ToDto(this Core.Gists.Gist gist, Item item, Core.Transcripts.Transcript? transcript, Core.Taste.Suggestion? suggestion, Rating? rating = null,
         Core.Taste.SuggestionBasis? basis = null)
     {

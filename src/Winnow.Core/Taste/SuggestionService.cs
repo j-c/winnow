@@ -87,16 +87,14 @@ public sealed class SuggestionService(
 
     private async Task<bool> MakeCoreAsync(Item item, CancellationToken ct)
     {
-        if (await WithAdditionsAsync(item, ct) is not { } gist)
+        if (await WithAdditionsAsync(item, null, ct) is not { } gist)
         {
             return false;
         }
 
         var current = await description.GetAsync(ct);
         var ratings = RatingSelector.Select(item, await taste.ListRatedAsync(null, ct), settings.RatingLimit);
-        var result = await RetryAsync(
-            item.Id, VerdictMaker.TaskName, () => maker.MakeAsync(gist, item.DurationSeconds, current.Text, ratings, ct), r => r.Error, ct);
-        if (result.Verdict is not { } verdict)
+        if (await JudgeAsync(item, gist, current.Text, ratings, null, ct) is not { } verdict)
         {
             return false;
         }
@@ -107,8 +105,32 @@ public sealed class SuggestionService(
         return true;
     }
 
+    /// <summary>
+    /// Judges a rated gist with the default taste and with the owner's, without storing either (003 FR-030). A missing list of what watching
+    /// adds is written first and kept. Returns null when one of these steps failed.
+    /// </summary>
+    /// <param name="rated">The item to judge. Its own rating is never given to the model.</param>
+    /// <param name="ratings">All ratings to learn from.</param>
+    public async Task<Judgement?> JudgeTwiceAsync(RatedItem rated, IEnumerable<RatedItem> ratings, CurrentTaste current, string checkId, CancellationToken cancellationToken)
+    {
+        var item = rated.Item;
+        var used = RatingSelector.Select(item, ratings, settings.RatingLimit);
+        return await WithAdditionsAsync(item, checkId, cancellationToken) is { } gist
+            && await JudgeAsync(item, gist, current.DefaultText, [], checkId, cancellationToken) is { } byDefault
+            && await JudgeAsync(item, gist, current.Text, used, checkId, cancellationToken) is { } byCurrent
+            ? new Judgement(byDefault, byCurrent)
+            : null;
+    }
+
+    private async Task<VerdictDraft?> JudgeAsync(Item item, Gist gist, string text, IReadOnlyList<RatedItem> ratings, string? checkId, CancellationToken ct)
+    {
+        var result = await RetryAsync(
+            item.Id, VerdictMaker.TaskName, () => maker.MakeAsync(gist, item.DurationSeconds, text, ratings, ct, checkId), r => r.Error, ct);
+        return result.Verdict;
+    }
+
     /// <summary>The item's gist, with its additions written now if it is an older one without them.</summary>
-    private async Task<Gist?> WithAdditionsAsync(Item item, CancellationToken ct)
+    private async Task<Gist?> WithAdditionsAsync(Item item, string? checkId, CancellationToken ct)
     {
         if (await items.GetGistAsync(item.Id, ct) is not { } gist)
         {
@@ -126,7 +148,7 @@ public sealed class SuggestionService(
         }
 
         var result = await RetryAsync(
-            item.Id, AdditionsWriter.TaskName, () => writer.WriteAsync(gist, transcript, item.DurationSeconds, ct), r => r.Error, ct);
+            item.Id, AdditionsWriter.TaskName, () => writer.WriteAsync(gist, transcript, item.DurationSeconds, ct, checkId), r => r.Error, ct);
         if (result.Additions is not { } additions)
         {
             return null;

@@ -17,6 +17,7 @@ internal static class V010Seed
     public const string Skip = "01JD0000000000000000000003";
     public const string Failed = "01JD0000000000000000000004";
     public const string Rating = "01JD0000000000000000000009";
+    public const string Call = "01JD0000000000000000000008";
     public const string Queued = "01JD0000000000000000000005";
 
     public static readonly DateTimeOffset CreatedAt = new(2026, 11, 23, 12, 0, 0, TimeSpan.Zero);
@@ -60,6 +61,11 @@ internal static class V010Seed
         Gist(Watch, "Watch");
         Gist(Skim, "Skim", 2, 3);
         Gist(Skip, "Skip");
+        statements.Add(
+            $"""
+            INSERT INTO "LlmCalls" ("Id", "ItemId", "Task", "Provider", "Model", "InputTokens", "OutputTokens", "TotalTokens", "LatencyMs", "Outcome", "CreatedAt")
+            VALUES ('{Call}', '{Skip}', 'gist', 'main', 'model-x', 1000, 200, 1200, 5, 'Success', {Time(CreatedAt)})
+            """);
         foreach (var statement in statements)
         {
 #pragma warning disable EF1002 // Constants of this class only.

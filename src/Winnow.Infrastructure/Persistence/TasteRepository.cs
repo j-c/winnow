@@ -190,6 +190,7 @@ public sealed class TasteRepository(IDbContextFactory<WinnowDbContext> factory) 
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.TasteChecks.ExecuteDeleteAsync(cancellationToken);
         await db.Ratings.ExecuteDeleteAsync(cancellationToken);
         await Removed(db).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -229,11 +230,15 @@ public sealed class TasteRepository(IDbContextFactory<WinnowDbContext> factory) 
         return await db.TasteTexts.AsNoTracking().SingleOrDefaultAsync(t => t.Hash == hash, cancellationToken);
     }
 
-    /// <summary>Keeps each text once. Two workers may store the same one at the same moment; then the other one has done the work.</summary>
+    /// <summary>
+    /// Keeps each text once. Two workers may store the same one at the same moment; then the other one has done the work. A text of the owner's
+    /// that they reset while the verdict was being made must not come back (SC-009).
+    /// </summary>
     private async Task KeepTasteTextAsync(TasteText taste, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        if (await db.TasteTexts.AnyAsync(t => t.Hash == taste.Hash, cancellationToken))
+        if (await db.TasteTexts.AnyAsync(t => t.Hash == taste.Hash, cancellationToken)
+            || (taste.IsOwners && !await db.TasteDescriptions.AnyAsync(cancellationToken)))
         {
             return;
         }

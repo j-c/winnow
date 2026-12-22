@@ -17,12 +17,12 @@ public sealed partial class LlmCallRecorder(IDbContextFactory<WinnowDbContext> f
         {
             await SaveAsync(record, cancellationToken);
         }
-        catch (DbUpdateException) when (record.ItemId is not null)
+        catch (DbUpdateException) when (record.ItemId is not null || record.CheckId is not null)
         {
-            // The item was deleted while the call was in flight: keep the usage, drop the link.
+            // The item or the check was deleted while the call was in flight: keep the usage, drop the links.
             try
             {
-                await SaveAsync(record with { ItemId = null }, cancellationToken);
+                await SaveAsync(record with { ItemId = null, CheckId = null }, cancellationToken);
             }
             catch (DbUpdateException ex)
             {

@@ -151,6 +151,18 @@ the next suggestion on, without a restart.
 - An update can bring a better default description. You get it if you never changed yours. If you did, yours stays, and the page says that there is
   a new one to read.
 
+### Does it help?
+
+**Taste → Check** judges every gist you rated twice: with the default description and no ratings, and with your description and your other
+ratings (never the rating of the gist itself). It shows how often each agrees with you, and where yours still differs. With fewer than 10 ratings the
+numbers say nothing yet.
+
+- It takes two model calls for each rated gist. For gists made by v0.1.0 it first writes the list of what watching adds, which reads the captions
+  once more; that list is kept. The page says how many calls it will be before you start, and how many tokens it took afterwards.
+- It makes one call at a time beside the normal work, goes on when you close the page, and can be stopped. If Winnow restarts, it is not resumed:
+  start it again.
+- It changes no suggestion and no rating. The last result is kept until the next one, or until you forget all ratings.
+
 ## Behind a reverse proxy
 
 Winnow needs nothing from a proxy except to pass requests on. To let it see the real address and HTTPS, tell it which proxies to

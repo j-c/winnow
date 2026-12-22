@@ -40,6 +40,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddSingleton<SuggestionService>();
         services.TryAddSingleton<RatingService>();
         services.TryAddSingleton<TasteExport>();
+        services.TryAddSingleton<CheckPlanner>();
+        services.TryAddSingleton<TasteCheckRunner>();
+        services.AddHostedService(sp => sp.GetRequiredService<TasteCheckRunner>());
         services.TryAddSingleton<ItemProcessor>();
         services.TryAddSingleton<IItemProcessor>(sp => sp.GetRequiredService<ItemProcessor>());
         services.TryAddSingleton<SubmissionService>();
