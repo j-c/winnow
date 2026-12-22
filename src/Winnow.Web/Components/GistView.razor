@@ -3,7 +3,31 @@
     <p class="tldr">@Gist.Tldr</p>
 
     <aside class="verdict" aria-label="Suggestion">
-        <p>Suggestion: <strong>@Display.VerdictLabel(Gist.Verdict)</strong> — @Gist.VerdictReason</p>
+        @if (Suggestion is { } suggestion)
+        {
+            <p>
+                Suggestion: <strong>@Display.VerdictLabel(suggestion.Verdict)</strong>
+                @if (suggestion.CloseCall)
+                {
+                    <span class="badge quiet">Close call</span>
+                }
+                — @suggestion.Reason
+            </p>
+        }
+        @if (Item.SuggestionState == SuggestionState.Pending)
+        {
+            @* Asks for the current state each time the stream opens: what happened without a connection is not sent again. *@
+            <p class="note" role="status" hx-get="/items/@Item.Id/status" hx-trigger="htmx:sseOpen from:closest [sse-connect]" hx-target="closest article" hx-swap="outerHTML">
+                <span class="spinner" aria-hidden="true"></span> Making a new suggestion…
+            </p>
+        }
+        else if (Item.SuggestionState == SuggestionState.Failed)
+        {
+            <p class="note" role="note">
+                Winnow could not make a @(Suggestion is null ? "suggestion" : "new suggestion").
+                <a class="again" href="/items/@Item.Id/suggestion" hx-post="/items/@Item.Id/suggestion" hx-target="closest article" hx-swap="outerHTML">Try again</a>
+            </p>
+        }
         <p class="audience muted">Best for: @Gist.Audience</p>
     </aside>
 
@@ -14,7 +38,7 @@
             <li id="kp-@point.Ordinal">
                 <a class="time" href="@point.VideoUrl(video)" rel="noopener noreferrer" target="_blank" aria-label="Open the video at @Display.Clock(point.StartSeconds)">@Display.Clock(point.StartSeconds)</a>
                 <span class="kp-text">@point.Text</span>
-                @if (point.WorthJumpingTo)
+                @if (Suggestion?.MarksKeyPoint(point.Ordinal) == true)
                 {
                     <span class="badge">worth jumping to</span>
                 }
@@ -41,12 +65,19 @@
     }
 
     <p class="muted small">Gist by @Gist.Model (@Gist.Provider) in @Display.Language(Gist.Language).</p>
+    @if (Item.SuggestionState == SuggestionState.Ready)
+    {
+        <p class="small"><a class="again" href="/items/@Item.Id/suggestion" hx-post="/items/@Item.Id/suggestion" hx-target="closest article" hx-swap="outerHTML">Suggest again</a></p>
+    }
 </section>
 
 @code {
     [Parameter, EditorRequired] public Gist Gist { get; set; } = default!;
 
     [Parameter, EditorRequired] public Item Item { get; set; } = default!;
+
+    /// <summary>Winnow's current suggestion; null when none could be made.</summary>
+    [Parameter] public Suggestion? Suggestion { get; set; }
 
     /// <summary>Set by the page when it knows how the captions were produced.</summary>
     [Parameter] public string? CaptionNote { get; set; }

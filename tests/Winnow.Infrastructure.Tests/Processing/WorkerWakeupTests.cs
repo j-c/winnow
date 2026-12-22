@@ -47,6 +47,16 @@ public sealed class WorkerWakeupTests : IAsyncLifetime
                 _processed.Add(item.Id);
             }
         }
+
+        public async Task SuggestAgainAsync(Item item, CancellationToken cancellationToken)
+        {
+            item.FinishSuggestion(made: true, clock.GetUtcNow());
+            await repository.UpdateAsync(item, cancellationToken);
+            lock (_processed)
+            {
+                _processed.Add("again " + item.Id);
+            }
+        }
     }
 
     private sealed class FlakyQueue(IItemQueue inner, int failures) : IItemQueue
@@ -55,6 +65,9 @@ public sealed class WorkerWakeupTests : IAsyncLifetime
 
         public Task<Item?> ClaimNextAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken) =>
             Interlocked.Decrement(ref _remaining) >= 0 ? throw new InvalidOperationException("database is down") : inner.ClaimNextAsync(workerId, leaseDuration, cancellationToken);
+
+        public Task<Item?> ClaimNextSuggestionAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken) =>
+            inner.ClaimNextSuggestionAsync(workerId, leaseDuration, cancellationToken);
 
         public Task<DateTimeOffset?> GetNextDueAtAsync(CancellationToken cancellationToken) => inner.GetNextDueAtAsync(cancellationToken);
 

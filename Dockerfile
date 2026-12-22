@@ -9,8 +9,9 @@ COPY src/Winnow.Infrastructure/Winnow.Infrastructure.csproj src/Winnow.Infrastru
 COPY src/Winnow.Web/Winnow.Web.csproj src/Winnow.Web/
 RUN dotnet restore src/Winnow.Web/Winnow.Web.csproj
 COPY src/ src/
-# Winnow.Core embeds this schema as a resource.
+# Winnow.Core embeds these schemas as resources.
 COPY specs/001-youtube-gist/contracts/gist-output.schema.json specs/001-youtube-gist/contracts/
+COPY specs/003-owner-taste/contracts/verdict-output.schema.json specs/003-owner-taste/contracts/additions-output.schema.json specs/003-owner-taste/contracts/
 RUN dotnet publish src/Winnow.Web/Winnow.Web.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
 # ---- runtime ---------------------------------------------------------------

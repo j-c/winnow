@@ -2,6 +2,9 @@
 
 **Feature**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
 
+**Changed by** [spec 003](../003-owner-taste/data-model.md): `Gist.Verdict`, `Gist.VerdictReason` and `KeyPoint.WorthJumpingTo` moved to `Suggestion`; `Gist`
+has `Additions`, and `Item` has `SuggestionState`.
+
 All entities are stored in one database: SQLite by default, or PostgreSQL (research
 R7). The model is identical on both; only column types for JSON differ. Times are UTC.
 Identifiers are ULIDs (sortable by creation time, which gives newest-first order and

@@ -1,11 +1,12 @@
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
 namespace Winnow.Web.Components;
 
 /// <summary>Everything a fragment needs to draw one item.</summary>
-public sealed record ItemView(Item Item, Gist? Gist = null, Transcript? Transcript = null);
+public sealed record ItemView(Item Item, Gist? Gist = null, Transcript? Transcript = null, Suggestion? Suggestion = null);
 
 public static class Display
 {

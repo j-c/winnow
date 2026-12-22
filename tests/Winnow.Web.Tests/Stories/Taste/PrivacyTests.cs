@@ -1,0 +1,78 @@
+using System.Net;
+using System.Net.Http.Json;
+using Winnow.Core.Gists;
+using Winnow.Core.Items;
+using Winnow.Core.Llm;
+using Winnow.TestSupport;
+using Winnow.Web.Tests.Auth;
+
+namespace Winnow.Web.Tests.Stories.Taste;
+
+/// <summary>What the owner thinks of a video is nobody else's business (003 FR-028, FR-029), and only the owner gets at it (FR-034).</summary>
+public sealed class PrivacyTests : IDisposable
+{
+    private readonly WinnowAppFactory _app = new();
+
+    public void Dispose() => _app.Dispose();
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Making_a_suggestion_logs_neither_its_reason_nor_the_title_or_maker()
+    {
+        using var client = _app.CreateClient();
+        var good = await _app.SeedGistAsync("aaaaaaaaaaa", "Secret title", "Secret maker", additions: [new(100, "secret part", AdditionKind.Filler)], reason: "Secret reason.", cancellationToken: Ct);
+        var bad = await _app.SeedGistAsync("bbbbbbbbbbb", "Secret title", "Secret maker", additions: null, reason: "Secret reason.", cancellationToken: Ct);
+        _app.Llm.ReturnsVerdict("skip", "Another secret reason.");
+        await client.PostAsync($"/api/v1/items/{good}/suggestion", null, Ct);
+        await _app.WaitForItemAsync(good, i => i.SuggestionState == SuggestionState.Ready, Ct);
+        _app.Llm.Returns(new AdditionsOutput([new(9000, "secret part", "filler")])).FailsVerdict(LlmErrorKind.InvalidOutput);
+        await client.PostAsync($"/api/v1/items/{bad}/suggestion", null, Ct);
+        await _app.WaitForItemAsync(bad, i => i.SuggestionState == SuggestionState.Failed, Ct);
+
+        Assert.Contains("Task verdict for item", _app.Logs.All);
+        Assert.DoesNotContain("secret", _app.Logs.All, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("I want useful information", _app.Logs.All);
+    }
+
+    public static TheoryData<string, string> TasteRoutes => new()
+    {
+        { "GET", "/items/{id}/suggestion" },
+        { "POST", "/items/{id}/suggestion" },
+        { "POST", "/api/v1/items/{id}/suggestion" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TasteRoutes))]
+    public async Task Every_route_needs_a_session_when_authentication_is_on(string method, string route)
+    {
+        using var app = AuthTestHelpers.FormsApp();
+        using var client = app.CreateBrowser();
+        var id = await app.SeedGistAsync("aaaaaaaaaaa", additions: [], cancellationToken: Ct);
+
+        var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), route.Replace("{id}", id, StringComparison.Ordinal)), Ct);
+
+        Assert.Equal(route.StartsWith("/api/", StringComparison.Ordinal) ? HttpStatusCode.Unauthorized : HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Empty(app.Llm.Requests);
+    }
+
+    [Theory]
+    [MemberData(nameof(TasteRoutes))]
+    public async Task Every_unsafe_call_from_a_page_needs_the_antiforgery_token(string method, string route)
+    {
+        if (method == "GET")
+        {
+            return;
+        }
+
+        using var app = AuthTestHelpers.FormsApp();
+        using var client = app.CreateBrowser();
+        await client.LoginAsync();
+        var id = await app.SeedGistAsync("aaaaaaaaaaa", additions: [], cancellationToken: Ct);
+
+        var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), route.Replace("{id}", id, StringComparison.Ordinal)) { Content = JsonContent.Create(new { }) }, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(app.Llm.Requests);
+    }
+}

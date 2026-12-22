@@ -117,6 +117,8 @@ public sealed class SubmissionServiceTests
 
         public Task SaveGistAsync(Winnow.Core.Gists.Gist gist, CancellationToken cancellationToken) => inner.SaveGistAsync(gist, cancellationToken);
 
+        public Task SaveAdditionsAsync(Winnow.Core.Gists.Gist gist, CancellationToken cancellationToken) => inner.SaveAdditionsAsync(gist, cancellationToken);
+
         public Task<Winnow.Core.Gists.Gist?> GetGistAsync(string itemId, CancellationToken cancellationToken) => inner.GetGistAsync(itemId, cancellationToken);
     }
 

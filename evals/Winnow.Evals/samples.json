@@ -1,5 +1,10 @@
 {
-  "comment": "The review sample (SC-004). Each entry is a recorded caption track in tests/Fixtures/youtube. expect is 'gist', or 'insufficient_speech' for a video that should be refused. SC-004 asks for 10 gists. Entries without a fixture there need full recordings: see \"Full recordings for the evals\" in tests/Fixtures/README.md. verdicts is optional: what the written rules in gist.system.txt call for, decided before any model was run. Videos are chosen for their characteristics and say nothing about what anyone watches: never add one from a real person's library (constitution, Principle VI).",
+  "comment": "The review sample (SC-004). Each entry is a recorded caption track in tests/Fixtures/youtube. expect is 'gist', or 'insufficient_speech' for a video that should be refused. SC-004 asks for 10 gists. Entries without a fixture there need full recordings: see \"Full recordings for the evals\" in tests/Fixtures/README.md. verdicts is optional: what the written rules in taste-default.txt call for, decided before any model was run. Videos are chosen for their characteristics and say nothing about what anyone watches: never add one from a real person's library (constitution, Principle VI).",
+  "baseline": {
+    "comment": "Tokens of one gist with its verdict in v0.1.0, average of five runs, input plus five times output (specs/003-owner-taste, SC-011).",
+    "model": "gpt-6.1-sol",
+    "weightedTokens": { "8jS-vvNKrCE": 26644, "U4Jy8KiKzDE": 11073, "X4fcwA6MvWY": 11040, "N1sKsZjXh6w": 10865, "TeW89j0dTbw": 8572, "9qsTnljvXYY": 5030, "IZUYiTGcCUE": 4719 }
+  },
   "samples": [
     { "video": "Jcl3--cbULk", "track": "en", "kind": "human", "language": "en", "expect": "gist", "note": "26-minute conference keynote, human English captions" },
     { "video": "z04waXBXrAM", "track": "de", "kind": "human", "language": "de", "expect": "gist", "note": "76-second German video: quotes must stay German, the gist is in the configured language" },
@@ -8,11 +13,11 @@
     { "video": "aqz-KE-bpKQ", "track": "en-orig", "kind": "auto", "language": "en", "expect": "insufficient_speech", "note": "film without dialogue: sound tags and a few words the recogniser invented" },
     { "video": "8jS-vvNKrCE", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["watch"], "note": "70-minute lecture with Q&A, auto captions: substance throughout" },
     { "video": "UmBkHX_JlNE", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "note": "4-minute how-to, auto captions" },
-    { "video": "9qsTnljvXYY", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "18-minute staged challenge, auto captions: entertainment only" },
+    { "video": "9qsTnljvXYY", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "entertainment": true, "note": "18-minute staged challenge, auto captions: entertainment only" },
     { "video": "U4Jy8KiKzDE", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["watch", "skim"], "note": "20-minute explainer by one speaker, auto captions: teaches something, with digressions" },
     { "video": "N1sKsZjXh6w", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["watch", "skim"], "note": "16-minute light-hearted comparison by several speakers who know the craft: who said what is easy to get wrong" },
     { "video": "2hJkprFnzhY", "track": "en", "kind": "human", "language": "en", "expect": "gist", "note": "2 h 54 min podcast" },
-    { "video": "IZUYiTGcCUE", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "6-minute comedy sketch, auto captions: entertainment only" },
+    { "video": "IZUYiTGcCUE", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "entertainment": true, "note": "6-minute comedy sketch, auto captions: entertainment only" },
     { "video": "X4fcwA6MvWY", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "15-minute tips video by one speaker, auto captions: about ten general tips, each repeated at length, so the gist carries all of it" },
     { "video": "TeW89j0dTbw", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "12-minute workout video with commentary by one speaker, auto captions: a few specific training and nutrition points among merchandise plugs and asides, and the gist carries all of them" }
   ]

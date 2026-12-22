@@ -55,6 +55,15 @@ public sealed class Item
 
     public DateOnly? PublishedAt { get; private set; }
 
+    /// <summary>Only meaningful for a finished item (003 FR-016).</summary>
+    public SuggestionState SuggestionState { get; private set; }
+
+    /// <summary>A worker holds the item to make its suggestion again.</summary>
+    public bool IsMakingSuggestion => Status == ItemStatus.Done && SuggestionState == SuggestionState.Pending && LeaseOwner is not null;
+
+    /// <summary>Nothing more will happen to it by itself.</summary>
+    public bool IsSettled => Status == ItemStatus.Failed || (Status == ItemStatus.Done && SuggestionState != SuggestionState.Pending);
+
     public bool IsInProgress => Status is ItemStatus.FetchingCaptions or ItemStatus.Summarising;
 
     public bool CanRetryAutomatically => Attempts + 1 < MaxAutomaticAttempts;
@@ -107,7 +116,11 @@ public sealed class Item
     /// <summary>The owner is still working: push the lease out. Does not count as a change to the item.</summary>
     public void RenewLease(DateTimeOffset leaseExpiresAt)
     {
-        RequireInProgress("given a longer lease");
+        if (!IsInProgress && !IsMakingSuggestion)
+        {
+            throw Invalid("given a longer lease");
+        }
+
         LeaseExpiresAt = leaseExpiresAt;
     }
 
@@ -130,11 +143,53 @@ public sealed class Item
         Touch(now);
     }
 
-    public void Complete(DateTimeOffset now)
+    /// <param name="hasSuggestion">False when the verdict could not be made: the item is finished all the same, with its whole gist (003 FR-016).</param>
+    public void Complete(DateTimeOffset now, bool hasSuggestion = true)
     {
         RequireStatus(ItemStatus.Summarising, "completed");
         Status = ItemStatus.Done;
+        SuggestionState = hasSuggestion ? SuggestionState.Ready : SuggestionState.Failed;
         CompletedAt = now;
+        ReleaseLease();
+        Touch(now);
+    }
+
+    /// <summary>The owner wants the verdict made again. Asking once more while it is being made changes nothing.</summary>
+    public void RequestSuggestion(DateTimeOffset now)
+    {
+        RequireStatus(ItemStatus.Done, "given a new suggestion");
+        if (SuggestionState == SuggestionState.Pending)
+        {
+            return;
+        }
+
+        SuggestionState = SuggestionState.Pending;
+        ReleaseLease();
+        Touch(now);
+    }
+
+    /// <summary>A worker starts making the pending suggestion, or takes over from one whose lease expired.</summary>
+    public void ClaimSuggestion(string owner, DateTimeOffset leaseExpiresAt, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        if (Status != ItemStatus.Done || SuggestionState != SuggestionState.Pending || LeaseExpiresAt > now)
+        {
+            throw Invalid("claimed for a new suggestion");
+        }
+
+        LeaseOwner = owner;
+        LeaseExpiresAt = leaseExpiresAt;
+        Touch(now);
+    }
+
+    public void FinishSuggestion(bool made, DateTimeOffset now)
+    {
+        if (!IsMakingSuggestion)
+        {
+            throw Invalid("finished with a suggestion");
+        }
+
+        SuggestionState = made ? SuggestionState.Ready : SuggestionState.Failed;
         ReleaseLease();
         Touch(now);
     }

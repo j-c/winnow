@@ -122,8 +122,10 @@ environment:
   Llm__Tasks__gist__InputTokenLimit: "100000"
 ```
 
-`InputTokenLimit` decides when a long transcript is split into sections. An optional `section-summary` task can use a cheaper
-model for the sections. Only captions and the video's public details are sent to the model. Winnow shows no cost estimates;
+`InputTokenLimit` decides when a long transcript is split into sections. An optional `section-summary` task can use a smaller
+model for the sections. An optional `verdict` task can use another model for the suggestion, which is made from the finished gist and never
+from the captions. Models judge differently: read a few suggestions after a change. Only captions and the video's public details are sent to the
+model. Winnow shows no cost estimates;
 if your provider or proxy reports a cost, it is stored with the usage record.
 
 ## Behind a reverse proxy
@@ -152,6 +154,10 @@ At startup the log names the `yt-dlp` version and where the session key came fro
 1. Choose the new image and put it in the `image:` line of your stack file. Keep a note of the old one.
 2. Back up the data (below) if you may want to go back.
 3. `docker stack deploy -c stack.yml winnow`. Items still processing resume afterwards without being submitted again.
+
+**From v0.1.0 to a later version:** make the backup, because the older image does not run on the updated database. If your stack sets
+`Llm__Tasks__gist__MaxOutputTokens`, raise it to at least `4000` or remove it. Gists you have keep their suggestion. "Suggest again" on one of
+them first reads its captions once more to see what watching adds, which takes about as long as a new gist.
 
 A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
 

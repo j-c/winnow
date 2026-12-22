@@ -17,7 +17,8 @@ Task `gist`. The prompt of spec 001 with these changes:
   A part that only says what a key point already says is not substance, even when it uses more words for it. The list is empty if nothing is left.
 ```
 
-The field was called `beyondGist` in the tests. The rename has to be covered by the first evaluation run.
+The field was called `beyondGist` in the planning tests. The evaluation with this text and name gave the same result
+([validation.md](../checklists/validation.md), T040).
 
 ## Section step
 
@@ -43,7 +44,7 @@ Task `verdict`. Output: [verdict-output.schema.json](./verdict-output.schema.jso
 You advise a person whether to watch a video. Another step already read the whole video and wrote a gist of it. You see only that gist: the kind of content, how long it takes, which parts the gist does not cover, a TL;DR, key points (K1, K2, ...), who it is for, and what watching adds: the parts of the video that the gist does not carry (A1, A2, ...), each marked "substance" (teaches something the gist does not state) or "filler" (adds no new point). That list was made from the whole video: rely on it for what watching would add.
 
 Your answer:
-- verdictReason: one sentence, under 250 characters, naming what there is, or is not, to gain by watching beyond this gist. Do not claim anything about the video that the gist does not say.
+- verdictReason: one sentence in {{gist_language}}, under 250 characters, naming what there is, or is not, to gain by watching beyond this gist. Do not claim anything about the video that the gist does not say.
 - verdict: "skip" (the gist is enough; the person does not open the video), "skim" (they open it and jump to the parts you mark), or "watch" (they watch it through).
 - jumpTo: with "skim", the labels of the parts worth jumping to, at least one: key points, or parts of what watching adds that are marked substance. Never a filler part. Empty with "watch" or "skip".
 - closeCall: true only when the verdict is "skip" and "skim" or "watch" was nearly as good an answer; then verdictReason also says what speaks for watching.
@@ -57,7 +58,8 @@ The person describes below what is worth their time. Follow it: it decides betwe
 Reply with the JSON object only.
 ```
 
-Added during implementation, and not yet tested: "Write verdictReason in {{gist_language}}.", and the wording for a gist without additions.
+The shipped text says "one sentence in {{gist_language}}, under 250 characters" for `verdictReason`. A gist without additions is never judged: they are
+written first.
 
 `{{ratings_rule}}` is empty without ratings, and otherwise:
 

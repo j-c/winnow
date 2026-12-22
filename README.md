@@ -2,7 +2,7 @@
 
 Winnow reads a YouTube video's existing captions and tells you what it says, so you can decide whether to watch. Paste a
 link and get a short gist: a TL;DR, timestamped key points that link into the video, who it is for, and a suggested verdict
-(watch, skim or skip). Everything is kept in a library you can come back to.
+(watch, skim or skip), which you can have made again. Everything is kept in a library you can come back to.
 
 It is built for one person: no accounts, no sharing, your data and your keys on your own server.
 

@@ -111,6 +111,14 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task SaveAdditionsAsync(Gist gist, CancellationToken cancellationToken)
+    {
+        var additions = gist.Additions;
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await db.Gists.Where(g => g.ItemId == gist.ItemId && g.Additions == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(g => g.Additions, additions), cancellationToken);
+    }
+
     public async Task<Gist?> GetGistAsync(string itemId, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);

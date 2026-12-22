@@ -28,16 +28,15 @@ public sealed partial class US1_GetGistTests : IDisposable
     }
 
     /// <summary>Four key points on caption starts spread through the transcript; the second carries a verbatim quote.</summary>
-    private static GistOutput GistAt(CaptionContent content, string verdict = "skim", string tldr = "Schools should nurture creativity as much as literacy.")
+    private static GistOutput GistAt(CaptionContent content, string tldr = "Schools should nurture creativity as much as literacy.")
     {
         var n = content.Segments.Count;
         var picks = new[] { 0, n / 4, n / 2, 3 * n / 4 };
         return new GistOutput(
             tldr,
-            [.. picks.Select((p, i) => new KeyPointOutput($"Key point number {i + 1}", (int)Math.Floor(content.Segments[p].StartSeconds), i == 1 ? content.Segments[p].Text : null, verdict == "skim" && i == 2))],
-            verdict,
-            "It is funny and thoughtful.",
-            "Teachers and parents.");
+            [.. picks.Select((p, i) => new KeyPointOutput($"Key point number {i + 1}", (int)Math.Floor(content.Segments[p].StartSeconds), i == 1 ? content.Segments[p].Text : null))],
+            "Teachers and parents.",
+            []);
     }
 
     private (CaptionContent Content, ManualResetEventSlim Gate) Prepare(string video = TalkVideo, string track = "en", TranscriptKind kind = TranscriptKind.Human, string language = "en", string verdict = "skim") =>
@@ -51,7 +50,7 @@ public sealed partial class US1_GetGistTests : IDisposable
             gate.Wait(Wait);
             return CaptionResult.Success(content);
         });
-        _app.Llm.Returns(GistAt(content, verdict));
+        _app.Llm.Returns(GistAt(content)).ReturnsVerdict(verdict, "It is funny and thoughtful.", jumpTo: verdict == "skim" ? ["K3"] : []);
         return (content, gate);
     }
 
@@ -293,8 +292,8 @@ public sealed partial class US1_GetGistTests : IDisposable
         await items.AddAsync(item, Ct);
         var content = FixtureCaptions.Load(TalkVideo, "en", TranscriptKind.Human, "en");
         await items.SaveTranscriptAsync(Transcript.Create(item.Id, "en", TranscriptKind.Human, content.Segments), Ct);
-        var points = new[] { 0, 10, 20 }.Select(i => new KeyPointDraft("A point", (int)content.Segments[i].StartSeconds, null, false)).ToList();
-        await items.SaveGistAsync(Gist.Create(item.Id, "en", "Tldr", Verdict.Watch, "why", "who", points, [new TimeRange(300, 900)], "p", "m", _app.Time.GetUtcNow(), 1203), Ct);
+        var points = new[] { 0, 10, 20 }.Select(i => new KeyPointDraft("A point", (int)content.Segments[i].StartSeconds, null)).ToList();
+        await items.SaveGistAsync(Gist.Create(item.Id, "en", "Tldr", "who", points, [new TimeRange(300, 900)], [], "p", "m", _app.Time.GetUtcNow(), 1203), Ct);
         item.Complete(_app.Time.GetUtcNow());
         await items.UpdateAsync(item, Ct);
 

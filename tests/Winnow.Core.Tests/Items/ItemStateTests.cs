@@ -371,4 +371,114 @@ public class ItemStateTests
         Assert.Equal(now.AddMinutes(30), item.LeaseExpiresAt);
         Assert.Equal(now, item.UpdatedAt);
     }
+
+    // The suggestion of a finished item (specs/003-owner-taste/data-model.md, "Suggestion state").
+
+    private static Item WithSuggestion(SuggestionState state)
+    {
+        var item = NewItem();
+        item.Claim("w1", T0.AddMinutes(5), T0);
+        item.BeginSummarising(T0);
+        item.Complete(T0, hasSuggestion: state != SuggestionState.Failed);
+        if (state == SuggestionState.Pending)
+        {
+            item.RequestSuggestion(T0);
+        }
+
+        return item;
+    }
+
+    [Theory]
+    [InlineData(true, SuggestionState.Ready)]
+    [InlineData(false, SuggestionState.Failed)]
+    public void An_item_is_finished_with_or_without_a_suggestion(bool made, SuggestionState expected)
+    {
+        var item = InState(ItemStatus.Summarising);
+
+        item.Complete(T0.AddMinutes(1), made);
+
+        Assert.Equal((ItemStatus.Done, expected), (item.Status, item.SuggestionState));
+        Assert.True(item.IsSettled);
+    }
+
+    [Theory]
+    [InlineData(SuggestionState.Ready)]
+    [InlineData(SuggestionState.Failed)]
+    public void A_new_suggestion_can_be_asked_for_claimed_and_finished(SuggestionState before)
+    {
+        var item = WithSuggestion(before);
+
+        item.RequestSuggestion(T0.AddMinutes(1));
+        Assert.Equal(SuggestionState.Pending, item.SuggestionState);
+        Assert.False(item.IsSettled || item.IsMakingSuggestion);
+
+        item.ClaimSuggestion("w2", T0.AddMinutes(10), T0.AddMinutes(2));
+        Assert.True(item.IsMakingSuggestion);
+        Assert.Equal(ItemStatus.Done, item.Status);
+        item.RenewLease(T0.AddMinutes(20));
+        Assert.Equal(T0.AddMinutes(20), item.LeaseExpiresAt);
+
+        item.FinishSuggestion(made: true, T0.AddMinutes(3));
+        Assert.Equal(SuggestionState.Ready, item.SuggestionState);
+        Assert.Null(item.LeaseOwner);
+        Assert.Null(item.LeaseExpiresAt);
+        Assert.Equal(T0.AddMinutes(3), item.UpdatedAt);
+    }
+
+    [Fact]
+    public void A_suggestion_that_could_not_be_made_leaves_the_item_finished_and_failed_only_in_that()
+    {
+        var item = WithSuggestion(SuggestionState.Pending);
+        item.ClaimSuggestion("w1", T0.AddMinutes(5), T0);
+
+        item.FinishSuggestion(made: false, T0);
+
+        Assert.Equal((ItemStatus.Done, SuggestionState.Failed), (item.Status, item.SuggestionState));
+        Assert.Null(item.FailureCode);
+    }
+
+    [Fact]
+    public void Asking_again_while_it_is_being_made_changes_nothing()
+    {
+        var item = WithSuggestion(SuggestionState.Pending);
+        item.ClaimSuggestion("w1", T0.AddMinutes(5), T0);
+
+        item.RequestSuggestion(T0.AddMinutes(1));
+
+        Assert.Equal(("w1", T0), (item.LeaseOwner, item.UpdatedAt));
+    }
+
+    [Fact]
+    public void A_suggestion_can_be_taken_over_only_after_its_lease_expired()
+    {
+        var item = WithSuggestion(SuggestionState.Pending);
+        item.ClaimSuggestion("w1", T0.AddMinutes(5), T0);
+
+        Assert.Throws<InvalidItemTransitionException>(() => item.ClaimSuggestion("w2", T0.AddMinutes(9), T0.AddMinutes(4)));
+        item.ClaimSuggestion("w2", T0.AddMinutes(10), T0.AddMinutes(5));
+
+        Assert.Equal("w2", item.LeaseOwner);
+    }
+
+    [Theory]
+    [InlineData(ItemStatus.Queued)]
+    [InlineData(ItemStatus.FetchingCaptions)]
+    [InlineData(ItemStatus.Summarising)]
+    [InlineData(ItemStatus.Failed)]
+    public void Only_a_finished_item_has_a_suggestion_to_make_again(ItemStatus status)
+    {
+        Assert.Throws<InvalidItemTransitionException>(() => InState(status).RequestSuggestion(T0));
+        Assert.Throws<InvalidItemTransitionException>(() => InState(status).ClaimSuggestion("w1", T0.AddMinutes(5), T0));
+        Assert.Throws<InvalidItemTransitionException>(() => InState(status).FinishSuggestion(true, T0));
+        Assert.Equal(status == ItemStatus.Failed, InState(status).IsSettled);
+    }
+
+    [Fact]
+    public void Nothing_is_claimed_or_finished_that_was_not_asked_for()
+    {
+        Assert.Throws<InvalidItemTransitionException>(() => WithSuggestion(SuggestionState.Ready).ClaimSuggestion("w1", T0.AddMinutes(5), T0));
+        Assert.Throws<InvalidItemTransitionException>(() => WithSuggestion(SuggestionState.Ready).FinishSuggestion(true, T0));
+        Assert.Throws<InvalidItemTransitionException>(() => WithSuggestion(SuggestionState.Pending).FinishSuggestion(true, T0));
+        Assert.Throws<InvalidItemTransitionException>(() => WithSuggestion(SuggestionState.Pending).RenewLease(T0.AddMinutes(5)));
+    }
 }

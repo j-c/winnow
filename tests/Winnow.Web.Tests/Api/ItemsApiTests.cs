@@ -33,12 +33,11 @@ public sealed class ItemsApiTests : IDisposable
         kind,
         [.. Enumerable.Range(0, 60).Select(i => new TranscriptSegment(i * 10, 10, $"this is spoken sentence number {i} about the topic at hand"))]);
 
-    private static GistOutput Gist(string verdict = "skim") => new(
+    private static GistOutput Gist() => new(
         "A summary.",
-        [new KeyPointOutput("one", 0, "this is spoken sentence number 0 about the topic at hand", false), new KeyPointOutput("two", 200, null, true), new KeyPointOutput("three", 400, null, false)],
-        verdict,
-        "reason",
-        "audience");
+        [new KeyPointOutput("one", 0, "this is spoken sentence number 0 about the topic at hand"), new KeyPointOutput("two", 200, null), new KeyPointOutput("three", 400, null)],
+        "audience",
+        []);
 
     private async Task<JsonElement> PostSubmitAsync(string url, HttpStatusCode expected)
     {
@@ -51,7 +50,7 @@ public sealed class ItemsApiTests : IDisposable
     {
         var content = Content(kind);
         _app.Captions.For(video, CaptionResult.Success(content));
-        _app.Llm.Returns(Gist(verdict));
+        _app.Llm.Returns(Gist()).ReturnsVerdict(verdict, "reason", jumpTo: verdict == "skim" ? ["K2"] : []);
         var result = await PostSubmitAsync($"https://youtu.be/{video}", HttpStatusCode.Accepted);
         var id = result.GetProperty("item").GetProperty("id").GetString()!;
         await WaitAsync(id, ItemStatus.Done);
@@ -172,7 +171,7 @@ public sealed class ItemsApiTests : IDisposable
         Assert.Equal(JsonValueKind.String, item.GetProperty("completedAt").ValueKind);
         var gist = item.GetProperty("gist");
         Assert.Equal("A summary.", gist.GetProperty("tldr").GetString());
-        Assert.Equal("skim", gist.GetProperty("verdict").GetString());
+        Assert.Equal("skim", gist.GetProperty("suggestion").GetProperty("verdict").GetString());
         Assert.Equal("full", gist.GetProperty("completeness").GetString());
         Assert.Equal(0, gist.GetProperty("uncoveredRanges").GetArrayLength());
         Assert.Equal("auto_generated", gist.GetProperty("captions").GetProperty("kind").GetString());
@@ -184,6 +183,62 @@ public sealed class ItemsApiTests : IDisposable
         Assert.True(points[1].GetProperty("worthJumpingTo").GetBoolean());
         Assert.Equal(JsonValueKind.Null, points[1].GetProperty("quote").ValueKind);
         Assert.Equal("this is spoken sentence number 0 about the topic at hand", points[0].GetProperty("quote").GetString());
+    }
+
+    [Fact]
+    public async Task A_finished_item_has_its_suggestion_and_says_when_there_is_none()
+    {
+        var close = await _app.SeedGistAsync("ccccccccccc", additions: [], verdict: "skip", reason: "Nothing new.", closeCall: true, cancellationToken: Ct);
+        var without = await _app.SeedGistAsync("ddddddddddd", additions: [], verdict: null, cancellationToken: Ct);
+
+        var item = await _client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{close}", Ct);
+        var suggestion = item.GetProperty("gist").GetProperty("suggestion");
+        Assert.True(item.GetProperty("closeCall").GetBoolean());
+        Assert.Equal(("skip", "Nothing new.", "seed", "seed-model"), (
+            suggestion.GetProperty("verdict").GetString(), suggestion.GetProperty("reason").GetString(), suggestion.GetProperty("provider").GetString(), suggestion.GetProperty("model").GetString()));
+        Assert.True(suggestion.GetProperty("closeCall").GetBoolean() && suggestion.GetProperty("withAdditions").GetBoolean());
+        Assert.Equal(26, suggestion.GetProperty("id").GetString()!.Length);
+        Assert.Equal("ready", item.GetProperty("gist").GetProperty("suggestionState").GetString());
+
+        var bare = await _client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{without}", Ct);
+        Assert.Equal("done", bare.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, bare.GetProperty("verdict").ValueKind);
+        Assert.False(bare.GetProperty("closeCall").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, bare.GetProperty("gist").GetProperty("suggestion").ValueKind);
+        Assert.Equal("failed", bare.GetProperty("gist").GetProperty("suggestionState").GetString());
+    }
+
+    [Fact]
+    public async Task A_suggestion_can_be_made_again_through_the_api()
+    {
+        var id = await _app.SeedGistAsync("ccccccccccc", additions: [], cancellationToken: Ct);
+        using var making = new ManualResetEventSlim(false);
+        _app.Llm.ReturnsVerdictAfter(making, "skip", "The new reason.");
+
+        var response = await _client.PostAsync($"/api/v1/items/{id}/suggestion", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Equal($"/api/v1/items/{id}", response.Headers.Location!.OriginalString);
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
+        Assert.Equal("pending", body.GetProperty("gist").GetProperty("suggestionState").GetString());
+        making.Set();
+        await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
+        Assert.Equal("skip", (await _client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{id}", Ct)).GetProperty("verdict").GetString());
+    }
+
+    [Fact]
+    public async Task A_suggestion_for_an_unfinished_or_unknown_item_is_refused()
+    {
+        _app.Captions.For("fffffffffff", CaptionResult.Failed(FailureCode.NoCaptions, "none"));
+        var id = (await PostSubmitAsync("https://youtu.be/fffffffffff", HttpStatusCode.Accepted)).GetProperty("item").GetProperty("id").GetString()!;
+        await WaitAsync(id, ItemStatus.Failed);
+
+        var unfinished = await _client.PostAsync($"/api/v1/items/{id}/suggestion", null, Ct);
+        var unknown = await _client.PostAsync("/api/v1/items/01JD0000000000000000000000/suggestion", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, unfinished.StatusCode);
+        Assert.Equal("not_finished", Code(JsonDocument.Parse(await unfinished.Content.ReadAsStringAsync(Ct)).RootElement));
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
 
     [Fact]

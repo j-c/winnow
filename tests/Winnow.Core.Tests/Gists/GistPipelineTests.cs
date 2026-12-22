@@ -38,16 +38,15 @@ public sealed class GistPipelineTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    private static GistOutput Good(string verdict = "watch", params int[] starts) =>
+    private static GistOutput Good(params int[] starts) =>
         new(
             "The talk explains the topic.",
-            [.. (starts.Length == 0 ? [0, 100, 250, 400] : starts).Select(s => new KeyPointOutput($"Point at {s}", s, null, verdict == "skim" && s == 100))],
-            verdict,
-            "Because it is good.",
-            "Anyone curious.");
+            [.. (starts.Length == 0 ? [0, 100, 250, 400] : starts).Select(s => new KeyPointOutput($"Point at {s}", s, null))],
+            "Anyone curious.",
+            [new AdditionOutput(5, "greeting", "filler"), new AdditionOutput(300, "a worked example", "substance")]);
 
     private static SectionSummaryOutput Section(string notes, params int[] starts) =>
-        new(notes, [.. starts.Select(s => new KeyPointOutput($"Candidate {s}", s, null, false))]);
+        new(notes, [.. starts.Select(s => new KeyPointOutput($"Candidate {s}", s, null))], []);
 
     [Fact]
     public async Task A_transcript_that_fits_is_summarised_in_one_call()
@@ -62,7 +61,7 @@ public sealed class GistPipelineTests
         Assert.Equal("item-1", request.ItemId);
         var gist = result.Gist!;
         Assert.Equal("The talk explains the topic.", gist.Tldr);
-        Assert.Equal(Verdict.Watch, gist.Verdict);
+        Assert.Equal([new Addition(5, "greeting", AdditionKind.Filler), new Addition(300, "a worked example", AdditionKind.Substance)], gist.Additions);
         Assert.Equal([0, 100, 250, 400], gist.KeyPoints.Select(k => k.StartSeconds));
         Assert.Equal(Completeness.Full, gist.Completeness);
         Assert.Empty(gist.UncoveredRanges);
@@ -101,7 +100,7 @@ public sealed class GistPipelineTests
     [Fact]
     public async Task A_short_video_asks_for_fewer_key_points_and_a_long_one_for_three_to_twelve()
     {
-        var llm = new FakeLlmClient().Returns(Good(starts: [0, 20])).Returns(Good());
+        var llm = new FakeLlmClient().Returns(Good(0, 20)).Returns(Good());
 
         await Pipeline(llm, Task()).RunAsync(Input(Segments(20), duration: 100), TestContext.Current.CancellationToken);
         await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
@@ -340,13 +339,12 @@ public sealed class GistPipelineTests
         var output = new GistOutput(
             "t",
             [
-                new KeyPointOutput("a", 2, "Segment 000 says something useful", false),
-                new KeyPointOutput("b", 103, "never said", false),
-                new KeyPointOutput("c", 250, null, false),
+                new KeyPointOutput("a", 2, "Segment 000 says something useful"),
+                new KeyPointOutput("b", 103, "never said"),
+                new KeyPointOutput("c", 250, null),
             ],
-            "watch",
-            "r",
-            "a");
+            "a",
+            []);
         var llm = new FakeLlmClient().Returns(output);
 
         var result = await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
@@ -358,53 +356,51 @@ public sealed class GistPipelineTests
     }
 
     [Fact]
-    public async Task A_skim_verdict_without_jump_targets_is_asked_again_for_exactly_that()
+    public async Task The_prompt_asks_for_what_watching_adds_and_not_for_a_verdict()
     {
-        // Seen live with Claude: good key points, "skim", and no point marked, twice in a row.
-        var unmarked = Good("skim", 0, 250, 400);
-        var llm = new FakeLlmClient().Returns(unmarked).Returns(Good("skim"));
+        var llm = new FakeLlmClient().Returns(Good());
 
-        var result = await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
+        await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
 
-        Assert.True(result.IsSuccess, result.FailureMessage);
-        Assert.Equal(2, llm.Requests.Count);
-        Assert.Contains("worthJumpingTo", llm.Requests[1].UserContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("could not be matched", llm.Requests[1].UserContent, StringComparison.Ordinal);
+        var request = Assert.Single(llm.Requests);
+        Assert.Contains("- additions: what watching adds.", request.SystemPrompt);
+        Assert.Contains("\"additions\"", request.OutputSchemaJson);
+        Assert.DoesNotContain("verdict", request.SystemPrompt + request.OutputSchemaJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("worthJumpingTo", request.SystemPrompt + request.OutputSchemaJson);
     }
 
     [Fact]
-    public async Task A_skim_verdict_that_never_gets_jump_targets_fails_with_the_real_reason()
+    public async Task Additions_that_cannot_be_placed_are_dropped_without_asking_again()
     {
-        var unmarked = Good("skim", 0, 250, 400);
-        var llm = new FakeLlmClient().Returns(unmarked).Returns(unmarked);
+        var llm = new FakeLlmClient().Returns(Good() with { Additions = [new(9000, "after the end", "filler"), new(52, "an aside", "filler")] });
 
         var result = await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
 
-        Assert.Equal(FailureCode.ProviderInvalidResponse, result.FailureCode);
-        Assert.Contains("which parts", result.FailureMessage, StringComparison.Ordinal);
-        Assert.DoesNotContain("captions", result.FailureMessage, StringComparison.Ordinal);
+        Assert.Equal([new Addition(50, "an aside", AdditionKind.Filler)], result.Gist!.Additions);
+        Assert.Single(llm.Requests);
     }
 
     [Fact]
-    public async Task A_skim_verdict_keeps_its_jump_targets()
+    public async Task Sections_pass_their_additions_on_and_a_partial_gist_has_none_from_a_missing_part()
     {
-        var llm = new FakeLlmClient().Returns(Good("skim"));
+        var llm = new FakeLlmClient();
+        var sections = TranscriptSectioner.Split(Segments(), 1000);
+        llm.Returns(Section("ok", 0) with { Additions = [new(5, "a greeting ", "filler"), new(20, "how it works", "substance")] }).Fails(LlmErrorKind.Unavailable);
+        for (var i = 2; i < sections.Count; i++)
+        {
+            llm.Returns(Section("ok", i * 20));
+        }
 
-        var result = await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
+        var missing = (int)sections[1].StartSeconds;
+        llm.Returns(Good() with { Additions = [new(5, "a greeting", "filler"), new(missing + 5, "from nowhere", "substance")] });
 
-        Assert.Equal(Verdict.Skim, result.Gist!.Verdict);
-        Assert.Single(result.Gist.KeyPoints, k => k.WorthJumpingTo);
-    }
+        var result = await Pipeline(llm, SmallTask()).RunAsync(Input(), TestContext.Current.CancellationToken);
 
-    [Fact]
-    public async Task An_unknown_verdict_is_an_invalid_response()
-    {
-        var llm = new FakeLlmClient().Returns(Good("maybe"));
-
-        var result = await Pipeline(llm, Task()).RunAsync(Input(), TestContext.Current.CancellationToken);
-
-        Assert.Equal(FailureCode.ProviderInvalidResponse, result.FailureCode);
-        Assert.Contains("maybe", result.FailureMessage);
+        var notes = llm.Requests[^1].UserContent;
+        Assert.Contains("\n[5] also here, filler: a greeting\n[20] also here, substance: how it works\n", notes);
+        Assert.Contains("- additions: the stretches of this part", llm.Requests[0].SystemPrompt);
+        Assert.Equal(Completeness.Partial, result.Gist!.Completeness);
+        Assert.Equal([5], result.Gist.Additions!.Select(a => a.StartSeconds));
     }
 
     [Fact]
@@ -451,6 +447,9 @@ public sealed class GistPipelineTests
         Assert.Throws<InvalidOperationException>(() => PromptTemplates.Fill("hello {{name}}", new Dictionary<string, string>()));
         Assert.Throws<InvalidOperationException>(() => PromptTemplates.Load("nope.txt"));
         Assert.Equal("hello Bob", PromptTemplates.Fill("hello {{name}}", new Dictionary<string, string> { ["name"] = "Bob" }));
+
+        // Braces in a video title or in the owner's own words are text, not placeholders.
+        Assert.Equal("hello {{other}} {{", PromptTemplates.Fill("hello {{name}}", new Dictionary<string, string> { ["name"] = "{{other}} {{", ["other"] = "x" }));
     }
 
     [Fact]
@@ -460,7 +459,7 @@ public sealed class GistPipelineTests
         for (var i = 0; i < SectionCount(); i++)
         {
             llm.Returns(i == 0
-                ? new SectionSummaryOutput("Notes for part 0", [new KeyPointOutput("Candidate 0", 0, "Segment 000 says something useful about the topic.", false)])
+                ? new SectionSummaryOutput("Notes for part 0", [new KeyPointOutput("Candidate 0", 0, "Segment 000 says something useful about the topic.")], [])
                 : Section($"Notes for part {i}", i * 25));
         }
 

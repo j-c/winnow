@@ -41,10 +41,9 @@ public sealed class US4_ApiTests : IDisposable
 
     private static GistOutput Gist() => new(
         "A summary.",
-        [new KeyPointOutput("one", 0, null, false), new KeyPointOutput("two", 200, null, false), new KeyPointOutput("three", 400, null, false)],
-        "watch",
-        "reason",
-        "audience");
+        [new KeyPointOutput("one", 0, null), new KeyPointOutput("two", 200, null), new KeyPointOutput("three", 400, null)],
+        "audience",
+        []);
 
     private async Task WaitDoneAsync(WinnowAppFactory app, string id)
     {

@@ -108,11 +108,11 @@ public static class EventsEndpoint
             // The browser went away: nothing to clean up beyond disposing the subscription.
         }
 
-        // An item page has nothing left to wait for once its gist is there. It closes the stream on this event, so a later
+        // An item page has nothing left to wait for once its gist and suggestion are there. It closes the stream on this event, so a later
         // reconnect does not redraw (and collapse) what is being read.
         async Task WriteFinishedAsync(ItemView view)
         {
-            if (!rows && view.Item.Status == ItemStatus.Done && watched.Contains(view.Item.Id))
+            if (!rows && view.Item.Status == ItemStatus.Done && view.Item.IsSettled && watched.Contains(view.Item.Id))
             {
                 await response.WriteAsync("event: finished\ndata: \n\n", ct);
                 await response.Body.FlushAsync(ct);

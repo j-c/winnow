@@ -119,6 +119,22 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
         '409':
           $ref: '#/components/responses/Problem'
+  /api/v1/items/{id}/suggestion:
+    parameters:
+      - { $ref: '#/components/parameters/ItemId' }
+    post:
+      operationId: suggestAgain
+      summary: Have the verdict of a finished gist made again (003 FR-017). The current suggestion stays until the new one is there
+      responses:
+        '202':
+          description: Requested, or already being made
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemDetail' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          $ref: '#/components/responses/Problem'
   /healthz:
     get:
       operationId: health
@@ -166,6 +182,7 @@ components:
             - csrf_failed          # 400: missing/invalid antiforgery token
             - not_found            # 404
             - not_retryable        # 409: retry on an item that is not Failed
+            - not_finished         # 409: the item has no finished gist yet
     Status:
       type: string
       enum: [queued, fetching_captions, summarising, done, failed]
@@ -201,12 +218,13 @@ components:
         retryable: { type: boolean }
     ItemSummary:
       type: object
-      required: [id, status, video, createdAt]
+      required: [id, status, video, closeCall, createdAt]
       properties:
         id: { type: string }
         status: { $ref: '#/components/schemas/Status' }
         video: { $ref: '#/components/schemas/Video' }
-        verdict: { type: [string, 'null'], enum: [watch, skim, skip, null] }
+        verdict: { type: [string, 'null'], enum: [watch, skim, skip, null], description: 'Winnow''s current suggestion; null also for a finished item without one' }
+        closeCall: { type: boolean, description: The suggestion is a Skip that was nearly something else }
         failure: { oneOf: [ { $ref: '#/components/schemas/Failure' }, { type: 'null' } ] }
         createdAt: { type: string, format: date-time }
         completedAt: { type: [string, 'null'], format: date-time }
@@ -225,9 +243,21 @@ components:
         videoUrl: { type: string, description: 'Watch URL with &t={startSeconds}s' }
         quote: { type: [string, 'null'] }
         worthJumpingTo: { type: boolean }
+    Suggestion:
+      type: object
+      required: [id, verdict, reason, closeCall, withAdditions, provider, model, createdAt]
+      properties:
+        id: { type: string }
+        verdict: { type: string, enum: [watch, skim, skip] }
+        reason: { type: string }
+        closeCall: { type: boolean }
+        withAdditions: { type: boolean, description: False for suggestions from before spec 003 }
+        provider: { type: string }
+        model: { type: string }
+        createdAt: { type: string, format: date-time }
     Gist:
       type: object
-      required: [language, tldr, keyPoints, verdict, verdictReason, audience, completeness, captions, provider, model]
+      required: [language, tldr, keyPoints, suggestionState, audience, completeness, captions, provider, model]
       properties:
         language: { type: string }
         tldr: { type: string }
@@ -236,8 +266,8 @@ components:
           minItems: 1
           maxItems: 12
           items: { $ref: '#/components/schemas/KeyPoint' }
-        verdict: { type: string, enum: [watch, skim, skip] }
-        verdictReason: { type: string }
+        suggestion: { oneOf: [ { $ref: '#/components/schemas/Suggestion' }, { type: 'null' } ] }
+        suggestionState: { type: string, enum: [ready, pending, failed] }
         audience: { type: string }
         completeness: { type: string, enum: [full, partial] }
         uncoveredRanges:

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
 namespace Winnow.Infrastructure.Persistence;
@@ -13,6 +14,7 @@ namespace Winnow.Infrastructure.Persistence;
 public abstract class WinnowDbContext(DbContextOptions options) : DbContext(options)
 {
     private const int IdLength = 26;
+    private const int HashLength = 64;
 
     public DbSet<Item> Items => Set<Item>();
 
@@ -22,6 +24,10 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
 
     public DbSet<KeyPoint> KeyPoints => Set<KeyPoint>();
 
+    public DbSet<Suggestion> Suggestions => Set<Suggestion>();
+
+    public DbSet<TasteText> TasteTexts => Set<TasteText>();
+
     public DbSet<LlmCallRecord> LlmCalls => Set<LlmCallRecord>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -30,6 +36,7 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
         configurationBuilder.Properties<FailureCode>().HaveConversion<string>().HaveMaxLength(40);
         configurationBuilder.Properties<TranscriptKind>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<Verdict>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<SuggestionState>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<Completeness>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<LlmCallOutcome>().HaveConversion<string>().HaveMaxLength(32);
     }
@@ -51,6 +58,7 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(i => i.ChannelUrl).HasMaxLength(500);
             e.Property(i => i.ThumbnailUrl).HasMaxLength(1000);
             e.HasIndex(i => new { i.Status, i.NextAttemptAt });
+            e.Property(i => i.SuggestionState).HasDefaultValue(SuggestionState.Ready);
         });
 
         modelBuilder.Entity<Transcript>(e =>
@@ -72,11 +80,11 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.HasOne<Item>().WithOne().HasForeignKey<Gist>(g => g.ItemId).OnDelete(DeleteBehavior.Cascade);
             e.Property(g => g.Language).HasMaxLength(35);
             e.Property(g => g.Tldr).HasMaxLength(2000);
-            e.Property(g => g.VerdictReason).HasMaxLength(1000);
             e.Property(g => g.Audience).HasMaxLength(1000);
             e.Property(g => g.Provider).HasMaxLength(100);
             e.Property(g => g.Model).HasMaxLength(200);
             e.Property(g => g.UncoveredRanges).HasConversion(JsonColumn.Converter<TimeRange>(), JsonColumn.Comparer<TimeRange>());
+            e.Property(g => g.Additions!).HasConversion(JsonColumn.Converter<Addition>(), JsonColumn.Comparer<Addition>());
             e.HasMany(g => g.KeyPoints).WithOne().HasForeignKey(k => k.GistItemId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(g => g.KeyPoints).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
@@ -88,6 +96,29 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(k => k.GistItemId).HasMaxLength(IdLength).IsFixedLength();
             e.Property(k => k.Text).HasMaxLength(1000);
             e.Property(k => k.Quote).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<Suggestion>(e =>
+        {
+            e.ToTable("Suggestions");
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Id).HasMaxLength(IdLength).IsFixedLength();
+            e.Property(s => s.ItemId).HasMaxLength(IdLength).IsFixedLength();
+            e.HasOne<Item>().WithMany().HasForeignKey(s => s.ItemId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(s => s.Reason).HasMaxLength(1000);
+            e.Property(s => s.JumpTo).HasConversion(JsonColumn.Converter<JumpMark>(), JsonColumn.Comparer<JumpMark>());
+            e.Property(s => s.TasteHash).HasMaxLength(HashLength);
+            e.Property(s => s.RatingIds).HasConversion(JsonColumn.Converter<string>(), JsonColumn.Comparer<string>());
+            e.Property(s => s.Provider).HasMaxLength(100);
+            e.Property(s => s.Model).HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<TasteText>(e =>
+        {
+            e.ToTable("TasteTexts");
+            e.HasKey(t => t.Hash);
+            e.Property(t => t.Hash).HasMaxLength(HashLength);
+            e.Property(t => t.Text).HasMaxLength(TasteText.MaxLength);
         });
 
         modelBuilder.Entity<LlmCallRecord>(e =>

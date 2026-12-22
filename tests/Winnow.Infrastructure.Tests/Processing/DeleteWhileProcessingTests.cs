@@ -4,6 +4,7 @@ using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 using Winnow.Infrastructure.Configuration;
 using Winnow.Infrastructure.Processing;
@@ -43,19 +44,27 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
 
     private static GistOutput Gist() => new(
         "Summary.",
-        [new KeyPointOutput("a", 0, null, false), new KeyPointOutput("b", 200, null, false), new KeyPointOutput("c", 400, null, false)],
-        "watch",
-        "reason",
-        "audience");
+        [new KeyPointOutput("a", 0, null), new KeyPointOutput("b", 200, null), new KeyPointOutput("c", 400, null)],
+        "audience",
+        []);
 
     private ItemProcessor Processor() => new(
         _db.Repository,
         _captions,
         new GistPipeline(_llm, new Catalog(), new GistPipelineSettings("en", 15, 3.0), _db.Clock, NullLogger<GistPipeline>.Instance),
+        Suggestions(),
         _events,
         new ItemProcessorSettings(20),
         _db.Clock,
         NullLogger<ItemProcessor>.Instance);
+
+    private SuggestionService Suggestions()
+    {
+        var settings = new GistPipelineSettings("en", 15, 3.0);
+        return new SuggestionService(
+            _db.Repository, _db.Taste, new AdditionsWriter(_llm, new Catalog(), settings, NullLogger<AdditionsWriter>.Instance), new VerdictMaker(_llm, new Catalog()),
+            _db.Ids, new ProcessingSignal(_db.Clock), _events, new SuggestionSettings([]), _db.Clock, NullLogger<SuggestionService>.Instance);
+    }
 
     private DeleteService Deletes() => new(_db.Repository, _registry, _events);
 

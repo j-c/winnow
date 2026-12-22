@@ -35,7 +35,15 @@ public static class EvalChecks
         var count = gist.KeyPoints.Count;
         findings.Add(new("key point count", count is >= Gist.MinKeyPoints and <= Gist.MaxKeyPoints || limit < Gist.ShortVideoSeconds, $"{count} key points"));
 
-        findings.Add(new("verdict, reason and audience present", !string.IsNullOrWhiteSpace(gist.VerdictReason) && !string.IsNullOrWhiteSpace(gist.Audience), $"{gist.Verdict}: {gist.VerdictReason}"));
+        var additions = gist.Additions ?? [];
+        var badStarts = additions
+            .Where(a => a.StartSeconds < 0 || a.StartSeconds >= limit || !segments.Any(s => Math.Abs(s.StartSeconds - a.StartSeconds) <= 1))
+            .Select(a => $"{a.StartSeconds}s")
+            .ToList();
+        findings.Add(new(
+            "what watching adds starts at captions, in order",
+            badStarts.Count == 0 && additions.Select(a => a.StartSeconds).SequenceEqual(additions.Select(a => a.StartSeconds).Order()),
+            badStarts.Count == 0 ? $"{additions.Count} parts, {additions.Count(a => a.Kind == AdditionKind.Substance)} of substance" : string.Join(", ", badStarts)));
 
         var coverageStated = gist.Completeness == Completeness.Full ? gist.UncoveredRanges.Count == 0 : gist.UncoveredRanges.Count > 0;
         findings.Add(new("coverage is stated honestly", coverageStated, gist.Completeness == Completeness.Full ? "full" : $"partial, missing {string.Join(", ", gist.UncoveredRanges.Select(r => $"{r.StartSeconds}-{r.EndSeconds}s"))}"));

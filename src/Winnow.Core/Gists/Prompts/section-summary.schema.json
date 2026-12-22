@@ -3,7 +3,7 @@
   "title": "Section summary model output",
   "type": "object",
   "additionalProperties": false,
-  "required": ["notes", "keyPoints"],
+  "required": ["notes", "keyPoints", "additions"],
   "properties": {
     "notes": { "type": "string", "minLength": 1, "maxLength": 2000 },
     "keyPoints": {
@@ -12,12 +12,25 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["text", "startSeconds", "quote", "worthJumpingTo"],
+        "required": ["text", "startSeconds", "quote"],
         "properties": {
           "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
           "startSeconds": { "type": "integer", "minimum": 0 },
-          "quote": { "type": ["string", "null"], "maxLength": 1000 },
-          "worthJumpingTo": { "type": "boolean" }
+          "quote": { "type": ["string", "null"], "maxLength": 1000 }
+        }
+      }
+    },
+    "additions": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["startSeconds", "what", "kind"],
+        "properties": {
+          "startSeconds": { "type": "integer", "minimum": 0 },
+          "what": { "type": "string", "minLength": 1, "maxLength": 199 },
+          "kind": { "type": "string", "enum": ["substance", "filler"] }
         }
       }
     }

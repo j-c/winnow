@@ -11,10 +11,10 @@ public sealed class FaithfulnessCheckerTests
         .. Enumerable.Range(0, 60).Select(i => new TranscriptSegment(i * 10, 10, i == 3 ? "So, the \"main\" idea: we ship it!" : $"Line number {i} of the talk.")),
     ];
 
-    private static KeyPointDraft P(int start, string? quote = null, bool jump = false) => new($"Point at {start}", start, quote, jump);
+    private static KeyPointDraft P(int start, string? quote = null) => new($"Point at {start}", start, quote);
 
-    private static FaithfulnessResult Check(IReadOnlyList<KeyPointDraft> points, Verdict verdict = Verdict.Watch, int? duration = 600, int tolerance = 15) =>
-        FaithfulnessChecker.Check(points, verdict, Transcript, duration, tolerance);
+    private static FaithfulnessResult Check(IReadOnlyList<KeyPointDraft> points, int? duration = 600, int tolerance = 15) =>
+        FaithfulnessChecker.Check(points, Transcript, duration, tolerance);
 
     [Fact]
     public void Valid_key_points_pass_through_unchanged()
@@ -66,7 +66,7 @@ public sealed class FaithfulnessCheckerTests
     {
         var sparse = new List<TranscriptSegment> { new(0, 5, "start"), new(500, 5, "far away") };
 
-        var result = FaithfulnessChecker.Check([P(0), P(200)], Verdict.Watch, sparse, 600, 15);
+        var result = FaithfulnessChecker.Check([P(0), P(200)], sparse, 600, 15);
 
         Assert.Equal([0], result.KeyPoints.Select(k => k.StartSeconds));
         Assert.Equal(1, result.DroppedKeyPoints);
@@ -75,7 +75,7 @@ public sealed class FaithfulnessCheckerTests
     [Fact]
     public void A_snap_must_not_land_outside_the_video()
     {
-        var result = FaithfulnessChecker.Check([P(0), P(95)], Verdict.Watch, [new(0, 5, "a"), new(100, 5, "b")], 100, 15);
+        var result = FaithfulnessChecker.Check([P(0), P(95)], [new(0, 5, "a"), new(100, 5, "b")], 100, 15);
 
         Assert.Equal([0], result.KeyPoints.Select(k => k.StartSeconds));
     }
@@ -131,7 +131,7 @@ public sealed class FaithfulnessCheckerTests
     {
         var transcript = new List<TranscriptSegment> { new(0, 5, "Größe und Maß – ÜBERALL!") };
 
-        var result = FaithfulnessChecker.Check([P(0, quote: "größe und maß überall")], Verdict.Watch, transcript, 60, 15);
+        var result = FaithfulnessChecker.Check([P(0, quote: "größe und maß überall")], transcript, 60, 15);
 
         Assert.NotNull(result.KeyPoints[0].Quote);
     }
@@ -164,32 +164,6 @@ public sealed class FaithfulnessCheckerTests
     }
 
     [Fact]
-    public void A_skim_verdict_with_valid_jump_targets_passes()
-    {
-        var result = Check([P(0), P(100, jump: true), P(300)], Verdict.Skim);
-
-        Assert.Equal([false, true, false], result.KeyPoints.Select(k => k.WorthJumpingTo));
-        Assert.False(result.NeedsRetry);
-    }
-
-    [Fact]
-    public void A_skim_verdict_whose_only_jump_target_was_dropped_signals_a_retry()
-    {
-        var result = Check([P(0), P(100), P(300), P(5000, jump: true)], Verdict.Skim);
-
-        Assert.True(result.NeedsRetry);
-    }
-
-    [Fact]
-    public void Jump_flags_on_a_non_skim_verdict_are_cleared()
-    {
-        var result = Check([P(0, jump: true), P(100), P(300)], Verdict.Watch);
-
-        Assert.All(result.KeyPoints, k => Assert.False(k.WorthJumpingTo));
-        Assert.False(result.NeedsRetry);
-    }
-
-    [Fact]
     public void An_unknown_duration_uses_the_end_of_the_captions_as_the_limit()
     {
         var result = Check([P(0), P(100), P(300), P(595), P(9000)], duration: null);
@@ -201,10 +175,62 @@ public sealed class FaithfulnessCheckerTests
     [Fact]
     public void Checked_key_points_satisfy_the_gist_invariants()
     {
-        var result = Check([P(3, quote: "ship it"), P(111), P(299), P(301)], Verdict.Watch);
+        var result = Check([P(3, quote: "ship it"), P(111), P(299), P(301)]);
 
-        var gist = Gist.Create("item", "en", "tl;dr", Verdict.Watch, "because", "everyone", result.KeyPoints, [], "p", "m", DateTimeOffset.UnixEpoch, 600);
+        var gist = Gist.Create("item", "en", "tl;dr", "everyone", result.KeyPoints, [], null, "p", "m", DateTimeOffset.UnixEpoch, 600);
 
         Assert.Equal(4, gist.KeyPoints.Count);
+    }
+
+    private static AdditionsCheck CheckAdditions(IReadOnlyList<AdditionOutput> additions, IReadOnlyList<TimeRange>? uncovered = null, int? duration = 600) =>
+        FaithfulnessChecker.CheckAdditions(additions, Transcript, duration, 15, uncovered ?? []);
+
+    [Fact]
+    public void Additions_start_at_captions_and_come_out_in_order()
+    {
+        var check = CheckAdditions([new(304, " a worked example ", "substance"), new(12, "greeting", "filler")]);
+
+        Assert.Equal([new Addition(10, "greeting", AdditionKind.Filler), new Addition(300, "a worked example", AdditionKind.Substance)], check.Additions);
+        Assert.Empty(check.Notes);
+    }
+
+    [Theory]
+    [InlineData(-5, "text", "filler")]
+    [InlineData(600, "text", "filler")]
+    [InlineData(9000, "text", "substance")]
+    [InlineData(10, "  ", "filler")]
+    [InlineData(10, null, "filler")]
+    [InlineData(10, "text", "padding")]
+    [InlineData(10, "text", null)]
+    public void An_addition_without_a_valid_place_text_or_kind_is_dropped_and_noted_without_its_text(int start, string? what, string? kind)
+    {
+        var check = CheckAdditions([new(start, what!, kind!), new(20, "stays", "filler")]);
+
+        Assert.Equal("stays", Assert.Single(check.Additions).What);
+        Assert.DoesNotContain("text", Assert.Single(check.Notes).Replace("no usable text", string.Empty, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_addition_far_from_any_caption_or_with_too_long_a_text_is_dropped()
+    {
+        var sparse = new List<TranscriptSegment> { new(0, 5, "start"), new(500, 5, "far away") };
+
+        Assert.Empty(FaithfulnessChecker.CheckAdditions([new(200, "in the gap", "filler")], sparse, 600, 15, []).Additions);
+        Assert.Empty(CheckAdditions([new(10, new string('x', 200), "filler")]).Additions);
+    }
+
+    [Fact]
+    public void An_addition_in_a_part_the_gist_does_not_cover_is_dropped()
+    {
+        var check = CheckAdditions([new(100, "covered", "filler"), new(200, "missing", "filler"), new(300, "covered again", "filler")], [new TimeRange(200, 300)]);
+
+        Assert.Equal([100, 300], check.Additions.Select(a => a.StartSeconds));
+    }
+
+    [Fact]
+    public void No_additions_left_is_a_valid_answer()
+    {
+        Assert.Empty(CheckAdditions([]).Additions);
+        Assert.Empty(CheckAdditions([new(5000, "x", "filler")], duration: null).Additions);
     }
 }

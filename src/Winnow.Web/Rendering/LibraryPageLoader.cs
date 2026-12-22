@@ -14,12 +14,7 @@ public sealed class LibraryPageLoader(IItemRepository items, ItemViewLoader load
         // One extra row tells whether there is another page.
         var found = await items.ListNewestFirstAsync(beforeId, LibraryCursor.DefaultPageSize + 1, cancellationToken);
         var pageItems = found.Take(LibraryCursor.DefaultPageSize).ToList();
-        List<ItemView> rows = [];
-        foreach (var item in pageItems)
-        {
-            rows.Add(await loader.LoadRowAsync(item, cancellationToken));
-        }
-
+        var rows = await loader.LoadRowsAsync(pageItems, cancellationToken);
         return new LibraryPage(rows, found.Count > LibraryCursor.DefaultPageSize ? LibraryCursor.Encode(pageItems[^1].Id) : null);
     }
 }

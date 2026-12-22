@@ -1,14 +1,20 @@
+using System.Text.RegularExpressions;
 
 namespace Winnow.Core.Gists;
 
 /// <summary>Prompt texts and output schemas, shipped inside the assembly so they are versioned with the code.</summary>
-public static class PromptTemplates
+public static partial class PromptTemplates
 {
     public const string GistSystem = "gist.system.txt";
     public const string GistUser = "gist.user.txt";
     public const string SectionSystem = "section-summary.system.txt";
     public const string GistSchema = "gist-output.schema.json";
     public const string SectionSchema = "section-summary.schema.json";
+    public const string AdditionsSystem = "additions.system.txt";
+    public const string AdditionsSchema = "additions-output.schema.json";
+    public const string VerdictSystem = "verdict.system.txt";
+    public const string VerdictSchema = "verdict-output.schema.json";
+    public const string DefaultTaste = "taste-default.txt";
 
     public static string Load(string name)
     {
@@ -20,22 +26,17 @@ public static class PromptTemplates
         return reader.ReadToEnd().ReplaceLineEndings("\n").TrimEnd('\n');
     }
 
-    /// <summary>Replaces every <c>{{name}}</c> placeholder; a placeholder without a value is an error.</summary>
-    public static string Fill(string template, IReadOnlyDictionary<string, string> values)
-    {
-        var result = template;
-        foreach (var (key, value) in values)
-        {
-            result = result.Replace("{{" + key + "}}", value, StringComparison.Ordinal);
-        }
+    /// <summary>
+    /// Replaces every <c>{{name}}</c> placeholder of the template; one without a value is an error. Values are put in as they are: braces
+    /// in a video title or in the owner's own words are text and never placeholders.
+    /// </summary>
+    public static string Fill(string template, IReadOnlyDictionary<string, string> values) =>
+        Placeholder().Replace(
+            template,
+            match => values.TryGetValue(match.Groups[1].Value, out var value)
+                ? value
+                : throw new InvalidOperationException($"Prompt placeholder {match.Value} has no value."));
 
-        var unfilled = result.IndexOf("{{", StringComparison.Ordinal);
-        if (unfilled >= 0)
-        {
-            var end = result.IndexOf("}}", unfilled, StringComparison.Ordinal);
-            throw new InvalidOperationException($"Prompt placeholder {result[unfilled..(end < 0 ? result.Length : end + 2)]} has no value.");
-        }
-
-        return result;
-    }
+    [GeneratedRegex(@"\{\{(\w+)\}\}")]
+    private static partial Regex Placeholder();
 }

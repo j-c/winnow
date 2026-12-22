@@ -32,5 +32,11 @@ public interface IItemRepository
     /// <summary>Saves or replaces the gist (and its key points) for its item.</summary>
     Task SaveGistAsync(Gist gist, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Stores the additions that <see cref="Gist.AddAdditions"/> gave to an older gist. Changes nothing else, and nothing at all when the
+    /// stored gist has some by now.
+    /// </summary>
+    Task SaveAdditionsAsync(Gist gist, CancellationToken cancellationToken);
+
     Task<Gist?> GetGistAsync(string itemId, CancellationToken cancellationToken);
 }

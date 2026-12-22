@@ -48,10 +48,9 @@ public sealed partial class EventsStreamTests : IDisposable
         });
         _app.Llm.Returns(new GistOutput(
             "A summary.",
-            [new KeyPointOutput("one", 0, null, false), new KeyPointOutput("two", 200, null, false), new KeyPointOutput("three", 400, null, false)],
-            "watch",
-            "reason",
-            "audience"));
+            [new KeyPointOutput("one", 0, null), new KeyPointOutput("two", 200, null), new KeyPointOutput("three", 400, null)],
+            "audience",
+            []));
     }
 
     private static string Status(SseMessage message) => StatusAttribute().Match(message.Data).Groups[1].Value;
@@ -97,6 +96,26 @@ public sealed partial class EventsStreamTests : IDisposable
         {
             Assert.Equal("finished", (await events.ReadUntilAsync(m => m.Name is not null, Wait, Ct)).Name);
         }
+    }
+
+    [Fact]
+    public async Task The_stream_of_a_gist_page_stays_open_until_its_new_suggestion_is_there()
+    {
+        var id = await _app.SeedGistAsync("aaaaaaaaaaa", additions: [], reason: "The old reason.", cancellationToken: Ct);
+        using var making = new ManualResetEventSlim(false);
+        _app.Llm.ReturnsVerdictAfter(making, "skip", "The new reason.");
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/items/{id}/suggestion") { Headers = { { "RequestVerificationToken", await _browser.GetTokenAsync("/", Ct) } } };
+        await _browser.SendAsync(request, Ct);
+
+        using var events = await SseReader.ConnectAsync(_browser, $"/events?item={id}", Ct);
+        var pending = await events.ReadUntilAsync(m => m.Name is not null, Wait, Ct);
+        Assert.Contains("Making a new suggestion…", pending.Data);
+        Assert.Contains("The old reason.", pending.Data);
+        making.Set();
+
+        var next = await events.ReadUntilAsync(m => m.Name == "finished" || m.Data.Contains("The new reason."), Wait, Ct);
+        Assert.Equal($"item-{id}", next.Name);
+        Assert.Equal("finished", (await events.ReadUntilAsync(m => m.Name is not null, Wait, Ct)).Name);
     }
 
     [Fact]

@@ -3,7 +3,7 @@ using Winnow.Core.Items;
 namespace Winnow.Core.Gists;
 
 /// <summary>What a gist's creator proposes before it is validated and numbered.</summary>
-public sealed record KeyPointDraft(string Text, int StartSeconds, string? Quote, bool WorthJumpingTo);
+public sealed record KeyPointDraft(string Text, int StartSeconds, string? Quote);
 
 public sealed class KeyPoint
 {
@@ -22,8 +22,6 @@ public sealed class KeyPoint
     /// <summary>Verbatim text from the captions, in the caption language (FR-014).</summary>
     public string? Quote { get; private set; }
 
-    public bool WorthJumpingTo { get; private set; }
-
     /// <summary>The id of the transcript element where this point's segment starts.</summary>
     public string TranscriptAnchor => $"t{StartSeconds}";
 
@@ -36,6 +34,5 @@ public sealed class KeyPoint
         Text = draft.Text.Trim(),
         StartSeconds = draft.StartSeconds,
         Quote = string.IsNullOrWhiteSpace(draft.Quote) ? null : draft.Quote.Trim(),
-        WorthJumpingTo = draft.WorthJumpingTo,
     };
 }

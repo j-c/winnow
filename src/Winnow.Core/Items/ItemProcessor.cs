@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
 namespace Winnow.Core.Items;
@@ -9,7 +10,8 @@ namespace Winnow.Core.Items;
 public sealed record ItemProcessorSettings(int MinimumSpokenWords);
 
 /// <summary>
-/// Runs one claimed item to its end: fetch captions, check there is something to summarise, make the gist, store it.
+/// Runs one claimed item to its end: fetch captions, check there is something to summarise, make the gist, store it, and then make the
+/// suggestion. Without a suggestion the item is finished all the same (003 FR-016).
 /// Each committed state change is published so open pages update (research R6). Only captions and video details
 /// ever reach the model (FR-020).
 /// </summary>
@@ -17,6 +19,7 @@ public sealed class ItemProcessor(
     IItemRepository items,
     ICaptionSource captions,
     GistPipeline pipeline,
+    SuggestionService suggestions,
     IItemEvents events,
     ItemProcessorSettings settings,
     TimeProvider time,
@@ -44,9 +47,34 @@ public sealed class ItemProcessor(
         }
     }
 
+    /// <inheritdoc />
+    /// <remarks>Expects an item the queue has just claimed for this (<see cref="Item.IsMakingSuggestion"/>).</remarks>
+    public async Task SuggestAgainAsync(Item item, CancellationToken cancellationToken)
+    {
+        Publish(item);
+        var made = await suggestions.MakeAsync(item, cancellationToken);
+        if (await items.GetAsync(item.Id, CancellationToken.None) is null)
+        {
+            logger.LogInformation("Item {ItemId} was deleted while its suggestion was made; the result is discarded", item.Id);
+            return;
+        }
+
+        item.FinishSuggestion(made, time.GetUtcNow());
+        await SaveAndPublishAsync(item, cancellationToken);
+    }
+
     private async Task RunAsync(Item item, CancellationToken ct)
     {
         Publish(item);
+
+        if (await items.GetGistAsync(item.Id, ct) is not null)
+        {
+            // Interrupted after its gist was stored: only the suggestion is missing (003 research R10).
+            item.BeginSummarising(time.GetUtcNow());
+            await SaveAndPublishAsync(item, ct);
+            await SuggestAndCompleteAsync(item, ct);
+            return;
+        }
 
         var fetched = await captions.FetchAsync(YouTubeVideoId.FromValue(item.VideoId), ct);
         if (fetched.Content is not { } content)
@@ -82,7 +110,13 @@ public sealed class ItemProcessor(
         }
 
         await items.SaveGistAsync(gist, ct);
-        item.Complete(time.GetUtcNow());
+        await SuggestAndCompleteAsync(item, ct);
+    }
+
+    private async Task SuggestAndCompleteAsync(Item item, CancellationToken ct)
+    {
+        var made = await suggestions.MakeAsync(item, ct);
+        item.Complete(time.GetUtcNow(), made);
         await SaveAndPublishAsync(item, ct);
     }
 

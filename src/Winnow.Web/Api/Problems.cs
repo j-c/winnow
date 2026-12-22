@@ -9,6 +9,7 @@ public static class ProblemCodes
     public const string CsrfFailed = "csrf_failed";
     public const string NotFound = "not_found";
     public const string NotRetryable = "not_retryable";
+    public const string NotFinished = "not_finished";
 }
 
 public static class Problems
@@ -38,4 +39,7 @@ public static class Problems
 
     public static IResult NotRetryable() =>
         Create(StatusCodes.Status409Conflict, ProblemCodes.NotRetryable, "Only a failed item can be retried");
+
+    public static IResult NotFinished() =>
+        Create(StatusCodes.Status409Conflict, ProblemCodes.NotFinished, "The item is not finished yet");
 }

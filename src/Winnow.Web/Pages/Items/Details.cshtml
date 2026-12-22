@@ -2,7 +2,7 @@
 @model Winnow.Web.Pages.Items.DetailsModel
 @{
     var view = Model.View;
-    var stream = view.Item.Status == Winnow.Core.Items.ItemStatus.Done ? "/events" : $"/events?item={view.Item.Id}";
+    var stream = view.Item.Status == Winnow.Core.Items.ItemStatus.Done && view.Item.IsSettled ? "/events" : $"/events?item={view.Item.Id}";
     ViewData["Title"] = view.Item.Title ?? "Video";
 }
 <div hx-ext="sse" sse-connect="@stream" sse-close="finished">

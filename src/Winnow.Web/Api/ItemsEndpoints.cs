@@ -1,7 +1,10 @@
 using System.Text.Json;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Items;
+using Winnow.Core.Taste;
 using Winnow.Web.Api.Contracts;
+using Winnow.Web.Components;
+using Winnow.Web.Rendering;
 
 namespace Winnow.Web.Api;
 
@@ -59,10 +62,17 @@ public static class ItemsEndpoints
             .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson)
             .Produces<Problem>(StatusCodes.Status409Conflict, ProblemJson);
 
+        items.MapPost("/{id}/suggestion", SuggestAgainAsync)
+            .WithName("suggestAgain")
+            .Produces<ItemDetail>(StatusCodes.Status202Accepted)
+            .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status409Conflict, ProblemJson);
+
         return routes;
     }
 
-    private static async Task<IResult> SubmitAsync(HttpContext context, SubmissionService submissions, IItemRepository repository, CancellationToken ct)
+    private static async Task<IResult> SubmitAsync(HttpContext context, SubmissionService submissions, ITasteRepository taste, CancellationToken ct)
     {
         SubmitRequest? request;
         try
@@ -86,14 +96,14 @@ public static class ItemsEndpoints
         }
 
         var item = result.Item!;
-        var gist = result.Duplicate && item.Status == ItemStatus.Done ? await repository.GetGistAsync(item.Id, ct) : null;
-        var body = new SubmitResult(result.Duplicate, item.ToSummary(gist));
+        var suggestion = result.Duplicate && item.Status == ItemStatus.Done ? await taste.GetSuggestionAsync(item.Id, ct) : null;
+        var body = new SubmitResult(result.Duplicate, item.ToSummary(suggestion));
         return result.Duplicate
             ? Results.Ok(body)
             : Results.Accepted($"/api/v1/items/{item.Id}", body);
     }
 
-    private static async Task<IResult> ListAsync(string? cursor, int? limit, IItemRepository repository, CancellationToken ct)
+    private static async Task<IResult> ListAsync(string? cursor, int? limit, IItemRepository repository, ItemViewLoader loader, CancellationToken ct)
     {
         var pageSize = limit ?? DefaultLimit;
         if (pageSize is < 1 or > MaxLimit)
@@ -109,29 +119,26 @@ public static class ItemsEndpoints
 
         var found = await repository.ListNewestFirstAsync(before, pageSize + 1, ct);
         var page = found.Take(pageSize).ToList();
-        List<ItemSummary> summaries = [];
-        foreach (var item in page)
-        {
-            var gist = item.Status == ItemStatus.Done ? await repository.GetGistAsync(item.Id, ct) : null;
-            summaries.Add(item.ToSummary(gist));
-        }
-
-        return Results.Ok(new ItemPage(summaries, found.Count > pageSize ? LibraryCursor.Encode(page[^1].Id) : null));
+        var rows = await loader.LoadRowsAsync(page, ct);
+        return Results.Ok(new ItemPage([.. rows.Select(r => r.Item.ToSummary(r.Suggestion))], found.Count > pageSize ? LibraryCursor.Encode(page[^1].Id) : null));
     }
 
-    private static async Task<IResult> GetAsync(string id, IItemRepository repository, CancellationToken ct)
+    private static async Task<IResult> GetAsync(string id, ItemViewLoader loader, CancellationToken ct) =>
+        await loader.LoadAsync(id, ct) is { } view ? Results.Ok(ToDetail(view)) : Problems.NotFound();
+
+    private static ItemDetail ToDetail(ItemView view) => view.Item.ToDetail(view.Gist, view.Transcript, view.Suggestion);
+
+    private static async Task<IResult> SuggestAgainAsync(string id, SuggestionService suggestions, ItemViewLoader loader, CancellationToken ct)
     {
-        if (await repository.GetAsync(id, ct) is not { } item)
+        switch (await suggestions.RequestAsync(id, ct))
         {
-            return Problems.NotFound();
+            case SuggestAgainOutcome.NotFound:
+                return Problems.NotFound();
+            case SuggestAgainOutcome.NotFinished:
+                return Problems.NotFinished();
         }
 
-        if (item.Status != ItemStatus.Done)
-        {
-            return Results.Ok(item.ToDetail(null, null));
-        }
-
-        return Results.Ok(item.ToDetail(await repository.GetGistAsync(id, ct), await repository.GetTranscriptAsync(id, ct)));
+        return await loader.LoadAsync(id, ct) is { } view ? Results.Accepted($"/api/v1/items/{id}", ToDetail(view)) : Problems.NotFound();
     }
 
     private static async Task<IResult> DeleteAsync(string id, DeleteService deletes, CancellationToken ct) =>

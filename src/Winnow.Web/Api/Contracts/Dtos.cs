@@ -24,6 +24,7 @@ public sealed record ItemSummary(
     string Status,
     Video Video,
     string? Verdict,
+    bool CloseCall,
     Failure? Failure,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt);
@@ -33,6 +34,7 @@ public sealed record ItemDetail(
     string Status,
     Video Video,
     string? Verdict,
+    bool CloseCall,
     Failure? Failure,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt,
@@ -46,12 +48,23 @@ public sealed record UncoveredRange(int StartSeconds, int EndSeconds);
 
 public sealed record Captions(string Language, string Kind);
 
+/// <summary>Winnow's verdict on a gist, made apart from it (spec 003).</summary>
+public sealed record Suggestion(
+    string Id,
+    string Verdict,
+    string Reason,
+    bool CloseCall,
+    bool WithAdditions,
+    string Provider,
+    string Model,
+    DateTimeOffset CreatedAt);
+
 public sealed record Gist(
     string Language,
     string Tldr,
     IReadOnlyList<KeyPoint> KeyPoints,
-    string Verdict,
-    string VerdictReason,
+    Suggestion? Suggestion,
+    string SuggestionState,
     string Audience,
     string Completeness,
     IReadOnlyList<UncoveredRange> UncoveredRanges,

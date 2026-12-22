@@ -55,10 +55,9 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
 
     private static GistOutput Gist() => new(
         "A summary of the clip.",
-        [new KeyPointOutput("one", 0, null, false), new KeyPointOutput("two", 200, null, false), new KeyPointOutput("three", 400, null, false)],
-        "watch",
-        "reason",
-        "audience");
+        [new KeyPointOutput("one", 0, null), new KeyPointOutput("two", 200, null), new KeyPointOutput("three", 400, null)],
+        "audience",
+        []);
 
     /// <summary>A video whose captions arrive only when its gate is opened. The wait ends if the app is stopping.</summary>
     private ManualResetEventSlim Gated(string video, WinnowAppFactory? app = null)

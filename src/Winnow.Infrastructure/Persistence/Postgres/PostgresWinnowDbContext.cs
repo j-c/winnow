@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Winnow.Core.Gists;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
 namespace Winnow.Infrastructure.Persistence.Postgres;
@@ -11,6 +12,9 @@ public sealed class PostgresWinnowDbContext(DbContextOptions<PostgresWinnowDbCon
     {
         modelBuilder.Entity<Transcript>().Property(t => t.Segments).HasColumnType("jsonb");
         modelBuilder.Entity<Gist>().Property(g => g.UncoveredRanges).HasColumnType("jsonb");
+        modelBuilder.Entity<Gist>().Property(g => g.Additions).HasColumnType("jsonb");
+        modelBuilder.Entity<Suggestion>().Property(s => s.JumpTo).HasColumnType("jsonb");
+        modelBuilder.Entity<Suggestion>().Property(s => s.RatingIds).HasColumnType("jsonb");
     }
 }
 

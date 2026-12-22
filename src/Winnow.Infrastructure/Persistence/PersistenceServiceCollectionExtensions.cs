@@ -46,6 +46,7 @@ public static class PersistenceServiceCollectionExtensions
 
         services.TryAddSingleton<IIdGenerator, UlidGenerator>();
         services.TryAddSingleton<IItemRepository, ItemRepository>();
+        services.TryAddSingleton<ITasteRepository, TasteRepository>();
         services.TryAddSingleton<IItemQueue, ItemQueue>();
         services.TryAddSingleton<ILlmCallRecorder, LlmCallRecorder>();
         services.TryAddSingleton<IDatabaseHealth, DatabaseHealth>();

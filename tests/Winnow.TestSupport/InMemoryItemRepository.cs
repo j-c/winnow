@@ -118,6 +118,15 @@ public sealed class InMemoryItemRepository : IItemRepository
         return Task.CompletedTask;
     }
 
+    public Task SaveAdditionsAsync(Gist gist, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            // The stored gist is the same object, so it has them already.
+            return _gists.ContainsKey(gist.ItemId) ? Task.CompletedTask : throw new InvalidOperationException($"No gist for item {gist.ItemId}.");
+        }
+    }
+
     public Task<Gist?> GetGistAsync(string itemId, CancellationToken cancellationToken)
     {
         lock (_gate)

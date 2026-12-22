@@ -44,7 +44,8 @@ public sealed class LlmTaskOptions
 
     public int InputTokenLimit { get; set; }
 
-    public int MaxOutputTokens { get; set; } = 2000;
+    /// <summary>A gist with what watching adds needs up to about 2,000 (003 research R5).</summary>
+    public int MaxOutputTokens { get; set; } = 4000;
 
     /// <summary><c>native</c> (default) or <c>prompt</c>.</summary>
     public string StructuredOutput { get; set; } = "native";

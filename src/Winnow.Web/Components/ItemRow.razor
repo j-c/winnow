@@ -23,9 +23,15 @@
         }
         else if (View.Item.Status == ItemStatus.Done)
         {
-            @if (View.Gist is { } gist)
+            @if (View.Suggestion is { } suggestion)
             {
-                <p class="small"><span class="badge">@Display.VerdictLabel(gist.Verdict)</span></p>
+                <p class="small">
+                    <span class="badge">@Display.VerdictLabel(suggestion.Verdict)</span>
+                    @if (suggestion.CloseCall)
+                    {
+                        <span class="badge quiet">Close call</span>
+                    }
+                </p>
             }
         }
         else if (View.Item.Status is ItemStatus.Queued or ItemStatus.FetchingCaptions or ItemStatus.Summarising)

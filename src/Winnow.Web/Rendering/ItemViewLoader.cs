@@ -4,8 +4,8 @@ using Winnow.Web.Components;
 
 namespace Winnow.Web.Rendering;
 
-/// <summary>Reads an item with what its fragment needs: the gist and transcript once it is done.</summary>
-public sealed class ItemViewLoader(IItemRepository items)
+/// <summary>Reads an item with what its fragment needs: the gist, its suggestion and the transcript once it is done.</summary>
+public sealed class ItemViewLoader(IItemRepository items, ITasteRepository taste)
 {
     public async Task<ItemView?> LoadAsync(string id, CancellationToken cancellationToken)
     {
@@ -22,12 +22,13 @@ public sealed class ItemViewLoader(IItemRepository items)
 
         var gist = await items.GetGistAsync(item.Id, cancellationToken);
         var transcript = await items.GetTranscriptAsync(item.Id, cancellationToken);
-        return new ItemView(item, gist, transcript);
+        return new ItemView(item, gist, transcript, await taste.GetSuggestionAsync(item.Id, cancellationToken));
     }
 
-    /// <summary>What a library row needs: the gist (for the verdict) but not the transcript.</summary>
-    public async Task<ItemView> LoadRowAsync(Item item, CancellationToken cancellationToken) =>
-        item.Status == ItemStatus.Done
-            ? new ItemView(item, await items.GetGistAsync(item.Id, cancellationToken))
-            : new ItemView(item);
+    /// <summary>What library rows need: the suggestion, read for all of them at once, but neither gist nor transcript.</summary>
+    public async Task<IReadOnlyList<ItemView>> LoadRowsAsync(IReadOnlyList<Item> page, CancellationToken cancellationToken)
+    {
+        var suggestions = await taste.GetSuggestionsAsync([.. page.Where(i => i.Status == ItemStatus.Done).Select(i => i.Id)], cancellationToken);
+        return [.. page.Select(item => new ItemView(item, Suggestion: suggestions.GetValueOrDefault(item.Id)))];
+    }
 }

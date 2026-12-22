@@ -113,6 +113,8 @@ input[type="text"], input[type="url"], input[type="password"] {
 
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .signout { margin: 0; }
+.badge.quiet { border-color: var(--border); }
+.again { display: inline-flex; align-items: center; min-height: 44px; }
 button.link { background: none; color: var(--accent); text-decoration: underline; padding: 0 8px; }
 .stack { display: grid; gap: 8px; max-width: 24rem; }
 .stack label { font-weight: 600; }

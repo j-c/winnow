@@ -7,7 +7,7 @@ using Winnow.Infrastructure.Configuration;
 namespace Winnow.Infrastructure.Processing;
 
 /// <summary>
-/// Claims due items and processes them. Idle, it sleeps until a submission raises the signal or the earliest
+/// Claims due items and processes them, and first the suggestions somebody asked to have made again. Idle, it sleeps until a submission raises the signal or the earliest
 /// backoff or lease expires, whichever is first: no fixed-interval polling (research R6).
 /// </summary>
 public sealed class ProcessingWorker(
@@ -33,10 +33,16 @@ public sealed class ProcessingWorker(
             {
                 // Read the version first: a signal raised while we look at the queue is then never missed.
                 var seen = signal.Version;
+                if (await queue.ClaimNextSuggestionAsync(workerId, lease, stoppingToken) is { } finished)
+                {
+                    await WithHeartbeatAsync(finished, lease, processor.SuggestAgainAsync, stoppingToken);
+                    continue;
+                }
+
                 var item = await queue.ClaimNextAsync(workerId, lease, stoppingToken);
                 if (item is not null)
                 {
-                    await ProcessWithHeartbeatAsync(item, lease, stoppingToken);
+                    await WithHeartbeatAsync(item, lease, processor.ProcessAsync, stoppingToken);
                     continue;
                 }
 
@@ -67,7 +73,7 @@ public sealed class ProcessingWorker(
     /// Runs the item while a heartbeat keeps its lease alive. If the lease is lost (the item was deleted or taken over)
     /// the processing is cancelled so its result is not written over someone else's.
     /// </summary>
-    private async Task ProcessWithHeartbeatAsync(Item item, TimeSpan lease, CancellationToken stoppingToken)
+    private async Task WithHeartbeatAsync(Item item, TimeSpan lease, Func<Item, CancellationToken, Task> work, CancellationToken stoppingToken)
     {
         using var processing = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         using var heartbeatStop = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
@@ -75,7 +81,7 @@ public sealed class ProcessingWorker(
         var heartbeat = HeartbeatAsync(item, lease, processing, heartbeatStop.Token);
         try
         {
-            await processor.ProcessAsync(item, processing.Token);
+            await work(item, processing.Token);
         }
         catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
         {
@@ -102,7 +108,7 @@ public sealed class ProcessingWorker(
                     return;
                 }
 
-                if (item.IsInProgress)
+                if (item.IsInProgress || item.IsMakingSuggestion)
                 {
                     item.RenewLease(expiresAt);
                 }

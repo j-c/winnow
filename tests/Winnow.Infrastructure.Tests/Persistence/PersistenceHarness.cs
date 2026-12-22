@@ -31,6 +31,7 @@ public sealed class PersistenceHarness : IAsyncDisposable
         Clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 23, 12, 0, 0, TimeSpan.Zero));
         Ids = new UlidGenerator(Clock);
         Repository = new ItemRepository(factory);
+        Taste = new TasteRepository(factory);
         Queue = new ItemQueue(factory, Clock);
         Recorder = new LlmCallRecorder(factory, NullLogger<LlmCallRecorder>.Instance);
     }
@@ -45,13 +46,16 @@ public sealed class PersistenceHarness : IAsyncDisposable
 
     public ItemRepository Repository { get; }
 
+    public TasteRepository Taste { get; }
+
     public ItemQueue Queue { get; }
 
     public LlmCallRecorder Recorder { get; }
 
     public string NextVideoId() => $"vid{Interlocked.Increment(ref _videoCounter):D8}";
 
-    public static async Task<PersistenceHarness> CreateSqliteAsync(string journalMode)
+    /// <param name="before">Runs on the empty database, before it is migrated to the latest version.</param>
+    public static async Task<PersistenceHarness> CreateSqliteAsync(string journalMode, Func<IDbContextFactory<WinnowDbContext>, Task>? before = null)
     {
         var directory = Path.Combine(Path.GetTempPath(), "winnow-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -60,6 +64,7 @@ public sealed class PersistenceHarness : IAsyncDisposable
             .Options;
         var factory = new TestDbContextFactory<SqliteWinnowDbContext>(options, o => new SqliteWinnowDbContext(o));
         var databaseOptions = new DatabaseOptions { Provider = "sqlite", SqliteJournalMode = journalMode };
+        await (before?.Invoke(factory) ?? Task.CompletedTask);
         await new DatabaseInitializer(factory, databaseOptions, NullLogger<DatabaseInitializer>.Instance).InitializeAsync();
 
         return new PersistenceHarness(factory, databaseOptions, () =>
@@ -70,7 +75,7 @@ public sealed class PersistenceHarness : IAsyncDisposable
         });
     }
 
-    public static async Task<PersistenceHarness> CreatePostgresAsync(string connectionString)
+    public static async Task<PersistenceHarness> CreatePostgresAsync(string connectionString, Func<IDbContextFactory<WinnowDbContext>, Task>? before = null)
     {
         var schema = "winnow_test_" + Guid.NewGuid().ToString("N");
         await using (var admin = new NpgsqlConnection(connectionString))
@@ -84,6 +89,7 @@ public sealed class PersistenceHarness : IAsyncDisposable
         var options = new DbContextOptionsBuilder<PostgresWinnowDbContext>().UseNpgsql(scoped).Options;
         var factory = new TestDbContextFactory<PostgresWinnowDbContext>(options, o => new PostgresWinnowDbContext(o));
         var databaseOptions = new DatabaseOptions { Provider = "postgres", ConnectionString = scoped };
+        await (before?.Invoke(factory) ?? Task.CompletedTask);
         await new DatabaseInitializer(factory, databaseOptions, NullLogger<DatabaseInitializer>.Instance).InitializeAsync();
 
         return new PersistenceHarness(factory, databaseOptions, async () =>
