@@ -10,8 +10,8 @@ scripts/run-tests.sh
 scripts/coverage.sh
 ```
 
-Every acceptance scenario has a test named after its story and number, for example `US1_S9_Resubmitted_video_shows_the_kept_rating`. The
-persistence tests also run against PostgreSQL (`WINNOW_TEST_POSTGRES`, see spec 001).
+Every acceptance scenario has a test named after its story and number, for example `US1_S9_A_resubmitted_video_shows_the_kept_rating`. They are
+in `tests/Winnow.Web.Tests/Stories/Taste/`, because spec 001 uses the same numbers. The persistence tests also run against PostgreSQL (`WINNOW_TEST_POSTGRES`, see spec 001).
 
 These must be among them, because a mistake would be hard to notice:
 
@@ -42,7 +42,7 @@ dotnet run --project evals/Winnow.Evals -- --taste --repeat 3                   
 | For each of two invented owners, at least 8 of 10 with ten ratings, and more than without | SC-004 | 8 to 10; without: 6, 5 and 1 |
 | Entertainment samples marked as a close call in at most 1 of 5 runs | SC-008 | 0 |
 | All times valid; a person finds no substance part that only repeats a key point | SC-010 | times valid; reading still to do |
-| At most 1.5 times the weighted tokens of today, with 30 ratings | SC-011 | 1.5 |
+| At most 1.5 times the weighted tokens of today, with 30 ratings. Reported only, for now | SC-011 | 1.5 |
 
 Weighted tokens of today's gist, for the comparison (average of five runs): lecture 26,644; explainer 11,073; productivity 11,040; wine show
 10,865; workout 8,572; challenge 5,030; sketch 4,719. They hold for `gpt-6.1-sol` only.
@@ -52,7 +52,7 @@ Weighted tokens of today's gist, for the comparison (average of five runs): lect
 | # | Do | Expect | Spec |
 |---|---|---|---|
 | 1 | Submit a padded tips video and a lecture | Both gists list what watching adds; the first has mostly filler. A time opens the video there | US2 |
-| 2 | Agree on one, correct the other, tap a reason and "I watched it" | One tap, two taps, and one more each. The page stays where it is. The library shows "You: …" | US1, SC-001 |
+| 2 | Agree on one, correct the other and tap a reason. Then open one video from its gist | One tap, two taps, and one more for the reason. "I watched it" is on for the opened one. The page stays where it is. The library shows "You: …" | US1, SC-001 |
 | 3 | Write the opposite into the taste description, then "Suggest again" | The old suggestion stays until the new one arrives by itself. The rest of the gist is the same | US3 |
 | 4 | "Suggest again" on a gist from v0.1.0 | It takes about as long as a new gist, and then has the list as well | FR-017 |
 | 5 | Open "What this suggestion was based on" | The ratings considered, and whether the description has changed | FR-021 |

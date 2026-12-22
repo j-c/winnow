@@ -12,6 +12,7 @@ implementation (research R13). Same authentication, antiforgery and problem form
 | `verdict` | Now nullable for a finished item: there may be no suggestion |
 | `closeCall` | New, boolean |
 | `ownersVerdict` | New, `watch` \| `skim` \| `skip` \| null |
+| `watched` | New, boolean |
 
 `Gist`:
 
@@ -35,6 +36,7 @@ Removing the two fields breaks clients of v0.1.0. That is allowed before 1.0 and
 |---|---|
 | `PUT /api/v1/items/{id}/rating` with `verdict`, `reasons?`, `words?`, `watched?`, `suggestionId?` | 200 `Rating`. 409 `not_finished` when the item is not done |
 | `DELETE /api/v1/items/{id}/rating` | 204 |
+| `PUT`, `DELETE /api/v1/items/{id}/watched` | 204. Sets or removes the watched mark, rated or not |
 | `POST /api/v1/items/{id}/suggestion` | 202 `ItemDetail` with `suggestionState: pending`. 409 `not_finished` |
 | `DELETE /api/v1/items/{id}?forgetRating=true` | 204. Without the parameter a rating is kept |
 | `GET /api/v1/taste/description` | 200 `text`, `isDefault`, `defaultText`, `defaultChanged`, `updatedAt` |
@@ -48,8 +50,11 @@ Removing the two fields breaks clients of v0.1.0. That is allowed before 1.0 and
 | `POST /api/v1/taste/check` | 202. 409 `check_running`. 409 `nothing_rated` |
 | `DELETE /api/v1/taste/check` | 204: stops the running one |
 
-`PUT …/rating` replaces the whole rating. `suggestionId` is the suggestion the client showed; without it, the current one is meant. An ID that
+`PUT …/rating` replaces the whole rating; without `watched`, the mark stays as it is. `suggestionId` is the suggestion the client showed; without it, the current one is meant. An ID that
 does not belong to the item gives 400.
+
+`modelCalls` counts two calls for each gist and one for each part of the captions that a missing list is written from. Repeats after an error come on
+top.
 
 `latest` has `finishedAt`, `model`, `inputTokens`, `outputTokens`, `tooFew` (under 10), `failed`, and for `default` and `current` each:
 `agreed`, `of`, `byVerdict`, `watchedAgreed`, `watchedOf`. It also has `wrongSkips`, `wrongSkipsMarkedClose` and `differences[]`.

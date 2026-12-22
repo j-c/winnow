@@ -46,6 +46,12 @@ instead of depending on one taste written into the prompt inside the app." Scope
 - Q: How much may what watching adds and the separate verdict add to what a gist costs to make? → A: At most half (SC-011, in tokens).
 - Q: What does a check do with rated gists that have no list of what watching adds yet? → A: It writes the missing lists first, from the
   stored captions, and then judges. Each list is written once and stays; nothing else in the gist changes.
+- Q: When does a video count as watched? → A: When the owner opens it from Winnow, for example on YouTube, however much of it they watch. They
+  can also set or remove the mark themselves. A player inside Winnow counts only after more than 3 seconds, which can be configured. This
+  replaces the answer of 2026-12-16, where only the owner could set the mark.
+- Q: Does missing the token target (SC-011) hold up the feature? → A: Not for now. It is measured and reported.
+- Q: When there are more ratings than the limit, which ones have a similar length? → A: Those of items between half and twice as long as the
+  new one.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -72,8 +78,8 @@ and the library show my verdict as mine, that the suggestion can still be read, 
 5. **Given** a gist made before this feature existed, **When** I open it, **Then** I can rate it like any other.
 6. **Given** rated and unrated gists, **When** I open the library, **Then** each rated one shows my verdict, marked as mine, and the order
    and the number of gists are the same as before.
-7. **Given** a gist I have rated, **When** I mark that I watched the video, then or later, **Then** the rating says so; **When** I do not,
-   **Then** the rating counts as judged from the gist.
+7. **Given** a gist, **When** I open its video from Winnow, before or after rating it, **Then** it is marked as watched and my rating says so;
+   **When** I never opened it, **Then** my rating counts as judged from the gist; **When** the mark is wrong, **Then** I can set or remove it.
 8. **Given** a gist I have rated, **When** I delete it, **Then** the delete page says that my rating is kept and lets me forget it too, and
    what I choose is what happens.
 9. **Given** a deleted gist whose rating was kept, **When** I submit the video again, **Then** the new gist shows my rating.
@@ -197,6 +203,7 @@ now have one.
 - All ratings so far are of one kind, for example only Skip: verdicts may lean too far that way. The check shows it, because it counts
   agreement for each verdict separately.
 - There are more ratings than the limit: they are chosen in the order of FR-019.
+- The owner opened the video by mistake: they can remove the mark. Opening it again sets it again.
 - The maker of a source is unknown: the rating is recorded without one and is chosen by kind, length and date only.
 - The gist is partial: the verdict is told which parts are missing, and its reason does not judge them.
 - The source is too long to be read in one go: what watching adds still covers the whole source, as the key points do (001).
@@ -231,16 +238,20 @@ now have one.
 - **FR-004**: A rating MUST record the owner's verdict, the ready-made reasons and the reason in the owner's words, the date, the suggestion
   shown when it was given with its reason, the kind of content, the time the content takes (for a video, its length) and, where known, who
   made the source (for a video, its channel).
-- **FR-005**: The owner MUST be able to mark a rating as given after seeing the source itself (for a video: "I watched it"), when rating or
-  later. The mark MUST NOT be required and MUST be off unless the owner sets it. Marked ratings MUST count for more than unmarked ones
-  when verdicts are made.
+- **FR-005**: Winnow MUST mark an item as watched when the owner opens its source from Winnow, for example the video on YouTube. How much of it
+  they watch does not matter. The owner MUST be able to set and remove the mark by hand; it MUST NOT be required. A rating counts as marked
+  when its item is, whether the source was opened before or after rating. Marked ratings MUST count for more than unmarked ones when
+  verdicts are made.
+- **FR-005a**: A player inside Winnow MUST set the mark only after more than 3 seconds of playback, so that a mistaken tap does not count. The
+  number of seconds MUST be configurable. This feature has no player; the rule is for the spec that adds one.
 - **FR-006**: A rated gist MUST show the owner's verdict, marked as theirs, in the gist and in the library. The gist MUST still show the
   suggestion. Winnow MUST NOT hide, filter, sort or otherwise act on items because of a verdict or a rating (001 FR-012b).
-- **FR-007**: Only an explicit rating counts. Winnow MUST NOT infer taste from what the owner opens, deletes or ignores.
+- **FR-007**: Only an explicit rating counts. Winnow MUST NOT infer a verdict or a taste from what the owner opens, deletes or ignores. Opening
+  a source sets the mark of FR-005 and does nothing else.
 - **FR-008**: When a rated item is deleted, its rating MUST be kept unless the owner chooses to forget it too. A kept rating MUST keep
   everything that can be used to calibrate a verdict: the title, the link, the maker, the kind of content, the time it takes, the TL;DR,
-  the key points, the audience, the missing parts, what watching adds, the stored captions (001 FR-016b), and the suggestion with its
-  reason, its marks, and the model, description and ratings it was made with. Everything else MUST be deleted. The delete page MUST say
+  the key points, the audience, the missing parts, what watching adds, the stored captions (001 FR-016b), the watched mark, and the
+  suggestions with their reasons and marks, and the model, description and ratings they were made with. Everything else MUST be deleted. The delete page MUST say
   what is kept and offer the choice. Removing the rating later MUST remove all of this.
 - **FR-009**: When an item is submitted again after it was deleted, a kept rating MUST belong to the new item.
 
@@ -264,8 +275,9 @@ now have one.
 
 - **FR-013**: The verdict MUST be made in a step of its own, after the gist. The step that writes the gist MUST NOT be given the taste
   description or any rating, and the verdict step MUST NOT be given the source itself.
-- **FR-014**: The verdict step MUST use only what a gist of any kind of content has: TL;DR, key points, audience, missing parts, what
-  watching adds, kind of content and the time it takes. It MUST NOT depend on anything that only a video has.
+- **FR-014**: Of the item being judged, the verdict step MUST use only what a gist of any kind of content has: TL;DR, key points, audience,
+  missing parts, what watching adds, kind of content and the time it takes. It MUST NOT depend on anything that only a video has. The maker of
+  the item is used only to choose ratings (FR-019).
 - **FR-015**: The verdict consists of Watch, Skim or Skip, a one-sentence reason and, for Skim, the places worth jumping to: key points,
   parts of what watching adds that are substance, or both, and at least one. Filler MUST NOT be marked. These marks belong to the verdict
   and not to the gist. The reason MUST NOT say anything about the source that neither the gist nor what watching adds says.
@@ -283,8 +295,8 @@ now have one.
 - **FR-018**: Every verdict MUST take into account the taste description and, from the first rating on, the owner's ratings, both agreements
   and corrections. It MUST work with every supported model provider, without training a model.
 - **FR-019**: When there are no more ratings than a configurable limit, 30 by default, all MUST be used. Beyond it, they MUST be chosen in
-  this order: those of the same maker, then those of the same kind of content and a similar time, then the newest. The same item with the
-  same ratings MUST give the same choice.
+  this order: those of the same maker, then those of the same kind of content that take between half and twice the time of the new item, then
+  the newest. When a time is unknown, it is similar to none. The same item with the same ratings MUST give the same choice.
 - **FR-020**: An item's own rating MUST NOT be used when its verdict is made, redone or checked.
 - **FR-021**: Each verdict MUST record the provider and model, the taste description it used and the ratings it was given. The owner MUST be
   able to see on the gist which ratings were considered, and whether the description has changed since.
@@ -320,7 +332,7 @@ now have one.
   rated gist, or a kept rating of a deleted one, has no list of what watching adds, the check MUST first write it from the stored captions,
   following FR-010 and FR-011, and keep it, so that it is written only once.
 - **FR-031**: Before it starts, the check MUST say how many gists it will judge, how many lists of what watching adds it has to write first,
-  and how many model calls that takes. It MUST record the tokens it used, which the owner can see in its details. It MUST NOT estimate a
+  and how many model calls that takes, counting every part of captions that are too long for one call. It MUST record the tokens it used, which the owner can see in its details. It MUST NOT estimate a
   cost in money.
 - **FR-032**: The result MUST show, for both, on how many of the rated gists the verdict is the same as the owner's, in total and for
   each verdict, and for the ratings marked as watched on their own. It MUST list the items where the current taste differs, and say how many
@@ -345,7 +357,7 @@ now have one.
 ### Key Entities
 
 - **Rating**: The owner's verdict on one item, with the suggestion it answers, optional ready-made reasons and a reason in the owner's
-  words, whether the owner watched it, the date, the kind of content, the time it takes and its maker. At most one for each item. Outlives
+  words, whether its item was watched, the date, the kind of content, the time it takes and its maker. At most one for each item. Outlives
   its item, with everything that can calibrate a verdict, unless the owner chooses otherwise.
 - **Taste description**: The owner's part of the instructions for the verdict step, in plain text: what is worth the owner's time. One for
   each copy of Winnow; either the default or the owner's own.
@@ -361,8 +373,8 @@ now have one.
 
 ### Measurable Outcomes
 
-- **SC-001**: On a phone, agreeing takes one tap and correcting takes at most two, without leaving the gist. Each ready-made reason and
-  marking it as watched take one more tap each.
+- **SC-001**: On a phone, agreeing takes one tap and correcting takes at most two, without leaving the gist. Each ready-made reason takes
+  one more tap. Opening the video sets the watched mark without a tap, and changing the mark by hand takes one.
 - **SC-002**: In 100% of redone verdicts, the TL;DR, key points, quotes and audience are identical to what they were, and so is what
   watching adds when the gist already had it.
 - **SC-003**: With the default description and no ratings, verdicts match the expected verdicts of the evaluation samples at least as often
@@ -382,6 +394,7 @@ now have one.
   the gists finds no part marked as substance that only repeats a key point.
 - **SC-011**: On the evaluation samples, making a gist with what watching adds and a verdict that is given 30 ratings uses at most 1.5 times
   the tokens of today's gist, with an output token counted as five input tokens (output is dearer, and Winnow does not work with prices).
+  For now this is reported and does not hold up the feature.
 
 ## Assumptions
 
@@ -392,6 +405,10 @@ now have one.
 - What Watch, Skim and Skip lead to stays part of Winnow. When each one fits is the owner's to say, and the default description says it
   for a new copy.
 - For a Skim rating, the owner is not asked which parts are worth it.
+- How much more a watched rating counts is left to the model for now, by naming the mark and the rule. The ratings are collected first; what is
+  learned from them, and how, can change later.
+- The kind of content (FR-004) is `video` for everything so far. It is shown and exported with each rating, and gets stored when a second kind
+  is added.
 - The order of FR-019 and the limit of 30 are starting points. In the planning tests, ten ratings were enough for all three invented
   owners, five helped a little, and three helped only the owner whose taste was the opposite of the default.
 - Evidence for this design (prototypes of 2026-12-21 and 2026-12-22 on one model; details in [research.md](./research.md)):

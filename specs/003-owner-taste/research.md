@@ -110,7 +110,8 @@ suggestion that was on the screen.
 
 **Rationale**: It covers three requirements at once: the gist stays byte for byte the same on a redo (SC-002), a rating given during a redo
 records the suggestion that was shown, and everything a verdict was made with stays available for calibration (FR-008, FR-021). The rows are
-small.
+small. A suggestion that moves with a kept rating is marked as belonging to an earlier gist. Otherwise it would be shown as the verdict on the
+new gist when the new verdict failed.
 
 **Alternatives considered**: verdict columns on the gist plus a copy in the rating (two shapes of the same data, and the race during a redo
 stays open).
@@ -177,3 +178,16 @@ content ("Read" for a paper or an article), and that label comes with the spec t
 **Rationale**: The [design research](../../docs/design/interface-redesign/README.md) asks for a verdict that does not depend on the type, so that a
 rating works the same for every kind of content. The three values already do that. Renaming one would change the API and the stored data and
 gain nothing.
+
+## R15. Noticing that a video was opened
+
+**Decision**: Every link to the video on Winnow's pages reports the click with a small script (`fetch` with `keepalive`), and the browser follows
+the link as usual. The mark is stored on the item, because a video is often opened before it is rated.
+
+**Rationale**: The link stays a plain link to YouTube, so a phone still opens it in the YouTube app. `keepalive` lets the report finish when the
+page goes to the background.
+
+**Without JavaScript** the click is not noticed, and the owner can set the mark by hand.
+
+**Alternatives considered**: a link to Winnow that records and redirects (phones may then open the browser instead of the app, and a copied
+link points at Winnow); the `ping` attribute of links (switched off in some browsers, and it cannot send the antiforgery token).

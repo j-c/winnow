@@ -20,6 +20,7 @@ TasteDescription (0..1 row)        TasteText (by hash) ◀·· Suggestion.TasteH
 |---|---|---|
 | `RemovedAt` | timestamp? | Set when a rated item is deleted and its rating kept (FR-008, research R9) |
 | `SuggestionState` | enum | `Ready`, `Pending`, `Failed`. Only meaningful when `Done`. Default `Ready` |
+| `WatchedAt` | timestamp? | Set when the owner opens the source from Winnow or says that they watched it; cleared when they say that they did not (FR-005) |
 
 - The unique index on `VideoId` covers only rows with `RemovedAt IS NULL`.
 - A global query filter hides removed items. The taste page, the export, the rating selection and the check read them on purpose.
@@ -39,7 +40,8 @@ TasteDescription (0..1 row)        TasteText (by hash) ◀·· Suggestion.TasteH
 ```
 
 - A new item becomes `Done` when its verdict was made (`Ready`) or could not be made (`Failed`, FR-016).
-- "No suggestion" means that the item has no `Suggestion` row. `Failed` with a row means that a redo failed.
+- The **current suggestion** is the newest one that is not of an earlier gist (`Suggestion.OfEarlierGist`). "No suggestion" means that there is
+  none. `Failed` with a current suggestion means that a redo failed.
 - `Pending` uses the lease fields that the item already has. A second redo while `Pending` changes nothing.
 
 ## Gist (changed)
@@ -59,12 +61,14 @@ TasteDescription (0..1 row)        TasteText (by hash) ◀·· Suggestion.TasteH
 
 ## Suggestion (new)
 
-A verdict made by Winnow. Never changed after it was stored (research R8).
+A verdict made by Winnow. What it says is never changed after it was stored (research R8). Only when a kept rating moves to a new item do
+`ItemId` and `OfEarlierGist` change.
 
 | Field | Type | Rules |
 |---|---|---|
-| `Id` | ULID | PK. The newest of an item is its current suggestion |
+| `Id` | ULID | PK |
 | `ItemId` | ULID | FK → `Item` (cascade delete) |
+| `OfEarlierGist` | bool | `true` when it came with a kept rating from a gist that was deleted. Such a suggestion is never shown as current, and its marks are never shown: they point into the earlier gist |
 | `Verdict` | enum | `Watch`, `Skim`, `Skip` |
 | `Reason` | string(1000) | One sentence |
 | `CloseCall` | bool | Only `true` with `Skip` |
@@ -84,12 +88,11 @@ A verdict made by Winnow. Never changed after it was stored (research R8).
 | `Verdict` | enum | The owner's |
 | `Reasons` | JSON | Any of `gist_was_enough`, `needed_the_detail`, `not_my_interest`, `entertainment_only`; no duplicates |
 | `Words` | string(500)? | The reason in the owner's own words; blank is stored as `null` |
-| `Watched` | bool | Default `false` |
 | `SuggestionId` | ULID? | FK → `Suggestion`: the one that was on the screen. `null` when there was none |
-| `RatedAt` | timestamp | When the verdict was last set. Changing only a reason or the mark does not move it |
+| `RatedAt` | timestamp | When the verdict was last set. Changing only a reason does not move it |
 
 - Agreeing is not stored: the owner agrees when `Verdict` equals the verdict of the suggestion.
-- Kind, length and maker (FR-004) come from the item, which lives at least as long as its rating.
+- Kind, length, maker (FR-004) and the watched mark (FR-005) come from the item, which lives at least as long as its rating.
 - Maker: `ChannelUrl` where known, otherwise `ChannelName` without regard to case.
 
 ### Life of a rating
@@ -98,7 +101,7 @@ A verdict made by Winnow. Never changed after it was stored (research R8).
 |---|---|
 | Item deleted, rating kept | The item gets `RemovedAt`; everything calibration needs stays |
 | Item deleted, rating forgotten; or the kept rating is removed later | The row is deleted with everything that belongs to it |
-| Video submitted again | A new item. When it is done, the rating moves to it with its suggestion, and the removed item is deleted (FR-009) |
+| Video submitted again | A new item. When it is done, the rating moves to it with the suggestion it answers, which is marked as `OfEarlierGist`, and with the watched mark. The removed item is deleted (FR-009). This also happens when the new verdict failed: the new item then has no suggestion |
 | The new attempt fails | Nothing changes for the kept rating |
 | Rating of an item in the library removed | Only the rating is deleted |
 
@@ -161,14 +164,23 @@ The descriptions that suggestions were made with.
 - **Ratings for a verdict** (FR-019): every rating with a gist except the item's own. More than the limit: same maker, then same kind and
   similar length, then the rest, each group newest first, until the limit is reached. They are given to the model newest first.
 
-## Migration of existing data
+## Migrations
 
-One migration for each provider, `OwnerTaste`:
+One migration for each provider and delivered step, because every step can be merged and run on its own:
+
+| Migration | Step | Contents |
+|---|---|---|
+| `SeparateVerdicts` | Foundation | `Item.SuggestionState`, `Gist.Additions`, `Suggestion`, `TasteText`; existing verdicts are moved |
+| `Ratings` | US1 | `Rating`, `Item.RemovedAt`, `Item.WatchedAt`, the unique index on `VideoId` for items that are not removed |
+| `TasteDescription` | US3 | `TasteDescription` |
+| `TasteChecks` | US5 | `TasteCheck`, `CheckResult`, `LlmCallRecord.CheckId` |
+
+`SeparateVerdicts` moves existing data in this order:
 
 1. Add the new tables and columns.
 2. For each gist, insert a `Suggestion` with its verdict, reason, provider, model and time, `WithAdditions = false`, `TasteHash = null`, and
    `JumpTo` from the key points that were marked. The item's own ID is a valid ID for it, and older than any later one.
 3. Drop the moved columns.
 
-Existing gists have `Additions = null` and `SuggestionState = Ready`. The migration cannot be undone without losing ratings, so the release
-notes advise a backup.
+Existing gists have `Additions = null` and `SuggestionState = Ready`. Going back would lose suggestions and ratings, so the release notes advise
+a backup.
