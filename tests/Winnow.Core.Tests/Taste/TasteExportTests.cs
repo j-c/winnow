@@ -48,7 +48,7 @@ public class TasteExportTests
         await new TasteDescriptionService(_taste, _time).SaveAsync("Mine.", Ct);
         var rated = RatedItems.Rated(
             "one", Verdict.Skim, channel: "Maker", channelUrl: "https://example.com/maker", seconds: 900, watched: true, additions: [new(300, "a proof", AdditionKind.Substance), new(0, "an intro", AdditionKind.Filler)],
-            reasons: [.. Enum.GetValues<RatingReason>()], words: "Words", suggested: null);
+            reasons: [.. Enum.GetValues<RatingReason>()], words: "Words", suggested: null, missing: [new(500, 700)]);
         _taste.Rated.Add(rated);
         var text = TasteText.Create("The text back then.", true, Now);
         var earlier = Suggestion.Create("s1", "one", new VerdictDraft(Verdict.Skim, "Then.", false, [new(JumpTarget.Addition, 1), new(JumpTarget.KeyPoint, 2)], "main", "m1"), text.Hash, ["r8", "r9"], Now);
@@ -76,6 +76,9 @@ public class TasteExportTests
         Assert.Equal(["language", "tldr", "audience", "keyPoints", "additions", "missing"], Names(gist));
         Assert.Equal(["startSeconds", "text", "quote"], Names(gist.GetProperty("keyPoints")[0]));
         Assert.Equal([("a proof", "substance"), ("an intro", "filler")], gist.GetProperty("additions").EnumerateArray().Select(a => (a.GetProperty("what").GetString()!, a.GetProperty("kind").GetString()!)).OrderBy(a => a.Item1));
+
+        var missing = Assert.Single(gist.GetProperty("missing").EnumerateArray());
+        Assert.Equal((500, 700), (missing.GetProperty("startSeconds").GetInt32(), missing.GetProperty("endSeconds").GetInt32()));
 
         var suggestions = rating.GetProperty("suggestions").EnumerateArray().ToList();
         Assert.Equal(

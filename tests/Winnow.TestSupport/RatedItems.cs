@@ -46,10 +46,11 @@ public static class RatedItems
         IReadOnlyList<Addition>? additions = null,
         IReadOnlyList<RatingReason>? reasons = null,
         string? words = null,
-        Verdict? suggested = Verdict.Watch)
+        Verdict? suggested = Verdict.Watch,
+        IReadOnlyList<TimeRange>? missing = null)
     {
         var item = FinishedItem(id, channel, channelUrl, seconds, watched);
-        var gist = Gist.Create(id, "en", tldr, "Anyone.", [new("a", 0, null), new("b", 100, null), new("c", 200, null)], [], additions, "p", "m", T0, null);
+        var gist = Gist.Create(id, "en", tldr, "Anyone.", [new("a", 0, null), new("b", 100, null), new("c", 200, null)], missing ?? [], additions, "p", "m", T0, null);
         var answered = suggested is { } s
             ? Suggestion.Create("s-" + id, id, new VerdictDraft(s, "reason", false, s == Verdict.Skim ? [new(JumpTarget.KeyPoint, 1)] : [], "p", "m"), "hash", [], T0)
             : null;

@@ -51,10 +51,13 @@ the taste never reaches the gist step; no taste data in logs; works without Java
 | III. Provider-Agnostic LLM Access | ✅ | Everything goes through `ILlmClient`. New configurable tasks `verdict` and `additions`, both falling back to `gist`. Every call is recorded with its tokens. Token targets only, no prices. |
 | IV. Faithful Gists | ✅ | The gist step never sees the taste, and the verdict step never sees the captions and cannot write to the gist. Additions go through the same timestamp check as key points. Partial gists stay marked, and the verdict is told what is missing. |
 | V. Tested Core, Faked Models | ✅ | Each acceptance scenario gets a named test ([quickstart §1](./quickstart.md)). Prompt changes are checked with the evaluation program. |
-| VI. Owner's Data, Owner's Secrets | ✅ with an exception | The finished feature lets the owner see, correct, reset and export ratings and description. The steps before US4 do not have the export and the resets yet (Complexity Tracking). None of it is logged. It is sent only to the provider of the `verdict` task. Test owners, ratings and videos are invented; the samples are public Creative Commons videos chosen for their characteristics. |
+| VI. Owner's Data, Owner's Secrets | ✅ | The owner can see, correct, reset and export ratings and description. None of it is logged. It is sent only to the provider of the `verdict` task. Test owners, ratings and videos are invented; the samples are public Creative Commons videos chosen for their characteristics. |
 | Tech constraints: mobile-first | ✅ | Playwright at 360 px for rating, the additions list, the taste page and the check. |
 | Tech constraints: long work does not block | ✅ | Redone verdicts and checks run in the background with visible state. |
 | Tech constraints: LLM plans state tasks, no cost estimates | ✅ | Tasks `gist`, `section-summary`, `verdict`, `additions`. Measured tokens, no cost estimates. |
+
+**Re-check of the finished feature (2026-12-22, T105)**: passes without exceptions. The owner had approved one for this spec, to publish US1 to US3
+before the export and the resets of US4. All stories were finished before the first pull request, so merging them together does not need it.
 
 **Post-design re-check**: still passes. No new dependencies or services. General library export stays on the backlog; new data is stored in plain
 columns and JSON, so it stays exportable, and the taste has its own export.
@@ -166,7 +169,6 @@ depend on it, apart from `ItemProcessor` calling `SuggestionService`.
 
 | Item | Why needed | Simpler alternative rejected because |
 |---|---|---|
-| **Exception to Principle VI**: US1 to US3 can be merged before the export and the resets of US4 exist | The owner wants to start collecting ratings early, and approved this for this spec only (2026-12-22). Single ratings can be seen, corrected and removed from US1 on. The feature is finished only when US4 is in and the Constitution Check passes without the exception (T105) | Publishing nothing before US4 delays the ratings that everything else needs |
 | A second model call for each gist | The taste must not reach the step that writes the gist (Principle IV), and a verdict must be repeatable without a new gist | One call mixes both; measured in research R1 |
 | A second background service, `TasteCheckRunner` | A check of 30 ratings is 60 calls and must not hold up submissions (FR-033) | In the item workers it would take one of two workers away for minutes |
 | Removed items stay as hidden rows | FR-008 keeps nearly all of a rated item (research R9) | A copy in another shape needs its own code for reading, checking and exporting |

@@ -1,11 +1,13 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
+using Winnow.Infrastructure.Persistence;
 using Winnow.TestSupport;
 
 namespace Winnow.Web.Tests.Stories.Taste;
@@ -188,5 +190,20 @@ public sealed class US3_FollowMyTasteTests : IDisposable
         var calls = _app.Llm.Requests.Where(r => r.Task == "gist").ToList();
         Assert.Equal(2, calls.Count);
         Assert.Equal((calls[0].SystemPrompt, calls[0].UserContent), (calls[1].SystemPrompt, calls[1].UserContent));
+    }
+
+    [Fact]
+    public async Task A_suggestion_from_before_there_was_a_taste_says_so()
+    {
+        var id = await SeedAsync("aaaaaaaaaaa", "Made by v0.1.0");
+        await using (var db = await _app.Services.GetRequiredService<IDbContextFactory<WinnowDbContext>>().CreateDbContextAsync(Ct))
+        {
+            await db.Suggestions.ExecuteUpdateAsync(set => set.SetProperty(s => s.TasteHash, (string?)null), Ct); // as the upgrade leaves it
+        }
+
+        var page = await _browser.PageAsync($"/items/{id}", Ct);
+
+        Assert.Contains("It was made together with the gist, before Winnow looked at anybody's taste.", page);
+        Assert.DoesNotContain("There were no ratings of yours yet.", page);
     }
 }

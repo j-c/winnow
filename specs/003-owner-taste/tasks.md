@@ -254,10 +254,10 @@ apart from missing lists that were written.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T102 [P] Update `docs/backlog.md`: this idea has a spec, and the points for the redesign from contracts/ui-routes.md, among them the 3 seconds of a player (FR-005a)
-- [ ] T103 Run `scripts/run-tests.sh`, `scripts/lint.sh` and `scripts/container-smoke-test.sh`; every line that is not covered is tested or justified in plan.md, "Complexity Tracking"
-- [ ] T104 **(paid run)** Go through quickstart.md 3 with a real model on a copy of a v0.1.0 database, including the times of SC-006 and SC-007, and record it in `specs/003-owner-taste/checklists/validation.md`
-- [ ] T105 Do the Constitution Check for the finished feature again and remove the exception to Principle VI from `specs/003-owner-taste/plan.md`. The last pull request is merged only when it passes without exceptions
+- [X] T102 [P] Update `docs/backlog.md`: this idea has a spec, and the points for the redesign from contracts/ui-routes.md, among them the 3 seconds of a player (FR-005a)
+- [X] T103 Run `scripts/run-tests.sh`, `scripts/lint.sh` and `scripts/container-smoke-test.sh`; every line that is not covered is tested or justified in plan.md, "Complexity Tracking"
+- [X] T104 **(paid run)** Go through quickstart.md 3 with a real model on a copy of a v0.1.0 database, including the times of SC-006 and SC-007, and record it in `specs/003-owner-taste/checklists/validation.md`
+- [X] T105 Do the Constitution Check for the finished feature again and remove the exception to Principle VI from `specs/003-owner-taste/plan.md`. The last pull request is merged only when it passes without exceptions
 - [ ] T106 Ask the owner to run a check in their own copy once there are 20 ratings (SC-005), and record in `specs/003-owner-taste/checklists/validation.md` only whether it was met (FR-036)
 
 ---
