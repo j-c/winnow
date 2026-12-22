@@ -10,6 +10,8 @@ public static class RatingRequests
 {
     public const string Expected = "The body must be JSON like {\"verdict\": \"skip\", \"reasons\": [\"gist_was_enough\"]}.";
 
+    public static readonly string Limits = $"The suggestion must be one of this item, and words can have {Core.Taste.Rating.MaxWordsLength} characters at most.";
+
     /// <returns>Null when the body is not a rating.</returns>
     public static async Task<RatingInput?> ReadAsync(HttpContext context, CancellationToken cancellationToken)
     {

@@ -64,7 +64,7 @@ items (another model task and stored vectors, for a list of at most 30 lines).
 
 **Decision**: One line for each rating, at most 190 characters: verdict, reasons, "watched", what had been suggested, maker, minutes, share of
 filler, and the start of the TL;DR. The TL;DR excerpt gets what is left of the 190 characters, usually at least 60. The owner's own words
-are cut to 100 characters here, or less when there are many reasons; the full text is stored.
+are cut to 100 characters here, or less when there are many reasons, and the maker to 30; the full text is stored.
 
 **Rationale**: Lines of about 190 characters, 45 to 50 tokens, taught as well as lines three times as long. Thirty of them came to 5,700
 characters and about 1,400 tokens. A fixed line length keeps SC-011 true whatever the owner writes.

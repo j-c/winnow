@@ -35,8 +35,8 @@ The page header gets a link "Taste".
    alone. Substance parts can have "worth jumping to". The list is open. Empty: "Watching adds nothing beyond this gist." Never made: the
    section is left out.
 6. Notes on missing parts and captions, as today.
-7. "What this suggestion was based on", folded: the ratings that were considered, whether the description has changed since, the model, and
-   "Suggest again".
+7. "What this suggestion was based on", folded: the ratings that were considered, whether the description has changed since, and the model.
+   "Suggest again" stands beside it.
 
 ## States
 

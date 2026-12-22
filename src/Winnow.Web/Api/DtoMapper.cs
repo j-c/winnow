@@ -15,12 +15,7 @@ public static class DtoMapper
         _ => "failed",
     };
 
-    public static string Wire(this Core.Gists.Verdict verdict) => verdict switch
-    {
-        Core.Gists.Verdict.Watch => "watch",
-        Core.Gists.Verdict.Skim => "skim",
-        _ => "skip",
-    };
+    public static string Wire(this Core.Gists.Verdict verdict) => Core.Taste.WireNames.ToWireName(verdict);
 
     public static string Wire(this SuggestionState state) => state switch
     {
@@ -31,13 +26,7 @@ public static class DtoMapper
 
     public static string Wire(this Core.Transcripts.TranscriptKind kind) => kind == Core.Transcripts.TranscriptKind.Human ? "human" : "auto_generated";
 
-    public static string Wire(this Core.Taste.RatingReason reason) => reason switch
-    {
-        Core.Taste.RatingReason.GistWasEnough => "gist_was_enough",
-        Core.Taste.RatingReason.NeededTheDetail => "needed_the_detail",
-        Core.Taste.RatingReason.NotMyInterest => "not_my_interest",
-        _ => "entertainment_only",
-    };
+    public static string Wire(this Core.Taste.RatingReason reason) => Core.Taste.WireNames.ToWireName(reason);
 
     public static ItemSummary ToSummary(this Item item, Core.Taste.Suggestion? suggestion = null, Core.Taste.Rating? rating = null) => new(
         item.Id,
@@ -107,7 +96,7 @@ public static class DtoMapper
             gist.Tldr,
             [.. gist.KeyPoints.Select(k => new KeyPoint(k.Text, k.StartSeconds, k.VideoUrl(video), k.Quote, suggestion?.MarksKeyPoint(k.Ordinal) ?? false))],
             gist.Additions is null ? null : [.. gist.Additions.Select((a, i) => new Addition(
-                a.What, a.StartSeconds, video.WatchUrl(a.StartSeconds), a.Kind == Core.Gists.AdditionKind.Substance ? "substance" : "filler", suggestion?.MarksAddition(i + 1) ?? false))],
+                a.What, a.StartSeconds, video.WatchUrl(a.StartSeconds), Core.Taste.WireNames.ToWireName(a.Kind), suggestion?.MarksAddition(i + 1) ?? false))],
             suggestion?.ToDto(basis),
             item.SuggestionState.Wire(),
             rating,

@@ -39,6 +39,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddSingleton(sp => new TasteDescriptionService(sp.GetRequiredService<ITasteRepository>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<SuggestionService>();
         services.TryAddSingleton<RatingService>();
+        services.TryAddSingleton<TasteExport>();
         services.TryAddSingleton<ItemProcessor>();
         services.TryAddSingleton<IItemProcessor>(sp => sp.GetRequiredService<ItemProcessor>());
         services.TryAddSingleton<SubmissionService>();

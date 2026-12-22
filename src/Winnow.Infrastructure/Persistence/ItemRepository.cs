@@ -55,10 +55,10 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken)
+    public async Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken, bool evenIfRemoved = false)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var item = db.Items.Where(i => i.Id == id);
+        var item = (evenIfRemoved ? db.Items.IgnoreQueryFilters() : db.Items).Where(i => i.Id == id);
         return (at is null
             ? await item.ExecuteUpdateAsync(set => set.SetProperty(i => i.WatchedAt, (DateTimeOffset?)null), cancellationToken)
             : await item.ExecuteUpdateAsync(set => set.SetProperty(i => i.WatchedAt, i => i.WatchedAt ?? at), cancellationToken)) > 0;

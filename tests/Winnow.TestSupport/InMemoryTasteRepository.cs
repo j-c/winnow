@@ -81,6 +81,24 @@ public sealed class InMemoryTasteRepository : ITasteRepository
     public Task<IReadOnlyList<RatedItem>> ListRatedAsync(IReadOnlyCollection<string>? ids, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<RatedItem>>([.. Rated.Where(r => ids is null || ids.Contains(r.Rating.Id))]);
 
+    public Task<IReadOnlyList<string>> ListRatingIdsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>([.. Rated.OrderByDescending(r => r.Rating.RatedAt).Select(r => r.Rating.Id)]);
+
+    public Task<IReadOnlyList<RatedItem>> ListRatedPageAsync(RatingCursor? before, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RatedItem>>([.. Rated.OrderByDescending(r => r.Rating.RatedAt).Take(limit)]);
+
+    public Task<IReadOnlyList<Suggestion>> ListSuggestionsAsync(string itemId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Suggestion>>([.. _suggestions.Where(s => s.ItemId == itemId)]);
+
+    public Task<bool> ForgetRatingAsync(string ratingId, CancellationToken cancellationToken) => Task.FromResult(Rated.RemoveAll(r => r.Rating.Id == ratingId) > 0);
+
+    public Task ForgetAllRatingsAsync(CancellationToken cancellationToken)
+    {
+        Rated.Clear();
+        Ratings.Clear();
+        return Task.CompletedTask;
+    }
+
     public Task<TasteDescription?> GetDescriptionAsync(CancellationToken cancellationToken) => Task.FromResult(Description);
 
     public Task SaveDescriptionAsync(TasteDescription description, CancellationToken cancellationToken)

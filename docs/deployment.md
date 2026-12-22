@@ -139,6 +139,18 @@ with everything it was given on: title and link, channel, length, the gist, its 
 says so and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes over
 your rating, and what was left of the old one is deleted.
 
+## Your taste: read, export and reset
+
+The page **Taste** (link in the header) has the description that suggestions are made with, all your ratings, and the export. A change counts from
+the next suggestion on, without a restart.
+
+- **Export** (`/taste/export`) is one JSON file with the description and every rating, with the gist and the suggestions it was given on. For
+  deleted gists it has the captions too, so the file can be large. Winnow cannot import it.
+- **Back to the default** deletes the description you wrote, everywhere it was kept. **Forget all ratings** deletes the ratings and what was kept
+  of deleted gists. Neither touches the gists in your library, nor each other. Copies in your backups and exports stay.
+- An update can bring a better default description. You get it if you never changed yours. If you did, yours stays, and the page says that there is
+  a new one to read.
+
 ## Behind a reverse proxy
 
 Winnow needs nothing from a proxy except to pass requests on. To let it see the real address and HTTPS, tell it which proxies to

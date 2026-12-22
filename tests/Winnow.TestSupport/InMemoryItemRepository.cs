@@ -83,7 +83,7 @@ public sealed class InMemoryItemRepository : IItemRepository
     /// <summary>When each item was marked as watched. Items here do not carry the mark themselves: only the database writes it.</summary>
     public Dictionary<string, DateTimeOffset?> Watched { get; } = [];
 
-    public Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken)
+    public Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken, bool evenIfRemoved = false)
     {
         lock (_gate)
         {

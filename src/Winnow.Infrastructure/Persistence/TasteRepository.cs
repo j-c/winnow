@@ -139,6 +139,65 @@ public sealed class TasteRepository(IDbContextFactory<WinnowDbContext> factory) 
                    select new RatedItem(rating, items[rating.ItemId], gists[rating.ItemId], rating.SuggestionId is { } id ? answered.GetValueOrDefault(id) : null)];
     }
 
+    public async Task<IReadOnlyList<string>> ListRatingIdsAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await NewestFirst(db.Ratings.AsNoTracking()).Select(r => r.Id).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RatedItem>> ListRatedPageAsync(RatingCursor? before, int limit, CancellationToken cancellationToken)
+    {
+        List<string> ids;
+        await using (var db = await factory.CreateDbContextAsync(cancellationToken))
+        {
+            var ratings = db.Ratings.AsNoTracking();
+            if (before is not null)
+            {
+                ratings = ratings.Where(r => r.RatedAt < before.RatedAt || (r.RatedAt == before.RatedAt && r.Id.CompareTo(before.Id) < 0));
+            }
+
+            ids = await NewestFirst(ratings).Take(limit).Select(r => r.Id).ToListAsync(cancellationToken);
+        }
+
+        return [.. (await ListRatedAsync(ids, cancellationToken)).OrderBy(r => ids.IndexOf(r.Rating.Id))];
+    }
+
+    private static IQueryable<Rating> NewestFirst(IQueryable<Rating> ratings) => ratings.OrderByDescending(r => r.RatedAt).ThenByDescending(r => r.Id);
+
+    public async Task<IReadOnlyList<Suggestion>> ListSuggestionsAsync(string itemId, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.Suggestions.AsNoTracking().Where(s => s.ItemId == itemId).OrderBy(s => s.Id).ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> ForgetRatingAsync(string ratingId, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var itemId = await db.Ratings.Where(r => r.Id == ratingId).Select(r => r.ItemId).SingleOrDefaultAsync(cancellationToken);
+        if (itemId is null)
+        {
+            return false;
+        }
+
+        await db.Ratings.Where(r => r.Id == ratingId).ExecuteDeleteAsync(cancellationToken);
+        await Removed(db).Where(i => i.Id == itemId).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task ForgetAllRatingsAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Ratings.ExecuteDeleteAsync(cancellationToken);
+        await Removed(db).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>Deleted gists that are only there because their rating was kept.</summary>
+    private static IQueryable<Item> Removed(WinnowDbContext db) => db.Items.IgnoreQueryFilters().Where(i => i.RemovedAt != null);
+
     public async Task<TasteDescription?> GetDescriptionAsync(CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);

@@ -25,6 +25,10 @@ public static class RatedItems
         return item;
     }
 
+    /// <summary>As when the item was deleted and its rating kept.</summary>
+    public static void MarkRemoved(Item item, DateTimeOffset at) =>
+        typeof(Item).GetProperty(nameof(Item.RemovedAt), BindingFlags.Public | BindingFlags.Instance)!.SetValue(item, at);
+
     /// <summary>In the app only the database writes this mark.</summary>
     public static void MarkWatched(Item item, DateTimeOffset at) =>
         typeof(Item).GetProperty(nameof(Item.WatchedAt), BindingFlags.Public | BindingFlags.Instance)!.SetValue(item, at);

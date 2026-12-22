@@ -1,0 +1,34 @@
+@page "/taste"
+@model Winnow.Web.Pages.Taste.IndexModel
+@{
+    ViewData["Title"] = "Your taste";
+}
+<h1>Your taste</h1>
+<p>What Winnow knows about what is worth your time. Every suggestion is made with it; what a gist says never depends on it.</p>
+
+<section aria-labelledby="description-heading">
+  <h2 id="description-heading">In your words</h2>
+  <partial name="_DescriptionForm" model="Model.Description" />
+</section>
+
+<section aria-labelledby="ratings-heading">
+  <h2 id="ratings-heading">Your ratings</h2>
+  @if (Model.Ratings.Ratings.Count == 0)
+  {
+      <p class="muted" id="no-ratings">None yet. Agree with a suggestion on a gist, or say what it should have been.</p>
+  }
+  else
+  {
+      <ul class="rows" id="ratings">
+        <partial name="_Ratings" model="Model.Ratings" />
+      </ul>
+      <p class="actions"><a class="button secondary" href="/taste/ratings/clear">Forget all ratings…</a></p>
+  }
+</section>
+
+<section aria-labelledby="export-heading">
+  <h2 id="export-heading">Take it with you</h2>
+  <p>One file that you can read without Winnow, with your description and every rating and what it was given on. For deleted gists that includes the captions, so it
+    can be large.</p>
+  <p class="actions"><a class="button secondary" href="/taste/export" download>Export</a></p>
+</section>

@@ -76,6 +76,14 @@ public sealed record ConsideredRating(string Id, string? Title, string Verdict);
 /// <param name="SuggestionId">The suggestion the client showed; left out: the current one.</param>
 public sealed record RateRequest(string? Verdict, IReadOnlyList<string>? Reasons, string? Words, bool? Watched, string? SuggestionId);
 
+public sealed record RatingPage(IReadOnlyList<Rating> Ratings, string? NextCursor);
+
+public sealed record DescribeRequest(string? Text);
+
+/// <summary>The description of what is worth the owner's time.</summary>
+/// <param name="DefaultChanged">The default is another one than when the owner wrote theirs.</param>
+public sealed record Description(string Text, bool IsDefault, string DefaultText, bool DefaultChanged, DateTimeOffset? UpdatedAt);
+
 /// <summary>What Winnow had suggested when the owner rated.</summary>
 public sealed record Suggested(string Verdict, string Reason);
 

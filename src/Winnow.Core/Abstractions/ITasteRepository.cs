@@ -43,6 +43,24 @@ public interface ITasteRepository
     /// <param name="ids">Only these; null for all.</param>
     Task<IReadOnlyList<RatedItem>> ListRatedAsync(IReadOnlyCollection<string>? ids, CancellationToken cancellationToken);
 
+    /// <summary>The IDs of all ratings, newest first.</summary>
+    Task<IReadOnlyList<string>> ListRatingIdsAsync(CancellationToken cancellationToken);
+
+    /// <summary>One page of ratings, newest first, those of deleted gists included.</summary>
+    Task<IReadOnlyList<RatedItem>> ListRatedPageAsync(RatingCursor? before, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Every suggestion that was made for an item, oldest first.</summary>
+    Task<IReadOnlyList<Suggestion>> ListSuggestionsAsync(string itemId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Forgets a rating (003 FR-026). When its gist was deleted, everything that was kept for it goes too. Returns false when there is no such
+    /// rating.
+    /// </summary>
+    Task<bool> ForgetRatingAsync(string ratingId, CancellationToken cancellationToken);
+
+    /// <summary>Forgets all ratings, with everything that was kept for them. Gists in the library stay.</summary>
+    Task ForgetAllRatingsAsync(CancellationToken cancellationToken);
+
     /// <summary>The owner's description; null while the default is in use.</summary>
     Task<TasteDescription?> GetDescriptionAsync(CancellationToken cancellationToken);
 

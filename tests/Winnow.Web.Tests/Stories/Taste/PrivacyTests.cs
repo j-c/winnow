@@ -70,6 +70,22 @@ public sealed class PrivacyTests : IDisposable
         Assert.DoesNotContain("secret", _app.Logs.All, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Reading_correcting_exporting_and_resetting_log_nothing_of_it()
+    {
+        using var client = _app.CreateClient();
+        var id = await _app.SeedGistAsync("aaaaaaaaaaa", "Secret title", "Secret maker", additions: [], reason: "Secret reason.", cancellationToken: Ct);
+        await client.PutAsJsonAsync("/api/v1/taste/description", new { text = "Secret description" }, Ct);
+        await client.PutAsJsonAsync("/api/v1/taste/description", new { text = "Secret " + new string('x', 5000) }, Ct);
+        await client.PutAsJsonAsync($"/api/v1/items/{id}/rating", new { verdict = "skip", words = "Secret words" }, Ct);
+        Assert.Contains("Secret words", await client.GetStringAsync("/taste/export", Ct));
+        Assert.Contains("Secret title", await client.GetStringAsync("/taste", Ct));
+        await client.DeleteAsync("/api/v1/taste/ratings", Ct);
+        await client.DeleteAsync("/api/v1/taste/description", Ct);
+
+        Assert.DoesNotContain("secret", _app.Logs.All, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static TheoryData<string, string> TasteRoutes => new()
     {
         { "GET", "/items/{id}/suggestion" },
@@ -83,6 +99,26 @@ public sealed class PrivacyTests : IDisposable
         { "DELETE", "/api/v1/items/{id}/rating" },
         { "PUT", "/api/v1/items/{id}/watched" },
         { "DELETE", "/api/v1/items/{id}/watched" },
+        { "GET", "/taste" },
+        { "GET", "/taste/export" },
+        { "POST", "/taste/description" },
+        { "GET", "/taste/description/reset" },
+        { "POST", "/taste/description/reset" },
+        { "GET", "/taste/ratings?cursor=x" },
+        { "GET", "/taste/ratings/clear" },
+        { "POST", "/taste/ratings/clear" },
+        { "GET", "/taste/ratings/{id}" },
+        { "POST", "/taste/ratings/{id}" },
+        { "POST", "/taste/ratings/{id}?handler=Remove" },
+        { "GET", "/api/v1/taste/export" },
+        { "GET", "/api/v1/taste/description" },
+        { "PUT", "/api/v1/taste/description" },
+        { "DELETE", "/api/v1/taste/description" },
+        { "GET", "/api/v1/taste/ratings" },
+        { "DELETE", "/api/v1/taste/ratings" },
+        { "GET", "/api/v1/taste/ratings/{id}" },
+        { "PUT", "/api/v1/taste/ratings/{id}" },
+        { "DELETE", "/api/v1/taste/ratings/{id}" },
     };
 
     [Theory]

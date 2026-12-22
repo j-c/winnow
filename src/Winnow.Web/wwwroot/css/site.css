@@ -135,6 +135,14 @@ button.retry { margin-top: 4px; }
 button.danger { background: var(--danger); color: #fff; }
 .rows li.more { text-align: center; border-style: dashed; }
 
+/* The taste page (spec 003). */
+.site-header nav { margin-left: auto; }
+.site-header nav a { display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 8px; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.description label { display: block; margin-bottom: 8px; font-weight: 600; }
+details summary { min-height: var(--touch); line-height: var(--touch); cursor: pointer; }
+.note summary { line-height: 1.5; }
+
 /* What watching adds beyond the gist (spec 003). Filler is named in words; its colour only makes it step back. */
 .additions-list { list-style: none; margin: 0; padding: 0; }
 .additions-list li { margin: 0 0 8px; overflow-wrap: anywhere; }

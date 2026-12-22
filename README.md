@@ -22,8 +22,9 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
   then on. Opening a video from Winnow marks it as watched. Ratings are kept to learn from, also when you delete the gist, unless you say
   otherwise.
 - **Suggestions follow your taste.** Each one takes your earlier ratings into account and says which. Nothing is trained, so it works with every
-  model. What a gist says never depends on your taste. (An export of the ratings is being built, see
-  [spec 003](./specs/003-owner-taste/spec.md).)
+  model. What a gist says never depends on your taste.
+- **Your taste is yours.** One page has the description of what is worth your time, in plain words, and everything you have rated. Rewrite it,
+  correct or remove a rating, download it all as one readable file, or start again.
 - **A library.** Newest first with infinite scroll, duplicates detected (the same video in any URL form), delete with confirmation.
 - **An HTTP API** with the same abilities as the web UI ([`/openapi/v1.json`](./specs/001-youtube-gist/contracts/openapi.yaml)).
 - **Mobile first.** Made for a phone screen; light and dark follow your system.

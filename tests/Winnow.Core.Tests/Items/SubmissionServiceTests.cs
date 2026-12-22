@@ -109,7 +109,7 @@ public sealed class SubmissionServiceTests
 
         public Task<IReadOnlyList<Item>> ListUnfinishedAsync(CancellationToken cancellationToken) => inner.ListUnfinishedAsync(cancellationToken);
 
-        public Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken) => inner.SetWatchedAsync(id, at, cancellationToken);
+        public Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken, bool evenIfRemoved = false) => inner.SetWatchedAsync(id, at, cancellationToken, evenIfRemoved);
 
         public Task<bool> DeleteAsync(string id, CancellationToken cancellationToken) => inner.DeleteAsync(id, cancellationToken);
 

@@ -185,6 +185,115 @@ paths:
         '204': { description: Mark removed }
         '401': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/export:
+    get:
+      operationId: exportTaste
+      summary: Everything Winnow knows about the owner's taste as one file (003 FR-027, contracts/taste-export.md of spec 003)
+      responses:
+        '200':
+          description: The file
+          content:
+            application/json: {}
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/description:
+    get:
+      operationId: getDescription
+      summary: What verdicts are made with (003 FR-023)
+      responses:
+        '200':
+          description: The description
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Description' }
+        '401': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: saveDescription
+      summary: Save the owner's description (003 FR-024)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DescribeRequest' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Description' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: resetDescription
+      summary: Back to the default (003 FR-025). Deletes what the owner wrote
+      responses:
+        '204': { description: The default is in use }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/ratings:
+    get:
+      operationId: listRatings
+      summary: All ratings, newest first, those of deleted gists included (003 FR-026)
+      parameters:
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: A page of ratings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RatingPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: forgetRatings
+      summary: Forget all ratings, with everything kept for them (003 FR-026)
+      responses:
+        '204': { description: Forgotten }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/ratings/{ratingId}:
+    parameters:
+      - name: ratingId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getRating
+      summary: One rating
+      responses:
+        '200':
+          description: The rating
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: correctRating
+      summary: Correct a rating, also when its gist was deleted. Replaces the whole rating
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RateRequest' }
+      responses:
+        '200':
+          description: The rating
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: forgetRating
+      summary: Forget a rating, and with that of a deleted gist everything kept for it
+      responses:
+        '204': { description: Forgotten }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /healthz:
     get:
       operationId: health
@@ -342,6 +451,28 @@ components:
     RatingReason:
       type: string
       enum: [gist_was_enough, needed_the_detail, not_my_interest, entertainment_only]
+    RatingPage:
+      type: object
+      required: [ratings]
+      properties:
+        ratings:
+          type: array
+          items: { $ref: '#/components/schemas/Rating' }
+        nextCursor: { type: [string, 'null'] }
+    DescribeRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, maxLength: 4000 }
+    Description:
+      type: object
+      required: [text, isDefault, defaultText, defaultChanged]
+      properties:
+        text: { type: string }
+        isDefault: { type: boolean }
+        defaultText: { type: string }
+        defaultChanged: { type: boolean, description: The default is another one than when the owner wrote theirs }
+        updatedAt: { type: [string, 'null'], format: date-time }
     Suggested:
       type: object
       required: [verdict, reason]

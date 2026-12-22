@@ -46,6 +46,12 @@ public sealed class RatingService(IItemRepository items, ITasteRepository taste,
     public Task<bool> SetWatchedAsync(string itemId, bool watched, CancellationToken cancellationToken) =>
         items.SetWatchedAsync(itemId, watched ? time.GetUtcNow() : null, cancellationToken);
 
+    /// <summary>Corrects a rating from the list of ratings, also when its gist was deleted (FR-026).</summary>
+    public async Task<RateOutcome> CorrectAsync(string ratingId, RatingInput input, CancellationToken cancellationToken) =>
+        (await taste.ListRatedAsync([ratingId], cancellationToken)).SingleOrDefault() is { } rated
+            ? await SaveAsync(rated.Item.Id, input with { SuggestionId = input.SuggestionId ?? rated.Rating.SuggestionId }, cancellationToken)
+            : RateOutcome.NotFound;
+
     private async Task<RateOutcome> SaveAsync(string itemId, RatingInput input, CancellationToken ct)
     {
         if (input.Words?.Trim().Length > Rating.MaxWordsLength)
@@ -68,7 +74,7 @@ public sealed class RatingService(IItemRepository items, ITasteRepository taste,
         await taste.SaveRatingAsync(rating, isNew, ct);
         if (input.Watched is { } watched)
         {
-            await SetWatchedAsync(itemId, watched, ct);
+            await items.SetWatchedAsync(itemId, watched ? now : null, ct, evenIfRemoved: true);
         }
 
         return RateOutcome.Rated;

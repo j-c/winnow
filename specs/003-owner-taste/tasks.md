@@ -203,20 +203,20 @@ ratings.
 
 ### Tests for User Story 4 (write first)
 
-- [ ] T078 [P] [US4] Acceptance tests `US4_S1` to `US4_S6`; also: an emptied description is not saved and the reset is offered, and of two saves the last one counts, in `tests/Winnow.Web.Tests/Stories/Taste/US4_TastePageTests.cs`
-- [ ] T079 [P] [US4] Tests for the export: the shape of contracts/taste-export.md; every rating with everything FR-004, FR-005 and FR-008 keep; captions only for deleted gists; written one rating at a time, in `tests/Winnow.Core.Tests/Taste/TasteExportTests.cs`
-- [ ] T080 [P] [US4] API tests for the description, the ratings, their pages and the export, with the 400 cases of contracts/api.md, in `tests/Winnow.Web.Tests/Api/TasteApiTests.cs`
-- [ ] T081 [P] [US4] Persistence test on both databases: after both resets there is no owner's text, rating or removed item left in any table (SC-009; `data-model.md TasteText.IsOwners`) in `tests/Winnow.Infrastructure.Tests/Persistence/TasteResetTests.cs`
-- [ ] T082 [P] [US4] Browser test at 360 px for the taste page, a rating of a deleted gist, and the confirmations, in `tests/Winnow.E2E.Tests/Taste_US4_TastePageTests.cs`
-- [ ] T083 [P] [US4] Extend the session, antiforgery and log tests to the taste page, its operations and the export (FR-028, FR-034), in `tests/Winnow.Web.Tests/Auth/AuthModeTests.cs` and `tests/Winnow.Web.Tests/Stories/Taste/PrivacyTests.cs`
+- [X] T078 [P] [US4] Acceptance tests `US4_S1` to `US4_S6`; also: an emptied description is not saved and the reset is offered, and of two saves the last one counts, in `tests/Winnow.Web.Tests/Stories/Taste/US4_TastePageTests.cs`
+- [X] T079 [P] [US4] Tests for the export: the shape of contracts/taste-export.md; every rating with everything FR-004, FR-005 and FR-008 keep; captions only for deleted gists; written one rating at a time, in `tests/Winnow.Core.Tests/Taste/TasteExportTests.cs`
+- [X] T080 [P] [US4] API tests for the description, the ratings, their pages and the export, with the 400 cases of contracts/api.md, in `tests/Winnow.Web.Tests/Api/TasteApiTests.cs`
+- [X] T081 [P] [US4] Persistence test on both databases: after both resets there is no owner's text, rating or removed item left in any table (SC-009; `data-model.md TasteText.IsOwners`) in `tests/Winnow.Infrastructure.Tests/Persistence/TasteResetTests.cs`
+- [X] T082 [P] [US4] Browser test at 360 px for the taste page, a rating of a deleted gist, and the confirmations, in `tests/Winnow.E2E.Tests/Taste_US4_TastePageTests.cs`
+- [X] T083 [P] [US4] Extend the session, antiforgery and log tests to the taste page, its operations and the export (FR-028, FR-034), in `tests/Winnow.Web.Tests/Auth/AuthModeTests.cs` and `tests/Winnow.Web.Tests/Stories/Taste/PrivacyTests.cs`
 
 ### Implementation for User Story 4
 
-- [ ] T084 [US4] Add listing (newest first, in pages, deleted gists included), removing one and removing all to `src/Winnow.Core/Taste/RatingService.cs` and `src/Winnow.Infrastructure/Persistence/TasteRepository.cs`, and deleting the owner's texts on a reset to `src/Winnow.Core/Taste/TasteDescriptionService.cs`
-- [ ] T085 [US4] Implement `TasteExport` in `src/Winnow.Core/Taste/TasteExport.cs` (T079)
-- [ ] T086 [US4] Add the pages `Index`, `Ratings`, `Rating`, `ResetDescription`, `ClearRatings` and `Export` in `src/Winnow.Web/Pages/Taste/` (contracts/ui-routes.md), using `RatingView.razor` for corrections, and the link "Taste" in `src/Winnow.Web/Pages/Shared/_Layout.cshtml`; styles in `src/Winnow.Web/wwwroot/css/site.css`
-- [ ] T087 [US4] Add the description, ratings and export operations in `src/Winnow.Web/Api/TasteEndpoints.cs`, with the shapes in `Contracts/Dtos.cs`, the mapping in `src/Winnow.Web/Program.cs`, and `openapi.yaml`
-- [ ] T088 [P] [US4] Document the taste page, the export (and that captions can make it large) and the resets in `README.md` and `docs/deployment.md`
+- [X] T084 [US4] Add listing (newest first, in pages, deleted gists included), removing one and removing all to `src/Winnow.Infrastructure/Persistence/TasteRepository.cs`, and deleting the owner's texts on a reset to `src/Winnow.Core/Taste/TasteDescriptionService.cs`
+- [X] T085 [US4] Implement `TasteExport` in `src/Winnow.Core/Taste/TasteExport.cs` (T079)
+- [X] T086 [US4] Add the pages `Index`, `Description`, `Ratings`, `Rating`, `ResetDescription` and `ClearRatings` in `src/Winnow.Web/Pages/Taste/` (contracts/ui-routes.md), and the link "Taste" in `src/Winnow.Web/Pages/Shared/_Layout.cshtml`; styles in `src/Winnow.Web/wwwroot/css/site.css`
+- [X] T087 [US4] Add the description, ratings and export operations in `src/Winnow.Web/Api/TasteEndpoints.cs`, with the shapes in `Contracts/Dtos.cs`, the mapping in `src/Winnow.Web/Program.cs`, and `openapi.yaml`
+- [X] T088 [P] [US4] Document the taste page, the export (and that captions can make it large) and the resets in `README.md` and `docs/deployment.md`
 
 **Checkpoint**: The owner controls everything that was learned, and Principle VI is met without an exception. Can be merged.
 

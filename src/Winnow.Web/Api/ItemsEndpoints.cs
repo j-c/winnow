@@ -172,7 +172,7 @@ public static class ItemsEndpoints
             case RateOutcome.NotFinished:
                 return Problems.NotFinished();
             case RateOutcome.Invalid:
-                return Problems.InvalidRequest($"The suggestion must be one of this item, and words can have {Core.Taste.Rating.MaxWordsLength} characters at most.");
+                return Problems.InvalidRequest(RatingRequests.Limits);
         }
 
         return await loader.LoadAsync(id, ct) is { Rating: { } rating } view

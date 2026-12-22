@@ -80,7 +80,7 @@ I want useful information, practical ideas, real insight or sayings worth rememb
 
 ```text
 Ratings:
-- skip (the gist was enough; watched), suggested skim: <maker>, 13 min, 40% filler. <start of the TL;DR>…
+- skip (the gist was enough; "<own words>"; watched), suggested skim: <maker>, 13 min, 40% filler. <start of the TL;DR>…
 
 The gist to judge:
 Kind of content: video

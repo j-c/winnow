@@ -25,7 +25,8 @@ public interface IItemRepository
     Task<IReadOnlyList<Item>> ListUnfinishedAsync(CancellationToken cancellationToken);
 
     /// <summary>Sets or clears the watched mark (003 FR-005); a mark that is there keeps its time. Returns false if there is no such item.</summary>
-    Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken);
+    /// <param name="evenIfRemoved">Also for a deleted item whose rating was kept: only the taste page does this.</param>
+    Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken, bool evenIfRemoved = false);
 
     /// <summary>Deletes the item with everything that belongs to it. Returns false if it did not exist.</summary>
     Task<bool> DeleteAsync(string id, CancellationToken cancellationToken);
