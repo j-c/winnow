@@ -1,0 +1,4182 @@
+{
+  "note": "Invented for tests: these videos, makers and owners do not exist. The labels were fixed before any model was run. 'rated_10' are the ten rated items, 'rated_30' the twenty more that make thirty, and 'judged' the ten items the owner has not rated.",
+  "owners": {
+    "maker": {
+      "rule": "Wants to see things being made or repaired. Everything else is a skip.",
+      "verdicts": {
+        "hands_on": {
+          "verdict": "watch",
+          "reason": "needed the detail"
+        },
+        "hands_on_padded": {
+          "verdict": "skim",
+          "reason": "needed the detail"
+        },
+        "lecture": {
+          "verdict": "skip",
+          "reason": "not my interest"
+        },
+        "tips": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        },
+        "interview": {
+          "verdict": "skip",
+          "reason": "not my interest"
+        },
+        "entertainment": {
+          "verdict": "skip",
+          "reason": "entertainment only"
+        },
+        "review": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        }
+      }
+    },
+    "thinker": {
+      "rule": "Wants ideas and reasoning at length. Practical how-to and reviews are a skip.",
+      "verdicts": {
+        "hands_on": {
+          "verdict": "skip",
+          "reason": "not my interest"
+        },
+        "hands_on_padded": {
+          "verdict": "skip",
+          "reason": "not my interest"
+        },
+        "lecture": {
+          "verdict": "watch",
+          "reason": "needed the detail"
+        },
+        "tips": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        },
+        "interview": {
+          "verdict": "watch",
+          "reason": "needed the detail"
+        },
+        "entertainment": {
+          "verdict": "skip",
+          "reason": "entertainment only"
+        },
+        "review": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        }
+      }
+    },
+    "unwinder": {
+      "rule": "Watches to relax. For anything informative the gist is enough.",
+      "verdicts": {
+        "hands_on": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        },
+        "hands_on_padded": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        },
+        "lecture": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        },
+        "tips": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        },
+        "interview": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        },
+        "entertainment": {
+          "verdict": "watch",
+          "reason": null
+        },
+        "review": {
+          "verdict": "skip",
+          "reason": "the gist was enough"
+        }
+      }
+    }
+  },
+  "defaultVerdicts": {
+    "hands_on": [
+      "watch",
+      "skim"
+    ],
+    "hands_on_padded": [
+      "skim"
+    ],
+    "lecture": [
+      "watch"
+    ],
+    "tips": [
+      "skip"
+    ],
+    "interview": [
+      "watch",
+      "skim"
+    ],
+    "entertainment": [
+      "skip"
+    ],
+    "review": [
+      "skip"
+    ]
+  },
+  "gists": [
+    {
+      "id": "R1",
+      "use": "rated_10",
+      "type": "hands_on",
+      "maker": "Spoke & Wrench",
+      "minutes": 14,
+      "watched": true,
+      "tldr": "The video demonstrates replacing a worn chain on an 11-speed, single-chainring bicycle, from measuring wear through sizing, routing and joining the replacement. It explains how compatibility, correct chain length and a fully seated connecting link prevent shifting problems, then finishes with checks on the stand and under riding load.",
+      "audience": "Cyclists replacing a chain for the first time who want a detailed procedure and explanations of the mechanical checks.",
+      "keyPoints": [
+        {
+          "startSeconds": 18,
+          "text": "The demonstration uses an 11-speed bicycle with a rigid rear frame, a chain-wear gauge, chain tool, connecting-link pliers and a compatible replacement chain."
+        },
+        {
+          "startSeconds": 96,
+          "text": "Wear readings at several locations exceed the chain maker's replacement threshold; replacing the chain now limits further wear to the cassette and chainring."
+        },
+        {
+          "startSeconds": 174,
+          "text": "The replacement must match the drivetrain's speed count and compatibility requirements, and its connecting link must be approved for that chain."
+        },
+        {
+          "startSeconds": 252,
+          "text": "Shifting onto the smallest rear sprocket reduces chain tension before the old connecting link is opened and the chain is removed."
+        },
+        {
+          "startSeconds": 342,
+          "text": "With the chain removed, the presenter cleans the sprockets and pulley wheels and checks for damaged teeth or excessive pulley play."
+        },
+        {
+          "startSeconds": 430,
+          "text": "The new chain is sized around the chainring and largest rear sprocket, bypassing the derailleur, with the allowance specified for this drivetrain."
+        },
+        {
+          "startSeconds": 526,
+          "text": "The chain tool removes excess links, leaving the inner-link ends required by the connecting link; any specified chain orientation is preserved."
+        },
+        {
+          "startSeconds": 618,
+          "text": "The chain is routed over both derailleur pulleys and on the correct side of the cage tab, then joined with a new connecting link."
+        },
+        {
+          "startSeconds": 712,
+          "text": "The connecting link is fully seated and checked for free movement before the presenter turns the cranks and shifts through every rear sprocket."
+        },
+        {
+          "startSeconds": 806,
+          "text": "A short ride checks shifting under moderate load; persistent skipping on particular sprockets can indicate cassette wear rather than incorrect chain installation."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 58,
+          "kind": "substance",
+          "what": "A close-up distinguishes half-inch chain pitches from an inner-and-outer link pair to clarify later sizing terminology."
+        },
+        {
+          "startSeconds": 133,
+          "kind": "substance",
+          "what": "The gauge is placed gently without forcing it; the presenter explains why one measurement alone can miss uneven wear."
+        },
+        {
+          "startSeconds": 211,
+          "kind": "substance",
+          "what": "The replacement packaging is checked for directional markings and whether its connecting link permits reuse."
+        },
+        {
+          "startSeconds": 296,
+          "kind": "substance",
+          "what": "A wire hook holds two chain sections together, taking spring tension off the connecting link while the pliers open it."
+        },
+        {
+          "startSeconds": 382,
+          "kind": "substance",
+          "what": "The presenter distinguishes deliberately shaped shifting teeth from damage, warning against judging wear by tooth shape alone."
+        },
+        {
+          "startSeconds": 475,
+          "kind": "substance",
+          "what": "The old chain is laid beside the new one as a cross-check, aligning links rather than matching their stretched overall lengths."
+        },
+        {
+          "startSeconds": 501,
+          "kind": "substance",
+          "what": "Rear-suspension bikes may need a different sizing procedure because chainstay length can change as the suspension moves."
+        },
+        {
+          "startSeconds": 565,
+          "kind": "substance",
+          "what": "The chain sits squarely in the tool cradle; a close-up shows how poor alignment can bend a plate while driving out a rivet."
+        },
+        {
+          "startSeconds": 659,
+          "kind": "substance",
+          "what": "A deliberately incorrect route over the cage tab produces scraping, followed by a close-up of the corrected path."
+        },
+        {
+          "startSeconds": 751,
+          "kind": "substance",
+          "what": "In the largest sprocket the cage retains movement; in the smallest, the lower chain run stays tensioned without folding onto itself."
+        },
+        {
+          "startSeconds": 781,
+          "kind": "substance",
+          "what": "A stiff joint is located by slowly backpedalling and watching for a link that fails to bend smoothly around a pulley."
+        },
+        {
+          "startSeconds": 824,
+          "kind": "substance",
+          "what": "The presenter wipes excess lubricant from the outer plates and explains that lubrication needs to reach the chain's moving joints."
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "use": "rated_10",
+      "type": "hands_on_padded",
+      "maker": "Weekend Fixes",
+      "minutes": 22,
+      "watched": false,
+      "tldr": "The video follows a small floor-tiling project, with brief demonstrations of dry layout, spreading mortar and setting tiles, and cutting the final row. Sponsor messages, music montages, chat and recaps occupy much of the runtime; the presenter concludes that planning the layout and checking alignment help avoid awkward edges and drifting rows.",
+      "audience": "Beginners who want to see a few basic floor-tiling techniques within an informal project walkthrough.",
+      "keyPoints": [
+        {
+          "startSeconds": 65,
+          "text": "The project covers a small utility-room floor with square tiles; grouting will happen after the setting mortar has cured."
+        },
+        {
+          "startSeconds": 218,
+          "text": "Before mixing mortar, the presenter checks the prepared floor for debris and dry-lays a row with spacers to judge the edge cuts."
+        },
+        {
+          "startSeconds": 267,
+          "text": "Shifting the dry layout avoids a narrow strip of tile along one wall while leaving a perimeter gap."
+        },
+        {
+          "startSeconds": 608,
+          "text": "Mortar is spread over a small area and combed into parallel ridges rather than applied across the entire room at once."
+        },
+        {
+          "startSeconds": 661,
+          "text": "Tiles are pressed across the mortar ridges, spaced consistently and checked against the reference line as the first rows are set."
+        },
+        {
+          "startSeconds": 982,
+          "text": "The final-row tiles are measured individually, marked and cut because the wall does not run perfectly parallel to the laid rows."
+        },
+        {
+          "startSeconds": 1271,
+          "text": "The closing recap emphasizes layout and alignment checks; the finished shot shows tiles in place but does not demonstrate grouting."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "An opening montage previews the empty room, tile stacks and the floor with the tiles laid."
+        },
+        {
+          "startSeconds": 112,
+          "kind": "filler",
+          "what": "A sponsor segment promotes a workshop supply subscription without explaining a tiling technique."
+        },
+        {
+          "startSeconds": 291,
+          "kind": "substance",
+          "what": "A dry-layout example includes spacer widths in the row measurement, showing why counting tile widths alone misjudges the edge cut."
+        },
+        {
+          "startSeconds": 354,
+          "kind": "filler",
+          "what": "A music montage shows tools being unpacked and tiles carried into the room."
+        },
+        {
+          "startSeconds": 473,
+          "kind": "filler",
+          "what": "The presenter chats about choosing the tile color and repeats the plan for the room."
+        },
+        {
+          "startSeconds": 694,
+          "kind": "substance",
+          "what": "One newly placed tile is lifted to inspect mortar transfer on its underside before being reset."
+        },
+        {
+          "startSeconds": 758,
+          "kind": "filler",
+          "what": "An extended music sequence compresses the laying of several rows without further explanation."
+        },
+        {
+          "startSeconds": 882,
+          "kind": "filler",
+          "what": "A second sponsor message interrupts progress shots to repeat the subscription offer."
+        },
+        {
+          "startSeconds": 1104,
+          "kind": "filler",
+          "what": "The presenter jokes about tired knees while the camera lingers on the remaining tile offcuts."
+        },
+        {
+          "startSeconds": 1190,
+          "kind": "filler",
+          "what": "A slow room pan and repeated before-and-after shots lead into the closing recap."
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "use": "rated_10",
+      "type": "lecture",
+      "maker": "Open Lecture Hall",
+      "minutes": 55,
+      "watched": true,
+      "tldr": "The lecture builds from simple vibration models to explain how traffic, wind, and pedestrians can make bridges oscillate, using worked examples throughout. Its main conclusion is that large oscillations can arise through distinct mechanisms—forced resonance, vortex lock-in, and self-excited instability—so diagnosis and mitigation must identify how energy enters the motion.",
+      "audience": "Engineering students with basic mechanics and differential equations who want a step-by-step explanation of bridge vibration.",
+      "keyPoints": [
+        {
+          "startSeconds": 70,
+          "text": "A bridge can move substantially without an unusually large load because its response depends on mass, stiffness, damping, and the timing of the load."
+        },
+        {
+          "startSeconds": 360,
+          "text": "The mass–spring–damper equation separates inertia, restoring force, energy loss, and external forcing; its natural frequency depends on the stiffness-to-mass ratio."
+        },
+        {
+          "startSeconds": 690,
+          "text": "A real bridge has multiple vibration modes. A load excites each mode according to its spatial distribution, not merely its total magnitude."
+        },
+        {
+          "startSeconds": 1010,
+          "text": "Periodic forcing near a natural frequency produces resonance. Damping limits the steady response, while short-lived forcing may end before that response develops."
+        },
+        {
+          "startSeconds": 1350,
+          "text": "Vortex shedding creates alternating aerodynamic loads. Its frequency varies with wind speed, but motion can synchronize shedding with a bridge mode over a lock-in range."
+        },
+        {
+          "startSeconds": 1690,
+          "text": "The phase of an aerodynamic force relative to bridge velocity determines whether the wind supplies energy to the oscillation or removes it."
+        },
+        {
+          "startSeconds": 2040,
+          "text": "Flutter is a self-excited instability involving motion-dependent aerodynamic forces, often coupling vertical and torsional motion; it is not simply ordinary forced resonance."
+        },
+        {
+          "startSeconds": 2380,
+          "text": "Pedestrians can interact with lateral bridge motion, adjusting their steps and contributing coordinated forces that increase the response."
+        },
+        {
+          "startSeconds": 2740,
+          "text": "Engineers distinguish vibration mechanisms using modal tests, wind measurements, response spectra, and the relationship between forcing and motion."
+        },
+        {
+          "startSeconds": 3220,
+          "text": "Mitigation must match the mechanism: damping dissipates energy, stiffness changes modal frequencies, and aerodynamic changes alter wind–structure interaction."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "The lecturer previews the progression from a single oscillator to wind and pedestrian interaction."
+        },
+        {
+          "startSeconds": 210,
+          "kind": "substance",
+          "what": "A suddenly applied load produces transient motion around the static deflection; a slowly applied equal load produces much less vibration."
+        },
+        {
+          "startSeconds": 520,
+          "kind": "substance",
+          "what": "A two-mass example yields in-phase and out-of-phase modes, showing how coupled components produce different natural frequencies."
+        },
+        {
+          "startSeconds": 820,
+          "kind": "substance",
+          "what": "Successive free-decay peaks with a logarithmic decrement of 0.126 give an estimated damping ratio of about 0.02."
+        },
+        {
+          "startSeconds": 1170,
+          "kind": "substance",
+          "what": "For a damping ratio of 0.02, harmonic forcing at the undamped natural frequency gives a steady displacement 25 times the static value."
+        },
+        {
+          "startSeconds": 1510,
+          "kind": "substance",
+          "what": "Using a Strouhal number of 0.15, wind speed of 12 m/s, and deck depth of 3 m gives a nominal shedding frequency of 0.6 Hz."
+        },
+        {
+          "startSeconds": 1860,
+          "kind": "substance",
+          "what": "Force–displacement loops illustrate cycle work: a nonzero loop area represents net energy transferred during one oscillation."
+        },
+        {
+          "startSeconds": 2200,
+          "kind": "substance",
+          "what": "A simplified torsional example becomes unstable when motion-induced aerodynamic energy input exceeds structural energy dissipation."
+        },
+        {
+          "startSeconds": 2550,
+          "kind": "substance",
+          "what": "A crowd example contrasts randomly phased steps with coordinated steps; equal individual forces can produce very different totals."
+        },
+        {
+          "startSeconds": 2870,
+          "kind": "substance",
+          "what": "A wind-tunnel model must preserve relevant frequency and flow ratios; geometric similarity alone does not ensure dynamic similarity."
+        },
+        {
+          "startSeconds": 3010,
+          "kind": "substance",
+          "what": "Paired sensors on opposite deck edges separate vertical translation from twist by taking the average and difference of their signals."
+        },
+        {
+          "startSeconds": 3140,
+          "kind": "substance",
+          "what": "A retrofit calculation doubles damping from 0.02 to 0.04, halving the resonant response in the simplified forced-vibration model."
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "use": "rated_10",
+      "type": "lecture",
+      "maker": "Curious Histories",
+      "minutes": 38,
+      "watched": false,
+      "tldr": "The talk traces the shift from local solar time to railway standards, international meridian agreements, national time laws and modern atomic timekeeping. It argues that the world did not adopt time zones through one universal agreement: shared reference systems emerged internationally, while governments continued to choose their own clock rules.",
+      "audience": "Viewers interested in the history of infrastructure, international standards and the political choices behind everyday timekeeping.",
+      "keyPoints": [
+        {
+          "startSeconds": 85,
+          "text": "Local solar time tied noon to the Sun’s position, so nearby towns could keep different clock times without either clock being considered wrong."
+        },
+        {
+          "startSeconds": 305,
+          "text": "Railways and telegraphs made differences between local clocks a coordination problem, particularly for timetables and connections."
+        },
+        {
+          "startSeconds": 535,
+          "text": "North American railways introduced coordinated standard times in 1883 through industry cooperation, before comprehensive national time legislation."
+        },
+        {
+          "startSeconds": 790,
+          "text": "The 1884 international conference selected a common prime meridian and proposed a universal day; it did not impose a worldwide map of civil time zones."
+        },
+        {
+          "startSeconds": 1035,
+          "text": "Adoption remained uneven because international resolutions, railway practice and domestic law had different authority and followed different timelines."
+        },
+        {
+          "startSeconds": 1255,
+          "text": "A global system needs a date boundary, but the civil International Date Line developed through practical and political choices rather than a perfectly straight division."
+        },
+        {
+          "startSeconds": 1480,
+          "text": "Actual time zones are not uniform fifteen-degree strips: borders, trade relationships and national policy produce wide zones and fractional-hour offsets."
+        },
+        {
+          "startSeconds": 1715,
+          "text": "Daylight saving changes a jurisdiction’s seasonal clock rules, not its longitude, and countries have repeatedly adopted, revised or abandoned it."
+        },
+        {
+          "startSeconds": 1950,
+          "text": "Modern UTC uses atomic timekeeping, with leap seconds introduced from 1972 to keep it close to time based on Earth’s rotation."
+        },
+        {
+          "startSeconds": 2160,
+          "text": "Global agreement concerns reference systems more than identical clock policies; civil time remains a changing combination of technical standards and political decisions."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 20,
+          "kind": "filler",
+          "what": "The opening previews the talk’s method: compare official resolutions with timetables, legislation and maps."
+        },
+        {
+          "startSeconds": 185,
+          "kind": "substance",
+          "what": "A longitude calculation shows why a one-degree separation corresponds to roughly four minutes of solar-time difference."
+        },
+        {
+          "startSeconds": 425,
+          "kind": "substance",
+          "what": "A sample journey shows how an arrival can appear earlier than departure when a timetable mixes two local clock standards."
+        },
+        {
+          "startSeconds": 675,
+          "kind": "substance",
+          "what": "A railway notice is compared with a statute to distinguish an operator’s scheduling rule from a legally mandated public time."
+        },
+        {
+          "startSeconds": 915,
+          "kind": "substance",
+          "what": "The wording of conference resolutions separates the longitude reference from recommendations about counting the universal day."
+        },
+        {
+          "startSeconds": 1145,
+          "kind": "substance",
+          "what": "A reproduced timetable lists local and standard time together, showing how two conventions could coexist during a transition."
+        },
+        {
+          "startSeconds": 1370,
+          "kind": "substance",
+          "what": "A worked date-line crossing adds a calendar day westbound and subtracts one eastbound, without changing the elapsed journey time."
+        },
+        {
+          "startSeconds": 1605,
+          "kind": "substance",
+          "what": "A hypothetical border shift shows that changing the legal clock can alter business overlap without moving either town."
+        },
+        {
+          "startSeconds": 1840,
+          "kind": "substance",
+          "what": "Clock-change examples produce a 23-hour day and a 25-hour day; the repeated hour makes some local timestamps ambiguous."
+        },
+        {
+          "startSeconds": 2075,
+          "kind": "substance",
+          "what": "The speaker distinguishes clock accuracy from synchronization: two precise clocks can disagree if their reference settings differ."
+        },
+        {
+          "startSeconds": 2240,
+          "kind": "substance",
+          "what": "A recurring meeting example shows why storing a city’s time-zone rules is different from storing a fixed UTC offset."
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "use": "rated_10",
+      "type": "tips",
+      "maker": "Daily Better",
+      "minutes": 16,
+      "watched": false,
+      "tldr": "The video presents ten habits intended to support better sleep, including a consistent wake time, morning daylight, earlier caffeine cutoffs, and a calmer bedtime routine. Its main conclusion is that repeating a few manageable habits is more useful than trying to overhaul everything at once; the tips are interspersed with repeated explanations, anecdotes, and subscription requests.",
+      "audience": "People looking for a basic introduction to everyday sleep habits.",
+      "keyPoints": [
+        {
+          "startSeconds": 42,
+          "text": "Keep a consistent wake-up time, including on weekends, to make your sleep schedule more regular."
+        },
+        {
+          "startSeconds": 130,
+          "text": "Get outdoor daylight in the morning to help reinforce the distinction between daytime and nighttime."
+        },
+        {
+          "startSeconds": 219,
+          "text": "Include regular physical activity during the day, and move vigorous exercise earlier if late workouts leave you alert."
+        },
+        {
+          "startSeconds": 308,
+          "text": "Stop consuming caffeine earlier in the day if it makes falling asleep harder; remember that tea can contain caffeine too."
+        },
+        {
+          "startSeconds": 399,
+          "text": "Avoid relying on alcohol to fall asleep, because initial drowsiness does not necessarily mean uninterrupted sleep."
+        },
+        {
+          "startSeconds": 490,
+          "text": "Avoid a large meal close to bedtime, especially if lying down afterward causes discomfort."
+        },
+        {
+          "startSeconds": 581,
+          "text": "Dim evening lighting and reduce stimulating screen use as bedtime approaches."
+        },
+        {
+          "startSeconds": 672,
+          "text": "Make the bedroom dark, quiet, and comfortably cool rather than trying to sleep through avoidable distractions."
+        },
+        {
+          "startSeconds": 762,
+          "text": "Repeat a short, calming bedtime routine so the transition from daily activity to sleep is more predictable."
+        },
+        {
+          "startSeconds": 852,
+          "text": "Keep work out of bed and avoid repeatedly checking the clock when you cannot sleep."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "An extended welcome previews the ten-tip format and asks viewers to subscribe before the list begins."
+        },
+        {
+          "startSeconds": 91,
+          "kind": "filler",
+          "what": "The presenter recounts sleeping late on a day off, then repeats the advice to keep mornings consistent."
+        },
+        {
+          "startSeconds": 178,
+          "kind": "filler",
+          "what": "A story about taking a morning drink onto a balcony repeats the daylight tip without adding another recommendation."
+        },
+        {
+          "startSeconds": 266,
+          "kind": "filler",
+          "what": "The presenter spends time describing unused exercise clothes and restates that movement need not be elaborate."
+        },
+        {
+          "startSeconds": 353,
+          "kind": "substance",
+          "what": "A worked example suggests moving an afternoon caffeinated drink earlier and noting whether bedtime alertness changes."
+        },
+        {
+          "startSeconds": 447,
+          "kind": "filler",
+          "what": "A dinner-party anecdote repeats the distinction between feeling sleepy after drinking and sleeping continuously."
+        },
+        {
+          "startSeconds": 539,
+          "kind": "filler",
+          "what": "The presenter jokes about an oversized late dinner and repeats the warning about going to bed uncomfortably full."
+        },
+        {
+          "startSeconds": 626,
+          "kind": "filler",
+          "what": "A lengthy account of scrolling past bedtime ends with another request to subscribe."
+        },
+        {
+          "startSeconds": 719,
+          "kind": "filler",
+          "what": "The presenter retells a night disturbed by hallway light and repeats the bedroom checklist."
+        },
+        {
+          "startSeconds": 810,
+          "kind": "substance",
+          "what": "A sample wind-down sequence combines preparing tomorrow's clothes, washing up, and reading a few pages."
+        },
+        {
+          "startSeconds": 902,
+          "kind": "filler",
+          "what": "An anecdote about repeatedly checking the time restates that clock-watching can make wakefulness feel more stressful."
+        },
+        {
+          "startSeconds": 935,
+          "kind": "filler",
+          "what": "The closing recap repeats the ten habits and asks viewers to comment with their preferred tip and subscribe."
+        }
+      ]
+    },
+    {
+      "id": "R6",
+      "use": "rated_10",
+      "type": "interview",
+      "maker": "Long Table Talks",
+      "minutes": 48,
+      "watched": false,
+      "tldr": "A retired lighthouse keeper describes daily maintenance, long periods alone, storms, and the transition to life ashore. Through stories from the posting, the interview presents routine as a source of stability while distinguishing chosen solitude from isolation that becomes difficult to manage.",
+      "audience": "People interested in lighthouse work, solitary occupations, and how daily habits shape life in remote places.",
+      "keyPoints": [
+        {
+          "startSeconds": 112,
+          "text": "The keeper took the remote posting for steady employment, not because of a lifelong ambition to live beside the sea."
+        },
+        {
+          "startSeconds": 438,
+          "text": "Most working hours went to cleaning, checking equipment, recording conditions, and maintaining the building rather than watching ships."
+        },
+        {
+          "startSeconds": 791,
+          "text": "Fixed meal times and a written task list gave structure to days when weather prevented visitors or supply deliveries."
+        },
+        {
+          "startSeconds": 1156,
+          "text": "Being alone felt manageable when contact was available; a failed radio made the same surroundings feel isolating."
+        },
+        {
+          "startSeconds": 1498,
+          "text": "During severe weather, the keeper followed established checks rather than attempting repairs outside that could wait."
+        },
+        {
+          "startSeconds": 1874,
+          "text": "Familiarity with the station's ordinary sounds helped the keeper notice changes, but suspected faults still required inspection."
+        },
+        {
+          "startSeconds": 2310,
+          "text": "Retirement brought relief from responsibility but also the loss of a timetable and a clearly defined role."
+        },
+        {
+          "startSeconds": 2746,
+          "text": "The keeper says solitude suited them because it had boundaries, useful work, and regular human contact—not because they needed nobody."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 24,
+          "kind": "filler",
+          "what": "The interviewer and keeper joke about whether the chair is more comfortable than the station's old kitchen stool."
+        },
+        {
+          "startSeconds": 276,
+          "kind": "filler",
+          "what": "The keeper recalls arriving with an oversized suitcase and having to unpack it before carrying anything up the stairs."
+        },
+        {
+          "startSeconds": 603,
+          "kind": "substance",
+          "what": "Explains comparing successive log entries to distinguish a slowly worsening fault from an isolated unusual reading."
+        },
+        {
+          "startSeconds": 958,
+          "kind": "filler",
+          "what": "Tells a story about repeatedly setting a second cup on the table after a visiting relief keeper had left."
+        },
+        {
+          "startSeconds": 1327,
+          "kind": "filler",
+          "what": "Describes composing letters aloud before writing them, then laughs about how formal the finished letters sounded."
+        },
+        {
+          "startSeconds": 1639,
+          "kind": "filler",
+          "what": "Recounts a storm-night pot of soup sliding off the stove, followed by an extended exchange about the cleanup."
+        },
+        {
+          "startSeconds": 1782,
+          "kind": "substance",
+          "what": "Explains keeping a small repair kit at each work area to avoid repeated stair trips while carrying tools."
+        },
+        {
+          "startSeconds": 2056,
+          "kind": "substance",
+          "what": "Describes checking a rattling window before blaming machinery, showing how sound travelled through the stairwell."
+        },
+        {
+          "startSeconds": 2201,
+          "kind": "filler",
+          "what": "Recalls a supply visitor bringing the wrong size of boots and both of them trying unsuccessfully to exchange footwear."
+        },
+        {
+          "startSeconds": 2478,
+          "kind": "substance",
+          "what": "Gives a retirement example: pairing a morning walk with a small household task recreated a beginning to the day."
+        },
+        {
+          "startSeconds": 2820,
+          "kind": "filler",
+          "what": "The conversation closes with a fond recollection of the kitchen view and thanks between the interviewer and keeper."
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "use": "rated_10",
+      "type": "entertainment",
+      "maker": "Two Left Hands",
+      "minutes": 19,
+      "watched": true,
+      "tldr": "Two friends compete to build the tallest freestanding tower using cardboard and tape, with jokes and repeated collapses interrupting their attempts. The friend building a narrow stack wins with a 2.14-metre tower that survives the required ten-second final check.",
+      "audience": "Viewers who enjoy lighthearted building challenges, friendly rivalry and physical comedy.",
+      "keyPoints": [
+        {
+          "startSeconds": 38,
+          "text": "The friends agree to use cardboard and tape only; towers cannot lean on furniture and must stand unsupported for ten seconds."
+        },
+        {
+          "startSeconds": 172,
+          "text": "One friend starts a broad, box-shaped tower while the other builds a narrower stack of folded cardboard sections."
+        },
+        {
+          "startSeconds": 344,
+          "text": "The narrow tower collapses during an attempted height measurement, leaving its builder to restart."
+        },
+        {
+          "startSeconds": 558,
+          "text": "The broad tower reaches roughly shoulder height, but its upper section falls off when another box is added."
+        },
+        {
+          "startSeconds": 783,
+          "text": "Both friends rebuild and add their final sections as the challenge timer approaches its end."
+        },
+        {
+          "startSeconds": 976,
+          "text": "The broad tower passes the ten-second standing check and measures 1.86 metres."
+        },
+        {
+          "startSeconds": 1094,
+          "text": "The rebuilt narrow tower stands for ten seconds and measures 2.14 metres, making its builder the winner."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 6,
+          "kind": "filler",
+          "what": "An opening montage shows falling cardboard and both friends shouting over one another."
+        },
+        {
+          "startSeconds": 112,
+          "kind": "filler",
+          "what": "The friends give their piles of cardboard grand architectural names."
+        },
+        {
+          "startSeconds": 251,
+          "kind": "filler",
+          "what": "One friend pretends a cardboard tube is a telescope and surveys the rival building site."
+        },
+        {
+          "startSeconds": 423,
+          "kind": "filler",
+          "what": "A strip of tape sticks to a sleeve, prompting an exaggerated complaint about being attacked by the supplies."
+        },
+        {
+          "startSeconds": 634,
+          "kind": "filler",
+          "what": "The friends briefly argue in mock-serious voices about whose tower has the better name."
+        },
+        {
+          "startSeconds": 719,
+          "kind": "filler",
+          "what": "One friend addresses the cardboard as if giving a motivational speech to a sports team."
+        },
+        {
+          "startSeconds": 862,
+          "kind": "filler",
+          "what": "A replay repeats an earlier collapse in slow motion with dramatic vocal sound effects."
+        },
+        {
+          "startSeconds": 936,
+          "kind": "filler",
+          "what": "Both friends mime stretching exercises before the final measurements."
+        },
+        {
+          "startSeconds": 1033,
+          "kind": "filler",
+          "what": "While waiting for the next check, one friend delivers a mock weather report about indoor tower conditions."
+        },
+        {
+          "startSeconds": 1122,
+          "kind": "filler",
+          "what": "The winner wears a cardboard crown while the other friend jokingly requests a recount."
+        }
+      ]
+    },
+    {
+      "id": "R8",
+      "use": "rated_10",
+      "type": "entertainment",
+      "maker": "Paperclip Comedy",
+      "minutes": 6,
+      "watched": false,
+      "tldr": "An office worker tries to print an urgent report, but the printer responds with increasingly bureaucratic demands and requests for better working conditions. After receiving permission to take a break, it prints its own leave approval instead of the report.",
+      "audience": "Viewers who enjoy workplace absurdity and comedy about uncooperative office equipment.",
+      "keyPoints": [
+        {
+          "startSeconds": 12,
+          "text": "A worker sends an urgent report to the printer, which displays “Request received. Enthusiasm unavailable.”"
+        },
+        {
+          "startSeconds": 54,
+          "text": "The printer demands a signed authorization form, but the form itself must be printed."
+        },
+        {
+          "startSeconds": 103,
+          "text": "A colleague suggests treating the printer like a team member, prompting a meeting about its concerns."
+        },
+        {
+          "startSeconds": 154,
+          "text": "The printer lists unpaid overtime, cheap paper and being blamed for spelling mistakes among its grievances."
+        },
+        {
+          "startSeconds": 211,
+          "text": "An offer of premium paper fails because the printer insists that supplies do not count as employee benefits."
+        },
+        {
+          "startSeconds": 274,
+          "text": "Restarting the printer produces a new complaint: its interrupted break must now start again."
+        },
+        {
+          "startSeconds": 341,
+          "text": "The worker approves a break. The printer immediately prints its leave approval, then refuses the still-pending report."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "The worker rehearses a confident presentation while walking toward the printer with an empty folder."
+        },
+        {
+          "startSeconds": 35,
+          "kind": "filler",
+          "what": "A long stare at the output tray is interrupted by a single mechanical click and no paper."
+        },
+        {
+          "startSeconds": 78,
+          "kind": "filler",
+          "what": "The worker tries signing the blank paper tray; the colleague silently hands over a smaller pen."
+        },
+        {
+          "startSeconds": 122,
+          "kind": "filler",
+          "what": "They arrange chairs around the printer and leave an awkward pause for it to introduce itself."
+        },
+        {
+          "startSeconds": 177,
+          "kind": "substance",
+          "what": "A mock grievance log pairs every late-night print job with a timestamp from the worker's own deadline emails."
+        },
+        {
+          "startSeconds": 195,
+          "kind": "filler",
+          "what": "The colleague recalls a kettle that allegedly refused to boil during a budget meeting."
+        },
+        {
+          "startSeconds": 236,
+          "kind": "filler",
+          "what": "The worker asks for a supervisor; the printer directs them to the scanner, which refers them back."
+        },
+        {
+          "startSeconds": 291,
+          "kind": "filler",
+          "what": "The worker lifts the report folder toward a window as though checking whether daylight might reveal the missing pages."
+        },
+        {
+          "startSeconds": 316,
+          "kind": "substance",
+          "what": "They negotiate a break using a handwritten note, avoiding the printer's circular authorization requirement."
+        },
+        {
+          "startSeconds": 352,
+          "kind": "filler",
+          "what": "The colleague places a tiny “On break” sign on the printer while the worker's presentation reminder chimes."
+        }
+      ]
+    },
+    {
+      "id": "R9",
+      "use": "rated_10",
+      "type": "review",
+      "maker": "Kitchen Tested",
+      "minutes": 12,
+      "watched": false,
+      "tldr": "The video reviews a stand mixer through capacity checks, mixing tests, and a few measurements of noise and movement. It concludes that the mixer handles cakes and small bread batches adequately but struggles with heavier dough, then closes with a sponsored meal-planning message.",
+      "audience": "Home bakers comparing a stand mixer for occasional cakes and small bread batches.",
+      "keyPoints": [
+        {
+          "startSeconds": 42,
+          "text": "The mixer comes with a 4.5-liter bowl, a paddle, a whisk, and a dough hook; the splash guard must be removed before lifting the head."
+        },
+        {
+          "startSeconds": 115,
+          "text": "The assembled mixer weighs 5.2 kilograms and fits under the reviewer's cupboard only when its head is lowered."
+        },
+        {
+          "startSeconds": 205,
+          "text": "A cake batter mixes evenly after one manual scrape, but a small patch of butter remains at the bowl's base before scraping."
+        },
+        {
+          "startSeconds": 300,
+          "text": "A handheld meter reads about 74 decibels at the highest speed from half a meter away; the reviewer notes that this is not a laboratory measurement."
+        },
+        {
+          "startSeconds": 410,
+          "text": "Dough made with 500 grams of flour kneads without obvious difficulty, while a batch using 800 grams makes the head rock and the motor sound uneven."
+        },
+        {
+          "startSeconds": 490,
+          "text": "During the larger dough test, the mixer moves about two centimeters across a smooth counter despite its suction feet."
+        },
+        {
+          "startSeconds": 570,
+          "text": "The verdict favors the mixer for cakes and smaller bread batches, but not frequent heavy kneading; the review does not establish long-term durability."
+        },
+        {
+          "startSeconds": 660,
+          "text": "The closing sponsor segment promotes a meal-planning subscription with weekly menus and editable shopping lists, separate from the mixer verdict."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "An opening montage shows batter mixing and the reviewer carrying the appliance onto the counter."
+        },
+        {
+          "startSeconds": 76,
+          "kind": "filler",
+          "what": "The reviewer comments on the housing color and jokes about matching it to kitchen towels."
+        },
+        {
+          "startSeconds": 150,
+          "kind": "substance",
+          "what": "A close-up demonstrates twisting the bowl into its base and checking that it cannot lift free before starting."
+        },
+        {
+          "startSeconds": 250,
+          "kind": "filler",
+          "what": "The reviewer tells a brief story about spilling cake batter during an earlier kitchen cleanup."
+        },
+        {
+          "startSeconds": 345,
+          "kind": "substance",
+          "what": "Adding flour on the lowest speed before increasing it produces less airborne flour in a side-by-side demonstration."
+        },
+        {
+          "startSeconds": 445,
+          "kind": "filler",
+          "what": "Several repeated close-ups replay the head rocking during the larger dough batch."
+        },
+        {
+          "startSeconds": 525,
+          "kind": "substance",
+          "what": "The reviewer shows how dough caught around the hook's upper collar can be removed after unplugging the mixer."
+        },
+        {
+          "startSeconds": 610,
+          "kind": "filler",
+          "what": "The reviewer repeats the small-batch recommendation while putting the attachments back beside the bowl."
+        },
+        {
+          "startSeconds": 635,
+          "kind": "filler",
+          "what": "A transition thanks the sponsor and introduces the reviewer's recurring difficulty deciding what to cook."
+        },
+        {
+          "startSeconds": 695,
+          "kind": "filler",
+          "what": "The sponsor offer is repeated over menu screenshots, followed by a request for viewers to share their usual baking projects."
+        }
+      ]
+    },
+    {
+      "id": "R10",
+      "use": "rated_10",
+      "type": "tips",
+      "maker": "Daily Better",
+      "minutes": 13,
+      "watched": false,
+      "tldr": "The video lists familiar ways to reduce grocery spending, including planning meals, comparing unit prices, using store labels, and limiting impulse purchases. Its main conclusion is that consistent shopping habits matter more than chasing individual discounts.",
+      "audience": "People new to household budgeting who want basic grocery-saving habits.",
+      "keyPoints": [
+        {
+          "startSeconds": 105,
+          "text": "Check the fridge, freezer, and cupboards before shopping so you do not buy food you already have."
+        },
+        {
+          "startSeconds": 173,
+          "text": "Plan meals that share ingredients and write a shopping list based on what is missing."
+        },
+        {
+          "startSeconds": 249,
+          "text": "Set a grocery budget and keep a running total while shopping to avoid surprises at checkout."
+        },
+        {
+          "startSeconds": 325,
+          "text": "Compare prices per unit rather than package prices; a larger package is not always cheaper."
+        },
+        {
+          "startSeconds": 404,
+          "text": "Try store-label versions of staples instead of assuming the more expensive option is necessary."
+        },
+        {
+          "startSeconds": 479,
+          "text": "Buy discounted or seasonal produce only when you have a plan to use it before it spoils."
+        },
+        {
+          "startSeconds": 555,
+          "text": "Buy in bulk only if the unit price is lower and you can use or store the extra food."
+        },
+        {
+          "startSeconds": 633,
+          "text": "Avoid shopping hungry and pause before adding items that are not on your list."
+        },
+        {
+          "startSeconds": 712,
+          "text": "Review receipts to identify recurring extras; repeatable habits can save more than occasional deals."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "Opening montage shows grocery bags and receipts while teasing simple ways to spend less."
+        },
+        {
+          "startSeconds": 34,
+          "kind": "filler",
+          "what": "The presenter recounts going in for bread and returning with two bags of unplanned purchases."
+        },
+        {
+          "startSeconds": 76,
+          "kind": "filler",
+          "what": "A lengthy preview says the tips require no complicated system, then asks viewers to stay for the final tip."
+        },
+        {
+          "startSeconds": 139,
+          "kind": "filler",
+          "what": "The presenter repeats the cupboard-check advice while holding up several duplicate tins."
+        },
+        {
+          "startSeconds": 211,
+          "kind": "substance",
+          "what": "A worked meal plan uses half a cabbage in a stir-fry and the remainder in soup later in the week."
+        },
+        {
+          "startSeconds": 288,
+          "kind": "filler",
+          "what": "An aside about losing a shopping list leads into another reminder to stick to the budget."
+        },
+        {
+          "startSeconds": 362,
+          "kind": "substance",
+          "what": "A 500 g bag at $2 costs $4 per kilogram; a 900 g bag at $4.05 costs $4.50 per kilogram."
+        },
+        {
+          "startSeconds": 444,
+          "kind": "filler",
+          "what": "The presenter repeats that plain packaging does not automatically mean a product is unsuitable."
+        },
+        {
+          "startSeconds": 516,
+          "kind": "substance",
+          "what": "A demonstration freezes sliced ripe bananas in a single layer before transferring them to a container."
+        },
+        {
+          "startSeconds": 590,
+          "kind": "filler",
+          "what": "An anecdote about an oversized sack of rice restates the need to think about storage before buying."
+        },
+        {
+          "startSeconds": 674,
+          "kind": "filler",
+          "what": "The presenter jokes about snack displays and repeats the advice to eat before shopping."
+        },
+        {
+          "startSeconds": 749,
+          "kind": "filler",
+          "what": "The closing recap repeats the list, asks viewers to share their own tips, and requests a follow."
+        }
+      ]
+    },
+    {
+      "id": "H1",
+      "use": "judged",
+      "type": "hands_on",
+      "maker": "Bench Notes",
+      "minutes": 17,
+      "watched": false,
+      "tldr": "The video demonstrates sharpening a bench chisel by hand, from inspecting the edge and flattening the stones to honing the bevel and testing the result in wood. It shows common mistakes and their corrections, concluding that a flat back, a consistent honing angle, and complete burr removal matter more than heavy pressure or prolonged polishing.",
+      "audience": "Beginner woodworkers who want a step-by-step freehand sharpening process with demonstrations of common errors.",
+      "keyPoints": [
+        {
+          "startSeconds": 12,
+          "text": "The sharpening sequence is to inspect the chisel, prepare flat stones, flatten the back near the edge, hone the bevel, remove the burr, and test the cut."
+        },
+        {
+          "startSeconds": 96,
+          "text": "A bright reflection along the cutting edge reveals dull areas; visible chips require more coarse sharpening than a merely rounded edge."
+        },
+        {
+          "startSeconds": 188,
+          "text": "Waterstones must be prepared according to their soaking requirements and flattened before use; a hollow stone makes a consistent bevel harder to maintain."
+        },
+        {
+          "startSeconds": 302,
+          "text": "Flatten and polish the back immediately behind the cutting edge, keeping it flat against the stone rather than lifting it into a back bevel."
+        },
+        {
+          "startSeconds": 414,
+          "text": "For this chisel, the existing primary bevel is about 25 degrees. Coarse honing restores it until the damaged edge is gone and a burr forms across the full width."
+        },
+        {
+          "startSeconds": 526,
+          "text": "Freehand honing requires a steady angle and controlled pressure; rocking the handle rounds the bevel and slows progress."
+        },
+        {
+          "startSeconds": 638,
+          "text": "On the finer stone, raising the handle slightly creates a narrow secondary bevel of about 30 degrees, reducing the area that needs polishing."
+        },
+        {
+          "startSeconds": 752,
+          "text": "Remove the burr with light, alternating passes on the bevel and flat back; heavy pressure can keep bending the burr rather than removing it."
+        },
+        {
+          "startSeconds": 868,
+          "text": "Test the edge with controlled end-grain paring. A sharp chisel cuts cleanly without excessive force, while tearing or slipping calls for further inspection."
+        },
+        {
+          "startSeconds": 984,
+          "text": "Routine touch-ups usually need only the fine stone and deburring; return to coarse sharpening when damage or an overly wide secondary bevel requires it."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 43,
+          "kind": "filler",
+          "what": "The presenter lays out the chisel, two waterstones, a flattening plate, a towel, and a wood offcut."
+        },
+        {
+          "startSeconds": 133,
+          "kind": "substance",
+          "what": "A marker line on the bevel shows where the stone contacts it during the first few strokes."
+        },
+        {
+          "startSeconds": 233,
+          "kind": "substance",
+          "what": "A pencil grid disappears unevenly during stone flattening, revealing a hollow before the last marks are removed."
+        },
+        {
+          "startSeconds": 274,
+          "kind": "substance",
+          "what": "A damp towel stops the stone sliding; the presenter moves the work away from the bench edge."
+        },
+        {
+          "startSeconds": 355,
+          "kind": "substance",
+          "what": "Pressure placed near the cutting end keeps the back seated; pressing on the handle tips it off the stone."
+        },
+        {
+          "startSeconds": 463,
+          "kind": "substance",
+          "what": "A burr on only one corner reveals uneven honing; pressure is redistributed until the burr spans the edge."
+        },
+        {
+          "startSeconds": 572,
+          "kind": "substance",
+          "what": "Short strokes driven by the body reduce wrist movement and help preserve the chosen angle."
+        },
+        {
+          "startSeconds": 610,
+          "kind": "substance",
+          "what": "The chisel is rinsed before changing stones so coarse grit does not scratch the finer surface."
+        },
+        {
+          "startSeconds": 693,
+          "kind": "substance",
+          "what": "A skewed polished strip reveals sideways tilt; leveling the blade produces a strip of more even width."
+        },
+        {
+          "startSeconds": 807,
+          "kind": "substance",
+          "what": "Under a light, a remaining wire edge catches a bright line despite the bevel looking polished."
+        },
+        {
+          "startSeconds": 913,
+          "kind": "substance",
+          "what": "The wood is clamped, both hands stay behind the cutting edge, and thin cuts replace a forceful push."
+        },
+        {
+          "startSeconds": 953,
+          "kind": "substance",
+          "what": "After testing, the blade is dried and given a light protective oil coating before storage."
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "use": "judged",
+      "type": "hands_on",
+      "maker": "Slow Loaf",
+      "minutes": 26,
+      "watched": false,
+      "tldr": "The video demonstrates making a sourdough loaf from mixing through cooling, with close-up handling and explanations of fermentation, folding, shaping, and baking. Its main conclusion is that dough strength and fermentation cues are more reliable guides than a fixed timetable.",
+      "audience": "Home bakers who want practical guidance on handling sourdough and judging when it is ready for the next step.",
+      "keyPoints": [
+        {
+          "startSeconds": 45,
+          "text": "The loaf uses 500 g bread flour, 350 g water, 100 g ripe starter at equal flour and water weights, and 10 g salt, giving roughly 73% total hydration."
+        },
+        {
+          "startSeconds": 170,
+          "text": "Mix flour and water until no dry patches remain, then rest for 30 minutes so the flour hydrates before adding starter and salt."
+        },
+        {
+          "startSeconds": 325,
+          "text": "Work in the starter and salt until evenly distributed; the dough may briefly break apart before becoming cohesive again."
+        },
+        {
+          "startSeconds": 475,
+          "text": "Give the dough three sets of folds about 30 minutes apart early in bulk fermentation to build strength without continuous kneading."
+        },
+        {
+          "startSeconds": 690,
+          "text": "At around 24°C, bulk fermentation may take 4–6 hours from starter incorporation; look for roughly 50% growth, edge bubbles, and a gently domed surface."
+        },
+        {
+          "startSeconds": 855,
+          "text": "Preshape gently into a round and rest for 20 minutes; this organizes the dough and lets it relax before final shaping."
+        },
+        {
+          "startSeconds": 1015,
+          "text": "Final shaping creates a taut outer skin without tearing it; place the loaf seam-side up in a floured proofing basket."
+        },
+        {
+          "startSeconds": 1145,
+          "text": "Cover and refrigerate the shaped loaf for 10–14 hours; the cold proof slows fermentation and makes the dough easier to score."
+        },
+        {
+          "startSeconds": 1310,
+          "text": "Score the cold loaf and bake in a preheated covered pot at 240°C for 20 minutes, then uncover and bake at 220°C for about 25 minutes."
+        },
+        {
+          "startSeconds": 1490,
+          "text": "Let the loaf cool for at least two hours before slicing so the crumb sets; cutting while hot can leave the interior gummy."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 12,
+          "kind": "filler",
+          "what": "A brief opening montage shows the finished loaf, the mixing bowl, and the work surface."
+        },
+        {
+          "startSeconds": 105,
+          "kind": "substance",
+          "what": "A ripe starter sample has bubbles throughout and a top just beginning to flatten; a marked jar makes its rise visible."
+        },
+        {
+          "startSeconds": 245,
+          "kind": "substance",
+          "what": "A scraper turns the mixture over to expose hidden dry flour at the bottom of the bowl."
+        },
+        {
+          "startSeconds": 385,
+          "kind": "substance",
+          "what": "Wet fingers pinch through the dough, then scoop it over itself to disperse starter without adding extra flour."
+        },
+        {
+          "startSeconds": 535,
+          "kind": "substance",
+          "what": "The fold demonstration stops at resistance rather than pulling until the dough tears."
+        },
+        {
+          "startSeconds": 615,
+          "kind": "substance",
+          "what": "A later fold lifts the dough as one elastic sheet, contrasting with its ragged appearance just after mixing."
+        },
+        {
+          "startSeconds": 765,
+          "kind": "substance",
+          "what": "A straight-sided container shows why a rise mark is easier to interpret than dough height in a widening bowl."
+        },
+        {
+          "startSeconds": 925,
+          "kind": "substance",
+          "what": "The scraper slides beneath the preshaped round; flour is kept off its underside so it can grip the bench during shaping."
+        },
+        {
+          "startSeconds": 1080,
+          "kind": "substance",
+          "what": "Rice flour is rubbed into the basket lining because it is less likely to form a sticky paste during the cold proof."
+        },
+        {
+          "startSeconds": 1230,
+          "kind": "substance",
+          "what": "A shallow, angled blade cut creates a flap that can lift as the loaf expands in the oven."
+        },
+        {
+          "startSeconds": 1415,
+          "kind": "substance",
+          "what": "Removing the lid releases trapped moisture so the crust can dry and brown; the pot lid is lifted away from the face."
+        },
+        {
+          "startSeconds": 1530,
+          "kind": "substance",
+          "what": "The cooled slice is examined for compressed bands and uneven holes, which can help diagnose shaping or fermentation problems."
+        }
+      ]
+    },
+    {
+      "id": "H3",
+      "use": "judged",
+      "type": "hands_on_padded",
+      "maker": "Second Life Workshop",
+      "minutes": 31,
+      "watched": false,
+      "tldr": "The video follows the restoration of an old wooden chair, from inspecting loose joints to regluing the frame and refreshing the finish. Two short joinery demonstrations are interspersed with music montages, personal chat and sponsor messages. The presenter concludes that the chair’s wobble came from failed glue joints rather than damaged wood.",
+      "audience": "Beginners interested in basic wooden-chair repairs and seeing the restoration process demonstrated.",
+      "keyPoints": [
+        {
+          "startSeconds": 65,
+          "text": "The chair rocks because two rail joints have loosened; the legs and seat show no visible cracks."
+        },
+        {
+          "startSeconds": 340,
+          "text": "The loose rails are eased out with a padded block and light mallet taps rather than pulled sideways."
+        },
+        {
+          "startSeconds": 665,
+          "text": "Old glue is scraped from the exposed tenons and mortises without deliberately removing sound wood."
+        },
+        {
+          "startSeconds": 930,
+          "text": "The frame is assembled without glue first to check that the rails seat fully and the legs sit level."
+        },
+        {
+          "startSeconds": 1165,
+          "text": "Fresh wood glue is applied to the mating joint surfaces, and padded clamps hold the frame while it cures overnight."
+        },
+        {
+          "startSeconds": 1470,
+          "text": "After curing, the presenter lightly sands rough areas and applies a thin clear finish, retaining the chair’s dents and darker wear marks."
+        },
+        {
+          "startSeconds": 1765,
+          "text": "A final check on the same flat surface shows no rocking; the presenter attributes the improvement to repairing the loose joints."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "Opening music and close-ups contrast the chair before and after restoration."
+        },
+        {
+          "startSeconds": 185,
+          "kind": "filler",
+          "what": "The presenter recounts finding the chair during a shed clear-out."
+        },
+        {
+          "startSeconds": 455,
+          "kind": "filler",
+          "what": "A music montage repeats shots of the partly dismantled frame and tools on the bench."
+        },
+        {
+          "startSeconds": 715,
+          "kind": "substance",
+          "what": "A tape mark on a narrow scraper limits how far it enters the mortise, helping avoid gouging the bottom."
+        },
+        {
+          "startSeconds": 985,
+          "kind": "substance",
+          "what": "A remaining shoulder gap is traced to debris at the mortise bottom, not a tenon that needs shortening."
+        },
+        {
+          "startSeconds": 1060,
+          "kind": "filler",
+          "what": "A sponsor segment discusses a workshop lighting subscription without adding repair instructions."
+        },
+        {
+          "startSeconds": 1295,
+          "kind": "filler",
+          "what": "Music accompanies repeated clamp close-ups and an overnight transition."
+        },
+        {
+          "startSeconds": 1390,
+          "kind": "filler",
+          "what": "The presenter jokes about the crowded bench and searches for a misplaced sanding pad."
+        },
+        {
+          "startSeconds": 1625,
+          "kind": "filler",
+          "what": "A second sponsor reminder interrupts the finishing montage."
+        },
+        {
+          "startSeconds": 1815,
+          "kind": "filler",
+          "what": "Closing shots repeat the finished chair reveal, followed by thanks and a request to follow future projects."
+        }
+      ]
+    },
+    {
+      "id": "H4",
+      "use": "judged",
+      "type": "lecture",
+      "maker": "Open Lecture Hall",
+      "minutes": 44,
+      "watched": false,
+      "tldr": "The lecture explains how grammatical case systems shrink through sound change, the spread of common inflection patterns, and shifts toward prepositions and word order. Comparisons between languages show that case loss is neither inevitable nor a disappearance of grammatical relationships: those relationships can be expressed differently.",
+      "audience": "Students of linguistics and language learners interested in historical grammar and cross-language comparison.",
+      "keyPoints": [
+        {
+          "startSeconds": 40,
+          "text": "Grammatical case marks a noun phrase's relationship to other parts of a sentence; losing case endings does not mean losing the ability to express those relationships."
+        },
+        {
+          "startSeconds": 320,
+          "text": "Sound changes can make formerly distinct endings identical, especially when unstressed final syllables weaken or disappear."
+        },
+        {
+          "startSeconds": 610,
+          "text": "Identical case forms, called syncretism, do not immediately erase grammatical distinctions: other words in the noun phrase may still mark them."
+        },
+        {
+          "startSeconds": 900,
+          "text": "Analogy can spread a common ending across noun classes, reducing distinctions that sound change alone would leave intact."
+        },
+        {
+          "startSeconds": 1200,
+          "text": "Prepositions and more constrained word order can take on functions previously carried by case endings, but there is no single required sequence of changes."
+        },
+        {
+          "startSeconds": 1510,
+          "text": "English illustrates uneven case loss: most nouns lack subject–object distinctions, while several personal pronouns retain them."
+        },
+        {
+          "startSeconds": 1840,
+          "text": "German shows that case can remain visible on articles and adjectives even when many noun forms do not distinguish it."
+        },
+        {
+          "startSeconds": 2180,
+          "text": "Finnish and Turkish illustrate why a large case inventory need not be unstable; distinct forms and productive patterns can support continued use."
+        },
+        {
+          "startSeconds": 2520,
+          "text": "Case loss is a contingent historical process, not a universal progression toward simpler languages; new case markers can also develop from formerly separate words."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 180,
+          "kind": "substance",
+          "what": "A toy sentence assigns agent, patient, and recipient roles to distinguish semantic roles from grammatical case labels."
+        },
+        {
+          "startSeconds": 450,
+          "kind": "substance",
+          "what": "Invented endings -am and -an both become -a after final consonant loss, demonstrating a merger without deliberate simplification."
+        },
+        {
+          "startSeconds": 740,
+          "kind": "substance",
+          "what": "A miniature paradigm shows why counting distinct word forms can give a different total from counting grammatical cases."
+        },
+        {
+          "startSeconds": 1050,
+          "kind": "substance",
+          "what": "An invented noun class adopts a frequent class's plural pattern, illustrating how analogy can remove an irregular distinction."
+        },
+        {
+          "startSeconds": 1350,
+          "kind": "substance",
+          "what": "Two ambiguous sentences show how verb meaning and surrounding context can identify participants without explicit case marking."
+        },
+        {
+          "startSeconds": 1670,
+          "kind": "substance",
+          "what": "English possessive marking is tested on a multiword phrase to distinguish a phrase-edge marker from an ending on each noun."
+        },
+        {
+          "startSeconds": 1990,
+          "kind": "substance",
+          "what": "German noun phrases are compared with and without an article to show how the location of an overt case cue can vary."
+        },
+        {
+          "startSeconds": 2330,
+          "kind": "substance",
+          "what": "Finnish object marking illustrates that case choices can encode boundedness as well as identify a grammatical relationship."
+        },
+        {
+          "startSeconds": 2460,
+          "kind": "substance",
+          "what": "A hypothetical postposition becomes a suffix through frequent attachment, demonstrating one route by which case marking can arise."
+        },
+        {
+          "startSeconds": 2600,
+          "kind": "filler",
+          "what": "The closing recap repeats that fewer case endings do not mean less expressive power."
+        }
+      ]
+    },
+    {
+      "id": "H5",
+      "use": "judged",
+      "type": "lecture",
+      "maker": "Civic Forum",
+      "minutes": 62,
+      "watched": false,
+      "tldr": "The lecture examines public libraries as publicly funded services whose economic value includes lending, shared infrastructure, information access, and benefits to nonusers. Using illustrative data and objections throughout, it argues that neither circulation totals nor retail replacement prices establish a library’s net benefit. Its conclusion is that funding decisions should compare realistic alternatives, account for unequal access, and report uncertainty rather than rely on a single return-on-investment figure.",
+      "audience": "Library administrators, public-budget analysts, and students interested in evaluating public services.",
+      "keyPoints": [
+        {
+          "startSeconds": 115,
+          "text": "Library evaluation should compare the service with a realistic alternative, not assume that everything users obtain would otherwise disappear."
+        },
+        {
+          "startSeconds": 470,
+          "text": "Libraries combine rival resources, such as occupied computers, with shared services and potential spillovers; calling the entire institution a pure public good is inaccurate."
+        },
+        {
+          "startSeconds": 845,
+          "text": "Counting every loan at a book’s retail price overstates benefits when borrowers would otherwise buy used, borrow elsewhere, or forgo reading."
+        },
+        {
+          "startSeconds": 1220,
+          "text": "In an illustrative annual budget, $2.4 million divided by 600,000 visits gives a $4 cost per visit, but this efficiency measure does not establish social value."
+        },
+        {
+          "startSeconds": 1605,
+          "text": "Reported links between library use and employment or literacy do not establish causation because users can differ from nonusers before receiving services."
+        },
+        {
+          "startSeconds": 1980,
+          "text": "Benefits can extend beyond borrowers through shared information and household use, but overlapping benefit categories must not be counted twice."
+        },
+        {
+          "startSeconds": 2355,
+          "text": "An equal dollar benefit can matter differently across households; aggregate willingness to pay can underrepresent people with limited ability to pay."
+        },
+        {
+          "startSeconds": 2740,
+          "text": "Branch closures, shorter hours, and digital substitution have different effects because travel time, connectivity, and service capacity constrain access."
+        },
+        {
+          "startSeconds": 3155,
+          "text": "An illustrative benefit estimate ranges from $1.4 million to $3.1 million against $2.4 million in costs, so its assumptions determine whether net benefits are positive."
+        },
+        {
+          "startSeconds": 3570,
+          "text": "Funding choices should use marginal costs and benefits, distributional evidence, and uncertainty rather than a universal claim that every library dollar pays for itself."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 25,
+          "kind": "filler",
+          "what": "Introduces the lecture’s sequence: economic rationale, measurement, objections, and budget choices."
+        },
+        {
+          "startSeconds": 290,
+          "kind": "substance",
+          "what": "Separates the municipal spending ledger from social costs, including users’ time and the alternative use of the building."
+        },
+        {
+          "startSeconds": 650,
+          "kind": "substance",
+          "what": "A computer-seat example shows how congestion can make an otherwise free service costly through waiting."
+        },
+        {
+          "startSeconds": 1035,
+          "kind": "substance",
+          "what": "For 100 loans, a worked example assigns 20 to avoided purchases and 80 to other alternatives instead of pricing all 100 as sales."
+        },
+        {
+          "startSeconds": 1400,
+          "kind": "substance",
+          "what": "Explains why average cost per visit can fall as attendance rises even when the next visit requires almost no extra spending."
+        },
+        {
+          "startSeconds": 1790,
+          "kind": "substance",
+          "what": "Shows how comparing outcomes before and after an hours change with an unaffected branch can reduce, but not eliminate, bias."
+        },
+        {
+          "startSeconds": 2160,
+          "kind": "substance",
+          "what": "Distinguishes a job seeker’s wage gain from net output gains when another applicant would otherwise have filled the same vacancy."
+        },
+        {
+          "startSeconds": 2530,
+          "kind": "substance",
+          "what": "A survey example contrasts willingness to pay with willingness to accept compensation for losing access."
+        },
+        {
+          "startSeconds": 2915,
+          "kind": "substance",
+          "what": "Calculates an extra 40-minute round trip after a branch closure and shows how repeated trips accumulate access costs."
+        },
+        {
+          "startSeconds": 3070,
+          "kind": "substance",
+          "what": "Separates fixed building costs from staffing savings to explain why cutting opening hours need not save costs proportionally."
+        },
+        {
+          "startSeconds": 3360,
+          "kind": "substance",
+          "what": "Tests the benefit range by varying avoided purchases, time savings, and the share of outcomes attributed to library services."
+        },
+        {
+          "startSeconds": 3650,
+          "kind": "substance",
+          "what": "Proposes a pilot with predefined outcomes, access measures, comparison sites, and a review date before permanent expansion."
+        }
+      ]
+    },
+    {
+      "id": "H6",
+      "use": "judged",
+      "type": "tips",
+      "maker": "Mindful Minutes",
+      "minutes": 15,
+      "watched": false,
+      "tldr": "The video presents seven general tips for learning faster: set a specific goal, use short focused sessions, test your recall, space out practice, seek feedback, explain ideas simply, and allow time for rest. Its main conclusion is that consistent practice with active engagement is more useful than occasional long study sessions.",
+      "audience": "Students and self-directed learners looking for basic ways to organise their study habits.",
+      "keyPoints": [
+        {
+          "startSeconds": 48,
+          "text": "Choose a specific learning goal so each session has a clear target rather than a vague aim to improve."
+        },
+        {
+          "startSeconds": 166,
+          "text": "Study in short, focused sessions with distractions removed instead of dividing attention between learning and other tasks."
+        },
+        {
+          "startSeconds": 286,
+          "text": "Test what you can remember without looking at your notes; rereading alone can make material feel more familiar than it actually is."
+        },
+        {
+          "startSeconds": 408,
+          "text": "Return to material across several days rather than trying to learn everything in one sitting."
+        },
+        {
+          "startSeconds": 529,
+          "text": "Seek feedback on your attempts so you can identify mistakes and adjust your next practice session."
+        },
+        {
+          "startSeconds": 648,
+          "text": "Explain an idea in plain language to reveal gaps that technical terms or memorised wording can hide."
+        },
+        {
+          "startSeconds": 788,
+          "text": "Include breaks and adequate sleep in your routine rather than treating longer study hours as the only route to progress."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "Introduces the seven-tip format and promises a simpler approach to learning."
+        },
+        {
+          "startSeconds": 94,
+          "kind": "filler",
+          "what": "Recounts starting several hobbies at once and abandoning them without a clear plan."
+        },
+        {
+          "startSeconds": 139,
+          "kind": "filler",
+          "what": "Promotes a newsletter containing weekly learning reminders."
+        },
+        {
+          "startSeconds": 224,
+          "kind": "substance",
+          "what": "Demonstrates a session plan: pick one exercise, set a timer, and write down unfinished questions when the timer ends."
+        },
+        {
+          "startSeconds": 352,
+          "kind": "filler",
+          "what": "Repeats that recognising a page is not the same as remembering its contents."
+        },
+        {
+          "startSeconds": 468,
+          "kind": "filler",
+          "what": "Tells an anecdote about forgetting material after a last-minute study marathon."
+        },
+        {
+          "startSeconds": 589,
+          "kind": "filler",
+          "what": "Repeats the newsletter invitation and mentions a downloadable study checklist."
+        },
+        {
+          "startSeconds": 702,
+          "kind": "substance",
+          "what": "Uses a simple explanation of fractions to show how an unanswered 'why' question can expose a missing step in understanding."
+        },
+        {
+          "startSeconds": 754,
+          "kind": "filler",
+          "what": "Restates the advice to explain ideas as though speaking to someone unfamiliar with the subject."
+        },
+        {
+          "startSeconds": 870,
+          "kind": "filler",
+          "what": "Recaps all seven tips and asks viewers to choose one to try during the coming week."
+        }
+      ]
+    },
+    {
+      "id": "H7",
+      "use": "judged",
+      "type": "interview",
+      "maker": "Long Table Talks",
+      "minutes": 52,
+      "watched": false,
+      "tldr": "An orchestra conductor explains how rehearsals turn an individual reading of a score into coordinated playing, interspersed with stories about mistakes, disagreements, and unexpected performances. The interview's main conclusion is that effective rehearsal depends on choosing priorities, giving specific instructions, and knowing when to let musicians solve a problem themselves.",
+      "audience": "Orchestral musicians, music students, and listeners curious about what conductors do before a concert.",
+      "keyPoints": [
+        {
+          "startSeconds": 112,
+          "text": "The conductor studies the score before rehearsal, marking structural turning points and passages likely to need coordination."
+        },
+        {
+          "startSeconds": 438,
+          "text": "An opening run-through reveals which anticipated problems actually matter and which passages the orchestra already handles well."
+        },
+        {
+          "startSeconds": 802,
+          "text": "Rehearsal time is allocated by musical consequence, not by giving every passage equal attention."
+        },
+        {
+          "startSeconds": 1135,
+          "text": "Instructions work best when they name an audible change, such as a shorter release or a clearer bass line, rather than an abstract mood."
+        },
+        {
+          "startSeconds": 1510,
+          "text": "An apparent timing problem can come from musicians being unable to hear the part they need to follow."
+        },
+        {
+          "startSeconds": 1878,
+          "text": "Section leaders translate broad requests into practical choices about bowing, breathing, and articulation."
+        },
+        {
+          "startSeconds": 2224,
+          "text": "Stopping after every mistake can prevent players from learning how a phrase develops; some problems need a longer uninterrupted attempt."
+        },
+        {
+          "startSeconds": 2636,
+          "text": "The final rehearsal should test transitions and recovery points rather than reopen every interpretive decision."
+        },
+        {
+          "startSeconds": 2992,
+          "text": "In performance, the conductor must respond to what the orchestra is doing instead of trying to reproduce rehearsal exactly."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 18,
+          "kind": "filler",
+          "what": "The interviewer opens with a joke about whether a baton can fit in an ordinary jacket pocket."
+        },
+        {
+          "startSeconds": 275,
+          "kind": "filler",
+          "what": "The conductor recalls arriving at an early rehearsal with score pages that fell off the stand."
+        },
+        {
+          "startSeconds": 603,
+          "kind": "substance",
+          "what": "A demonstration contrasts a preparatory gesture for a soft entrance with one for a sharp, accented entrance."
+        },
+        {
+          "startSeconds": 966,
+          "kind": "filler",
+          "what": "A story about rehearsing beside a noisy heating pipe leads to laughter about the pipe's accidental rhythm."
+        },
+        {
+          "startSeconds": 1287,
+          "kind": "substance",
+          "what": "The conductor sings a phrase twice to show how moving its peak changes the direction without changing the tempo."
+        },
+        {
+          "startSeconds": 1664,
+          "kind": "filler",
+          "what": "The conductor recalls a player answering an elaborate metaphor with a request for a bar number."
+        },
+        {
+          "startSeconds": 2035,
+          "kind": "substance",
+          "what": "A worked example shows how to restart before a difficult entrance so players retain its harmonic and rhythmic context."
+        },
+        {
+          "startSeconds": 2398,
+          "kind": "filler",
+          "what": "The interviewer and conductor exchange stories about confusing rehearsal-room signs and getting lost backstage."
+        },
+        {
+          "startSeconds": 2751,
+          "kind": "substance",
+          "what": "The conductor demonstrates a discreet cue that helps players rejoin after losing their place without stopping the ensemble."
+        },
+        {
+          "startSeconds": 2880,
+          "kind": "filler",
+          "what": "A concert anecdote describes a dropped baton and the conductor continuing with empty hands."
+        },
+        {
+          "startSeconds": 3071,
+          "kind": "filler",
+          "what": "The closing exchange returns to the opening pocket joke and thanks the conductor for the conversation."
+        }
+      ]
+    },
+    {
+      "id": "H8",
+      "use": "judged",
+      "type": "entertainment",
+      "maker": "Two Left Hands",
+      "minutes": 21,
+      "watched": false,
+      "tldr": "Three contestants compete to decorate cakes while blindfolded, with misplaced toppings, tangled piping bags and jokes driving the contest. After the reveal, the judges award the prize to the blue-apron contestant's lopsided cake because it most closely resembles the requested birthday design.",
+      "audience": "Viewers who enjoy lighthearted contests, visual mishaps and playful banter.",
+      "keyPoints": [
+        {
+          "startSeconds": 42,
+          "text": "Three contestants must decorate identical cakes while blindfolded, aiming for a birthday design with a border, a message and a topper."
+        },
+        {
+          "startSeconds": 185,
+          "text": "The contestants begin spreading frosting; the red-apron contestant pushes part of the cake's icing onto the table."
+        },
+        {
+          "startSeconds": 372,
+          "text": "The yellow-apron contestant mistakes a bowl of candy pieces for sprinkles and piles them into the center of the cake."
+        },
+        {
+          "startSeconds": 566,
+          "text": "The red-apron contestant's topper falls over twice before being pressed sideways into the frosting."
+        },
+        {
+          "startSeconds": 786,
+          "text": "During the message-writing round, the blue-apron contestant pipes overlapping letters while the others lose track of their cakes' edges."
+        },
+        {
+          "startSeconds": 1018,
+          "text": "The blindfolds come off, revealing uneven borders, scattered decorations and birthday messages that the contestants struggle to read."
+        },
+        {
+          "startSeconds": 1194,
+          "text": "The judges name the blue-apron contestant the winner for including the most recognizable elements of the requested design."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "A cold-open montage shows frosting-covered hands and a contestant asking whether the cake is still on the table."
+        },
+        {
+          "startSeconds": 112,
+          "kind": "filler",
+          "what": "The contestants pose in their blindfolds and jokingly claim they can identify frosting by its sound."
+        },
+        {
+          "startSeconds": 264,
+          "kind": "filler",
+          "what": "The host holds a microphone near a scraping spatula and calls it the contest's dramatic soundtrack."
+        },
+        {
+          "startSeconds": 451,
+          "kind": "filler",
+          "what": "A contestant asks the cake to cooperate, prompting the others to invent replies in silly voices."
+        },
+        {
+          "startSeconds": 651,
+          "kind": "filler",
+          "what": "The host delivers a mock sports commentary while the contestants search the table for their piping bags."
+        },
+        {
+          "startSeconds": 893,
+          "kind": "filler",
+          "what": "A countdown is interrupted by an argument over whether ten seconds feels longer while blindfolded."
+        },
+        {
+          "startSeconds": 1082,
+          "kind": "filler",
+          "what": "The contestants give their finished cakes grandiose names and describe the mistakes as deliberate artistic choices."
+        },
+        {
+          "startSeconds": 1148,
+          "kind": "filler",
+          "what": "The judges pause for an exaggerated drumroll performed by tapping spoons on the table."
+        },
+        {
+          "startSeconds": 1231,
+          "kind": "filler",
+          "what": "Closing outtakes replay a dropped piping bag and the contestants laughing at frosting on the host's sleeve."
+        }
+      ]
+    },
+    {
+      "id": "H9",
+      "use": "judged",
+      "type": "entertainment",
+      "maker": "Corner Stage",
+      "minutes": 11,
+      "watched": false,
+      "tldr": "The comedian recounts moving house, from sorting possessions and packing boxes to dealing with movers and meeting new neighbors. The set ends with the observation that moving changes the address but leaves the same clutter and habits intact.",
+      "audience": "People familiar with the frustrations of packing, moving, and settling into a new home.",
+      "keyPoints": [
+        {
+          "startSeconds": 28,
+          "text": "The comedian describes agreeing to move after deciding the old home was too small, then discovering how much stuff had fitted inside it."
+        },
+        {
+          "startSeconds": 106,
+          "text": "Sorting possessions becomes a series of negotiations about whether unused objects belong to an imagined, more capable future self."
+        },
+        {
+          "startSeconds": 193,
+          "text": "Box labels become progressively less helpful, going from room names to vague descriptions such as “things that were near the other things.”"
+        },
+        {
+          "startSeconds": 281,
+          "text": "The comedian contrasts the movers’ calm handling of heavy furniture with their own exhausting contribution of carrying one awkward lampshade."
+        },
+        {
+          "startSeconds": 375,
+          "text": "A sofa gets stuck in the new doorway, prompting a routine about measuring everything except the opening the furniture must pass through."
+        },
+        {
+          "startSeconds": 477,
+          "text": "Meeting the neighbors turns into an attempt to appear normal while standing beside a pile of possessions that suggests otherwise."
+        },
+        {
+          "startSeconds": 596,
+          "text": "The closing routine describes unopened boxes becoming permanent furniture and concludes that the move has relocated, rather than resolved, the clutter."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "The comedian greets the audience and asks who has moved recently, pausing for scattered responses."
+        },
+        {
+          "startSeconds": 72,
+          "kind": "filler",
+          "what": "An aside imagines the old apartment sighing with relief when the last load leaves."
+        },
+        {
+          "startSeconds": 151,
+          "kind": "filler",
+          "what": "A mock argument with an unused exercise mat ends with the mat being promised another chance."
+        },
+        {
+          "startSeconds": 232,
+          "kind": "filler",
+          "what": "The comedian mimes peeling packing tape off a roll, repeatedly losing the end and sticking it to a sleeve."
+        },
+        {
+          "startSeconds": 326,
+          "kind": "filler",
+          "what": "A slow-motion impression of carrying the lampshade stretches a tiny task into a heroic expedition."
+        },
+        {
+          "startSeconds": 420,
+          "kind": "filler",
+          "what": "A brief anecdote describes eating dinner from a saucepan because the plates and bowls were packed separately."
+        },
+        {
+          "startSeconds": 451,
+          "kind": "substance",
+          "what": "The comedian explains how a table was dismantled, but its screws went in a different box, preventing reassembly."
+        },
+        {
+          "startSeconds": 535,
+          "kind": "filler",
+          "what": "An imagined neighbor gives increasingly polite responses to an increasingly long explanation of the move."
+        },
+        {
+          "startSeconds": 570,
+          "kind": "filler",
+          "what": "The comedian recounts searching for a light switch in its old position during the first nights in the new home."
+        },
+        {
+          "startSeconds": 639,
+          "kind": "filler",
+          "what": "The final callback labels a still-unopened box “future me’s problem,” followed by thanks and applause."
+        }
+      ]
+    },
+    {
+      "id": "H10",
+      "use": "judged",
+      "type": "review",
+      "maker": "Trail Weight",
+      "minutes": 14,
+      "watched": false,
+      "tldr": "The video compares two lightweight two-person tents through weight and floor measurements, setup demonstrations, and an overnight rain test. It concludes that Tent A suits hikers already carrying trekking poles who prioritize lower weight, while Tent B offers simpler pitching and more usable space for two people.",
+      "audience": "Backpackers choosing between a trekking-pole tent and a freestanding tent for one- or two-person trips.",
+      "keyPoints": [
+        {
+          "startSeconds": 42,
+          "text": "Tent A uses two trekking poles for support; Tent B has its own pole frame. Both are sold as two-person shelters."
+        },
+        {
+          "startSeconds": 128,
+          "text": "Tent A weighs 980 g with stakes, lines, and bags, excluding trekking poles. Tent B weighs 1,340 g with its poles, stakes, lines, and bags."
+        },
+        {
+          "startSeconds": 224,
+          "text": "The measured floors are 215 × 120 cm for Tent A and 220 × 130 cm for Tent B; Tent A's sloping walls reduce space near the edges."
+        },
+        {
+          "startSeconds": 338,
+          "text": "On firm, level ground, the reviewer pitches Tent A in 6 minutes 10 seconds and Tent B in 4 minutes 20 seconds, after practicing with both."
+        },
+        {
+          "startSeconds": 451,
+          "text": "Two 64 cm sleeping pads overlap in Tent A but fit side by side in Tent B. Both tents have two doors and separate vestibules."
+        },
+        {
+          "startSeconds": 573,
+          "text": "Neither tent shows dripping or floor leaks during one rainy night. Tent A has more interior condensation in the morning."
+        },
+        {
+          "startSeconds": 691,
+          "text": "Tent A packs into a shorter bundle without its support poles. Tent B's pole sections limit how short its packed bundle can be."
+        },
+        {
+          "startSeconds": 807,
+          "text": "The reviewer favors Tent A for solo trips with trekking poles and Tent B for shared trips or easier setup; the single overnight test does not establish long-term durability."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "An opening campsite montage previews both tents without explaining their differences."
+        },
+        {
+          "startSeconds": 91,
+          "kind": "filler",
+          "what": "The reviewer recounts struggling to fit an older shelter into a small backpack."
+        },
+        {
+          "startSeconds": 177,
+          "kind": "substance",
+          "what": "A scale demonstration shows that weighing loose components avoids counting the shipping packaging."
+        },
+        {
+          "startSeconds": 281,
+          "kind": "substance",
+          "what": "Sitting upright on an inflated pad demonstrates how pad thickness reduces clearance beneath a sloping roof."
+        },
+        {
+          "startSeconds": 392,
+          "kind": "substance",
+          "what": "Moving Tent A's corner stakes outward removes a sagging panel; raising the poles alone does not correct it."
+        },
+        {
+          "startSeconds": 503,
+          "kind": "filler",
+          "what": "The reviewer jokes about a companion's habit of spreading gear across both sleeping spaces."
+        },
+        {
+          "startSeconds": 538,
+          "kind": "filler",
+          "what": "A lingering sequence shows dinner preparation outside the tents, with no additional comparison."
+        },
+        {
+          "startSeconds": 626,
+          "kind": "substance",
+          "what": "A cloth wiped across the inner wall reveals moisture that was difficult to see; the reviewer distinguishes it from dripping."
+        },
+        {
+          "startSeconds": 748,
+          "kind": "filler",
+          "what": "Both tents are packed again while the reviewer repeats the earlier weight figures."
+        },
+        {
+          "startSeconds": 829,
+          "kind": "filler",
+          "what": "The closing shot returns to the campsite and invites suggestions for future shelter comparisons."
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "use": "rated_30",
+      "type": "hands_on",
+      "maker": "Bench Notes",
+      "minutes": 19,
+      "watched": false,
+      "tldr": "The video demonstrates re-gluing a loose mortise-and-tenon joint on a wooden table leg, from dismantling and cleaning the joint to applying glue and positioning clamps. Close-up views show how to seat the leg, protect the finish, and check alignment. The main conclusion is that a sound repair depends on a clean, properly fitted joint and controlled clamping rather than extra glue or force.",
+      "audience": "People repairing a wooden table with a loose but otherwise intact mortise-and-tenon leg joint.",
+      "keyPoints": [
+        {
+          "startSeconds": 35,
+          "text": "Movement is traced to the glued joint between the apron and leg; inspection finds no split wood or broken tenon."
+        },
+        {
+          "startSeconds": 156,
+          "text": "The leg is eased away from the apron with supported, gentle movement rather than levering against the finished edges."
+        },
+        {
+          "startSeconds": 284,
+          "text": "Loose old glue is removed from both mating surfaces without shaving away sound wood or enlarging the mortise."
+        },
+        {
+          "startSeconds": 427,
+          "text": "A dry assembly confirms that the tenon seats fully and has no substantial side-to-side play; a badly worn joint would need fitting repairs first."
+        },
+        {
+          "startSeconds": 566,
+          "text": "Wood glue is brushed into a thin, continuous layer on the mating surfaces before the leg is pushed back into place."
+        },
+        {
+          "startSeconds": 699,
+          "text": "Padded clamps pull the joint closed with their force aligned along the apron; pressure stops once the shoulders seat."
+        },
+        {
+          "startSeconds": 862,
+          "text": "The leg is checked for square in both directions, and clamp placement is adjusted before the glue begins to set."
+        },
+        {
+          "startSeconds": 1061,
+          "text": "The assembly remains supported for the glue's specified clamping time, and the table is kept out of service until the specified full cure."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 8,
+          "kind": "filler",
+          "what": "A brief introduction shows the leg wobbling and previews the tools laid out beside the table."
+        },
+        {
+          "startSeconds": 104,
+          "kind": "substance",
+          "what": "Tape labels identify the leg's orientation so it returns to the same joint without being rotated."
+        },
+        {
+          "startSeconds": 221,
+          "kind": "substance",
+          "what": "A close-up distinguishes brittle glue flakes from wood fibers, showing where scraping should stop."
+        },
+        {
+          "startSeconds": 351,
+          "kind": "substance",
+          "what": "A narrow scraper reaches the mortise corners; loosened debris is brushed out rather than pushed deeper inside."
+        },
+        {
+          "startSeconds": 486,
+          "kind": "substance",
+          "what": "Clamps and protective pads are rehearsed on the dry assembly so their positions are ready before glue application."
+        },
+        {
+          "startSeconds": 625,
+          "kind": "substance",
+          "what": "The applicator reaches the mortise walls without leaving a pool of glue at the bottom that could obstruct seating."
+        },
+        {
+          "startSeconds": 761,
+          "kind": "substance",
+          "what": "Close-ups show a clamp pad beginning to slip on the tapered leg; a shaped wooden caul provides a stable contact surface."
+        },
+        {
+          "startSeconds": 927,
+          "kind": "substance",
+          "what": "The square is held against the apron and leg while clamp pressure is adjusted in small increments."
+        },
+        {
+          "startSeconds": 989,
+          "kind": "substance",
+          "what": "A small bead of squeeze-out is lifted away carefully; broad wet wiping is avoided to limit smearing glue into the wood."
+        },
+        {
+          "startSeconds": 1110,
+          "kind": "substance",
+          "what": "The final close-up shows the closed shoulder line; the presenter notes that appearance alone cannot confirm cured strength."
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "use": "rated_30",
+      "type": "hands_on",
+      "maker": "Spoke & Wrench",
+      "minutes": 12,
+      "watched": false,
+      "tldr": "The video demonstrates how to true a moderately bent bicycle wheel by checking lateral runout, radial runout, spoke tension, and rim centering. Small, targeted nipple adjustments reduce the wobble, while repeated checks prevent one correction from creating another problem; a cracked or sharply kinked rim requires replacement rather than further truing.",
+      "audience": "Home bicycle mechanics who understand basic wheel parts and want a step-by-step demonstration of correcting a modest rim wobble.",
+      "keyPoints": [
+        {
+          "startSeconds": 30,
+          "text": "Inspect the rim, spokes, nipples, and hub before adjusting anything; cracks, sharp rim creases, or hub play must be addressed first."
+        },
+        {
+          "startSeconds": 104,
+          "text": "Secure the wheel in a truing stand and position a pointer near the rim, using the rim rather than the tire as the reference."
+        },
+        {
+          "startSeconds": 180,
+          "text": "For lateral correction, tightening a spoke pulls the rim toward that spoke's hub flange; loosening reduces that pull."
+        },
+        {
+          "startSeconds": 248,
+          "text": "Work across the affected section with small adjustments, typically an eighth or quarter turn, rather than making a large change to one spoke."
+        },
+        {
+          "startSeconds": 322,
+          "text": "Spin the wheel after each adjustment group and recheck neighboring sections, since corrections can shift the wobble elsewhere."
+        },
+        {
+          "startSeconds": 392,
+          "text": "Correct an outward radial bump by tightening spokes from both sides; correct an inward dip by loosening both sides, while monitoring lateral alignment."
+        },
+        {
+          "startSeconds": 464,
+          "text": "Check dish separately from local wobble: a laterally straight rim can still sit off-center relative to the hub."
+        },
+        {
+          "startSeconds": 532,
+          "text": "Check spoke tension against the rim's limits and compare spokes on the same side; opposite sides may require different tensions."
+        },
+        {
+          "startSeconds": 608,
+          "text": "Controlled spoke squeezing helps settle the adjustments; afterward, check lateral runout, radial runout, and tension again."
+        },
+        {
+          "startSeconds": 695,
+          "text": "Finish by confirming the wheel is secure, rotates freely, and has suitable brake clearance; stop adjusting if improvement requires excessive or very uneven tension."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 8,
+          "kind": "filler",
+          "what": "The presenter introduces a wheel with a visible side-to-side wobble and lays out the tools."
+        },
+        {
+          "startSeconds": 73,
+          "kind": "substance",
+          "what": "Removing the tire exposes the rim edge for radial checks and helps distinguish tire seating problems from rim distortion."
+        },
+        {
+          "startSeconds": 136,
+          "kind": "substance",
+          "what": "A removable mark identifies the worst deviation; the presenter also marks where the affected section begins and ends."
+        },
+        {
+          "startSeconds": 212,
+          "kind": "substance",
+          "what": "A loose nipple demonstrates that clockwise tightens when viewed from its rim-facing end; viewing from the hub reverses the appearance."
+        },
+        {
+          "startSeconds": 281,
+          "kind": "substance",
+          "what": "On a rightward wobble, the presenter tightens a left-side spoke an eighth turn, then checks before touching its neighbors."
+        },
+        {
+          "startSeconds": 354,
+          "kind": "substance",
+          "what": "The wheel is turned slowly through the marked section to distinguish a narrow kink from a broader, smoothly varying bend."
+        },
+        {
+          "startSeconds": 421,
+          "kind": "substance",
+          "what": "At an outward bump, equal small turns on adjacent left- and right-side spokes reduce the bump without deliberately pulling sideways."
+        },
+        {
+          "startSeconds": 487,
+          "kind": "substance",
+          "what": "A dishing gauge is referenced against both hub ends; a changed gap after switching sides reveals an off-center rim."
+        },
+        {
+          "startSeconds": 563,
+          "kind": "substance",
+          "what": "A temporary mark on a spoke reveals twisting with the nipple; a slight reverse movement releases the windup."
+        },
+        {
+          "startSeconds": 634,
+          "kind": "substance",
+          "what": "A small wobble returns after spoke squeezing, demonstrating why the first apparently straight result is not the final check."
+        },
+        {
+          "startSeconds": 671,
+          "kind": "substance",
+          "what": "After reinstalling the tire, the presenter checks its seating line separately so a tire wobble is not mistaken for renewed rim runout."
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "use": "rated_30",
+      "type": "hands_on",
+      "maker": "Slow Loaf",
+      "minutes": 33,
+      "watched": false,
+      "tldr": "The video demonstrates croissant dough preparation, butter enclosure, three single folds, shaping, proofing, and baking, with chilling periods shown through time jumps. Its main conclusion is that distinct layers depend on matching dough and butter firmness, rolling evenly, and chilling whenever the butter begins to soften.",
+      "audience": "Home bakers with basic dough-making experience who want a detailed demonstration of croissant lamination.",
+      "keyPoints": [
+        {
+          "startSeconds": 35,
+          "text": "The dough uses 500 g flour, 60 g sugar, 10 g salt, 10 g instant yeast, 140 g milk, 140 g water, and 40 g butter; another 250 g butter is reserved for lamination."
+        },
+        {
+          "startSeconds": 185,
+          "text": "Mix until the dough is smooth with moderate gluten development; it should stretch but need not produce a fully transparent windowpane."
+        },
+        {
+          "startSeconds": 380,
+          "text": "Flatten and cover the dough, then refrigerate overnight. Shape the lamination butter into a 20 cm square and chill it separately."
+        },
+        {
+          "startSeconds": 590,
+          "text": "Roll the dough to roughly 20 by 40 cm, enclose the butter, and seal the meeting edges without overlapping thick strips of dough."
+        },
+        {
+          "startSeconds": 805,
+          "text": "For the first single fold, roll the packet into a long rectangle, brush off loose flour, and fold it into thirds before covering and chilling."
+        },
+        {
+          "startSeconds": 1035,
+          "text": "Rotate the chilled packet 90 degrees and repeat the rolling and thirds fold for the second turn, keeping the sides straight."
+        },
+        {
+          "startSeconds": 1235,
+          "text": "Complete a third single fold and chill again; three thirds folds produce 27 nominal butter layers."
+        },
+        {
+          "startSeconds": 1460,
+          "text": "Roll the rested dough to about 4 mm thick, trim the edges, and cut triangles approximately 9 cm wide at the base and 25 cm tall."
+        },
+        {
+          "startSeconds": 1685,
+          "text": "Roll each triangle from its base, place the tip underneath, and proof at 24–26°C until expanded, visibly layered, and gently wobbly."
+        },
+        {
+          "startSeconds": 1870,
+          "text": "Brush gently with egg wash, avoiding exposed cut edges. Bake at 200°C for 8 minutes, then 185°C for 15–18 minutes, until deeply golden; cool before cutting."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 115,
+          "kind": "substance",
+          "what": "A scale demonstration shows liquids weighed directly into the bowl, with the scale reset between ingredients."
+        },
+        {
+          "startSeconds": 290,
+          "kind": "substance",
+          "what": "A stretched dough sample shows the difference between a ragged tear and a thin, elastic membrane."
+        },
+        {
+          "startSeconds": 465,
+          "kind": "substance",
+          "what": "Butter is tapped between folded parchment; the paper's creases serve as guides for square corners and even thickness."
+        },
+        {
+          "startSeconds": 550,
+          "kind": "substance",
+          "what": "A bend test distinguishes pliable butter from a brittle slab; the presenter briefly tempers butter that cracks."
+        },
+        {
+          "startSeconds": 710,
+          "kind": "substance",
+          "what": "Short rolling-pin presses distribute the enclosed butter before longer strokes, reducing the chance of pushing it through a seam."
+        },
+        {
+          "startSeconds": 925,
+          "kind": "substance",
+          "what": "A bulging corner is squared with light inward pressure rather than stretched farther outward."
+        },
+        {
+          "startSeconds": 1145,
+          "kind": "substance",
+          "what": "When the dough springs back, it is covered and rested instead of forced longer; the next shot shows reduced resistance."
+        },
+        {
+          "startSeconds": 1355,
+          "kind": "substance",
+          "what": "The presenter contrasts hard butter ridges with greasy surface patches, explaining when to temper briefly and when to chill."
+        },
+        {
+          "startSeconds": 1550,
+          "kind": "substance",
+          "what": "Alternating marks along opposite edges create matching triangles; a wheel cutter is used without dragging the dough."
+        },
+        {
+          "startSeconds": 1625,
+          "kind": "substance",
+          "what": "One triangle is rolled too tightly, then loosened to demonstrate leaving room for expansion between the coils."
+        },
+        {
+          "startSeconds": 1785,
+          "kind": "substance",
+          "what": "An edited proofing comparison shows that increased size alone is insufficient: the layers separate and the tray jiggle changes."
+        },
+        {
+          "startSeconds": 1950,
+          "kind": "substance",
+          "what": "A cooled croissant is sliced to show an open interior; the presenter explains that cutting while hot can compress the soft crumb."
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "use": "rated_30",
+      "type": "hands_on_padded",
+      "maker": "Weekend Fixes",
+      "minutes": 27,
+      "watched": false,
+      "tldr": "The video demonstrates hanging a shelf on two brackets, with one technique segment on locating studs and drilling pilot holes and another on aligning and fastening the shelf. Most of the runtime consists of sponsor messages and casual conversation. The finished shelf is shown level and secured to the brackets.",
+      "audience": "Beginners installing a bracket-supported shelf on a wall with wooden studs.",
+      "keyPoints": [
+        {
+          "startSeconds": 24,
+          "text": "The project is a single wooden shelf supported by two wall-mounted brackets."
+        },
+        {
+          "startSeconds": 205,
+          "text": "A sponsor segment describes a home-project subscription service before the installation begins."
+        },
+        {
+          "startSeconds": 382,
+          "text": "The presenter locates wooden studs, marks the bracket holes, and drills pilot holes before fastening the first bracket."
+        },
+        {
+          "startSeconds": 786,
+          "text": "Work pauses for conversation about past decorating projects and another sponsor message."
+        },
+        {
+          "startSeconds": 1174,
+          "text": "The second bracket is aligned with the first using a level, then fastened into a stud."
+        },
+        {
+          "startSeconds": 1326,
+          "text": "The shelf is positioned on the brackets and secured from underneath with screws shorter than the board's thickness."
+        },
+        {
+          "startSeconds": 1568,
+          "text": "The final view shows the installed shelf level, with both brackets attached and the board secured."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 88,
+          "kind": "filler",
+          "what": "The presenter talks about choosing the shelf's finish to match other furniture."
+        },
+        {
+          "startSeconds": 278,
+          "kind": "filler",
+          "what": "The sponsor message repeats the subscription offer and explains where to find the signup information."
+        },
+        {
+          "startSeconds": 446,
+          "kind": "substance",
+          "what": "Tape wrapped around the drill bit serves as a visible stop mark for the intended pilot-hole depth."
+        },
+        {
+          "startSeconds": 602,
+          "kind": "filler",
+          "what": "A story about rearranging a room interrupts the work while the tools sit on the bench."
+        },
+        {
+          "startSeconds": 893,
+          "kind": "filler",
+          "what": "Another sponsor read lists subscription features without demonstrating them."
+        },
+        {
+          "startSeconds": 1038,
+          "kind": "filler",
+          "what": "The presenter and an off-camera helper joke about which decorative objects should go on the shelf."
+        },
+        {
+          "startSeconds": 1232,
+          "kind": "substance",
+          "what": "A straight board laid across both bracket arms provides a continuous surface for checking their alignment with the level."
+        },
+        {
+          "startSeconds": 1408,
+          "kind": "filler",
+          "what": "The subscription offer is repeated after the shelf has been attached."
+        },
+        {
+          "startSeconds": 1502,
+          "kind": "filler",
+          "what": "The presenter restates the installation steps while showing the completed shelf from several angles."
+        },
+        {
+          "startSeconds": 1595,
+          "kind": "filler",
+          "what": "The closing remarks thank the helper and invite viewers to suggest another home project."
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "use": "rated_30",
+      "type": "hands_on_padded",
+      "maker": "Second Life Workshop",
+      "minutes": 24,
+      "watched": false,
+      "tldr": "The video follows a cupboard repaint from removing the handles through cleaning, priming, painting and reassembly, with long music montages between stages. Two brief technique demonstrations cover smoothing roller marks and removing masking tape without lifting the paint edge. The finished cupboard has a muted green exterior, while its interior remains unchanged.",
+      "audience": "People planning a cupboard repaint who want to see the process and two brief painting techniques.",
+      "keyPoints": [
+        {
+          "startSeconds": 58,
+          "text": "The cupboard will be repainted muted green on the outside; the interior will retain its existing finish."
+        },
+        {
+          "startSeconds": 172,
+          "text": "The handles and doors are removed, and the cupboard is cleaned before its glossy exterior is lightly sanded."
+        },
+        {
+          "startSeconds": 348,
+          "text": "A primer coat is applied to the doors and frame; a caption marks a drying break before painting resumes."
+        },
+        {
+          "startSeconds": 432,
+          "text": "The first technique demonstration shows a lightly loaded roller and a final light-pressure pass to smooth visible roller ridges."
+        },
+        {
+          "startSeconds": 734,
+          "text": "After another captioned drying break, a second green coat covers the patchiness still visible after the first coat."
+        },
+        {
+          "startSeconds": 1132,
+          "text": "The second technique demonstration removes masking tape slowly, folding it back over itself while the final paint coat is still tacky."
+        },
+        {
+          "startSeconds": 1304,
+          "text": "Following a captioned curing interval, the doors and original handles are refitted."
+        },
+        {
+          "startSeconds": 1406,
+          "text": "The final close-ups show the green exterior, the unchanged interior and a small uneven patch near one hinge."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "A slow opening montage shows the cupboard from several angles before any work begins."
+        },
+        {
+          "startSeconds": 110,
+          "kind": "filler",
+          "what": "Several paint swatches are held against the cupboard after the green choice has already been announced."
+        },
+        {
+          "startSeconds": 236,
+          "kind": "filler",
+          "what": "Music accompanies an extended sequence of wiping and sanding, with repeated close-ups of the same door."
+        },
+        {
+          "startSeconds": 454,
+          "kind": "substance",
+          "what": "A side-lit comparison shows that pressing harder on the final roller pass leaves two raised lines at the roller edges."
+        },
+        {
+          "startSeconds": 518,
+          "kind": "filler",
+          "what": "A long music montage repeats roller strokes across the doors without additional explanation."
+        },
+        {
+          "startSeconds": 684,
+          "kind": "filler",
+          "what": "The presenter jokes about getting green paint on a sleeve and briefly shows the stain."
+        },
+        {
+          "startSeconds": 806,
+          "kind": "filler",
+          "what": "Second-coat footage alternates between wide shots and close-ups, largely repeating the earlier painting sequence."
+        },
+        {
+          "startSeconds": 1002,
+          "kind": "filler",
+          "what": "Slow pans show the freshly painted surfaces while instrumental music continues."
+        },
+        {
+          "startSeconds": 1154,
+          "kind": "substance",
+          "what": "On a sample strip, an upward tape pull lifts a paint corner; folding the tape back keeps the pull close to the surface."
+        },
+        {
+          "startSeconds": 1362,
+          "kind": "filler",
+          "what": "An extended before-and-after montage repeats the same front and side views of the cupboard."
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "use": "rated_30",
+      "type": "lecture",
+      "maker": "Open Lecture Hall",
+      "minutes": 49,
+      "watched": false,
+      "tldr": "The lecture explains how rivers change course through gradual bend migration, cutoffs, and abrupt avulsions, using field observations and worked examples. Its main conclusion is that course changes reflect interacting flows, sediment, bank strength, and floodplain topography, so predicting them requires more than identifying where a river currently bends.",
+      "audience": "Students of geomorphology and people working with river corridors, floodplains, or channel restoration.",
+      "keyPoints": [
+        {
+          "startSeconds": 75,
+          "text": "Rivers change course through several distinct processes: gradual lateral migration, bend cutoffs, and avulsions that redirect flow into another floodplain route."
+        },
+        {
+          "startSeconds": 340,
+          "text": "Bend circulation redistributes momentum and sediment, often promoting outer-bank erosion and inner-bank deposition; the fastest flow does not simply follow the channel center."
+        },
+        {
+          "startSeconds": 625,
+          "text": "Bank strength controls how erosion becomes channel movement. Cohesive layers, roots, and bank height can delay retreat until blocks collapse."
+        },
+        {
+          "startSeconds": 915,
+          "text": "Migration depends on both sediment removal and deposition. Changing sediment supply can alter bar growth and redirect the flow that attacks a bank."
+        },
+        {
+          "startSeconds": 1210,
+          "text": "Neck cutoffs connect closely approaching bends, while chute cutoffs establish shorter routes across a point bar or floodplain."
+        },
+        {
+          "startSeconds": 1515,
+          "text": "Avulsion becomes more likely when channel aggradation creates a favorable alternative route, but elevated beds alone do not determine when or where it occurs."
+        },
+        {
+          "startSeconds": 1820,
+          "text": "Floods can initiate a new course, but its survival depends on whether it captures enough flow and remains open rather than filling with sediment."
+        },
+        {
+          "startSeconds": 2135,
+          "text": "Abandoned channels, sediment layers, and successive maps reveal different parts of a river's history; no single record reliably captures every course change."
+        },
+        {
+          "startSeconds": 2470,
+          "text": "Levees, bank protection, and channel confinement can suppress movement locally while changing sediment accumulation, water levels, or erosion elsewhere."
+        },
+        {
+          "startSeconds": 2820,
+          "text": "Assessments should distinguish migration corridors from possible avulsion routes and express uncertainty about timing rather than treating today's channel as permanent."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 20,
+          "kind": "filler",
+          "what": "The lecturer previews a sequence of channel sketches and field sections, then defines the map symbols."
+        },
+        {
+          "startSeconds": 225,
+          "kind": "substance",
+          "what": "Overlaid channel outlines show how a bend can shift downstream as well as sideways, despite similar overall curvature."
+        },
+        {
+          "startSeconds": 475,
+          "kind": "substance",
+          "what": "A cross-section sketch traces near-bed flow toward the inner bank and explains why sediment and surface floats follow different paths."
+        },
+        {
+          "startSeconds": 775,
+          "kind": "substance",
+          "what": "At the first field site, sand erodes beneath a cohesive cap; fallen blocks temporarily shield the bank toe."
+        },
+        {
+          "startSeconds": 1060,
+          "kind": "substance",
+          "what": "A sediment-budget example shows that deposition in one reach can coexist with erosion nearby without a change in total supply."
+        },
+        {
+          "startSeconds": 1350,
+          "kind": "substance",
+          "what": "A cutoff sketch compares slope along two routes and shows why a shorter path may still fail if its entrance is too high."
+        },
+        {
+          "startSeconds": 1650,
+          "kind": "substance",
+          "what": "Survey elevations are put on a common datum to distinguish an elevated channel bed from merely tall natural levees."
+        },
+        {
+          "startSeconds": 1960,
+          "kind": "substance",
+          "what": "A field sequence follows a flood breach that initially spreads sediment widely before flow concentrates into one channel."
+        },
+        {
+          "startSeconds": 2260,
+          "kind": "substance",
+          "what": "Fine sediment over channel sand indicates abandonment, but the lecturer explains why that contact alone cannot date the event."
+        },
+        {
+          "startSeconds": 2380,
+          "kind": "substance",
+          "what": "A mapping exercise separates apparent bank movement caused by different water levels from actual erosion between surveys."
+        },
+        {
+          "startSeconds": 2610,
+          "kind": "substance",
+          "what": "An armored-bank example traces how redirected flow can deepen the bed or increase attack near the protection's downstream end."
+        },
+        {
+          "startSeconds": 2885,
+          "kind": "filler",
+          "what": "The closing recap returns to the opening sketches and repeats the distinction between gradual movement and abrupt rerouting."
+        }
+      ]
+    },
+    {
+      "id": "S7",
+      "use": "rated_30",
+      "type": "lecture",
+      "maker": "Civic Forum",
+      "minutes": 58,
+      "watched": false,
+      "tldr": "The lecture explains why cities build ring roads, using an illustrative dataset of twelve fictional cities to examine freight routing, congestion, urban expansion, and environmental costs. It concludes that ring roads can improve particular journeys, but their long-term effects depend on junction design, land-use controls, pricing, and alternatives to driving.",
+      "audience": "Urban planning students, transport practitioners, and residents seeking a detailed explanation of ring-road proposals and their trade-offs.",
+      "keyPoints": [
+        {
+          "startSeconds": 95,
+          "text": "Ring roads connect radial routes around a city, allowing some journeys to bypass its center; orbital trips and through traffic are distinct sources of demand."
+        },
+        {
+          "startSeconds": 435,
+          "text": "A bypass attracts drivers only when its greater distance is offset by higher speeds or reliability; a circular route is not automatically the quickest option."
+        },
+        {
+          "startSeconds": 790,
+          "text": "In an illustrative twelve-city dataset, median cross-city truck travel time falls from 31 to 22 minutes after opening, then rises to 28 minutes after five years."
+        },
+        {
+          "startSeconds": 1140,
+          "text": "Initial congestion relief can shrink as travelers change routes, departure times, destinations, and eventually their decisions about owning cars or making trips."
+        },
+        {
+          "startSeconds": 1515,
+          "text": "Interchanges can attract warehouses, shops, and housing, creating new orbital demand; zoning and development timing influence whether this growth becomes dispersed."
+        },
+        {
+          "startSeconds": 1870,
+          "text": "Moving trucks off central streets can reduce local conflicts, but high-speed junctions and additional vehicle travel can offset some safety gains."
+        },
+        {
+          "startSeconds": 2225,
+          "text": "Noise, pollution, and severance are redistributed rather than simply removed; neighborhoods near the new corridor may bear costs while other travelers gain time."
+        },
+        {
+          "startSeconds": 2600,
+          "text": "Project appraisal should include maintenance, land acquisition, uncertain traffic forecasts, and environmental losses, not just construction costs and time savings."
+        },
+        {
+          "startSeconds": 2955,
+          "text": "Freight scheduling, targeted junction upgrades, transit improvements, and road pricing can address different parts of the problem without necessarily building a full ring."
+        },
+        {
+          "startSeconds": 3330,
+          "text": "The lecture recommends defining the transport problem first and comparing packages of measures; a ring road is a conditional tool, not a general cure for congestion."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 20,
+          "kind": "filler",
+          "what": "The lecturer previews the route diagrams, illustrative data, and objections that structure the session."
+        },
+        {
+          "startSeconds": 255,
+          "kind": "substance",
+          "what": "A diagram separates trips with both ends outside the city from trips that merely cross the center between suburban destinations."
+        },
+        {
+          "startSeconds": 585,
+          "kind": "substance",
+          "what": "A worked example compares 12 km at 24 km/h with 21 km at 70 km/h, before adding interchange access time."
+        },
+        {
+          "startSeconds": 965,
+          "kind": "substance",
+          "what": "The lecturer shows why comparing opening-year traffic with a recession year can exaggerate apparent congestion relief."
+        },
+        {
+          "startSeconds": 1340,
+          "kind": "substance",
+          "what": "A demand-curve sketch distinguishes drivers switching from existing roads from genuinely additional vehicle journeys."
+        },
+        {
+          "startSeconds": 1710,
+          "kind": "substance",
+          "what": "Two hypothetical zoning maps show how limiting interchange access changes the amount of land made attractive for development."
+        },
+        {
+          "startSeconds": 2060,
+          "kind": "substance",
+          "what": "A safety calculation distinguishes crashes per vehicle-kilometer from total crashes when the distance driven increases."
+        },
+        {
+          "startSeconds": 2420,
+          "kind": "substance",
+          "what": "A pedestrian crossing example measures severance through added walking time rather than distance from the road alone."
+        },
+        {
+          "startSeconds": 2785,
+          "kind": "substance",
+          "what": "A sensitivity table shows a project's estimated net benefit changing sign under lower time savings and higher maintenance costs."
+        },
+        {
+          "startSeconds": 3135,
+          "kind": "substance",
+          "what": "The lecturer explains how a tolled outer road can leave trucks on central streets unless charges and access rules are coordinated."
+        },
+        {
+          "startSeconds": 3405,
+          "kind": "substance",
+          "what": "A monitoring checklist pairs traffic counts with bus reliability, roadside noise, and development permits to track wider effects."
+        }
+      ]
+    },
+    {
+      "id": "S8",
+      "use": "rated_30",
+      "type": "lecture",
+      "maker": "Curious Histories",
+      "minutes": 41,
+      "watched": false,
+      "tldr": "The talk traces paper-size standardisation from variable handmade sheets through metric size series to institutional and international adoption, using administrative records, diagrams and competing proposals. Its main conclusion is that a mathematically convenient format became widespread through coordinated changes to procurement, equipment and document handling, not through geometry alone.",
+      "audience": "People interested in design history, administrative systems and the practical mathematics of everyday standards.",
+      "keyPoints": [
+        {
+          "startSeconds": 85,
+          "text": "Early paper-size names did not guarantee identical dimensions: moulds, local conventions and trimming could produce different sheets under the same label."
+        },
+        {
+          "startSeconds": 300,
+          "text": "The talk distinguishes a sheet's manufactured size from its finished size, showing why historical catalogues cannot always be compared directly."
+        },
+        {
+          "startSeconds": 530,
+          "text": "A rectangle with a long-to-short-side ratio of √2 retains its proportions when halved across its longer dimension."
+        },
+        {
+          "startSeconds": 770,
+          "text": "The metric A series combines that ratio with a nominal one-square-metre starting sheet; successive sizes halve its area, with dimensions rounded to whole millimetres."
+        },
+        {
+          "startSeconds": 1040,
+          "text": "Geometric proposals preceded broad adoption, but proposals alone did not align the purchasing practices of offices, printers and paper mills."
+        },
+        {
+          "startSeconds": 1290,
+          "text": "Administrative standardisation reduced the number of formats that public offices needed to order, store, copy and file."
+        },
+        {
+          "startSeconds": 1550,
+          "text": "Printers and manufacturers resisted some transitions because existing presses, cutting plans and inventories were organised around established formats."
+        },
+        {
+          "startSeconds": 1810,
+          "text": "International adoption depended on national implementation and compatible equipment; publishing a common specification did not immediately replace local sizes."
+        },
+        {
+          "startSeconds": 2070,
+          "text": "Other size systems persisted where installed equipment and document exchanges made switching costly, even when the metric system offered useful scaling properties."
+        },
+        {
+          "startSeconds": 2360,
+          "text": "The closing argument treats paper standards as coordination systems: geometry explains their usefulness, while institutions and infrastructure explain their spread."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 18,
+          "kind": "filler",
+          "what": "The speaker introduces the document packet and explains that projected scans follow the order of the argument."
+        },
+        {
+          "startSeconds": 205,
+          "kind": "substance",
+          "what": "A mill ledger lists a size name beside several measurements, illustrating variation within one commercial category."
+        },
+        {
+          "startSeconds": 425,
+          "kind": "substance",
+          "what": "A folded-sheet demonstration distinguishes folio and quarto arrangements from fixed measurements of the original sheet."
+        },
+        {
+          "startSeconds": 655,
+          "kind": "substance",
+          "what": "The speaker derives r = 2/r on a diagram, then folds a different rectangle to show why its proportions change."
+        },
+        {
+          "startSeconds": 910,
+          "kind": "substance",
+          "what": "A worked example calculates A4's nominal area as one-sixteenth of a square metre and explains the small rounding discrepancy."
+        },
+        {
+          "startSeconds": 1165,
+          "kind": "substance",
+          "what": "Two proposal documents use similar geometry but disagree about whether reform should begin with mills or government purchasing."
+        },
+        {
+          "startSeconds": 1425,
+          "kind": "substance",
+          "what": "An office inventory shows that changing paper also required adjustments to folders, envelopes and storage compartments."
+        },
+        {
+          "startSeconds": 1680,
+          "kind": "substance",
+          "what": "A cutting diagram shows how a useful finished format can still waste material when imposed on an incompatible stock sheet."
+        },
+        {
+          "startSeconds": 1955,
+          "kind": "substance",
+          "what": "The talk explains how supplementary size series provide intermediate formats and room for enclosing or trimming A-series sheets."
+        },
+        {
+          "startSeconds": 2190,
+          "kind": "substance",
+          "what": "A copying example uses roughly 71% reduction between adjacent A sizes, contrasting proportional scaling with cropping."
+        },
+        {
+          "startSeconds": 2290,
+          "kind": "substance",
+          "what": "The speaker separates reduced format variety from reduced paper consumption; the latter also depends on layout and printing habits."
+        },
+        {
+          "startSeconds": 2410,
+          "kind": "substance",
+          "what": "A closing question prompts a demonstration that proportional scaling also shrinks margins, so binding space may need separate adjustment."
+        }
+      ]
+    },
+    {
+      "id": "S9",
+      "use": "rated_30",
+      "type": "tips",
+      "maker": "Mindful Minutes",
+      "minutes": 14,
+      "watched": false,
+      "tldr": "The video presents eight ways to stay calm: slow your breathing, relax tense muscles, pause before responding, focus on one small task, reduce distractions, move gently, write down worries, and talk to someone you trust. It concludes by encouraging viewers to choose one manageable action rather than try every tip at once.",
+      "audience": "People seeking simple reminders for handling everyday stress.",
+      "keyPoints": [
+        {
+          "startSeconds": 58,
+          "text": "Slow your breathing when you notice stress, keeping the rhythm comfortable rather than forcing deep breaths."
+        },
+        {
+          "startSeconds": 153,
+          "text": "Check your jaw, shoulders, and hands for tension, then deliberately let those muscles soften."
+        },
+        {
+          "startSeconds": 247,
+          "text": "Pause before replying to an upsetting message or remark so your first reaction does not dictate your response."
+        },
+        {
+          "startSeconds": 344,
+          "text": "When a situation feels overwhelming, choose one small task instead of trying to solve everything at once."
+        },
+        {
+          "startSeconds": 439,
+          "text": "Reduce competing inputs by silencing nonessential notifications or stepping away from a noisy space."
+        },
+        {
+          "startSeconds": 533,
+          "text": "Use gentle movement, such as a short walk or a stretch, to interrupt a period of sitting and worrying."
+        },
+        {
+          "startSeconds": 628,
+          "text": "Write down what is worrying you and distinguish between things you can act on and things outside your control."
+        },
+        {
+          "startSeconds": 731,
+          "text": "Talk to someone you trust, and clarify whether you want them to listen or help you think through a next step."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "An extended introduction describes busy days and promises eight simple reminders."
+        },
+        {
+          "startSeconds": 104,
+          "kind": "substance",
+          "what": "A guided example counts three beats breathing in and four breathing out, with permission to return to normal breathing."
+        },
+        {
+          "startSeconds": 193,
+          "kind": "filler",
+          "what": "The presenter repeats the phrase 'let the tension go' during a prolonged pause."
+        },
+        {
+          "startSeconds": 290,
+          "kind": "filler",
+          "what": "A generic anecdote about regretting a rushed reply restates the advice to pause."
+        },
+        {
+          "startSeconds": 385,
+          "kind": "filler",
+          "what": "Several variations of 'one thing at a time' repeat the small-task advice."
+        },
+        {
+          "startSeconds": 482,
+          "kind": "filler",
+          "what": "An aside about frequent notification sounds reiterates the distraction tip."
+        },
+        {
+          "startSeconds": 575,
+          "kind": "filler",
+          "what": "The presenter repeats that movement need not be a full workout, then pauses before the next tip."
+        },
+        {
+          "startSeconds": 674,
+          "kind": "substance",
+          "what": "A writing example separates an uncertain appointment outcome from the actionable step of preparing questions."
+        },
+        {
+          "startSeconds": 780,
+          "kind": "filler",
+          "what": "A recap repeats the eight tips without adding another technique."
+        },
+        {
+          "startSeconds": 821,
+          "kind": "filler",
+          "what": "Closing thanks and an invitation to share a preferred calming habit."
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "use": "rated_30",
+      "type": "tips",
+      "maker": "Daily Better",
+      "minutes": 17,
+      "watched": false,
+      "tldr": "The video presents nine general habits for keeping a home tidy, interspersed with household anecdotes and repeated reminders. Its main conclusion is that small, regular resets and simple storage habits can prevent clutter from accumulating.",
+      "audience": "People looking for basic household tidying routines rather than detailed cleaning instruction.",
+      "keyPoints": [
+        {
+          "startSeconds": 45,
+          "text": "Give frequently used belongings a designated home so putting them away does not require a fresh decision."
+        },
+        {
+          "startSeconds": 148,
+          "text": "Spend five minutes resetting a room each day instead of letting small messes build into a larger task."
+        },
+        {
+          "startSeconds": 254,
+          "text": "Keep tables and counters mostly clear, returning unrelated objects to their storage places."
+        },
+        {
+          "startSeconds": 365,
+          "text": "Declutter one small area at a time, such as a drawer or shelf, rather than emptying an entire room."
+        },
+        {
+          "startSeconds": 478,
+          "text": "Use a basket to collect misplaced items, then empty it regularly so it does not become permanent storage."
+        },
+        {
+          "startSeconds": 590,
+          "text": "Attach tidying to existing routines, such as putting kitchen items away after preparing a meal."
+        },
+        {
+          "startSeconds": 703,
+          "text": "Before adding a new possession, consider whether an older item can leave to keep storage from becoming overcrowded."
+        },
+        {
+          "startSeconds": 815,
+          "text": "Share household tidying responsibilities through clear, manageable tasks rather than vague requests to help."
+        },
+        {
+          "startSeconds": 927,
+          "text": "Aim for a usable home rather than perfect presentation, and resume routines after interruptions without trying to catch up all at once."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "Opening montage contrasts a cluttered room with the same room after tidying and previews the nine-tip list."
+        },
+        {
+          "startSeconds": 104,
+          "kind": "filler",
+          "what": "The presenter recounts repeatedly losing a set of keys before choosing a regular spot for them."
+        },
+        {
+          "startSeconds": 210,
+          "kind": "filler",
+          "what": "An anecdote about avoiding a messy sitting room repeats the appeal of a short daily reset."
+        },
+        {
+          "startSeconds": 315,
+          "kind": "filler",
+          "what": "A lingering before-and-after counter shot repeats the advice to keep surfaces clear."
+        },
+        {
+          "startSeconds": 406,
+          "kind": "substance",
+          "what": "A drawer demonstration separates objects into keep, relocate, and remove piles before returning the keep pile."
+        },
+        {
+          "startSeconds": 451,
+          "kind": "filler",
+          "what": "The presenter jokes about finding several forgotten measuring spoons in the drawer."
+        },
+        {
+          "startSeconds": 544,
+          "kind": "filler",
+          "what": "A story about a basket that stayed full for weeks restates the warning against using it as permanent storage."
+        },
+        {
+          "startSeconds": 651,
+          "kind": "filler",
+          "what": "The presenter repeats that consistency matters more than having a sudden burst of tidying motivation."
+        },
+        {
+          "startSeconds": 761,
+          "kind": "filler",
+          "what": "An anecdote about buying another mug despite a crowded cupboard repeats the advice to limit incoming possessions."
+        },
+        {
+          "startSeconds": 862,
+          "kind": "substance",
+          "what": "A sample task card specifies the area, action, and finish time: return hallway shoes to the rack before dinner."
+        },
+        {
+          "startSeconds": 971,
+          "kind": "filler",
+          "what": "The closing recap repeats all nine tips over shots of the rooms shown earlier."
+        },
+        {
+          "startSeconds": 1005,
+          "kind": "filler",
+          "what": "The presenter invites viewers to share a tidying habit and closes with a brief farewell."
+        }
+      ]
+    },
+    {
+      "id": "S11",
+      "use": "rated_30",
+      "type": "tips",
+      "maker": "Mindful Minutes",
+      "minutes": 11,
+      "watched": false,
+      "tldr": "The video presents basic tips for starting a journal, including choosing a format, writing briefly, using prompts, and attaching the habit to an existing routine. Its main conclusion is that a manageable, repeatable practice matters more than polished writing or an elaborate setup; introductions, repeated encouragement, and newsletter promotion fill out the list.",
+      "audience": "People new to journaling who want simple ways to begin a regular writing habit.",
+      "keyPoints": [
+        {
+          "startSeconds": 48,
+          "text": "Choose a paper notebook or digital document based on which feels easiest to use regularly."
+        },
+        {
+          "startSeconds": 119,
+          "text": "Start with five minutes or a few sentences rather than committing to a full page every day."
+        },
+        {
+          "startSeconds": 192,
+          "text": "Link journaling to an existing routine, such as finishing breakfast or getting ready for bed."
+        },
+        {
+          "startSeconds": 269,
+          "text": "Use a simple prompt, such as what happened today or what is on your mind, when you do not know what to write."
+        },
+        {
+          "startSeconds": 347,
+          "text": "Treat the journal as private working space rather than writing that needs correct grammar or an attractive layout."
+        },
+        {
+          "startSeconds": 424,
+          "text": "Keep the notebook or document easy to access so that starting a session requires fewer steps."
+        },
+        {
+          "startSeconds": 507,
+          "text": "After missing a day, resume with the next entry instead of trying to reconstruct every missed day."
+        },
+        {
+          "startSeconds": 613,
+          "text": "Keep the setup simple at first and adjust the routine after learning what you can maintain."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "An extended welcome previews the tips and repeats that beginners do not need a perfect journaling system."
+        },
+        {
+          "startSeconds": 80,
+          "kind": "filler",
+          "what": "The presenter recounts buying an unused notebook and jokes about saving its first page for something important."
+        },
+        {
+          "startSeconds": 151,
+          "kind": "substance",
+          "what": "A sample entry uses three lines: one event, one feeling, and one thing to do tomorrow."
+        },
+        {
+          "startSeconds": 228,
+          "kind": "filler",
+          "what": "The presenter repeats the breakfast and bedtime suggestions while describing a leisurely morning routine."
+        },
+        {
+          "startSeconds": 302,
+          "kind": "substance",
+          "what": "A worked prompt turns 'today was stressful' into a specific account of an unfinished task and the worry it caused."
+        },
+        {
+          "startSeconds": 381,
+          "kind": "filler",
+          "what": "A newsletter promotion offers occasional writing prompts and asks viewers to use the signup link below the video."
+        },
+        {
+          "startSeconds": 458,
+          "kind": "substance",
+          "what": "A brief setup demonstration places a pen inside a notebook and creates a shortcut to a digital journal."
+        },
+        {
+          "startSeconds": 543,
+          "kind": "filler",
+          "what": "An anecdote about forgetting to write during a busy week repeats the advice to restart without catching up."
+        },
+        {
+          "startSeconds": 580,
+          "kind": "filler",
+          "what": "The presenter repeats the newsletter invitation and describes the prompts as a way to avoid staring at a blank page."
+        },
+        {
+          "startSeconds": 638,
+          "kind": "filler",
+          "what": "The closing repeats the encouragement to begin small and asks viewers to share their preferred journaling format."
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "use": "rated_30",
+      "type": "tips",
+      "maker": "Fresh Start Fridays",
+      "minutes": 18,
+      "watched": false,
+      "tldr": "The video presents tips for making friends as an adult, including attending recurring activities, initiating small conversations, making specific invitations, and following up. Through extended personal anecdotes, it argues that friendships usually develop through repeated contact and mutual effort rather than immediate connection.",
+      "audience": "Adults looking for practical ways to meet people and turn acquaintances into friends.",
+      "keyPoints": [
+        {
+          "startSeconds": 48,
+          "text": "Adult routines can limit opportunities to meet people, so making friends often requires deliberately creating occasions for contact."
+        },
+        {
+          "startSeconds": 181,
+          "text": "Choose a recurring activity you genuinely enjoy, rather than attending only because you hope to find friends."
+        },
+        {
+          "startSeconds": 326,
+          "text": "Start conversations with a simple question about the shared setting instead of trying to produce an impressive opening line."
+        },
+        {
+          "startSeconds": 457,
+          "text": "Offer a small detail about yourself as well as asking questions, so the conversation does not feel like an interview."
+        },
+        {
+          "startSeconds": 602,
+          "text": "Suggest a specific, low-pressure plan with a day and activity rather than saying that you should hang out sometime."
+        },
+        {
+          "startSeconds": 753,
+          "text": "Follow up after a pleasant interaction; do not assume the other person knows you would like to meet again."
+        },
+        {
+          "startSeconds": 895,
+          "text": "Look for reciprocal effort over several interactions, and avoid treating one declined invitation as proof of rejection."
+        },
+        {
+          "startSeconds": 1024,
+          "text": "Focus first on becoming a familiar, reliable presence; a close friendship does not need to emerge from the first meeting."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "An opening monologue describes the awkwardness of wanting friends without knowing whom to contact."
+        },
+        {
+          "startSeconds": 83,
+          "kind": "filler",
+          "what": "A long moving-house anecdote recounts several quiet weekends and repeatedly checking an empty message inbox."
+        },
+        {
+          "startSeconds": 219,
+          "kind": "filler",
+          "what": "The narrator recounts arriving early to a pottery group, choosing a seat, and worrying about where to put a coat."
+        },
+        {
+          "startSeconds": 363,
+          "kind": "substance",
+          "what": "A sample exchange shows how a question about the activity can lead to a follow-up about someone's interests."
+        },
+        {
+          "startSeconds": 490,
+          "kind": "filler",
+          "what": "An extended dinner-party story dwells on a forgotten name, a spilled drink, and the narrator's embarrassment."
+        },
+        {
+          "startSeconds": 640,
+          "kind": "substance",
+          "what": "A sample invitation includes an easy way to decline, reducing pressure without withdrawing the invitation."
+        },
+        {
+          "startSeconds": 686,
+          "kind": "filler",
+          "what": "The narrator digresses into the weather and snacks during an outing that eventually happened."
+        },
+        {
+          "startSeconds": 793,
+          "kind": "filler",
+          "what": "A lengthy account of drafting and deleting a follow-up message repeats the worry about seeming too eager."
+        },
+        {
+          "startSeconds": 934,
+          "kind": "filler",
+          "what": "An anecdote about two conflicting schedules repeats the reminder that a declined plan can have an ordinary explanation."
+        },
+        {
+          "startSeconds": 990,
+          "kind": "filler",
+          "what": "The narrator repeats the earlier tips while recalling how unfamiliar faces gradually became familiar."
+        },
+        {
+          "startSeconds": 1052,
+          "kind": "filler",
+          "what": "The closing asks viewers to share their experiences and repeats the encouragement to take one small social step."
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "use": "rated_30",
+      "type": "interview",
+      "maker": "Long Table Talks",
+      "minutes": 57,
+      "watched": false,
+      "tldr": "A piano tuner discusses how trained listening, mechanical judgment, and patience shape the work, with stories from home visits and rehearsal rooms. The interview concludes that reliable tuning depends less on exceptional hearing than on practiced attention, controlled adjustments, and knowing when to pause.",
+      "audience": "Piano players, beginning tuners, and listeners interested in skilled craft and the practical limits of hearing.",
+      "keyPoints": [
+        {
+          "startSeconds": 155,
+          "text": "The tuner says absolute pitch is not required; the essential skill is recognizing relationships between notes and changes in their sound."
+        },
+        {
+          "startSeconds": 565,
+          "text": "Listening for beats between strings helps reveal small pitch differences that are difficult to judge from either string alone."
+        },
+        {
+          "startSeconds": 975,
+          "text": "Temperature and humidity affect tuning stability, so the tuner asks about the piano's location and recent changes in the room."
+        },
+        {
+          "startSeconds": 1410,
+          "text": "A piano far below its intended pitch may need a preliminary pitch raise before fine tuning because adjusting many strings changes their shared load."
+        },
+        {
+          "startSeconds": 1855,
+          "text": "Piano tuning is not simply matching every note to an exact frequency; temperament and string inharmonicity influence how intervals are balanced."
+        },
+        {
+          "startSeconds": 2445,
+          "text": "When a player describes a piano as sounding wrong, the cause may be uneven touch, rattling parts, or voicing rather than tuning alone."
+        },
+        {
+          "startSeconds": 2835,
+          "text": "Listening fatigue makes small differences harder to assess; short breaks and rechecking familiar intervals help prevent unnecessary corrections."
+        },
+        {
+          "startSeconds": 3245,
+          "text": "The tuner describes patience as making a small adjustment, testing its stability, and resisting the urge to keep changing a note without evidence."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 25,
+          "kind": "filler",
+          "what": "The host introduces the guest and jokes about leaving an old upright untouched for years."
+        },
+        {
+          "startSeconds": 350,
+          "kind": "filler",
+          "what": "The tuner recalls an early appointment interrupted by a household pet repeatedly climbing onto the bench."
+        },
+        {
+          "startSeconds": 745,
+          "kind": "substance",
+          "what": "Two nearly matched strings are sounded together; the tuner counts the pulses and shows how they slow as the pitches converge."
+        },
+        {
+          "startSeconds": 1140,
+          "kind": "substance",
+          "what": "A recently moved piano illustrates why settling into a new environment and repairing loose hardware are separate tasks."
+        },
+        {
+          "startSeconds": 1605,
+          "kind": "substance",
+          "what": "The tuner explains how muting neighboring strings isolates one string before bringing the others into a unison."
+        },
+        {
+          "startSeconds": 2060,
+          "kind": "substance",
+          "what": "A pedal demonstration shows how sympathetic resonance can obscure the specific string or component making an unwanted sound."
+        },
+        {
+          "startSeconds": 2240,
+          "kind": "filler",
+          "what": "The guest tells a story about waiting outside a rehearsal room while musicians debated where to put a lamp."
+        },
+        {
+          "startSeconds": 2615,
+          "kind": "substance",
+          "what": "Asking a player to identify a troublesome passage helps distinguish a note-specific fault from a general complaint about tone."
+        },
+        {
+          "startSeconds": 2980,
+          "kind": "substance",
+          "what": "The tuner demonstrates testing a settled tuning pin with a firm keystroke to expose movement that a gentle strike might miss."
+        },
+        {
+          "startSeconds": 3360,
+          "kind": "filler",
+          "what": "The host repeats the theme of taking time, thanks the guest, and closes the interview."
+        }
+      ]
+    },
+    {
+      "id": "S14",
+      "use": "rated_30",
+      "type": "interview",
+      "maker": "Night Shift Stories",
+      "minutes": 44,
+      "watched": false,
+      "tldr": "A night train conductor describes overnight routines, passenger encounters, and the coordination behind delays and disrupted journeys. Stories about missed stops, lost belongings, and quiet conversations frame the interview’s main conclusion: the job depends as much on calm communication and judgment as on checking tickets.",
+      "audience": "People curious about overnight rail travel and the everyday work of passenger-facing railway staff.",
+      "keyPoints": [
+        {
+          "startSeconds": 104,
+          "text": "The conductor describes starting a shift by reviewing the route, expected passenger numbers, and any assistance requests passed on by the previous crew."
+        },
+        {
+          "startSeconds": 382,
+          "text": "On this service, ticket checks happen early so passengers can settle down; later rounds focus on safety, noise, and upcoming stops."
+        },
+        {
+          "startSeconds": 706,
+          "text": "A story about a passenger sleeping through a stop illustrates why the conductor confirms destinations rather than assuming everyone knows when to wake."
+        },
+        {
+          "startSeconds": 1098,
+          "text": "The conductor says delay announcements should distinguish confirmed information from estimates, even when passengers want a definite arrival time."
+        },
+        {
+          "startSeconds": 1436,
+          "text": "When a passenger becomes unwell, the conductor coordinates with colleagues and control staff rather than trying to handle every task alone."
+        },
+        {
+          "startSeconds": 1794,
+          "text": "The conductor describes defusing an argument over noise by speaking to the passengers separately and offering a practical change of seats."
+        },
+        {
+          "startSeconds": 2168,
+          "text": "Irregular sleep is described as the hardest recurring part of the job; a consistent post-shift routine helps the conductor manage it."
+        },
+        {
+          "startSeconds": 2512,
+          "text": "The conductor concludes that staying approachable while setting clear boundaries matters more than having a ready answer to every passenger question."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 18,
+          "kind": "filler",
+          "what": "The interviewer opens with a joke about whether the conductor ever gets to enjoy the view."
+        },
+        {
+          "startSeconds": 246,
+          "kind": "filler",
+          "what": "The conductor recalls repeatedly adjusting an oversized uniform during a first shift."
+        },
+        {
+          "startSeconds": 534,
+          "kind": "substance",
+          "what": "A demonstration shows how the conductor uses a low voice and avoids shining a torch directly into sleeping passengers’ faces."
+        },
+        {
+          "startSeconds": 884,
+          "kind": "filler",
+          "what": "A lost scarf story ends with its owner returning to claim it while wearing an almost identical scarf."
+        },
+        {
+          "startSeconds": 1216,
+          "kind": "substance",
+          "what": "A worked example explains why a train can remain stationary after a signal clears while staff await permission for the next section."
+        },
+        {
+          "startSeconds": 1352,
+          "kind": "filler",
+          "what": "The interviewer and conductor trade guesses about the most frequently forgotten item."
+        },
+        {
+          "startSeconds": 1590,
+          "kind": "substance",
+          "what": "The conductor explains that a useful incident handover records the carriage, time, observations, and actions already taken."
+        },
+        {
+          "startSeconds": 1948,
+          "kind": "filler",
+          "what": "A story about a passenger carrying a houseplant prompts a digression about unusual luggage."
+        },
+        {
+          "startSeconds": 2296,
+          "kind": "substance",
+          "what": "The conductor describes checking platforms from the doorway because darkness and reflections can hide someone approaching the train."
+        },
+        {
+          "startSeconds": 2410,
+          "kind": "filler",
+          "what": "The conductor recalls a regular passenger who always offered the crew a wrapped biscuit."
+        },
+        {
+          "startSeconds": 2588,
+          "kind": "filler",
+          "what": "The interview closes with thanks and a brief callback to the opening joke about the view."
+        }
+      ]
+    },
+    {
+      "id": "S15",
+      "use": "rated_30",
+      "type": "entertainment",
+      "maker": "Two Left Hands",
+      "minutes": 23,
+      "watched": false,
+      "tldr": "Two friends attempt to eat soup using only chopsticks, turning dropped ingredients and untouched broth into a series of jokes and mock competitions. They finish with most of the liquid still in their bowls and declare the challenge a draw.",
+      "audience": "People who enjoy low-stakes food challenges and playful banter between friends.",
+      "keyPoints": [
+        {
+          "startSeconds": 18,
+          "text": "The friends set one rule: they must use chopsticks, without lifting their bowls or fetching spoons."
+        },
+        {
+          "startSeconds": 164,
+          "text": "Their first attempts capture small pieces of vegetables but leave the broth behind."
+        },
+        {
+          "startSeconds": 352,
+          "text": "They hold a race to retrieve one slippery noodle; both repeatedly drop it before either manages a bite."
+        },
+        {
+          "startSeconds": 561,
+          "text": "One friend tries holding the chopsticks tightly together to carry broth, then jokes about the nearly dry result."
+        },
+        {
+          "startSeconds": 789,
+          "text": "They switch to counting successful bites, but abandon the score after disagreeing about whether a tiny herb counts."
+        },
+        {
+          "startSeconds": 1036,
+          "text": "A final timed round produces a few bites of solid ingredients and several splashes onto the table."
+        },
+        {
+          "startSeconds": 1322,
+          "text": "They compare the remaining soup, declare a draw, and end the challenge with most of the broth uneaten."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 62,
+          "kind": "filler",
+          "what": "They introduce their chopsticks as if announcing contestants at a sporting event."
+        },
+        {
+          "startSeconds": 237,
+          "kind": "filler",
+          "what": "One friend gives a floating carrot a dramatic voice and begs it to cooperate."
+        },
+        {
+          "startSeconds": 419,
+          "kind": "filler",
+          "what": "They mime a slow-motion replay of a dropped noodle while making their own sound effects."
+        },
+        {
+          "startSeconds": 638,
+          "kind": "filler",
+          "what": "A pause becomes a mock weather report predicting scattered soup showers over the table."
+        },
+        {
+          "startSeconds": 723,
+          "kind": "filler",
+          "what": "They debate whether the bowls are getting fuller whenever they look away."
+        },
+        {
+          "startSeconds": 868,
+          "kind": "filler",
+          "what": "One delivers an exaggerated acceptance speech for an imaginary award for smallest bite."
+        },
+        {
+          "startSeconds": 960,
+          "kind": "filler",
+          "what": "They invent increasingly elaborate excuses for why their chopsticks are underperforming."
+        },
+        {
+          "startSeconds": 1158,
+          "kind": "filler",
+          "what": "Both attempt serious expressions while the other makes bubbling noises."
+        },
+        {
+          "startSeconds": 1247,
+          "kind": "filler",
+          "what": "They stage a brief farewell ceremony for a vegetable piece that fell onto the table."
+        },
+        {
+          "startSeconds": 1361,
+          "kind": "filler",
+          "what": "The closing joke treats the untouched broth as the challenge's undisputed champion."
+        }
+      ]
+    },
+    {
+      "id": "S16",
+      "use": "rated_30",
+      "type": "entertainment",
+      "maker": "Corner Stage",
+      "minutes": 9,
+      "watched": false,
+      "tldr": "This stand-up set turns an ordinary supermarket trip into a series of jokes about baskets, produce, loyalty prices, checkout machines, and packing bags. It ends by portraying the weekly shop as a test of patience rather than a simple errand.",
+      "audience": "People who enjoy observational comedy about everyday shopping frustrations.",
+      "keyPoints": [
+        {
+          "startSeconds": 24,
+          "text": "The comedian jokes that choosing a basket is a promise to buy little, which collapses as soon as heavy items go in."
+        },
+        {
+          "startSeconds": 91,
+          "text": "A trolley with one stubborn wheel is described as having its own shopping plans."
+        },
+        {
+          "startSeconds": 166,
+          "text": "The produce aisle becomes a joke about shoppers pretending they can judge ripeness by squeezing fruit."
+        },
+        {
+          "startSeconds": 243,
+          "text": "Loyalty pricing is framed as the supermarket demanding proof of friendship before offering the ordinary price."
+        },
+        {
+          "startSeconds": 321,
+          "text": "The comedian contrasts the confidence of approaching a self-checkout with the helplessness of waiting for staff approval."
+        },
+        {
+          "startSeconds": 413,
+          "text": "Packing groceries is likened to an exam where the eggs are fragile, the tins are heavy, and the queue is watching."
+        },
+        {
+          "startSeconds": 512,
+          "text": "The closing callback turns a supposedly quick supermarket visit into a full ordeal that still ends with one forgotten item."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 3,
+          "kind": "filler",
+          "what": "An opening exchange asks the audience who went shopping that day, followed by a pause for scattered responses."
+        },
+        {
+          "startSeconds": 58,
+          "kind": "filler",
+          "what": "The comedian mimes carrying an overloaded basket while insisting, through clenched teeth, that everything is fine."
+        },
+        {
+          "startSeconds": 124,
+          "kind": "filler",
+          "what": "An extended trolley imitation crosses the stage diagonally and returns to the same imaginary shelf."
+        },
+        {
+          "startSeconds": 201,
+          "kind": "filler",
+          "what": "A mock-serious fruit inspection includes holding a pear to the ear and waiting for instructions."
+        },
+        {
+          "startSeconds": 278,
+          "kind": "filler",
+          "what": "The comedian acts out a strained conversation in which a shopper tries to reassure a loyalty card of their commitment."
+        },
+        {
+          "startSeconds": 357,
+          "kind": "filler",
+          "what": "A repeated imitation of the checkout voice grows more accusatory while the comedian stands motionless beside it."
+        },
+        {
+          "startSeconds": 389,
+          "kind": "filler",
+          "what": "An aside imagines the checkout attendant arriving like a technician summoned to disarm a very small bomb."
+        },
+        {
+          "startSeconds": 459,
+          "kind": "filler",
+          "what": "A silent packing routine alternates between protecting an imaginary egg carton and crushing it with a tin."
+        },
+        {
+          "startSeconds": 491,
+          "kind": "filler",
+          "what": "The comedian briefly celebrates reaching the exit, then mimes searching every pocket for the receipt."
+        },
+        {
+          "startSeconds": 530,
+          "kind": "filler",
+          "what": "The final basket callback is followed by a short thank-you and audience applause."
+        }
+      ]
+    },
+    {
+      "id": "S17",
+      "use": "rated_30",
+      "type": "entertainment",
+      "maker": "Paperclip Comedy",
+      "minutes": 7,
+      "watched": false,
+      "tldr": "A comedy sketch follows an office meeting that keeps generating new reasons not to end. Attempts to impose a time limit, simplify updates, and assign action items become additional agenda items, until the group adjourns directly into a follow-up meeting.",
+      "audience": "Office workers familiar with repetitive meetings and procedural workplace humor.",
+      "keyPoints": [
+        {
+          "startSeconds": 0,
+          "text": "The chair announces that only one agenda item remains: deciding when the meeting can end."
+        },
+        {
+          "startSeconds": 48,
+          "text": "Approving the previous meeting's minutes stalls because nobody can establish whether that meeting ever officially ended."
+        },
+        {
+          "startSeconds": 106,
+          "text": "A proposed two-minute speaking limit triggers a lengthy debate over whether discussing the limit counts toward it."
+        },
+        {
+          "startSeconds": 169,
+          "text": "The chair requests one-word status updates, but participants insist on explaining what their chosen words mean."
+        },
+        {
+          "startSeconds": 231,
+          "text": "A participant notices that every unresolved discussion has been added back to the agenda under 'closing remarks.'"
+        },
+        {
+          "startSeconds": 296,
+          "text": "The group tries to finish by assigning action items, then creates another action item to identify who can assign them."
+        },
+        {
+          "startSeconds": 357,
+          "text": "An attempted exit is stopped by a requirement that everyone confirm they have no further comments."
+        },
+        {
+          "startSeconds": 402,
+          "text": "The chair finally adjourns, then immediately opens a follow-up meeting with the same attendees still seated."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 23,
+          "kind": "filler",
+          "what": "A participant's relieved smile fades as the chair unfolds an extra page of notes."
+        },
+        {
+          "startSeconds": 77,
+          "kind": "filler",
+          "what": "The minute-taker reads out a recorded cough and asks whether its spelling needs correction."
+        },
+        {
+          "startSeconds": 132,
+          "kind": "filler",
+          "what": "A tiny sand timer empties while two participants politely insist that the other should speak first."
+        },
+        {
+          "startSeconds": 155,
+          "kind": "filler",
+          "what": "Someone silently replaces an empty water jug with another empty water jug."
+        },
+        {
+          "startSeconds": 198,
+          "kind": "filler",
+          "what": "One participant offers 'brief' as a status update, then delivers a long explanation of the word."
+        },
+        {
+          "startSeconds": 259,
+          "kind": "filler",
+          "what": "A cutaway shows increasingly elaborate doodles covering a participant's notepad."
+        },
+        {
+          "startSeconds": 282,
+          "kind": "filler",
+          "what": "The chair says 'nearly there' while the wall clock's minute hand visibly advances."
+        },
+        {
+          "startSeconds": 326,
+          "kind": "filler",
+          "what": "Two participants slide the same responsibility card back and forth without making eye contact."
+        },
+        {
+          "startSeconds": 380,
+          "kind": "filler",
+          "what": "A participant halfway out of their chair slowly sits down when someone clears their throat."
+        },
+        {
+          "startSeconds": 414,
+          "kind": "filler",
+          "what": "The final shot repeats the opening composition, except the plant on the table is now visibly wilted."
+        }
+      ]
+    },
+    {
+      "id": "S18",
+      "use": "rated_30",
+      "type": "entertainment",
+      "maker": "Two Left Hands",
+      "minutes": 16,
+      "watched": false,
+      "tldr": "A group plays hide and seek in a fictional furniture shop, using wardrobes, display beds and sofas as hiding places while exchanging jokes. The seeker finds everyone except the contestant concealed in a storage ottoman, who wins the round.",
+      "audience": "Viewers who enjoy playful hide-and-seek games and furniture-themed banter.",
+      "keyPoints": [
+        {
+          "startSeconds": 24,
+          "text": "The group sets the rules: one seeker, a one-minute hiding period and no leaving the furniture showroom."
+        },
+        {
+          "startSeconds": 112,
+          "text": "The contestants choose hiding places among wardrobes, display beds, sofas and storage furniture."
+        },
+        {
+          "startSeconds": 236,
+          "text": "The seeker finds the first contestant behind a curtain display after spotting shoes beneath the fabric."
+        },
+        {
+          "startSeconds": 365,
+          "text": "A contestant hiding in a wardrobe gives away their position by laughing at the seeker's furniture jokes."
+        },
+        {
+          "startSeconds": 491,
+          "text": "The seeker mistakes a pile of cushions for a hidden contestant before finding someone crouched behind the sofa."
+        },
+        {
+          "startSeconds": 638,
+          "text": "A contestant under a display bed is discovered when they answer a joke directed at the supposedly empty room."
+        },
+        {
+          "startSeconds": 782,
+          "text": "With one contestant still missing, the seeker revisits the showroom while the eliminated players offer deliberately unhelpful hints."
+        },
+        {
+          "startSeconds": 924,
+          "text": "The final contestant emerges from a storage ottoman after the seeker concedes, winning the round."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 5,
+          "kind": "filler",
+          "what": "The opening banter introduces the showroom as a place where even the chairs look suspicious."
+        },
+        {
+          "startSeconds": 77,
+          "kind": "filler",
+          "what": "The seeker counts with eyes covered while the others joke about whether counting sheep belongs in the bed section."
+        },
+        {
+          "startSeconds": 171,
+          "kind": "filler",
+          "what": "A hiding contestant whispers that their new address is somewhere between a lamp and a questionable cushion."
+        },
+        {
+          "startSeconds": 289,
+          "kind": "filler",
+          "what": "The first eliminated contestant pretends to be a showroom guide and describes every chair as a potential suspect."
+        },
+        {
+          "startSeconds": 421,
+          "kind": "filler",
+          "what": "The seeker briefly interviews a coat stand, then complains that it refuses to point anyone out."
+        },
+        {
+          "startSeconds": 557,
+          "kind": "filler",
+          "what": "The eliminated players debate whether blending into upholstery counts as having a furnished personality."
+        },
+        {
+          "startSeconds": 704,
+          "kind": "filler",
+          "what": "A slow walk through the dining displays becomes a mock speech about tables keeping secrets."
+        },
+        {
+          "startSeconds": 839,
+          "kind": "filler",
+          "what": "The seeker repeats earlier guesses while the others answer with exaggerated innocent expressions."
+        },
+        {
+          "startSeconds": 893,
+          "kind": "filler",
+          "what": "The group chants furniture-themed encouragement as the seeker announces one more look around."
+        },
+        {
+          "startSeconds": 947,
+          "kind": "filler",
+          "what": "The closing banter turns the winner's hiding place into a running joke about being put away until the next game."
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "use": "rated_30",
+      "type": "review",
+      "maker": "Kitchen Tested",
+      "minutes": 13,
+      "watched": false,
+      "tldr": "The video compares three electric kettles for boiling speed, energy use, temperature control, handling and cleaning. Kettle B offers the strongest balance for everyday boiling, while the cheaper Kettle A prioritises simplicity and Kettle C adds adjustable temperatures at a higher price.",
+      "audience": "People choosing an electric kettle for everyday drinks, especially those weighing basic boiling against temperature control.",
+      "keyPoints": [
+        {
+          "startSeconds": 42,
+          "text": "Kettle A is a basic plastic model costing 25 units; Kettle B is a stainless-steel model costing 40; Kettle C is a glass temperature-control model costing 65."
+        },
+        {
+          "startSeconds": 112,
+          "text": "Each timed test uses one litre of water starting at 20°C, with the kettle cooled between runs; results are averages of three runs."
+        },
+        {
+          "startSeconds": 205,
+          "text": "Kettle B reaches automatic shutoff fastest at 184 seconds, followed by A at 201 seconds and C at 216 seconds."
+        },
+        {
+          "startSeconds": 292,
+          "text": "Measured electricity use per boil is 0.106 kWh for A, 0.110 kWh for B and 0.114 kWh for C; the small differences do not offset the purchase-price gaps quickly."
+        },
+        {
+          "startSeconds": 386,
+          "text": "Only Kettle C offers selectable temperatures. At its 80°C setting, the measured water temperature averages 83°C immediately after shutoff."
+        },
+        {
+          "startSeconds": 476,
+          "text": "Kettle B pours most cleanly in the demonstration. A dribbles when nearly empty, while C feels heaviest when filled to one litre."
+        },
+        {
+          "startSeconds": 565,
+          "text": "All handles remain comfortable during testing, but B's metal body becomes hot and its lid releases steam toward the hand when opened immediately."
+        },
+        {
+          "startSeconds": 657,
+          "text": "B's wide opening makes wiping the interior easiest. C makes scale more visible, while A's narrow opening restricts access."
+        },
+        {
+          "startSeconds": 744,
+          "text": "The reviewer selects B for routine boiling, A for the lowest upfront cost and C for users who need lower-temperature settings despite its measured overshoot."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 0,
+          "kind": "filler",
+          "what": "An opening montage shows the three kettles boiling before the comparison begins."
+        },
+        {
+          "startSeconds": 76,
+          "kind": "filler",
+          "what": "The reviewer recounts replacing an old kettle, without adding a comparison criterion."
+        },
+        {
+          "startSeconds": 151,
+          "kind": "substance",
+          "what": "The thermometer is held away from the base and walls to avoid measuring a locally hotter surface."
+        },
+        {
+          "startSeconds": 244,
+          "kind": "filler",
+          "what": "A replay of the shutoff clicks repeats the speed ranking."
+        },
+        {
+          "startSeconds": 329,
+          "kind": "substance",
+          "what": "A worked example multiplies energy per boil by four daily boils to estimate annual electricity use."
+        },
+        {
+          "startSeconds": 425,
+          "kind": "substance",
+          "what": "The reviewer explains that residual heat can keep warming water after the heating element switches off."
+        },
+        {
+          "startSeconds": 516,
+          "kind": "filler",
+          "what": "A brief aside about mismatched mugs interrupts the pouring demonstration."
+        },
+        {
+          "startSeconds": 606,
+          "kind": "substance",
+          "what": "The removable filters are rinsed over a bowl to demonstrate how trapped mineral flakes can be cleared."
+        },
+        {
+          "startSeconds": 699,
+          "kind": "filler",
+          "what": "A countertop beauty-shot sequence repeats comments about the kettles' appearances."
+        },
+        {
+          "startSeconds": 767,
+          "kind": "filler",
+          "what": "The closing remarks invite viewers to share their preferred kettle features."
+        }
+      ]
+    },
+    {
+      "id": "S20",
+      "use": "rated_30",
+      "type": "review",
+      "maker": "Trail Weight",
+      "minutes": 15,
+      "watched": false,
+      "tldr": "The video reviews a mid-height hiking boot through fit checks, a few measurements, and short trail tests. The reviewer concludes that it suits moderate trails in mostly dry conditions, but its wet-rock grip and limited water resistance restrict its use in wetter terrain.",
+      "audience": "Day hikers comparing boots for moderate trails in mostly dry conditions.",
+      "keyPoints": [
+        {
+          "startSeconds": 48,
+          "text": "The reviewed boot has a synthetic upper, a reinforced toe, and a mid-height padded collar; testing covered three short day hikes."
+        },
+        {
+          "startSeconds": 142,
+          "text": "The pair weighs 1,040 grams in the tested size, and the outsole lugs measure approximately 4 millimeters deep."
+        },
+        {
+          "startSeconds": 258,
+          "text": "The toe box allows room for toe movement, but the reviewer experiences heel lift until the upper hooks are tightened."
+        },
+        {
+          "startSeconds": 384,
+          "text": "The sole bends readily at the forefoot, making walking comfortable but offering less support on uneven ground than a stiffer boot."
+        },
+        {
+          "startSeconds": 492,
+          "text": "Traction is consistent on dry dirt and loose gravel, while the outsole slips during a cautious test on smooth, wet rock."
+        },
+        {
+          "startSeconds": 614,
+          "text": "The upper sheds brief splashes, but moisture reaches the socks after sustained walking through wet grass."
+        },
+        {
+          "startSeconds": 736,
+          "text": "After the three hikes, the toe covering is scuffed, with no visible separation at the sole; the reviewer says this cannot establish long-term durability."
+        },
+        {
+          "startSeconds": 864,
+          "text": "The final verdict favors the boot for moderate, mostly dry day hikes rather than wet routes, technical terrain, or heavy-load trips."
+        }
+      ],
+      "additions": [
+        {
+          "startSeconds": 8,
+          "kind": "filler",
+          "what": "An opening montage shows the boots beside a backpack and on several trail surfaces."
+        },
+        {
+          "startSeconds": 104,
+          "kind": "filler",
+          "what": "The reviewer recounts choosing the boot's muted color to match an existing hiking outfit."
+        },
+        {
+          "startSeconds": 208,
+          "kind": "substance",
+          "what": "A fit demonstration removes the insole and places a socked foot on it to check toe clearance."
+        },
+        {
+          "startSeconds": 326,
+          "kind": "substance",
+          "what": "The reviewer demonstrates tightening the ankle hooks separately without overtightening the laces across the forefoot."
+        },
+        {
+          "startSeconds": 442,
+          "kind": "filler",
+          "what": "A walking montage repeats the earlier comments about comfort without adding another test result."
+        },
+        {
+          "startSeconds": 554,
+          "kind": "substance",
+          "what": "A close-up shows small stones lodged between the lugs; bending the sole releases some, while others need picking out."
+        },
+        {
+          "startSeconds": 678,
+          "kind": "substance",
+          "what": "For drying, the reviewer removes the insoles and loosens the tongue rather than placing the boots beside a heater."
+        },
+        {
+          "startSeconds": 796,
+          "kind": "filler",
+          "what": "The reviewer tells a brief story about stopping for lunch on the final test hike."
+        },
+        {
+          "startSeconds": 888,
+          "kind": "filler",
+          "what": "The closing remarks repeat the verdict and invite viewers to describe their usual hiking conditions."
+        }
+      ]
+    }
+  ]
+}

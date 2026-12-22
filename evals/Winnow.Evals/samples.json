@@ -12,6 +12,8 @@
     { "video": "U4Jy8KiKzDE", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["watch", "skim"], "note": "20-minute explainer by one speaker, auto captions: teaches something, with digressions" },
     { "video": "N1sKsZjXh6w", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["watch", "skim"], "note": "16-minute light-hearted comparison by several speakers who know the craft: who said what is easy to get wrong" },
     { "video": "2hJkprFnzhY", "track": "en", "kind": "human", "language": "en", "expect": "gist", "note": "2 h 54 min podcast" },
-    { "video": "IZUYiTGcCUE", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "6-minute comedy sketch, auto captions: entertainment only" }
+    { "video": "IZUYiTGcCUE", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "6-minute comedy sketch, auto captions: entertainment only" },
+    { "video": "X4fcwA6MvWY", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "15-minute tips video by one speaker, auto captions: about ten general tips, each repeated at length, so the gist carries all of it" },
+    { "video": "TeW89j0dTbw", "track": "en-orig", "kind": "auto", "language": "en", "expect": "gist", "verdicts": ["skip"], "note": "12-minute workout video with commentary by one speaker, auto captions: a few specific training and nutrition points among merchandise plugs and asides, and the gist carries all of them" }
   ]
 }
