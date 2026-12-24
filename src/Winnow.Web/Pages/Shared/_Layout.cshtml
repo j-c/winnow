@@ -9,6 +9,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="csrf-token" content="@csrf">
+  @* htmx connects new content only after this delay, which is meant for CSS transitions. Until then a tap or a change in it is lost. *@
+  <meta name="htmx-config" content='{"defaultSettleDelay": 0}'>
   <title>@(ViewData["Title"] is string t ? $"{t} · Winnow" : "Winnow")</title>
   <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
   <script src="~/lib/htmx/htmx.min.js" defer></script>

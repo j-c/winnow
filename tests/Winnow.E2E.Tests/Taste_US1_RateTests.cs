@@ -156,4 +156,31 @@ public sealed class Taste_US1_RateTests : IAsyncLifetime
         await _page.ReloadAsync();
         await Assertions.Expect(words).ToHaveValueAsync("all of it");
     }
+
+    [Fact]
+    public async Task Words_are_saved_also_when_the_field_is_left_the_moment_the_gist_was_redrawn()
+    {
+        await Button("Should be Skim").TapAsync();
+        await _page.GetByText("You said:").WaitForAsync();
+        _app.Llm.ReturnsVerdictAfter(_gate, "watch", "The new reason.");
+        await _page.GetByText("Suggest again").TapAsync();
+        await _page.GetByText("Making a new suggestion…").WaitForAsync();
+        await _page.GetByLabel("In your own words").TapAsync();
+        await _page.Keyboard.TypeAsync("all of it");
+
+        // Runs right after the update has been drawn, before any timer: no tap from here could be as quick.
+        await _page.EvaluateAsync(
+            """
+            new MutationObserver((_, observer) => {
+              if (!document.body.innerText.includes('The new reason.')) { return; }
+              observer.disconnect();
+              window.leftWith = document.activeElement.value;
+              document.activeElement.blur();
+            }).observe(document.body, { childList: true, subtree: true });
+            """);
+        _gate.Set();
+
+        await UntilAsync(async () => (await RatingAsync())?.Words == "all of it");
+        Assert.Equal("all of it", await _page.EvaluateAsync<string>("window.leftWith"));
+    }
 }
