@@ -82,7 +82,7 @@ provenance entry so that the registry shows one platform.
 ## R8. Tags
 
 **Decision**: See [contracts/image.md](./contracts/image.md). A merge publishes `sha-<full commit>` and moves `latest`. A Git tag
-`v1.2.3` runs all checks and then adds the tag `1.2.3` to the commit's existing image. If that commit has no image yet, the image just
+`v1.2.3` runs all checks and then adds the tag `v1.2.3` (until 2026-12-24: `1.2.3`) to the commit's existing image. If that commit has no image yet, the image just
 tested is pushed under both.
 
 **Rationale**: One image per commit, so a version is exactly what already ran from `main`. *Checked*: adding a tag with

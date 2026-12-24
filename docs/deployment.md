@@ -20,7 +20,9 @@ login is needed and nothing has to be built.
 |---|---|---|
 | `ghcr.io/j-c/winnow:latest` | the newest build of `main`, with the newest `yt-dlp` that is at least 3 days old | with every change |
 | `ghcr.io/j-c/winnow:sha-<commit>` | the build of one commit | never |
-| `ghcr.io/j-c/winnow:<version>`, such as `0.1.0` | a version | never |
+| `ghcr.io/j-c/winnow:<version>`, such as `v1.2.3` | a version | never |
+
+Versions are named as in Git, with the `v`. Only `0.1.0` and `0.2.1` were published without it, and those names stay.
 
 Pin a commit or a version, so that your Swarm runs what you chose until you choose again. A digest
 (`ghcr.io/j-c/winnow@sha256:...`) also works. A version keeps the `yt-dlp` it was made with; newer `yt-dlp` releases arrive as new

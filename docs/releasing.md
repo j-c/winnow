@@ -17,10 +17,10 @@ The checks are scripts you can run yourself: see "Tests" in the [README](../READ
 
 ```bash
 git checkout main && git pull
-git tag v0.1.0 && git push origin v0.1.0
+git tag v1.2.3 && git push origin v1.2.3
 ```
 
-The checks run again, and the commit's existing image also gets the tag `0.1.0`. Versions look like `v1.2.3` or `v1.2.3-rc.1` and must be on
+The checks run again, and the commit's existing image also gets the tag `v1.2.3`, the same name as in Git. Versions look like `v1.2.3` or `v1.2.3-rc.1` and must be on
 `main`; anything else is refused and publishes nothing. A published version cannot be moved to another commit: make a new one.
 
 ## `yt-dlp` updates
