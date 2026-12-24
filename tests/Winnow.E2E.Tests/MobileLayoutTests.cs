@@ -135,4 +135,24 @@ public sealed class MobileLayoutTests : IAsyncLifetime
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
+
+    [Fact]
+    public async Task The_placeholder_of_a_deleted_video_does_not_push_the_page_down()
+    {
+        var page = await _host!.NewPhonePageAsync();
+        // YouTube's placeholder is 4:3; the thumbnail of a video is 16:9.
+        await page.Context.RouteAsync("https://i.ytimg.com/**", r => r.FulfillAsync(new RouteFulfillOptions
+        {
+            ContentType = "image/svg+xml",
+            Body = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='90'/>",
+        }));
+
+        foreach (var (path, image) in new[] { ($"/items/{_doneId}", "img.thumb"), ("/", "img.thumb-sm") })
+        {
+            await page.GotoAsync(_open.ServerAddress + path);
+            await page.WaitForFunctionAsync("(selector) => document.querySelector(selector).naturalWidth === 120", image);
+            var box = await page.Locator(image).First.BoundingBoxAsync();
+            Assert.Equal(16.0 / 9, box!.Width / box.Height, 0.05);
+        }
+    }
 }
