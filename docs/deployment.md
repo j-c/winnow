@@ -122,9 +122,46 @@ environment:
   Llm__Tasks__gist__InputTokenLimit: "100000"
 ```
 
-`InputTokenLimit` decides when a long transcript is split into sections. An optional `section-summary` task can use a cheaper
-model for the sections. Only captions and the video's public details are sent to the model. Winnow shows no cost estimates;
+`InputTokenLimit` decides when a long transcript is split into sections. An optional `section-summary` task can use a smaller
+model for the sections. An optional `verdict` task can use another model for the suggestion, which is made from the finished gist and never
+from the captions. Models judge differently: read a few suggestions after a change.
+
+**What is sent to the model:** the captions and the video's public details for the gist. For a suggestion, the finished gist, the description of
+what is worth your time, and a short line about each of your ratings that is used: your verdict and reasons, up to 100 characters of your own
+words, whether you watched it, what had been suggested, the channel, the length, the share of filler, and the start of the TL;DR. This goes only to
+the provider of the `verdict` task. None of it is written to the log. Winnow shows no cost estimates;
 if your provider or proxy reports a cost, it is stored with the usage record.
+
+## What is kept when you delete a gist
+
+A gist that you have not rated is deleted with its captions. A gist that you have rated disappears from the library too, but your rating is kept
+with everything it was given on: title and link, channel, length, the gist, its captions and the suggestions. The page that asks before deleting
+says so and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes over
+your rating, and what was left of the old one is deleted.
+
+## Your taste: read, export and reset
+
+The page **Taste** (link in the header) has the description that suggestions are made with, all your ratings, and the export. A change counts from
+the next suggestion on, without a restart.
+
+- **Export** (`/taste/export`) is one JSON file with the description and every rating, with the gist and the suggestions it was given on. For
+  deleted gists it has the captions too, so the file can be large. Winnow cannot import it.
+- **Back to the default** deletes the description you wrote, everywhere it was kept. **Forget all ratings** deletes the ratings and what was kept
+  of deleted gists. Neither touches the gists in your library, nor each other. Copies in your backups and exports stay.
+- An update can bring a better default description. You get it if you never changed yours. If you did, yours stays, and the page says that there is
+  a new one to read.
+
+### Does it help?
+
+**Taste → Check** judges every gist you rated twice: with the default description and no ratings, and with your description and your other
+ratings (never the rating of the gist itself). It shows how often each agrees with you, and where yours still differs. With fewer than 10 ratings the
+numbers say nothing yet.
+
+- It takes two model calls for each rated gist. For gists made by v0.1.0 it first writes the list of what watching adds, which reads the captions
+  once more; that list is kept. The page says how many calls it will be before you start, and how many tokens it took afterwards.
+- It makes one call at a time beside the normal work, goes on when you close the page, and can be stopped. If Winnow restarts, it is not resumed:
+  start it again.
+- It changes no suggestion and no rating. The last result is kept until the next one, or until you forget all ratings.
 
 ## Behind a reverse proxy
 
@@ -152,6 +189,10 @@ At startup the log names the `yt-dlp` version and where the session key came fro
 1. Choose the new image and put it in the `image:` line of your stack file. Keep a note of the old one.
 2. Back up the data (below) if you may want to go back.
 3. `docker stack deploy -c stack.yml winnow`. Items still processing resume afterwards without being submitted again.
+
+**From v0.1.0 to a later version:** make the backup, because the older image does not run on the updated database. If your stack sets
+`Llm__Tasks__gist__MaxOutputTokens`, raise it to at least `4000` or remove it. Gists you have keep their suggestion. "Suggest again" on one of
+them first reads its captions once more to see what watching adds, which takes about as long as a new gist.
 
 A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
 

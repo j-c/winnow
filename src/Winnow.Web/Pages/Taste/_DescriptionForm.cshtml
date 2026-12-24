@@ -1,0 +1,30 @@
+@model Winnow.Web.Pages.Taste.DescriptionForm
+@if (Model.Current.IsDefault)
+{
+    <p class="muted">This is the description that comes with Winnow. Change it to say what is worth <em>your</em> time, and when to watch, skim or skip.</p>
+}
+@if (Model.Current.DefaultChanged)
+{
+    <details class="note" id="default-changed">
+      <summary>The description that comes with Winnow has changed since you wrote yours. Read it</summary>
+      <p class="pre">@Model.Current.DefaultText</p>
+    </details>
+}
+@if (Model.Error is not null)
+{
+    <p class="error" role="alert">@Model.Error</p>
+}
+<form method="post" action="/taste/description" class="description">
+  @Html.AntiForgeryToken()
+  <label for="description-text">What is worth your time?</label>
+  <textarea id="description-text" name="text" rows="12" aria-describedby="description-help">@Model.Text</textarea>
+  <p class="muted small" id="description-help">Up to @(Winnow.Core.Taste.TasteText.MaxLength.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)) characters, in any language. It counts from the next suggestion on. Gists you have keep
+    their suggestion until you have it made again.</p>
+  <div class="actions">
+    <button type="submit">Save</button>
+    @if (!Model.Current.IsDefault || Model.Error is not null)
+    {
+        <a class="button secondary" href="/taste/description/reset">Back to the default…</a>
+    }
+  </div>
+</form>

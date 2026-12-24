@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Llm;
+using Winnow.Core.Taste;
 
 namespace Winnow.TestSupport;
 
@@ -109,6 +110,8 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
             Llm.Time = Time;
             services.RemoveAll<ILlmClient>();
             services.AddSingleton<ILlmClient>(Llm);
+            services.RemoveAll<SuggestionSettings>();
+            services.AddSingleton(sp => new SuggestionSettings([TimeSpan.Zero, TimeSpan.Zero], sp.GetRequiredService<Winnow.Infrastructure.Configuration.WinnowOptions>().RatingLimit)); // the clock stands still in tests
             services.RemoveAll<ICaptionSource>();
             services.AddSingleton<ICaptionSource>(Captions);
             services.AddSingleton<ILoggerProvider>(Logs);

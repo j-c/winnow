@@ -18,6 +18,9 @@ public sealed record LlmCallRecord
     /// <summary>The item this call served; cleared when the item is deleted so usage history is kept.</summary>
     public string? ItemId { get; init; }
 
+    /// <summary>The check of the owner's taste this call was part of, if any; cleared when the check is deleted.</summary>
+    public string? CheckId { get; init; }
+
     public required string Task { get; init; }
 
     public required string Provider { get; init; }

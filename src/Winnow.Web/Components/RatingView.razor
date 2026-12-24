@@ -1,0 +1,78 @@
+@* The owner's rating (003 FR-001 to FR-005). A tap on a verdict redraws the suggestion with it. Reasons are saved as they are chosen and nothing is
+   redrawn, so what is being typed is never lost. The form also works without JavaScript. *@
+<div class="rating">
+    <form id="rating-@Item.Id" method="post" action="/items/@Item.Id/rating" hx-post="/items/@Item.Id/rating" hx-trigger="change" hx-swap="none">
+        @if (Token is not null)
+        {
+            <input type="hidden" name="__RequestVerificationToken" value="@Token">
+        }
+        @if (Suggestion is not null)
+        {
+            <input type="hidden" name="suggestionId" value="@Suggestion.Id">
+        }
+        @if (Rating is not null)
+        {
+            <input type="hidden" name="current" value="@Rating.Verdict">
+        }
+        <p class="choices" role="group" aria-label="Your verdict">
+            @foreach (var verdict in Order())
+            {
+                <button type="submit" name="verdict" value="@verdict" class="choice" aria-pressed="@Pressed(verdict)"
+                        hx-post="/items/@Item.Id/rating" hx-include="closest form" hx-target="closest .verdict" hx-swap="outerHTML">@Label(verdict)</button>
+            }
+        </p>
+        @if (Rating is not null)
+        {
+            <fieldset class="reasons">
+                <legend>Why? <span class="muted">(if you like)</span></legend>
+                @foreach (var reason in Enum.GetValues<RatingReason>())
+                {
+                    <label class="chip"><input type="checkbox" name="reasons" value="@reason" checked="@Rating.Reasons.Contains(reason)">@Display.ReasonLabel(reason)</label>
+                }
+                <label class="words" for="words-@Item.Id">In your own words</label>
+                <textarea id="words-@Item.Id" name="words" rows="2" maxlength="@Rating.MaxWordsLength">@Rating.Words</textarea>
+                <noscript><button type="submit" name="verdict" value="@Rating.Verdict">Save</button></noscript>
+            </fieldset>
+        }
+    </form>
+    @if (Rating is not null)
+    {
+        <div class="choices">
+            <form method="post" action="/items/@Item.Id/watched" hx-post="/items/@Item.Id/watched" hx-trigger="change" hx-swap="none">
+                @if (Token is not null)
+                {
+                    <input type="hidden" name="__RequestVerificationToken" value="@Token">
+                }
+                <label class="chip"><input type="checkbox" name="watched" value="true" checked="@(Item.WatchedAt is not null)" data-watched="@Item.Id">I watched it</label>
+                <noscript><button type="submit">Save</button></noscript>
+            </form>
+            <form method="post" action="/items/@Item.Id/rating/remove" hx-post="/items/@Item.Id/rating/remove" hx-target="closest .verdict" hx-swap="outerHTML">
+                @if (Token is not null)
+                {
+                    <input type="hidden" name="__RequestVerificationToken" value="@Token">
+                }
+                <button type="submit" class="link">Remove my rating</button>
+            </form>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Item Item { get; set; } = default!;
+
+    [Parameter] public Suggestion? Suggestion { get; set; }
+
+    [Parameter] public Rating? Rating { get; set; }
+
+    [Parameter] public string? Token { get; set; }
+
+    /// <summary>Agreeing comes first, because it is what one does most.</summary>
+    private IEnumerable<Verdict> Order() =>
+        Enum.GetValues<Verdict>().OrderByDescending(v => Rating is null && v == Suggestion?.Verdict);
+
+    private string Label(Verdict verdict) => Rating is not null || Suggestion is null ? Display.VerdictName(verdict)
+        : verdict == Suggestion.Verdict ? "Agree"
+        : $"Should be {Display.VerdictName(verdict)}";
+
+    private string? Pressed(Verdict verdict) => Rating is null ? null : verdict == Rating.Verdict ? "true" : "false";
+}

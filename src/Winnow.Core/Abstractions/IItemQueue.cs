@@ -12,6 +12,12 @@ public interface IItemQueue
     Task<Item?> ClaimNextAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The same for a finished item whose suggestion is to be made again. Kept apart because it goes first: it takes seconds, and
+    /// somebody is waiting for it (003 research R10).
+    /// </summary>
+    Task<Item?> ClaimNextSuggestionAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken);
+
+    /// <summary>
     /// When the next not-yet-due item becomes due (a backoff ends or a lease expires), or null if
     /// nothing is waiting. Lets idle workers sleep until then instead of polling.
     /// </summary>
@@ -25,7 +31,7 @@ public interface IItemQueue
 
     /// <summary>
     /// At startup: puts every item left in progress by a previous run back in the queue, without counting an attempt.
-    /// Returns their IDs. Winnow runs one instance, so nothing in progress at startup is still being worked on.
+    /// Suggestions that were being made are pending again. Returns the IDs of the items that were put back. Winnow runs one instance, so nothing in progress at startup is still being worked on.
     /// </summary>
     Task<IReadOnlyList<string>> RecoverInterruptedAsync(CancellationToken cancellationToken);
 }

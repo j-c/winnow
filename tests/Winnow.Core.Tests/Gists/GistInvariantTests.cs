@@ -7,20 +7,19 @@ public class GistInvariantTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 23, 12, 0, 0, TimeSpan.Zero);
 
-    private static KeyPointDraft Draft(int start, bool jump = false, string? quote = null) => new($"Point at {start}", start, quote, jump);
+    private static KeyPointDraft Draft(int start) => new($"Point at {start}", start, null);
 
     private static List<KeyPointDraft> Points(params int[] starts) => starts.Select(s => Draft(s)).ToList();
 
     private static Gist Make(
         IReadOnlyList<KeyPointDraft>? points = null,
-        Verdict verdict = Verdict.Watch,
         IReadOnlyList<TimeRange>? uncovered = null,
         int duration = 600,
         string tldr = "A short summary.",
-        string reason = "Worth the time.",
         string audience = "Beginners.",
-        string language = "en") =>
-        Gist.Create("01JD0000000000000000000001", language, tldr, verdict, reason, audience, points ?? Points(10, 100, 300), uncovered ?? [], "main", "model-x", Now, duration);
+        string language = "en",
+        IReadOnlyList<Addition>? additions = null) =>
+        Gist.Create("01JD0000000000000000000001", language, tldr, audience, points ?? Points(10, 100, 300), uncovered ?? [], additions, "main", "model-x", Now, duration);
 
     [Fact]
     public void Creates_a_full_gist_with_ordered_key_points()
@@ -30,8 +29,6 @@ public class GistInvariantTests
         Assert.Equal("01JD0000000000000000000001", gist.ItemId);
         Assert.Equal("en", gist.Language);
         Assert.Equal("A short summary.", gist.Tldr);
-        Assert.Equal(Verdict.Watch, gist.Verdict);
-        Assert.Equal("Worth the time.", gist.VerdictReason);
         Assert.Equal("Beginners.", gist.Audience);
         Assert.Equal(Completeness.Full, gist.Completeness);
         Assert.Empty(gist.UncoveredRanges);
@@ -46,7 +43,7 @@ public class GistInvariantTests
     [Fact]
     public void Equal_start_times_keep_their_given_order()
     {
-        var gist = Make([new("first", 50, null, false), new("second", 50, null, false), Draft(5)]);
+        var gist = Make([new("first", 50, null), new("second", 50, null), Draft(5)]);
 
         Assert.Equal(["Point at 5", "first", "second"], gist.KeyPoints.Select(k => k.Text));
     }
@@ -87,24 +84,6 @@ public class GistInvariantTests
     }
 
     [Fact]
-    public void Skim_requires_at_least_one_key_point_worth_jumping_to()
-    {
-        Assert.Throws<ArgumentException>(() => Make(Points(10, 100, 300), Verdict.Skim));
-
-        var gist = Make([Draft(10), Draft(100, jump: true), Draft(300)], Verdict.Skim);
-
-        Assert.Equal([false, true, false], gist.KeyPoints.Select(k => k.WorthJumpingTo));
-    }
-
-    [Theory]
-    [InlineData(Verdict.Watch)]
-    [InlineData(Verdict.Skip)]
-    public void Only_a_skim_verdict_may_flag_key_points(Verdict verdict)
-    {
-        Assert.Throws<ArgumentException>(() => Make([Draft(10), Draft(100, jump: true), Draft(300)], verdict));
-    }
-
-    [Fact]
     public void Uncovered_ranges_make_the_gist_partial_and_are_kept_in_order()
     {
         var gist = Make(uncovered: [new TimeRange(300, 360), new TimeRange(60, 120)]);
@@ -128,16 +107,15 @@ public class GistInvariantTests
     public void Rejects_blank_text_fields(string blank)
     {
         Assert.Throws<ArgumentException>(() => Make(tldr: blank));
-        Assert.Throws<ArgumentException>(() => Make(reason: blank));
         Assert.Throws<ArgumentException>(() => Make(audience: blank));
         Assert.Throws<ArgumentException>(() => Make(language: blank));
-        Assert.Throws<ArgumentException>(() => Make([new(blank, 10, null, false), Draft(20), Draft(30)]));
+        Assert.Throws<ArgumentException>(() => Make([new(blank, 10, null), Draft(20), Draft(30)]));
     }
 
     [Fact]
     public void A_blank_quote_is_treated_as_no_quote()
     {
-        var gist = Make([new("a", 10, "  ", false), new("b", 20, "verbatim words", false), Draft(30)]);
+        var gist = Make([new("a", 10, "  "), new("b", 20, "verbatim words"), Draft(30)]);
 
         Assert.Null(gist.KeyPoints[0].Quote);
         Assert.Equal("verbatim words", gist.KeyPoints[1].Quote);
@@ -158,5 +136,41 @@ public class GistInvariantTests
     {
         Assert.Equal(60, new TimeRange(60, 120).LengthSeconds);
         Assert.Throws<ArgumentException>(() => TimeRange.Validate(new TimeRange(5, 5)));
+    }
+
+    [Fact]
+    public void Additions_never_made_none_and_some_are_three_different_things()
+    {
+        Assert.Null(Make().Additions);
+        Assert.Empty(Make(additions: [])!.Additions!);
+
+        var gist = Make(additions: [new(300, "later", AdditionKind.Substance), new(20, "earlier", AdditionKind.Filler)]);
+
+        Assert.Equal([20, 300], gist.Additions!.Select(a => a.StartSeconds));
+    }
+
+    [Fact]
+    public void An_older_gist_can_get_its_additions_once_and_nothing_else_changes()
+    {
+        var gist = Make();
+        var points = gist.KeyPoints.ToList();
+
+        gist.AddAdditions([new(50, "a worked example", AdditionKind.Substance)]);
+
+        Assert.Equal("a worked example", Assert.Single(gist.Additions!).What);
+        Assert.Equal(points, gist.KeyPoints);
+        Assert.Equal(("A short summary.", "Beginners."), (gist.Tldr, gist.Audience));
+        Assert.Throws<InvalidOperationException>(() => gist.AddAdditions([]));
+        Assert.Throws<InvalidOperationException>(() => Make(additions: []).AddAdditions([]));
+    }
+
+    [Fact]
+    public void Rejects_too_many_or_unusable_additions()
+    {
+        Assert.Equal(12, Make(additions: [.. Enumerable.Range(0, 12).Select(i => new Addition(i, "x", AdditionKind.Filler))]).Additions!.Count);
+        Assert.Throws<ArgumentException>(() => Make(additions: [.. Enumerable.Range(0, 13).Select(i => new Addition(i, "x", AdditionKind.Filler))]));
+        Assert.Throws<ArgumentException>(() => Make(additions: [new(-1, "x", AdditionKind.Filler)]));
+        Assert.Throws<ArgumentException>(() => Make(additions: [new(1, " ", AdditionKind.Filler)]));
+        Assert.Throws<ArgumentException>(() => Make(additions: [new(1, new string('x', 200), AdditionKind.Filler)]));
     }
 }

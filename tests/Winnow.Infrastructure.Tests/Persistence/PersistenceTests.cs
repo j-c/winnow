@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
 namespace Winnow.Infrastructure.Tests.Persistence;
@@ -29,11 +30,12 @@ public abstract class PersistenceTests : IAsyncLifetime
         return Item.Create(H.Ids.NewId(), YouTubeVideoId.FromValue(id), $"https://youtu.be/{id}", H.Clock.GetUtcNow());
     }
 
-    private Gist NewGist(string itemId, int keyPoints = 3, bool partial = false) =>
+    private Gist NewGist(string itemId, int keyPoints = 3, bool partial = false, IReadOnlyList<Addition>? additions = null) =>
         Gist.Create(
-            itemId, "en", "A TL;DR with “quotes”.", Verdict.Skim, "Reason.", "Audience.",
-            Enumerable.Range(1, keyPoints).Select(i => new KeyPointDraft($"Point {i}", i * 100, i == 1 ? "a verbatim quote" : null, i == 2)).ToList(),
+            itemId, "en", "A TL;DR with “quotes”.", "Audience.",
+            Enumerable.Range(1, keyPoints).Select(i => new KeyPointDraft($"Point {i}", i * 100, i == 1 ? "a verbatim quote" : null)).ToList(),
             partial ? [new TimeRange(1000, 1200), new TimeRange(2000, 2100)] : [],
+            additions,
             "main", "model-x", H.Clock.GetUtcNow(), 3600);
 
     private Transcript NewTranscript(string itemId, string text = "Bund und Länder – 日本語 \"quoted\"") =>
@@ -151,7 +153,6 @@ public abstract class PersistenceTests : IAsyncLifetime
 
         Assert.NotNull(loaded);
         Assert.Equal("A TL;DR with “quotes”.", loaded.Tldr);
-        Assert.Equal(Verdict.Skim, loaded.Verdict);
         Assert.Equal(Completeness.Partial, loaded.Completeness);
         Assert.Equal(gist.UncoveredRanges, loaded.UncoveredRanges);
         Assert.Equal("main", loaded.Provider);
@@ -161,7 +162,6 @@ public abstract class PersistenceTests : IAsyncLifetime
         Assert.Equal([100, 200, 300], loaded.KeyPoints.Select(k => k.StartSeconds));
         Assert.Equal("a verbatim quote", loaded.KeyPoints[0].Quote);
         Assert.Null(loaded.KeyPoints[1].Quote);
-        Assert.Equal([false, true, false], loaded.KeyPoints.Select(k => k.WorthJumpingTo));
     }
 
     [Fact]
@@ -290,6 +290,122 @@ public abstract class PersistenceTests : IAsyncLifetime
         var unfinished = await H.Repository.ListUnfinishedAsync(default);
 
         Assert.Equal([fetching.Id, queued.Id], unfinished.Select(i => i.Id));
+    }
+
+    [Fact]
+    public async Task Additions_round_trip_and_none_made_is_not_the_same_as_nothing_to_add()
+    {
+        IReadOnlyList<Addition> some = [new(5, "Begrüßung – \"hallo\"", AdditionKind.Filler), new(500, "a worked example", AdditionKind.Substance)];
+        var with = NewItem();
+        var nothing = NewItem();
+        var never = NewItem();
+        foreach (var (item, additions) in new (Item, IReadOnlyList<Addition>?)[] { (with, some), (nothing, []), (never, null) })
+        {
+            await H.Repository.AddAsync(item, default);
+            await H.Repository.SaveGistAsync(NewGist(item.Id, additions: additions), default);
+        }
+
+        Assert.Equal(some, (await H.Repository.GetGistAsync(with.Id, default))!.Additions);
+        Assert.Empty((await H.Repository.GetGistAsync(nothing.Id, default))!.Additions!);
+        Assert.Null((await H.Repository.GetGistAsync(never.Id, default))!.Additions);
+    }
+
+    [Fact]
+    public async Task An_older_gist_gets_its_additions_once_and_every_other_field_stays_the_same()
+    {
+        var item = NewItem();
+        await H.Repository.AddAsync(item, default);
+        await H.Repository.SaveGistAsync(NewGist(item.Id, partial: true), default);
+        var before = (await H.Repository.GetGistAsync(item.Id, default))!;
+        var first = (await H.Repository.GetGistAsync(item.Id, default))!;
+        var second = (await H.Repository.GetGistAsync(item.Id, default))!;
+        first.AddAdditions([new(5, "first", AdditionKind.Filler)]);
+        second.AddAdditions([new(5, "second", AdditionKind.Filler)]);
+
+        await H.Repository.SaveAdditionsAsync(first, default);
+        await H.Repository.SaveAdditionsAsync(second, default);
+
+        var after = (await H.Repository.GetGistAsync(item.Id, default))!;
+        Assert.Equal("first", Assert.Single(after.Additions!).What);
+        Assert.Equivalent(new { before.Tldr, before.Audience, before.Language, before.KeyPoints, before.UncoveredRanges, before.CreatedAt, before.Provider, before.Model }, after);
+    }
+
+    private Suggestion NewSuggestion(string itemId, TasteText taste, string reason, Verdict verdict = Verdict.Watch, params JumpMark[] marks)
+    {
+        H.Clock.Advance(TimeSpan.FromMilliseconds(5));
+        return Suggestion.Create(
+            H.Ids.NewId(), itemId, new VerdictDraft(verdict, reason, verdict == Verdict.Skip, marks, "main", "model-x"), taste.Hash, ["01JD00000000000000000000R1"], H.Clock.GetUtcNow());
+    }
+
+    [Fact]
+    public async Task Suggestions_round_trip_with_the_text_they_were_made_with_and_the_newest_is_current()
+    {
+        var item = NewItem();
+        await H.Repository.AddAsync(item, default);
+        var taste = TasteText.Create("Kurz, bitte. ✓", isOwners: true, H.Clock.GetUtcNow());
+        await H.Taste.SaveDescriptionAsync(TasteDescription.Create(taste.Text, TasteText.Default, H.Clock.GetUtcNow()), default);
+        var older = NewSuggestion(item.Id, taste, "older");
+        var newer = NewSuggestion(item.Id, taste, "newer", Verdict.Skim, new(JumpTarget.KeyPoint, 2), new(JumpTarget.Addition, 1));
+
+        await H.Taste.AddSuggestionAsync(older, taste, default);
+        await H.Taste.AddSuggestionAsync(newer, TasteText.Create("Kurz, bitte. ✓", isOwners: true, H.Clock.GetUtcNow()), default);
+
+        Assert.Equivalent(newer, await H.Taste.GetSuggestionAsync(item.Id, default), strict: true);
+        var text = await H.Taste.GetTasteTextAsync(taste.Hash, default);
+        Assert.Equal(("Kurz, bitte. ✓", true), (text!.Text, text.IsOwners));
+        Assert.Null(await H.Taste.GetTasteTextAsync("unknown", default));
+        await using var db = await H.Factory.CreateDbContextAsync();
+        Assert.Equal(2, await db.Suggestions.CountAsync());
+        Assert.Equal(1, await db.TasteTexts.CountAsync());
+    }
+
+    [Fact]
+    public async Task A_page_of_items_gets_its_current_suggestions_at_once_and_deleting_an_item_deletes_its_own()
+    {
+        var taste = TasteText.Create("text", isOwners: false, H.Clock.GetUtcNow());
+        var items = new[] { NewItem(), NewItem(), NewItem() };
+        foreach (var item in items)
+        {
+            await H.Repository.AddAsync(item, default);
+        }
+
+        await H.Taste.AddSuggestionAsync(NewSuggestion(items[0].Id, taste, "first, older"), taste, default);
+        await H.Taste.AddSuggestionAsync(NewSuggestion(items[0].Id, taste, "first, newer"), taste, default);
+        await H.Taste.AddSuggestionAsync(NewSuggestion(items[1].Id, taste, "second", Verdict.Skip), taste, default);
+
+        var found = await H.Taste.GetSuggestionsAsync([.. items.Select(i => i.Id)], default);
+        Assert.Equal(["first, newer", "second"], found.Values.Select(s => s.Reason).Order());
+        Assert.False(found.ContainsKey(items[2].Id));
+
+        await H.Repository.DeleteAsync(items[0].Id, default);
+        Assert.Null(await H.Taste.GetSuggestionAsync(items[0].Id, default));
+        Assert.NotNull(await H.Taste.GetSuggestionAsync(items[1].Id, default));
+    }
+
+    [Fact]
+    public async Task A_suggestion_for_an_item_that_is_gone_is_refused()
+    {
+        var taste = TasteText.Create("text", isOwners: false, H.Clock.GetUtcNow());
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => H.Taste.AddSuggestionAsync(NewSuggestion("01JD0000000000000000000000", taste, "x"), taste, default));
+    }
+
+    [Fact]
+    public async Task The_same_text_stored_by_many_workers_at_once_is_kept_once()
+    {
+        var taste = "the same for all";
+        var items = Enumerable.Range(0, 8).Select(_ => NewItem()).ToList();
+        foreach (var item in items)
+        {
+            await H.Repository.AddAsync(item, default);
+        }
+
+        var work = items.Select(i => (Suggestion: NewSuggestion(i.Id, TasteText.Create(taste, false, H.Clock.GetUtcNow()), "x"), Text: TasteText.Create(taste, false, H.Clock.GetUtcNow()))).ToList();
+        await Task.WhenAll(work.Select(w => Task.Run(() => H.Taste.AddSuggestionAsync(w.Suggestion, w.Text, default))));
+
+        await using var db = await H.Factory.CreateDbContextAsync();
+        Assert.Equal(8, await db.Suggestions.CountAsync());
+        Assert.Equal(1, await db.TasteTexts.CountAsync());
     }
 
     [Fact]

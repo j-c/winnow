@@ -21,13 +21,13 @@
                     }
                 </p>
             }
-            <p class="muted"><a href="@(YouTubeVideoId.FromValue(View.Item.VideoId).WatchUrl())" rel="noopener noreferrer" target="_blank">Watch on YouTube</a></p>
+            <p class="muted"><a href="@(YouTubeVideoId.FromValue(View.Item.VideoId).WatchUrl())" data-opens="@View.Item.Id" rel="noopener noreferrer" target="_blank">Watch on YouTube</a></p>
         </div>
     </header>
 
     @if (View.Item.Status == ItemStatus.Done && View.Gist is { } gist)
     {
-        <GistView Gist="gist" Item="View.Item" CaptionNote="@Display.CaptionNote(View.Transcript, gist.Language)" />
+        <GistView Gist="gist" Item="View.Item" Suggestion="View.Suggestion" Rating="View.Rating" Basis="View.Basis" Token="@Token" CaptionNote="@Display.CaptionNote(View.Transcript, gist.Language)" />
     }
     else
     {
@@ -37,4 +37,7 @@
 
 @code {
     [Parameter, EditorRequired] public ItemView View { get; set; } = default!;
+
+    /// <inheritdoc cref="GistView.Token" />
+    [Parameter] public string? Token { get; set; }
 }

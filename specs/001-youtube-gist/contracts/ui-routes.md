@@ -1,5 +1,7 @@
 # Contract: Web UI Routes
 
+**Extended by** [spec 003](../../003-owner-taste/contracts/ui-routes.md).
+
 Server-rendered pages (research R8). When auth is enabled, every route except `/login`,
 the OIDC callback and `/healthz` requires a session. Unauthenticated page requests
 redirect to login with `returnUrl`, and return there afterwards (FR-030). Every

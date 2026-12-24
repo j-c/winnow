@@ -8,6 +8,8 @@
 .claude/
 specs/**
 !specs/001-youtube-gist/contracts/gist-output.schema.json
+!specs/003-owner-taste/contracts/verdict-output.schema.json
+!specs/003-owner-taste/contracts/additions-output.schema.json
 docs/
 tests/
 evals/

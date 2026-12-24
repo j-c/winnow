@@ -11,7 +11,8 @@ namespace Winnow.Web.Events;
 /// <summary>
 /// <c>GET /events</c>: a server-sent event stream. On connect, the current state of every unfinished item; then one
 /// <c>item-{id}</c> event with the item's HTML fragment per change; and a comment as a heartbeat (research R8).
-/// Nothing polls: the browser holds one connection and the server pushes.
+/// Nothing polls: the browser holds one connection and the server pushes. With <c>?view=check</c> it is the progress of the check of the
+/// owner's taste instead (003 FR-033): one <c>check</c> event per change, and <c>finished</c> when it has ended.
 /// </summary>
 public static class EventsEndpoint
 {
@@ -28,11 +29,13 @@ public static class EventsEndpoint
         IItemEvents events,
         IItemRepository items,
         ItemViewLoader loader,
+        CheckViewLoader checks,
         FragmentRenderer renderer,
         IOptions<WinnowOptions> options,
         TimeProvider time)
     {
         var ct = context.RequestAborted;
+        var check = context.Request.Query["view"] == "check";
         // ?view=rows is the home page: the same events, drawn as compact library rows.
         var rows = context.Request.Query["view"] == "rows";
         Func<ItemView, Task<string>> render = rows ? renderer.RenderRowAsync : renderer.RenderItemAsync;
@@ -50,6 +53,16 @@ public static class EventsEndpoint
         try
         {
             await WriteCommentAsync(response, "connected", ct);
+            if (check)
+            {
+                if (await WriteCheckAsync())
+                {
+                    await FollowAsync(change => change.Kind == ItemChangeKind.CheckProgress ? WriteCheckAsync() : Task.FromResult(true));
+                }
+
+                return;
+            }
+
             var unfinished = await items.ListUnfinishedAsync(ct);
             foreach (var item in unfinished)
             {
@@ -67,6 +80,25 @@ public static class EventsEndpoint
                 }
             }
 
+            await FollowAsync(async change =>
+            {
+                if (change.Kind == ItemChangeKind.Updated && await loader.LoadAsync(change.ItemId, ct) is { } view)
+                {
+                    await WriteItemAsync(response, change.ItemId, await render(view), ct);
+                    await WriteFinishedAsync(view);
+                }
+
+                return true;
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            // The browser went away: nothing to clean up beyond disposing the subscription.
+        }
+
+        // Hands every change to the page's handler, with heartbeats between, until the handler has nothing left to wait for.
+        async Task FollowAsync(Func<ItemChange, Task<bool>> handle)
+        {
             // Not disposed: the subscription (disposed below) completes the channel, and the channel enumerator rejects DisposeAsync.
             var changes = subscription.ReadAllAsync(ct).GetAsyncEnumerator(ct);
             using var heartbeat = new PeriodicTimer(TimeSpan.FromSeconds(options.Value.EventHeartbeatSeconds), time);
@@ -82,11 +114,9 @@ public static class EventsEndpoint
                         break;
                     }
 
-                    var change = changes.Current;
-                    if (change.Kind == ItemChangeKind.Updated && await loader.LoadAsync(change.ItemId, ct) is { } view)
+                    if (!await handle(changes.Current))
                     {
-                        await WriteItemAsync(response, change.ItemId, await render(view), ct);
-                        await WriteFinishedAsync(view);
+                        break;
                     }
 
                     nextChange = changes.MoveNextAsync().AsTask();
@@ -103,26 +133,37 @@ public static class EventsEndpoint
                 }
             }
         }
-        catch (OperationCanceledException)
+
+        // Returns false once the check has ended.
+        async Task<bool> WriteCheckAsync()
         {
-            // The browser went away: nothing to clean up beyond disposing the subscription.
+            var view = await checks.LoadAsync(ct);
+            await WriteEventAsync(response, "check", await renderer.RenderCheckAsync(view), ct);
+            if (view.Running is not null)
+            {
+                return true;
+            }
+
+            await WriteEventAsync(response, "finished", string.Empty, ct);
+            return false;
         }
 
-        // An item page has nothing left to wait for once its gist is there. It closes the stream on this event, so a later
+        // An item page has nothing left to wait for once its gist and suggestion are there. It closes the stream on this event, so a later
         // reconnect does not redraw (and collapse) what is being read.
         async Task WriteFinishedAsync(ItemView view)
         {
-            if (!rows && view.Item.Status == ItemStatus.Done && watched.Contains(view.Item.Id))
+            if (!rows && view.Item.Status == ItemStatus.Done && view.Item.IsSettled && watched.Contains(view.Item.Id))
             {
-                await response.WriteAsync("event: finished\ndata: \n\n", ct);
-                await response.Body.FlushAsync(ct);
+                await WriteEventAsync(response, "finished", string.Empty, ct);
             }
         }
     }
 
-    private static async Task WriteItemAsync(HttpResponse response, string itemId, string html, CancellationToken ct)
+    private static Task WriteItemAsync(HttpResponse response, string itemId, string html, CancellationToken ct) => WriteEventAsync(response, "item-" + itemId, html, ct);
+
+    private static async Task WriteEventAsync(HttpResponse response, string name, string html, CancellationToken ct)
     {
-        var message = new StringBuilder().Append("event: item-").Append(itemId).Append('\n');
+        var message = new StringBuilder().Append("event: ").Append(name).Append('\n');
         foreach (var line in html.ReplaceLineEndings("\n").Split('\n'))
         {
             message.Append("data: ").Append(line).Append('\n');

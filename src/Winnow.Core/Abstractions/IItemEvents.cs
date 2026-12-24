@@ -4,6 +4,9 @@ public enum ItemChangeKind
 {
     Updated,
     Deleted,
+
+    /// <summary>Not an item: the check of the owner's taste with this ID went on or ended (003 FR-033).</summary>
+    CheckProgress,
 }
 
 /// <summary>An item changed (status, details, gist) or was deleted. Subscribers re-read current state.</summary>

@@ -83,7 +83,11 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
     delete:
       operationId: deleteItem
-      summary: Delete an item, its transcript and gist (FR-023)
+      summary: Delete an item, its transcript and gist (FR-023). The rating of a rated item is kept unless forgetRating is true (003 FR-008)
+      parameters:
+        - name: forgetRating
+          in: query
+          schema: { type: boolean, default: false }
       responses:
         '204': { description: Deleted }
         '401': { $ref: '#/components/responses/Problem' }
@@ -119,6 +123,205 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
         '409':
           $ref: '#/components/responses/Problem'
+  /api/v1/items/{id}/suggestion:
+    parameters:
+      - { $ref: '#/components/parameters/ItemId' }
+    post:
+      operationId: suggestAgain
+      summary: Have the verdict of a finished gist made again (003 FR-017). The current suggestion stays until the new one is there
+      responses:
+        '202':
+          description: Requested, or already being made
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemDetail' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/items/{id}/rating:
+    parameters:
+      - { $ref: '#/components/parameters/ItemId' }
+    put:
+      operationId: rateItem
+      summary: Say what the verdict should have been (003 FR-001). Replaces the whole rating
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RateRequest' }
+      responses:
+        '200':
+          description: The rating
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeRating
+      summary: Take the rating back (003 FR-003)
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/items/{id}/watched:
+    parameters:
+      - { $ref: '#/components/parameters/ItemId' }
+    put:
+      operationId: markWatched
+      summary: The owner has seen the video or opened it (003 FR-005). Never a rating by itself
+      responses:
+        '204': { description: Marked }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: unmarkWatched
+      summary: The owner has not seen the video
+      responses:
+        '204': { description: Mark removed }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/export:
+    get:
+      operationId: exportTaste
+      summary: Everything Winnow knows about the owner's taste as one file (003 FR-027, contracts/taste-export.md of spec 003)
+      responses:
+        '200':
+          description: The file
+          content:
+            application/json: {}
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/description:
+    get:
+      operationId: getDescription
+      summary: What verdicts are made with (003 FR-023)
+      responses:
+        '200':
+          description: The description
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Description' }
+        '401': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: saveDescription
+      summary: Save the owner's description (003 FR-024)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DescribeRequest' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Description' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: resetDescription
+      summary: Back to the default (003 FR-025). Deletes what the owner wrote
+      responses:
+        '204': { description: The default is in use }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/ratings:
+    get:
+      operationId: listRatings
+      summary: All ratings, newest first, those of deleted gists included (003 FR-026)
+      parameters:
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: A page of ratings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RatingPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: forgetRatings
+      summary: Forget all ratings, with everything kept for them (003 FR-026)
+      responses:
+        '204': { description: Forgotten }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/ratings/{ratingId}:
+    parameters:
+      - name: ratingId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getRating
+      summary: One rating
+      responses:
+        '200':
+          description: The rating
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: correctRating
+      summary: Correct a rating, also when its gist was deleted. Replaces the whole rating
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RateRequest' }
+      responses:
+        '200':
+          description: The rating
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: forgetRating
+      summary: Forget a rating, and with that of a deleted gist everything kept for it
+      responses:
+        '204': { description: Forgotten }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/taste/check:
+    get:
+      operationId: getCheck
+      summary: What a check of the owner's taste would do now, how far the running one is, and the last result (003 FR-031, FR-032)
+      responses:
+        '200':
+          description: The status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCheckStatus' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: startCheck
+      summary: Start a check (003 FR-030). 409 `check_running` or `nothing_rated`
+      responses:
+        '202':
+          description: Started
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCheckStatus' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: stopCheck
+      summary: Stop the running check, if there is one (003 FR-033)
+      responses:
+        '204': { description: None is running }
+        '401': { $ref: '#/components/responses/Problem' }
   /healthz:
     get:
       operationId: health
@@ -166,6 +369,9 @@ components:
             - csrf_failed          # 400: missing/invalid antiforgery token
             - not_found            # 404
             - not_retryable        # 409: retry on an item that is not Failed
+            - not_finished         # 409: the item has no finished gist yet
+            - check_running        # 409: a check of the owner's taste is running already
+            - nothing_rated        # 409: there is nothing to check yet
     Status:
       type: string
       enum: [queued, fetching_captions, summarising, done, failed]
@@ -201,12 +407,15 @@ components:
         retryable: { type: boolean }
     ItemSummary:
       type: object
-      required: [id, status, video, createdAt]
+      required: [id, status, video, closeCall, watched, createdAt]
       properties:
         id: { type: string }
         status: { $ref: '#/components/schemas/Status' }
         video: { $ref: '#/components/schemas/Video' }
-        verdict: { type: [string, 'null'], enum: [watch, skim, skip, null] }
+        verdict: { type: [string, 'null'], enum: [watch, skim, skip, null], description: 'Winnow''s current suggestion; null also for a finished item without one' }
+        closeCall: { type: boolean, description: The suggestion is a Skip that was nearly something else }
+        ownersVerdict: { type: [string, 'null'], enum: [watch, skim, skip, null], description: What the owner says it should have been }
+        watched: { type: boolean, description: The owner opened the video from Winnow or says that they have seen it }
         failure: { oneOf: [ { $ref: '#/components/schemas/Failure' }, { type: 'null' } ] }
         createdAt: { type: string, format: date-time }
         completedAt: { type: [string, 'null'], format: date-time }
@@ -225,9 +434,194 @@ components:
         videoUrl: { type: string, description: 'Watch URL with &t={startSeconds}s' }
         quote: { type: [string, 'null'] }
         worthJumpingTo: { type: boolean }
+    Addition:
+      type: object
+      required: [what, startSeconds, videoUrl, kind, worthJumpingTo]
+      properties:
+        what: { type: string }
+        startSeconds: { type: integer, minimum: 0 }
+        videoUrl: { type: string }
+        kind: { type: string, enum: [substance, filler] }
+        worthJumpingTo: { type: boolean }
+    Suggestion:
+      type: object
+      required: [id, verdict, reason, closeCall, withAdditions, provider, model, createdAt, tasteChangedSince, ratingsConsidered, ratingsRemovedSince]
+      properties:
+        id: { type: string }
+        verdict: { type: string, enum: [watch, skim, skip] }
+        reason: { type: string }
+        closeCall: { type: boolean }
+        withAdditions: { type: boolean, description: False for suggestions from before spec 003 }
+        provider: { type: string }
+        model: { type: string }
+        createdAt: { type: string, format: date-time }
+        tasteChangedSince: { type: boolean, description: Verdicts are now made with another description }
+        ratingsConsidered:
+          type: array
+          items: { $ref: '#/components/schemas/ConsideredRating' }
+        ratingsRemovedSince: { type: integer, minimum: 0 }
+    ConsideredRating:
+      type: object
+      required: [id, verdict]
+      properties:
+        id: { type: string }
+        title: { type: [string, 'null'] }
+        verdict: { type: string, enum: [watch, skim, skip] }
+    RateRequest:
+      type: object
+      required: [verdict]
+      properties:
+        verdict: { type: string, enum: [watch, skim, skip] }
+        reasons:
+          type: array
+          items: { $ref: '#/components/schemas/RatingReason' }
+        words: { type: [string, 'null'], maxLength: 500 }
+        watched: { type: [boolean, 'null'], description: 'Left out: the mark stays as it is' }
+        suggestionId: { type: [string, 'null'], description: 'The suggestion the client showed. Left out: the current one' }
+    RatingReason:
+      type: string
+      enum: [gist_was_enough, needed_the_detail, not_my_interest, entertainment_only]
+    RatingPage:
+      type: object
+      required: [ratings]
+      properties:
+        ratings:
+          type: array
+          items: { $ref: '#/components/schemas/Rating' }
+        nextCursor: { type: [string, 'null'] }
+    DescribeRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, maxLength: 4000 }
+    Description:
+      type: object
+      required: [text, isDefault, defaultText, defaultChanged]
+      properties:
+        text: { type: string }
+        isDefault: { type: boolean }
+        defaultText: { type: string }
+        defaultChanged: { type: boolean, description: The default is another one than when the owner wrote theirs }
+        updatedAt: { type: [string, 'null'], format: date-time }
+    TasteCheckStatus:
+      type: object
+      required: [plan]
+      properties:
+        plan: { $ref: '#/components/schemas/CheckPlan' }
+        running:
+          oneOf: [ { $ref: '#/components/schemas/RunningCheck' }, { type: 'null' } ]
+        unfinished:
+          oneOf: [ { $ref: '#/components/schemas/UnfinishedCheck' }, { type: 'null' } ]
+        latest:
+          oneOf: [ { $ref: '#/components/schemas/CheckOutcome' }, { type: 'null' } ]
+    CheckPlan:
+      type: object
+      required: [gists, missingAdditions, modelCalls]
+      properties:
+        gists: { type: integer }
+        missingAdditions: { type: integer, description: Gists whose list of what watching adds is written first and kept }
+        modelCalls: { type: integer, description: As long as none has to be repeated }
+    RunningCheck:
+      type: object
+      required: [startedAt, total, done]
+      properties:
+        startedAt: { type: string, format: date-time }
+        total: { type: integer }
+        done: { type: integer }
+    UnfinishedCheck:
+      type: object
+      description: The last check, when it was stopped or interrupted
+      required: [state, startedAt, total, done, inputTokens, outputTokens]
+      properties:
+        state: { type: string, enum: [stopped, interrupted] }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: [string, 'null'], format: date-time }
+        total: { type: integer }
+        done: { type: integer }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+    CheckOutcome:
+      type: object
+      description: The last check that went through
+      required: [finishedAt, provider, model, inputTokens, outputTokens, tasteChangedSince, tooFew, failed, default, current, wrongSkips, wrongSkipsMarkedClose, differences]
+      properties:
+        finishedAt: { type: string, format: date-time }
+        provider: { type: string }
+        model: { type: string }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        tasteChangedSince: { type: boolean }
+        tooFew: { type: boolean, description: Under 10 judged gists the counts say nothing }
+        failed: { type: integer, description: Gists that could not be judged. They are in no other count }
+        default: { $ref: '#/components/schemas/CheckCounts' }
+        current: { $ref: '#/components/schemas/CheckCounts' }
+        wrongSkips: { type: integer }
+        wrongSkipsMarkedClose: { type: integer }
+        differences:
+          type: array
+          items: { $ref: '#/components/schemas/CheckDifference' }
+    CheckCounts:
+      type: object
+      description: On how many of how many gists the verdict is the same as the owner's
+      required: [agreed, of, byVerdict, watchedAgreed, watchedOf]
+      properties:
+        agreed: { type: integer }
+        of: { type: integer }
+        byVerdict: { $ref: '#/components/schemas/CountsByVerdict' }
+        watchedAgreed: { type: integer }
+        watchedOf: { type: integer }
+    CountsByVerdict:
+      type: object
+      required: [watch, skim, skip]
+      properties:
+        watch: { $ref: '#/components/schemas/CheckCount' }
+        skim: { $ref: '#/components/schemas/CheckCount' }
+        skip: { $ref: '#/components/schemas/CheckCount' }
+    CheckCount:
+      type: object
+      required: [agreed, of]
+      properties:
+        agreed: { type: integer }
+        of: { type: integer }
+    CheckDifference:
+      type: object
+      required: [ratingId, videoUrl, ownersVerdict, verdict, closeCall]
+      properties:
+        ratingId: { type: string }
+        itemId: { type: [string, 'null'], description: Null for a deleted gist }
+        title: { type: [string, 'null'] }
+        videoUrl: { type: string, format: uri }
+        ownersVerdict: { type: string, enum: [watch, skim, skip] }
+        verdict: { type: string, enum: [watch, skim, skip] }
+        closeCall: { type: boolean }
+    Suggested:
+      type: object
+      required: [verdict, reason]
+      properties:
+        verdict: { type: string, enum: [watch, skim, skip] }
+        reason: { type: string }
+    Rating:
+      type: object
+      required: [id, videoUrl, contentKind, verdict, reasons, watched, ratedAt]
+      properties:
+        id: { type: string }
+        itemId: { type: [string, 'null'], description: Null when the gist was deleted and only the rating kept }
+        title: { type: [string, 'null'] }
+        videoUrl: { type: string }
+        maker: { type: [string, 'null'], description: The channel }
+        contentKind: { type: string, enum: [video] }
+        durationSeconds: { type: [integer, 'null'] }
+        verdict: { type: string, enum: [watch, skim, skip] }
+        reasons:
+          type: array
+          items: { $ref: '#/components/schemas/RatingReason' }
+        words: { type: [string, 'null'] }
+        watched: { type: boolean }
+        suggested: { oneOf: [ { $ref: '#/components/schemas/Suggested' }, { type: 'null' } ] }
+        ratedAt: { type: string, format: date-time }
     Gist:
       type: object
-      required: [language, tldr, keyPoints, verdict, verdictReason, audience, completeness, captions, provider, model]
+      required: [language, tldr, keyPoints, suggestionState, audience, completeness, captions, provider, model]
       properties:
         language: { type: string }
         tldr: { type: string }
@@ -236,8 +630,14 @@ components:
           minItems: 1
           maxItems: 12
           items: { $ref: '#/components/schemas/KeyPoint' }
-        verdict: { type: string, enum: [watch, skim, skip] }
-        verdictReason: { type: string }
+        additions:
+          description: 'What watching adds beyond the gist. Null: never made (a gist from v0.1.0). Empty: watching adds nothing'
+          type: [array, 'null']
+          maxItems: 12
+          items: { $ref: '#/components/schemas/Addition' }
+        suggestion: { oneOf: [ { $ref: '#/components/schemas/Suggestion' }, { type: 'null' } ] }
+        suggestionState: { type: string, enum: [ready, pending, failed] }
+        rating: { oneOf: [ { $ref: '#/components/schemas/Rating' }, { type: 'null' } ] }
         audience: { type: string }
         completeness: { type: string, enum: [full, partial] }
         uncoveredRanges:

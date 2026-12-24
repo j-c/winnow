@@ -80,6 +80,18 @@ public sealed class InMemoryItemRepository : IItemRepository
         }
     }
 
+    /// <summary>When each item was marked as watched. Items here do not carry the mark themselves: only the database writes it.</summary>
+    public Dictionary<string, DateTimeOffset?> Watched { get; } = [];
+
+    public Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken, bool evenIfRemoved = false)
+    {
+        lock (_gate)
+        {
+            Watched[id] = at;
+            return Task.FromResult(_items.ContainsKey(id));
+        }
+    }
+
     public Task<bool> DeleteAsync(string id, CancellationToken cancellationToken)
     {
         lock (_gate)
@@ -116,6 +128,15 @@ public sealed class InMemoryItemRepository : IItemRepository
         }
 
         return Task.CompletedTask;
+    }
+
+    public Task SaveAdditionsAsync(Gist gist, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            // The stored gist is the same object, so it has them already.
+            return _gists.ContainsKey(gist.ItemId) ? Task.CompletedTask : throw new InvalidOperationException($"No gist for item {gist.ItemId}.");
+        }
     }
 
     public Task<Gist?> GetGistAsync(string itemId, CancellationToken cancellationToken)

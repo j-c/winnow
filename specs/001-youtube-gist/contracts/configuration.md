@@ -72,9 +72,10 @@ Providers are named (any name). Tasks refer to providers by name.
 | `Llm:Tasks:gist:Provider` | yes | Provider name |
 | `Llm:Tasks:gist:Model` | yes | Model identifier as the provider expects it (on Azure, the deployment name) |
 | `Llm:Tasks:gist:InputTokenLimit` | yes | Used for sectioning (FR-015a) |
-| `Llm:Tasks:gist:MaxOutputTokens` | no | Default `2000` |
+| `Llm:Tasks:gist:MaxOutputTokens` | no | Default `4000` (`2000` before spec 003) |
 | `Llm:Tasks:gist:StructuredOutput` | no | `native` (default) or `prompt` |
 | `Llm:Tasks:section-summary:*` | no | Same keys as above; falls back to `gist` |
+| `Llm:Tasks:verdict:*`, `Llm:Tasks:additions:*` | no | Spec 003. Same keys as above; fall back to `gist` |
 | `Llm:CharsPerToken` | no | Default `3.0`; conservative estimate used only for sectioning |
 
 ### Example: Azure model inference (Microsoft Foundry)

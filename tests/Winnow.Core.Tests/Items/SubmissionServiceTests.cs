@@ -109,6 +109,8 @@ public sealed class SubmissionServiceTests
 
         public Task<IReadOnlyList<Item>> ListUnfinishedAsync(CancellationToken cancellationToken) => inner.ListUnfinishedAsync(cancellationToken);
 
+        public Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken, bool evenIfRemoved = false) => inner.SetWatchedAsync(id, at, cancellationToken, evenIfRemoved);
+
         public Task<bool> DeleteAsync(string id, CancellationToken cancellationToken) => inner.DeleteAsync(id, cancellationToken);
 
         public Task SaveTranscriptAsync(Winnow.Core.Transcripts.Transcript transcript, CancellationToken cancellationToken) => inner.SaveTranscriptAsync(transcript, cancellationToken);
@@ -116,6 +118,8 @@ public sealed class SubmissionServiceTests
         public Task<Winnow.Core.Transcripts.Transcript?> GetTranscriptAsync(string itemId, CancellationToken cancellationToken) => inner.GetTranscriptAsync(itemId, cancellationToken);
 
         public Task SaveGistAsync(Winnow.Core.Gists.Gist gist, CancellationToken cancellationToken) => inner.SaveGistAsync(gist, cancellationToken);
+
+        public Task SaveAdditionsAsync(Winnow.Core.Gists.Gist gist, CancellationToken cancellationToken) => inner.SaveAdditionsAsync(gist, cancellationToken);
 
         public Task<Winnow.Core.Gists.Gist?> GetGistAsync(string itemId, CancellationToken cancellationToken) => inner.GetGistAsync(itemId, cancellationToken);
     }

@@ -5,16 +5,18 @@ using Winnow.Core.Transcripts;
 namespace Winnow.Core.Gists;
 
 /// <param name="KeyPoints">Key points that passed: timestamps snapped, unverifiable quotes removed.</param>
-/// <param name="NeedsRetry">Too few key points survived (or a Skim has no jump target left): ask the model again.</param>
-/// <param name="MissingJumpTarget">The key points are fine, but the verdict is Skim and none of them is marked as worth jumping to.</param>
+/// <param name="NeedsRetry">Too few key points survived: ask the model again.</param>
 /// <param name="Notes">Human-readable record of what was changed, for the job log. Never contains transcript text.</param>
 public sealed record FaithfulnessResult(
     IReadOnlyList<KeyPointDraft> KeyPoints,
     int DroppedKeyPoints,
     int RemovedQuotes,
     bool NeedsRetry,
-    bool MissingJumpTarget,
     IReadOnlyList<string> Notes);
+
+/// <param name="Additions">The parts that passed, in order, their starts snapped to captions.</param>
+/// <param name="Notes">Human-readable record of what was dropped, for the job log. Never contains the text of a part.</param>
+public sealed record AdditionsCheck(IReadOnlyList<Addition> Additions, IReadOnlyList<string> Notes);
 
 /// <summary>
 /// Deterministic checks on model output before it is stored (Principle IV, FR-013, FR-014, research R5).
@@ -24,12 +26,11 @@ public static class FaithfulnessChecker
 {
     public static FaithfulnessResult Check(
         IReadOnlyList<KeyPointDraft> drafts,
-        Verdict verdict,
         IReadOnlyList<TranscriptSegment> segments,
         int? durationSeconds,
         int toleranceSeconds)
     {
-        var limit = durationSeconds ?? (int)Math.Ceiling(segments.Count == 0 ? 0 : segments.Max(s => s.EndSeconds));
+        var limit = Limit(segments, durationSeconds);
         var normalisedTranscript = Normalise(string.Join(' ', segments.Select(s => s.Text)));
         var kept = new List<KeyPointDraft>();
         var notes = new List<string>();
@@ -69,18 +70,63 @@ public static class FaithfulnessChecker
                 }
             }
 
-            kept.Add(draft with { StartSeconds = snapped.Value, Quote = quote, WorthJumpingTo = verdict == Verdict.Skim && draft.WorthJumpingTo });
+            kept.Add(draft with { StartSeconds = snapped.Value, Quote = quote });
         }
 
-        var tooFew = kept.Count < Gist.MinimumKeyPoints(durationSeconds);
-        var missingJumpTarget = !tooFew && verdict == Verdict.Skim && !kept.Any(k => k.WorthJumpingTo);
-        if (missingJumpTarget)
-        {
-            notes.Add("The verdict is skim, but no remaining key point is marked as worth jumping to.");
-        }
-
-        return new FaithfulnessResult(kept, dropped, removedQuotes, tooFew || missingJumpTarget, missingJumpTarget, notes);
+        return new FaithfulnessResult(kept, dropped, removedQuotes, kept.Count < Gist.MinimumKeyPoints(durationSeconds), notes);
     }
+
+    /// <summary>
+    /// The same for what watching adds (003 FR-011): a part that does not start at a caption, that lies in a range the gist does not
+    /// cover, or that has no usable text or kind is dropped. None left is a valid answer.
+    /// </summary>
+    public static AdditionsCheck CheckAdditions(
+        IReadOnlyList<AdditionOutput> additions,
+        IReadOnlyList<TranscriptSegment> segments,
+        int? durationSeconds,
+        int toleranceSeconds,
+        IReadOnlyList<TimeRange> uncovered)
+    {
+        var limit = Limit(segments, durationSeconds);
+        var kept = new List<Addition>();
+        var notes = new List<string>();
+        foreach (var addition in additions)
+        {
+            var text = addition.What?.Trim() ?? string.Empty;
+            if (text.Length is 0 or > Addition.MaxTextLength || Kind(addition.Kind) is not { } kind)
+            {
+                notes.Add($"Dropped an addition at {addition.StartSeconds}s: no usable text or kind.");
+                continue;
+            }
+
+            var inside = addition.StartSeconds >= 0 && addition.StartSeconds < limit;
+            if (!inside || Snap(addition.StartSeconds, segments, toleranceSeconds) is not { } start || start >= limit)
+            {
+                notes.Add($"Dropped an addition at {addition.StartSeconds}s: not at a caption of the video.");
+                continue;
+            }
+
+            if (uncovered.Any(r => start >= r.StartSeconds && start < r.EndSeconds))
+            {
+                notes.Add($"Dropped an addition at {start}s: the gist does not cover that part.");
+                continue;
+            }
+
+            kept.Add(new Addition(start, text, kind));
+        }
+
+        return new AdditionsCheck([.. kept.OrderBy(a => a.StartSeconds).Take(Addition.MaxCount)], notes);
+    }
+
+    private static AdditionKind? Kind(string? kind) => kind switch
+    {
+        "substance" => AdditionKind.Substance,
+        "filler" => AdditionKind.Filler,
+        _ => null,
+    };
+
+    private static int Limit(IReadOnlyList<TranscriptSegment> segments, int? durationSeconds) =>
+        durationSeconds ?? (int)Math.Ceiling(segments.Count == 0 ? 0 : segments.Max(s => s.EndSeconds));
 
     /// <summary>Start (whole seconds) of the nearest caption within the tolerance; the earlier one on a tie.</summary>
     private static int? Snap(int seconds, IReadOnlyList<TranscriptSegment> segments, int tolerance)

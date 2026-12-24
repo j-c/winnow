@@ -13,13 +13,15 @@ public interface ILlmClient
 /// <param name="Task">Configured task name, e.g. <c>gist</c> or <c>section-summary</c>.</param>
 /// <param name="ItemId">The item being processed, for the usage record.</param>
 /// <param name="OutputSchemaJson">JSON Schema the output must satisfy.</param>
+/// <param name="CheckId">The check of the owner's taste that needs the call, for the usage record.</param>
 public sealed record LlmRequest(
     string Task,
     string SystemPrompt,
     string UserContent,
     string OutputSchemaJson,
     string? ItemId = null,
-    int? MaxOutputTokens = null);
+    int? MaxOutputTokens = null,
+    string? CheckId = null);
 
 public enum LlmErrorKind
 {

@@ -35,12 +35,11 @@ public sealed partial class US3_LibraryTests : IDisposable
         TranscriptKind.Human,
         [.. Enumerable.Range(0, 60).Select(i => new TranscriptSegment(i * 10, 10, $"this is spoken sentence number {i} about the topic at hand"))]);
 
-    private static GistOutput Gist(string verdict = "watch") => new(
+    private static GistOutput Gist() => new(
         "A summary.",
-        [new KeyPointOutput("one", 0, null, false), new KeyPointOutput("two", 200, null, false), new KeyPointOutput("three", 400, null, verdict == "skim")],
-        verdict,
-        "reason",
-        "audience");
+        [new KeyPointOutput("one", 0, null), new KeyPointOutput("two", 200, null), new KeyPointOutput("three", 400, null)],
+        "audience",
+        []);
 
     private async Task<string> ProcessAsync(string video, string title, string channel = "A Channel", string verdict = "watch", bool gated = false)
     {
@@ -54,7 +53,7 @@ public sealed partial class US3_LibraryTests : IDisposable
 
             return CaptionResult.Success(content);
         });
-        _app.Llm.Returns(Gist(verdict));
+        _app.Llm.Returns(Gist()).ReturnsVerdict(verdict, "reason", jumpTo: verdict == "skim" ? ["K3"] : []);
         var id = (await _browser.SubmitLinkAsync($"https://youtu.be/{video}", Ct)).ItemIdFromRedirect();
         if (!gated)
         {

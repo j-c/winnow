@@ -6,4 +6,7 @@ namespace Winnow.Core.Abstractions;
 public interface IItemProcessor
 {
     Task ProcessAsync(Item item, CancellationToken cancellationToken);
+
+    /// <summary>Makes the suggestion of a finished item again (003 FR-017).</summary>
+    Task SuggestAgainAsync(Item item, CancellationToken cancellationToken);
 }

@@ -65,6 +65,45 @@ public sealed class ItemQueue(IDbContextFactory<WinnowDbContext> factory, TimePr
         return null;
     }
 
+    public async Task<Item?> ClaimNextSuggestionAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < MaxClaimAttempts; attempt++)
+        {
+            var now = clock.GetUtcNow();
+            await using var db = await factory.CreateDbContextAsync(cancellationToken);
+            var candidate = await db.Items.AsNoTracking()
+                .Where(i => i.Status == ItemStatus.Done && i.SuggestionState == SuggestionState.Pending
+                    && (i.LeaseExpiresAt == null || i.LeaseExpiresAt <= now))
+                .OrderBy(i => i.UpdatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (candidate is null)
+            {
+                return null;
+            }
+
+            var priorUpdatedAt = candidate.UpdatedAt;
+            var priorLeaseExpiresAt = candidate.LeaseExpiresAt;
+            candidate.ClaimSuggestion(workerId, now + leaseDuration, now);
+
+            var expires = candidate.LeaseExpiresAt;
+            var won = await db.Items
+                .Where(i => i.Id == candidate.Id && i.Status == ItemStatus.Done && i.SuggestionState == SuggestionState.Pending
+                    && i.UpdatedAt == priorUpdatedAt && i.LeaseExpiresAt == priorLeaseExpiresAt)
+                .ExecuteUpdateAsync(
+                    set => set
+                        .SetProperty(i => i.LeaseOwner, workerId)
+                        .SetProperty(i => i.LeaseExpiresAt, expires)
+                        .SetProperty(i => i.UpdatedAt, now),
+                    cancellationToken);
+            if (won == 1)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
     public async Task<DateTimeOffset?> GetNextDueAtAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
@@ -74,7 +113,8 @@ public sealed class ItemQueue(IDbContextFactory<WinnowDbContext> factory, TimePr
             .Where(i => i.Status == ItemStatus.Queued && i.NextAttemptAt != null && i.NextAttemptAt > now)
             .MinAsync(i => i.NextAttemptAt, cancellationToken);
         var lease = await db.Items.AsNoTracking()
-            .Where(i => (i.Status == ItemStatus.FetchingCaptions || i.Status == ItemStatus.Summarising)
+            .Where(i => (i.Status == ItemStatus.FetchingCaptions || i.Status == ItemStatus.Summarising
+                    || (i.Status == ItemStatus.Done && i.SuggestionState == SuggestionState.Pending))
                 && i.LeaseExpiresAt != null && i.LeaseExpiresAt > now)
             .MinAsync(i => i.LeaseExpiresAt, cancellationToken);
 
@@ -92,7 +132,8 @@ public sealed class ItemQueue(IDbContextFactory<WinnowDbContext> factory, TimePr
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var renewed = await db.Items
             .Where(i => i.Id == itemId && i.LeaseOwner == workerId
-                && (i.Status == ItemStatus.FetchingCaptions || i.Status == ItemStatus.Summarising))
+                && (i.Status == ItemStatus.FetchingCaptions || i.Status == ItemStatus.Summarising
+                    || (i.Status == ItemStatus.Done && i.SuggestionState == SuggestionState.Pending)))
             .ExecuteUpdateAsync(set => set.SetProperty(i => i.LeaseExpiresAt, leaseExpiresAt), cancellationToken);
         return renewed == 1;
     }
@@ -101,6 +142,10 @@ public sealed class ItemQueue(IDbContextFactory<WinnowDbContext> factory, TimePr
     {
         var now = clock.GetUtcNow();
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await db.Items
+            .Where(i => i.Status == ItemStatus.Done && i.SuggestionState == SuggestionState.Pending && i.LeaseOwner != null)
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(i => i.LeaseOwner, (string?)null).SetProperty(i => i.LeaseExpiresAt, (DateTimeOffset?)null), cancellationToken);
         var ids = await db.Items.AsNoTracking()
             .Where(i => i.Status == ItemStatus.FetchingCaptions || i.Status == ItemStatus.Summarising)
             .Select(i => i.Id)

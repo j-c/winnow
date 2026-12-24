@@ -37,10 +37,9 @@ public sealed class US1_MobileGistTests : IAsyncLifetime
         var starts = new[] { 0, n / 4, n / 2, 3 * n / 4 }.Select(i => (int)Math.Floor(content.Segments[i].StartSeconds)).ToArray();
         _app.Llm.Returns(new GistOutput(
             "A talk about creativity in schools.",
-            [.. starts.Select((s, i) => new KeyPointOutput($"Key point {i + 1}", s, null, false))],
-            "watch",
-            "Worth the time.",
-            "Teachers."));
+            [.. starts.Select((s, i) => new KeyPointOutput($"Key point {i + 1}", s, null))],
+            "Teachers.",
+            []));
         _app.UseKestrel(0);
         _app.StartServer();
     }

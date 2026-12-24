@@ -16,6 +16,10 @@
 </head>
 <body hx-ext="sse" hx-headers='{"RequestVerificationToken": "@csrf"}'>
   <header class="site-header"><a class="brand" href="/">Winnow</a>
+    @if (ViewContext.RouteData.Values["page"] is string current && !current.StartsWith("/Account/", StringComparison.Ordinal))
+    {
+        <nav><a href="/taste">Taste</a></nav>
+    }
     @if (User.Identity?.IsAuthenticated == true)
     {
         <form method="post" asp-page="/Account/Logout" class="signout"><button type="submit" class="link">Sign out</button></form>
@@ -23,6 +27,8 @@
   </header>
   <main class="site-main">@RenderBody()</main>
   <script src="~/js/session.js" asp-append-version="true"></script>
+  <script src="~/js/opened.js" asp-append-version="true"></script>
+  <script src="~/js/typing.js" asp-append-version="true"></script>
   @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

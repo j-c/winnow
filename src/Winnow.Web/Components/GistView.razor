@@ -2,19 +2,16 @@
     <h2 class="visually-hidden">Gist</h2>
     <p class="tldr">@Gist.Tldr</p>
 
-    <aside class="verdict" aria-label="Suggestion">
-        <p>Suggestion: <strong>@Display.VerdictLabel(Gist.Verdict)</strong> — @Gist.VerdictReason</p>
-        <p class="audience muted">Best for: @Gist.Audience</p>
-    </aside>
+    <VerdictView Gist="Gist" Item="Item" Suggestion="Suggestion" Rating="Rating" Token="@Token" />
 
     <h3>Key points</h3>
     <ol class="key-points">
         @foreach (var point in Gist.KeyPoints)
         {
             <li id="kp-@point.Ordinal">
-                <a class="time" href="@point.VideoUrl(video)" rel="noopener noreferrer" target="_blank" aria-label="Open the video at @Display.Clock(point.StartSeconds)">@Display.Clock(point.StartSeconds)</a>
+                <a class="time" href="@point.VideoUrl(video)" data-opens="@Item.Id" rel="noopener noreferrer" target="_blank" aria-label="Open the video at @Display.Clock(point.StartSeconds)">@Display.Clock(point.StartSeconds)</a>
                 <span class="kp-text">@point.Text</span>
-                @if (point.WorthJumpingTo)
+                @if (Suggestion?.MarksKeyPoint(point.Ordinal) == true)
                 {
                     <span class="badge">worth jumping to</span>
                 }
@@ -26,6 +23,11 @@
             </li>
         }
     </ol>
+
+    @if (Gist.Additions is { } additions)
+    {
+        <AdditionsView Item="Item" Additions="additions" Suggestion="Suggestion" />
+    }
 
     @if (Gist.Completeness == Completeness.Partial)
     {
@@ -41,12 +43,30 @@
     }
 
     <p class="muted small">Gist by @Gist.Model (@Gist.Provider) in @Display.Language(Gist.Language).</p>
+    @if (Suggestion is not null)
+    {
+        <BasisView Suggestion="Suggestion" Basis="Basis" />
+    }
+    @if (Item.SuggestionState == SuggestionState.Ready)
+    {
+        <p class="small"><a class="again" href="/items/@Item.Id/suggestion" hx-post="/items/@Item.Id/suggestion" hx-swap="none">Suggest again</a></p>
+    }
 </section>
 
 @code {
     [Parameter, EditorRequired] public Gist Gist { get; set; } = default!;
 
     [Parameter, EditorRequired] public Item Item { get; set; } = default!;
+
+    /// <summary>Winnow's current suggestion; null when none could be made.</summary>
+    [Parameter] public Suggestion? Suggestion { get; set; }
+
+    [Parameter] public Rating? Rating { get; set; }
+
+    [Parameter] public SuggestionBasis? Basis { get; set; }
+
+    /// <summary>The antiforgery token, on a page that was requested as a whole: then the rating form works without JavaScript.</summary>
+    [Parameter] public string? Token { get; set; }
 
     /// <summary>Set by the page when it knows how the captions were produced.</summary>
     [Parameter] public string? CaptionNote { get; set; }

@@ -55,10 +55,9 @@ public sealed class US2_BatchSubmitTests : IAsyncLifetime
 
     private static GistOutput Gist() => new(
         "A gist.",
-        [new KeyPointOutput("one", 0, null, false), new KeyPointOutput("two", 200, null, false), new KeyPointOutput("three", 400, null, false)],
-        "watch",
-        "Worth it.",
-        "Anyone.");
+        [new KeyPointOutput("one", 0, null), new KeyPointOutput("two", 200, null), new KeyPointOutput("three", 400, null)],
+        "Anyone.",
+        []);
 
     private static async Task SubmitAsync(IPage page, string video)
     {

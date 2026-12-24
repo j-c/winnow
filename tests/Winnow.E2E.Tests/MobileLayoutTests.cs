@@ -35,10 +35,10 @@ public sealed class MobileLayoutTests : IAsyncLifetime
         _open.Captions.For(Failed, CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language, so there is nothing to summarise."));
         _open.Llm.Returns(new GistOutput(
             "A talk about creativity in schools, with a long enough summary to wrap onto several lines on a narrow phone screen.",
-            [.. new[] { 0, n / 4, n / 2, 3 * n / 4 }.Select((p, i) => new KeyPointOutput($"Key point number {i + 1} with a reasonably long description so that it wraps", (int)content.Segments[p].StartSeconds, null, i == 2))],
-            "skim",
-            "It is thoughtful but long.",
-            "Teachers and parents."));
+            [.. new[] { 0, n / 4, n / 2, 3 * n / 4 }.Select((p, i) => new KeyPointOutput($"Key point number {i + 1} with a reasonably long description so that it wraps", (int)content.Segments[p].StartSeconds, null))],
+            "Teachers and parents.",
+            []));
+        _open.Llm.ReturnsVerdict("skim", "It is thoughtful but long.", jumpTo: "K3");
         _open.UseKestrel(0);
         _open.StartServer();
         _login.UseKestrel(0);

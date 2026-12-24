@@ -9,7 +9,7 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 
 | | Idea | State |
 |---|---|---|
-| 1 | [Learning the owner's taste](#learning-the-owners-taste) | Probably next |
+| 1 | [Learning the owner's taste](#learning-the-owners-taste) | Has a spec: [003](../specs/003-owner-taste/spec.md) |
 | 2 | [Web pages, then papers](#more-kinds-of-content) | After 1, which does not depend on it |
 | 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Research before a spec |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
@@ -20,52 +20,13 @@ service](#yt-dlp-as-a-separate-service). Parked: [following channels](#following
 
 ## Learning the owner's taste
 
-**Why.** The watch / skim / skip suggestion should learn from the suggestions the owner overrides. Today one taste is written into the
-prompt inside the app (`gist.system.txt`: useful information, not entertainment alone), so every Winnow has the same one, and changing it
-needs a new build.
+Has a spec: [003](../specs/003-owner-taste/spec.md). Left for later:
 
-**Scope to consider**
-
-1. **Overrides**: on a gist, say what the verdict should have been, with an optional reason. Agreeing counts too.
-2. **Taste as the owner's data**: the description of what is worth their time moves out of the prompt and into something the owner can read,
-   correct, export and reset.
-3. **A verdict step of its own**: one call writes the gist and the verdict today. Splitting them keeps the owner's taste away from
-   the facts, and a verdict can be redone without a new gist.
-4. **Learning from overrides**: give the model the taste description and the most relevant past overrides. No model training, so it works with
-   every provider.
-5. **Showing that it helps**: replay the rated items and show how often the verdict agrees, before and after.
-
-Works from what any gist has (TL;DR, key points, audience) and not from video details, so that other kinds of content can use it later. The
-kind of content and the time it takes are recorded with each override: ten minutes of reading and an hour of video are different decisions.
-
-**Open questions**
-
-- A wrong "skip" is never corrected if the owner does not open the video. Should some skips be put up for checking?
-- How many overrides are needed before they help, and which ones are relevant to a new item?
-
-The constitution has the rules for this since v1.4.0: Principle II (one taste per copy), IV (taste never changes the gist) and VI (taste is
-the owner's data).
-
-**What is known (2026-12-13).** Four test videos with an expected verdict, 25 runs for each model and prompt:
-
-| Verdicts as expected | Prompt in use | Reworded prompt |
-|---|---|---|
-| `gpt-6.1-sol` | 25 | 25 |
-| Claude Haiku 5.5 | 22 | 23 |
-| Claude Sonnet 5.5 | 14 | 21 |
-| Claude Opus 5.5 | 14 | 19 |
-
-So wording explains much of the difference between models, but not all of it, and it trades one video for another: the rewording
-fixed a "watch" (Opus 0 to 9 of 10, Sonnet 1 to 10 of 10) and made both models skip a video that should be "skim"
-(Opus 4 to 0 of 5, Sonnet 3 to 1 of 5). A larger or dearer model did not match better. The reworded prompt was tried on the same four videos
-it was written for; it needs others before it is used. Its changes to `gist.system.txt`:
-
-- "watch", added: *An introduction, personal stories and a closing are normal and are no reason to choose "skim": if useful key
-  points are spread over most of the video's length, choose "watch".*
-- "skim", added: the useful parts *together take clearly less than half of the video*.
-- Attribution, added: *When someone asks for a score or opinion and an answer follows, the captions do not show who answered: write
-  "it gets 3 out of 10", not "he gives it 3".* Claude Sonnet 5.5 still credited the wrong
-  speaker in most runs; Claude Opus 5.5 did not with either prompt.
+- **Wrong skips.** A Skip that is wrong is only corrected if the owner opens the video. Winnow marks close calls, and the check counts how many wrong
+  Skips had the mark. If that helps too little, a few Skips could be put up for checking.
+- **Which ratings to use beyond the limit.** Today: same channel, then similar length, then newest. What the owner's own check shows may suggest
+  something better.
+- **Bringing an export back in.** The export can be read without Winnow, but Winnow cannot import it.
 
 ## More kinds of content
 
@@ -88,6 +49,14 @@ choice of UI technology.
 
 Design research for the redesign (2026-12-21): [docs/design/interface-redesign](./design/interface-redesign/README.md), with mockups.
 
+From spec 003, for the redesign:
+
+- **What watching adds** needs a place in the gist column and in the phone's watch view. The mockups do not have it yet.
+- A Skim can now mark parts of what watching adds as well as key points, so "play the marked points" and the marker strip have to include both.
+- **Watched**: a player in Winnow sets the mark only after more than 3 seconds of playback, with the number of seconds as a setting (003 FR-005a).
+  Opening the video on YouTube sets it at once, as today.
+- The rating can be shown a second time at the end of a video; it is one component.
+
 ## Sharing from a phone
 
 Send a video to Winnow from the YouTube app's share menu, without copying a link. Worth doing if the owner often finds that they want to add
@@ -98,6 +67,27 @@ videos from a phone. The phone has to be able to reach Winnow.
 Today the model is deployer configuration. Let the owner switch between equivalent models, with optional prompt wording per model, and
 compare a candidate on the rated items before switching. Follows from [learning the owner's taste](#learning-the-owners-taste), which provides the
 rated items.
+
+**What is known (2026-12-13, with the prompt of v0.1.0, which wrote the gist and the verdict in one call).** Four test videos with an expected verdict, 25 runs for each model and prompt:
+
+| Verdicts as expected | Prompt in use | Reworded prompt |
+|---|---|---|
+| `gpt-6.1-sol` | 25 | 25 |
+| Claude Haiku 5.5 | 22 | 23 |
+| Claude Sonnet 5.5 | 14 | 21 |
+| Claude Opus 5.5 | 14 | 19 |
+
+So wording explains much of the difference between models, but not all of it, and it trades one video for another: the rewording
+fixed a "watch" (Opus 0 to 9 of 10, Sonnet 1 to 10 of 10) and made both models skip a video that should be "skim"
+(Opus 4 to 0 of 5, Sonnet 3 to 1 of 5). A larger or dearer model did not match better. The reworded prompt was tried on the same four videos
+it was written for; it needs others before it is used. Its changes to `gist.system.txt`:
+
+- "watch", added: *An introduction, personal stories and a closing are normal and are no reason to choose "skim": if useful key
+  points are spread over most of the video's length, choose "watch".*
+- "skim", added: the useful parts *together take clearly less than half of the video*.
+- Attribution, added: *When someone asks for a score or opinion and an answer follows, the captions do not show who answered: write
+  "it gets 3 out of 10", not "he gives it 3".* Claude Sonnet 5.5 still credited the wrong
+  speaker in most runs; Claude Opus 5.5 did not with either prompt.
 
 ## Topic brief
 

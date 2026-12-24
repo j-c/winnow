@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Options;
+using Winnow.Core.Gists;
 using Winnow.Core.Llm;
+using Winnow.Core.Taste;
 using Winnow.Infrastructure.Configuration;
 
 namespace Winnow.Infrastructure.Llm;
@@ -9,7 +11,10 @@ public sealed class LlmTaskResolver(IOptions<LlmOptions> options) : ILlmTaskCata
 {
     private const string Gist = "gist";
 
-    /// <summary>The configured task; <c>section-summary</c> falls back to <c>gist</c> when it is not set.</summary>
+    /// <summary>Tasks that use the settings of <c>gist</c> when they have none of their own.</summary>
+    private static readonly string[] Optional = ["section-summary", VerdictMaker.TaskName, AdditionsWriter.TaskName];
+
+    /// <summary>The configured task, or <c>gist</c> for an optional one that is not set.</summary>
     public LlmTaskInfo Get(string task)
     {
         var (_, configured) = Resolve(task);
@@ -21,7 +26,7 @@ public sealed class LlmTaskResolver(IOptions<LlmOptions> options) : ILlmTaskCata
         var llm = options.Value;
         if (!llm.Tasks.TryGetValue(task, out var configured))
         {
-            if (task != "section-summary" || !llm.Tasks.TryGetValue(Gist, out configured))
+            if (!Optional.Contains(task) || !llm.Tasks.TryGetValue(Gist, out configured))
             {
                 throw new ArgumentException($"LLM task '{task}' is not configured.", nameof(task));
             }

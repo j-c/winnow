@@ -86,6 +86,7 @@ public abstract partial class StructuredLlmClient(
         {
             Id = ids.NewId(),
             ItemId = request.ItemId,
+            CheckId = request.CheckId,
             Task = request.Task,
             Provider = providerName,
             Model = task.Model!,

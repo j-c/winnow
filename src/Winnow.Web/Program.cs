@@ -50,6 +50,8 @@ builder.Services.AddWinnowProcessing();
 builder.Services.AddSingleton<FragmentRenderer>();
 builder.Services.AddSingleton<ItemViewLoader>();
 builder.Services.AddSingleton<LibraryPageLoader>();
+builder.Services.AddSingleton<RatingsPageLoader>();
+builder.Services.AddSingleton<CheckViewLoader>();
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
@@ -72,6 +74,7 @@ app.MapHealth();
 app.MapEvents();
 app.MapItemFragments();
 app.MapItemsApi();
+app.MapTaste();
 app.MapOpenApi("/openapi/v1.json");
 app.MapRazorPages();
 await app.RunAsync();

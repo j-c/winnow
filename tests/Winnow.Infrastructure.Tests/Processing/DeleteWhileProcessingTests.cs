@@ -4,6 +4,7 @@ using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 using Winnow.Infrastructure.Configuration;
 using Winnow.Infrastructure.Processing;
@@ -43,21 +44,30 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
 
     private static GistOutput Gist() => new(
         "Summary.",
-        [new KeyPointOutput("a", 0, null, false), new KeyPointOutput("b", 200, null, false), new KeyPointOutput("c", 400, null, false)],
-        "watch",
-        "reason",
-        "audience");
+        [new KeyPointOutput("a", 0, null), new KeyPointOutput("b", 200, null), new KeyPointOutput("c", 400, null)],
+        "audience",
+        []);
 
     private ItemProcessor Processor() => new(
         _db.Repository,
         _captions,
         new GistPipeline(_llm, new Catalog(), new GistPipelineSettings("en", 15, 3.0), _db.Clock, NullLogger<GistPipeline>.Instance),
+        Suggestions(),
+        _db.Taste,
         _events,
         new ItemProcessorSettings(20),
         _db.Clock,
         NullLogger<ItemProcessor>.Instance);
 
-    private DeleteService Deletes() => new(_db.Repository, _registry, _events);
+    private SuggestionService Suggestions()
+    {
+        var settings = new GistPipelineSettings("en", 15, 3.0);
+        return new SuggestionService(
+            _db.Repository, _db.Taste, new AdditionsWriter(_llm, new Catalog(), settings, NullLogger<AdditionsWriter>.Instance), new VerdictMaker(_llm, new Catalog()),
+            new TasteDescriptionService(_db.Taste, _db.Clock), _db.Ids, new ProcessingSignal(_db.Clock), _events, new SuggestionSettings([]), _db.Clock, NullLogger<SuggestionService>.Instance);
+    }
+
+    private DeleteService Deletes() => new(_db.Repository, _db.Taste, _registry, _events, _db.Clock);
 
     private ProcessingWorker Worker() => new(
         "worker-1", _db.Queue, Processor(), new ProcessingSignal(_db.Clock), new WinnowOptions(), _db.Clock, NullLogger<ProcessingWorker>.Instance, _registry);
@@ -90,7 +100,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         }, Ct);
         Assert.NotNull(await _db.Repository.GetGistAsync(item.Id, Ct));
 
-        var deleted = await Deletes().DeleteAsync(item.Id, Ct);
+        var deleted = await Deletes().DeleteAsync(item.Id, false, Ct);
 
         Assert.True(deleted);
         Assert.Null(await _db.Repository.GetAsync(item.Id, Ct));
@@ -105,7 +115,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
     [Fact]
     public async Task Deleting_an_unknown_item_reports_it_and_publishes_nothing()
     {
-        Assert.False(await Deletes().DeleteAsync("nope", Ct));
+        Assert.False(await Deletes().DeleteAsync("nope", false, Ct));
         Assert.Empty(_events.Changes);
     }
 
@@ -127,7 +137,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         await worker.StartAsync(Ct);
         Assert.True(inCaptions.Wait(Wait), "The worker never reached the captions.");
 
-        await Deletes().DeleteAsync(item.Id, Ct);
+        await Deletes().DeleteAsync(item.Id, false, Ct);
         release.Set();
         await worker.StopAsync(Ct);
 
@@ -151,7 +161,7 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         using var processing = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         using var tracking = _registry.Track(claimed.Id, processing);
 
-        await Deletes().DeleteAsync(item.Id, Ct);
+        await Deletes().DeleteAsync(item.Id, false, Ct);
 
         Assert.True(processing.IsCancellationRequested);
     }

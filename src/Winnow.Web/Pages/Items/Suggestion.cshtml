@@ -1,0 +1,13 @@
+@page "/items/{id}/suggestion"
+@model Winnow.Web.Pages.Items.SuggestionModel
+@{
+    ViewData["Title"] = "Suggest again";
+}
+@* Only seen without JavaScript: the link on the gist posts by itself. *@
+<h1>Make a new suggestion?</h1>
+<p><strong>@(Model.Item.Title ?? Model.Item.SubmittedUrl)</strong></p>
+<p>Winnow judges this gist again. The gist itself stays as it is.</p>
+<form method="post" class="actions">
+  <button type="submit">Suggest again</button>
+  <a class="button secondary" href="/items/@Model.Item.Id">Cancel</a>
+</form>

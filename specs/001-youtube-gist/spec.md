@@ -6,6 +6,9 @@
 
 **Status**: Implemented; what was deferred is listed in [checklists/validation.md](./checklists/validation.md)
 
+**Partly replaced by** [spec 003](../003-owner-taste/spec.md): the verdict and the marks for parts worth jumping to are no longer part of the gist
+(FR-012, FR-012a), and a verdict can be made again without deleting the item.
+
 **Input**: User description: "YouTube gist: From a mobile-first web UI or an HTTP API, I submit a YouTube video URL. Winnow fetches the video's existing captions and uses a configurable LLM (provider-agnostic, direct or via proxy) to generate a gist: a short TL;DR, key points each with a timestamp linking into the video at that moment, and a "worth watching?" signal with a brief reason. Processing runs in the background with visible status (queued, fetching captions, summarising, done, failed), and I can submit more videos while others are processing. Completed gists are stored in a browsable library (newest first) where I can reopen them. Submitting an already-processed video shows the existing gist rather than reprocessing. Videos without available captions, invalid URLs, private or unavailable videos fail with a clear reason; a gist is never produced from partial content without saying so. Single user. Authentication is optional and configured by the deployer: none (explicit opt-in, startup warning), forms login (single username/password), or any standards-compliant OIDC provider restricted to one allowed identity; when enabled, the UI and API both require it. Runs as a Docker Swarm stack behind any (or no) reverse proxy. Out of scope: audio transcription for videos without captions, saving individual highlights, other content types, API tokens / non-browser clients, export."
 
 ## Clarifications

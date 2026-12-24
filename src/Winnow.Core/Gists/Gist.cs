@@ -1,6 +1,9 @@
 namespace Winnow.Core.Gists;
 
-/// <summary>The result for a completed item (FR-012 – FR-019). Invariants are enforced on creation.</summary>
+/// <summary>
+/// What a source says (FR-012 – FR-019), never what somebody should think of it: the verdict is a <c>Suggestion</c> (003 FR-013).
+/// Invariants are enforced on creation, and nothing changes afterwards, except that an older gist can get its additions once.
+/// </summary>
 public sealed class Gist
 {
     public const int MaxKeyPoints = 12;
@@ -19,10 +22,6 @@ public sealed class Gist
 
     public string Tldr { get; private set; } = string.Empty;
 
-    public Verdict Verdict { get; private set; }
-
-    public string VerdictReason { get; private set; } = string.Empty;
-
     public string Audience { get; private set; } = string.Empty;
 
     public Completeness Completeness { get; private set; }
@@ -37,15 +36,20 @@ public sealed class Gist
 
     public IReadOnlyList<KeyPoint> KeyPoints => _keyPoints;
 
+    /// <summary>
+    /// What watching adds beyond the gist, in the order of the source. Null: never made (a gist from before spec 003).
+    /// Empty: made, and watching adds nothing (003 FR-012).
+    /// </summary>
+    public IReadOnlyList<Addition>? Additions { get; private set; }
+
     public static Gist Create(
         string itemId,
         string language,
         string tldr,
-        Verdict verdict,
-        string verdictReason,
         string audience,
         IReadOnlyList<KeyPointDraft> keyPoints,
         IReadOnlyList<TimeRange> uncoveredRanges,
+        IReadOnlyList<Addition>? additions,
         string provider,
         string model,
         DateTimeOffset createdAt,
@@ -54,12 +58,11 @@ public sealed class Gist
         ArgumentException.ThrowIfNullOrWhiteSpace(itemId);
         ArgumentException.ThrowIfNullOrWhiteSpace(language);
         ArgumentException.ThrowIfNullOrWhiteSpace(tldr);
-        ArgumentException.ThrowIfNullOrWhiteSpace(verdictReason);
         ArgumentException.ThrowIfNullOrWhiteSpace(audience);
         ArgumentException.ThrowIfNullOrWhiteSpace(provider);
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
 
-        ValidateKeyPoints(keyPoints, verdict, videoDurationSeconds);
+        ValidateKeyPoints(keyPoints, videoDurationSeconds);
         foreach (var range in uncoveredRanges)
         {
             TimeRange.Validate(range);
@@ -71,11 +74,10 @@ public sealed class Gist
             ItemId = itemId,
             Language = language,
             Tldr = tldr.Trim(),
-            Verdict = verdict,
-            VerdictReason = verdictReason.Trim(),
             Audience = audience.Trim(),
             Completeness = ranges.Count > 0 ? Completeness.Partial : Completeness.Full,
             UncoveredRanges = ranges,
+            Additions = additions is null ? null : InOrder(additions),
             Provider = provider,
             Model = model,
             CreatedAt = createdAt,
@@ -90,11 +92,22 @@ public sealed class Gist
         return gist;
     }
 
+    /// <summary>Gives a gist from before spec 003 its additions. Possible once; everything else in the gist stays as it is (003 FR-017).</summary>
+    public void AddAdditions(IReadOnlyList<Addition> additions)
+    {
+        if (Additions is not null)
+        {
+            throw new InvalidOperationException($"The gist of item {ItemId} already has its additions.");
+        }
+
+        Additions = InOrder(additions);
+    }
+
     /// <summary>Short (or unknown-length) videos need one key point; longer ones need <see cref="MinKeyPoints"/>.</summary>
     public static int MinimumKeyPoints(int? durationSeconds) =>
         durationSeconds is null or < ShortVideoSeconds ? 1 : MinKeyPoints;
 
-    private static void ValidateKeyPoints(IReadOnlyList<KeyPointDraft> keyPoints, Verdict verdict, int? durationSeconds)
+    private static void ValidateKeyPoints(IReadOnlyList<KeyPointDraft> keyPoints, int? durationSeconds)
     {
         var min = MinimumKeyPoints(durationSeconds);
         if (keyPoints.Count < min || keyPoints.Count > MaxKeyPoints)
@@ -114,16 +127,20 @@ public sealed class Gist
                 throw new ArgumentException($"Key point at {point.StartSeconds}s is outside the video.", nameof(keyPoints));
             }
         }
+    }
 
-        var flagged = keyPoints.Count(k => k.WorthJumpingTo);
-        if (verdict == Verdict.Skim && flagged == 0)
+    private static List<Addition> InOrder(IReadOnlyList<Addition> additions)
+    {
+        if (additions.Count > Addition.MaxCount)
         {
-            throw new ArgumentException("A Skim verdict needs at least one key point worth jumping to.", nameof(keyPoints));
+            throw new ArgumentException($"A gist has at most {Addition.MaxCount} additions, not {additions.Count}.", nameof(additions));
         }
 
-        if (verdict != Verdict.Skim && flagged > 0)
+        if (additions.Any(a => a.StartSeconds < 0 || string.IsNullOrWhiteSpace(a.What) || a.What.Length > Addition.MaxTextLength))
         {
-            throw new ArgumentException("Only a Skim verdict may flag key points as worth jumping to.", nameof(keyPoints));
+            throw new ArgumentException("An addition needs a start and a short text.", nameof(additions));
         }
+
+        return [.. additions.OrderBy(a => a.StartSeconds)];
     }
 }

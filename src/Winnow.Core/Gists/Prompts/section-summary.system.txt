@@ -7,6 +7,7 @@ Rules:
 - Captions rarely say who is speaking; ">>" usually marks a change of speaker. Attribute a statement, score or opinion to a particular person only when the captions make it clear; otherwise write "one speaker" or "the hosts". Never guess.
 - Keep each key point text under 250 characters and each quote under 250 characters.
 - notes: a factual summary of this part in a few sentences.
-- keyPoints: up to {{max_candidates}} candidate key points from this part, in chronological order. quote is null or text copied EXACTLY from the captions, at most one sentence. Set worthJumpingTo to false.
+- keyPoints: up to {{max_candidates}} candidate key points from this part, in chronological order. quote is null or text copied EXACTLY from the captions, at most one sentence.
+- additions: the stretches of this part that your key points do not carry, in order, at most 8, each with startSeconds copied from a bracket, a phrase of under 100 characters, and its kind: "substance" (teaches something the key points do not state) or "filler" (introductions, repetition, anecdotes without a point, asides, promotion, small talk).
 
 Reply with the JSON object only.

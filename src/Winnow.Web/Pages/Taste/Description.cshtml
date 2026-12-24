@@ -1,0 +1,9 @@
+@page "/taste/description"
+@model Winnow.Web.Pages.Taste.DescriptionModel
+@{
+    ViewData["Title"] = "Your taste";
+}
+@* Only seen when a description could not be saved: what was written is still in the field. *@
+<h1>Your taste</h1>
+<partial name="_DescriptionForm" model="Model.Form" />
+<p><a href="/taste">Cancel</a></p>

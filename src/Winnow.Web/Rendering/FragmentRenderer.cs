@@ -16,6 +16,20 @@ public sealed class FragmentRenderer(IServiceProvider services, ILoggerFactory l
     public Task<string> RenderRowAsync(ItemView view) =>
         RenderAsync<ItemRow>(new Dictionary<string, object?> { [nameof(ItemRow.View)] = view });
 
+    /// <summary>The suggestion with the owner's rating, without the rest of the gist: redrawn when the owner rates.</summary>
+    public Task<string> RenderVerdictAsync(ItemView view) =>
+        RenderAsync<VerdictView>(new Dictionary<string, object?>
+        {
+            [nameof(VerdictView.Item)] = view.Item,
+            [nameof(VerdictView.Gist)] = view.Gist,
+            [nameof(VerdictView.Suggestion)] = view.Suggestion,
+            [nameof(VerdictView.Rating)] = view.Rating,
+        });
+
+    /// <summary>The check of the owner's taste, for its live progress.</summary>
+    public Task<string> RenderCheckAsync(TasteCheckView view) =>
+        RenderAsync<CheckFragment>(new Dictionary<string, object?> { [nameof(CheckFragment.View)] = view });
+
     public Task<string> RenderTranscriptAsync(ItemView view) =>
         RenderAsync<TranscriptView>(new Dictionary<string, object?>
         {

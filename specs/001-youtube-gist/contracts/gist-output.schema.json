@@ -5,7 +5,7 @@
   "description": "Structured output requested from the LLM for the final gist (research R3). Validated, then checked for faithfulness (research R5), before it is stored.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["tldr", "keyPoints", "verdict", "verdictReason", "audience"],
+  "required": ["tldr", "keyPoints", "audience", "additions"],
   "properties": {
     "tldr": { "type": "string", "minLength": 1, "maxLength": 600 },
     "keyPoints": {
@@ -15,17 +15,28 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["text", "startSeconds", "quote", "worthJumpingTo"],
+        "required": ["text", "startSeconds", "quote"],
         "properties": {
           "text": { "type": "string", "minLength": 1, "maxLength": 300 },
           "startSeconds": { "type": "integer", "minimum": 0 },
-          "quote": { "type": ["string", "null"], "maxLength": 300 },
-          "worthJumpingTo": { "type": "boolean" }
+          "quote": { "type": ["string", "null"], "maxLength": 300 }
         }
       }
     },
-    "verdict": { "type": "string", "enum": ["watch", "skim", "skip"] },
-    "verdictReason": { "type": "string", "minLength": 1, "maxLength": 300 },
-    "audience": { "type": "string", "minLength": 1, "maxLength": 200 }
+    "audience": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "additions": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["startSeconds", "what", "kind"],
+        "properties": {
+          "startSeconds": { "type": "integer", "minimum": 0 },
+          "what": { "type": "string", "minLength": 1, "maxLength": 199 },
+          "kind": { "type": "string", "enum": ["substance", "filler"] }
+        }
+      }
+    }
   }
 }

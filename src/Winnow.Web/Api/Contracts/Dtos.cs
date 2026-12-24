@@ -24,6 +24,9 @@ public sealed record ItemSummary(
     string Status,
     Video Video,
     string? Verdict,
+    bool CloseCall,
+    string? OwnersVerdict,
+    bool Watched,
     Failure? Failure,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt);
@@ -33,6 +36,9 @@ public sealed record ItemDetail(
     string Status,
     Video Video,
     string? Verdict,
+    bool CloseCall,
+    string? OwnersVerdict,
+    bool Watched,
     Failure? Failure,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt,
@@ -42,16 +48,106 @@ public sealed record SubmitResult(bool Duplicate, ItemSummary Item);
 
 public sealed record KeyPoint(string Text, int StartSeconds, string VideoUrl, string? Quote, bool WorthJumpingTo);
 
+/// <summary>A part of the video that the gist does not carry: <c>substance</c> teaches something, <c>filler</c> adds no new point.</summary>
+public sealed record Addition(string What, int StartSeconds, string VideoUrl, string Kind, bool WorthJumpingTo);
+
 public sealed record UncoveredRange(int StartSeconds, int EndSeconds);
 
 public sealed record Captions(string Language, string Kind);
+
+/// <summary>Winnow's verdict on a gist, made apart from it (spec 003).</summary>
+public sealed record Suggestion(
+    string Id,
+    string Verdict,
+    string Reason,
+    bool CloseCall,
+    bool WithAdditions,
+    string Provider,
+    string Model,
+    DateTimeOffset CreatedAt,
+    bool TasteChangedSince,
+    IReadOnlyList<ConsideredRating> RatingsConsidered,
+    int RatingsRemovedSince);
+
+/// <summary>A rating that the model was given for a suggestion.</summary>
+public sealed record ConsideredRating(string Id, string? Title, string Verdict);
+
+/// <param name="Watched">Left out: the mark stays as it is.</param>
+/// <param name="SuggestionId">The suggestion the client showed; left out: the current one.</param>
+public sealed record RateRequest(string? Verdict, IReadOnlyList<string>? Reasons, string? Words, bool? Watched, string? SuggestionId);
+
+public sealed record RatingPage(IReadOnlyList<Rating> Ratings, string? NextCursor);
+
+public sealed record DescribeRequest(string? Text);
+
+/// <summary>The description of what is worth the owner's time.</summary>
+/// <param name="DefaultChanged">The default is another one than when the owner wrote theirs.</param>
+public sealed record Description(string Text, bool IsDefault, string DefaultText, bool DefaultChanged, DateTimeOffset? UpdatedAt);
+
+/// <summary>Everything about checks of the owner's taste (003 US5).</summary>
+/// <param name="Unfinished">The last check, when it was stopped or interrupted.</param>
+/// <param name="Latest">The last check that went through.</param>
+public sealed record TasteCheckStatus(CheckPlan Plan, RunningCheck? Running, UnfinishedCheck? Unfinished, CheckOutcome? Latest);
+
+/// <param name="ModelCalls">As long as none has to be repeated.</param>
+public sealed record CheckPlan(int Gists, int MissingAdditions, int ModelCalls);
+
+public sealed record RunningCheck(DateTimeOffset StartedAt, int Total, int Done);
+
+public sealed record UnfinishedCheck(string State, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int Total, int Done, int InputTokens, int OutputTokens);
+
+public sealed record CheckOutcome(
+    DateTimeOffset FinishedAt,
+    string Provider,
+    string Model,
+    int InputTokens,
+    int OutputTokens,
+    bool TasteChangedSince,
+    bool TooFew,
+    int Failed,
+    CheckCounts Default,
+    CheckCounts Current,
+    int WrongSkips,
+    int WrongSkipsMarkedClose,
+    IReadOnlyList<CheckDifference> Differences);
+
+/// <summary>On how many of how many gists the verdict is the same as the owner's.</summary>
+public sealed record CheckCounts(int Agreed, int Of, CountsByVerdict ByVerdict, int WatchedAgreed, int WatchedOf);
+
+public sealed record CountsByVerdict(CheckCount Watch, CheckCount Skim, CheckCount Skip);
+
+public sealed record CheckCount(int Agreed, int Of);
+
+/// <param name="ItemId">Null for a deleted gist.</param>
+public sealed record CheckDifference(string RatingId, string? ItemId, string? Title, string VideoUrl, string OwnersVerdict, string Verdict, bool CloseCall);
+
+/// <summary>What Winnow had suggested when the owner rated.</summary>
+public sealed record Suggested(string Verdict, string Reason);
+
+/// <param name="ItemId">Null when the gist was deleted and only the rating kept.</param>
+public sealed record Rating(
+    string Id,
+    string? ItemId,
+    string? Title,
+    string VideoUrl,
+    string? Maker,
+    string ContentKind,
+    int? DurationSeconds,
+    string Verdict,
+    IReadOnlyList<string> Reasons,
+    string? Words,
+    bool Watched,
+    Suggested? Suggested,
+    DateTimeOffset RatedAt);
 
 public sealed record Gist(
     string Language,
     string Tldr,
     IReadOnlyList<KeyPoint> KeyPoints,
-    string Verdict,
-    string VerdictReason,
+    IReadOnlyList<Addition>? Additions,
+    Suggestion? Suggestion,
+    string SuggestionState,
+    Rating? Rating,
     string Audience,
     string Completeness,
     IReadOnlyList<UncoveredRange> UncoveredRanges,

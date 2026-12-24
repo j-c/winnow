@@ -82,6 +82,8 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("Winnow:LeaseMinutes", "0", "Winnow:LeaseMinutes")]
     [InlineData("Llm:Tasks:gist:Model", "", "Llm:Tasks:gist:Model")]
     [InlineData("Llm:Tasks:gist:MaxOutputTokens", "0", "Llm:Tasks:gist:MaxOutputTokens")]
+    [InlineData("Winnow:RatingLimit", "0", "Winnow:RatingLimit")]
+    [InlineData("Winnow:RatingLimit", "101", "Winnow:RatingLimit")]
     public void An_invalid_setting_fails_startup_and_names_the_key(string key, string value, string expectedInMessage)
     {
         using var app = new WinnowAppFactory().WithSetting(key, value);

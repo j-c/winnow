@@ -20,6 +20,28 @@ public sealed class LlmTaskResolverTests
         return new LlmTaskResolver(Options.Create(options));
     }
 
+    [Theory]
+    [InlineData("verdict")]
+    [InlineData("additions")]
+    public void The_steps_of_spec_003_use_their_own_settings_or_those_of_the_gist(string task)
+    {
+        Assert.Equal("big", Resolver(withSectionTask: false).Get(task).Model);
+
+        var options = new LlmOptions();
+        options.Providers["a"] = new LlmProviderOptions { Type = LlmProviderOptions.Anthropic };
+        options.Tasks["gist"] = new LlmTaskOptions { Provider = "a", Model = "big", InputTokenLimit = 200_000 };
+        options.Tasks[task] = new LlmTaskOptions { Provider = "a", Model = "own", InputTokenLimit = 9_000, MaxOutputTokens = 900 };
+        var info = new LlmTaskResolver(Options.Create(options)).Get(task);
+
+        Assert.Equal(("own", 9_000, 900), (info.Model, info.InputTokenLimit, info.MaxOutputTokens));
+    }
+
+    [Fact]
+    public void A_gist_with_its_additions_fits_the_default_output_limit()
+    {
+        Assert.Equal(4_000, new LlmTaskOptions().MaxOutputTokens);
+    }
+
     [Fact]
     public void A_configured_task_resolves_to_its_provider_model_and_limits()
     {

@@ -5,8 +5,21 @@
 }
 <h1>Delete this gist?</h1>
 <p><strong>@(Model.Item.Title ?? Model.Item.SubmittedUrl)</strong></p>
-<p>This removes the gist and its transcript from Winnow. You can submit the video again later and it will be processed afresh.</p>
+@if (Model.Rating is { } rating)
+{
+    <p>This removes the gist from your library. <strong>Your rating is kept</strong> (you said: @Winnow.Web.Components.Display.VerdictLabel(rating.Verdict)), so that
+      Winnow can learn from it, together with what it was given on: the title and link, the channel, the gist, the captions and the suggestions. If
+      you submit the video again, the new gist gets your rating.</p>
+}
+else
+{
+    <p>This removes the gist and its transcript from Winnow. You can submit the video again later and it will be processed afresh.</p>
+}
 <form method="post" class="actions">
+  @if (Model.Rating is not null)
+  {
+      <label class="chip"><input type="checkbox" name="forget" value="true">Forget my rating as well</label>
+  }
   <button type="submit" class="danger">Delete</button>
   <a class="button secondary" href="/items/@Model.Item.Id">Cancel</a>
 </form>

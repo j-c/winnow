@@ -2,7 +2,7 @@
 
 Winnow reads a YouTube video's existing captions and tells you what it says, so you can decide whether to watch. Paste a
 link and get a short gist: a TL;DR, timestamped key points that link into the video, who it is for, and a suggested verdict
-(watch, skim or skip). Everything is kept in a library you can come back to.
+(watch, skim or skip), which you can have made again. Everything is kept in a library you can come back to.
 
 It is built for one person: no accounts, no sharing, your data and your keys on your own server.
 
@@ -10,12 +10,23 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
 
 - **Faithful gists.** Key points are checked against the captions: timestamps are snapped to real captions, quotes are verbatim
   or removed, and a gist that could not cover the whole video says which parts it missed. The transcript is kept so you can check.
+- **What watching adds.** Below the key points, the parts of the video that the gist does not carry, each with its time, and whether it
+  teaches something or is filler. So you see what you would miss by skipping it.
 - **Long videos.** A transcript too long for one model call is split into sections, summarised, and combined.
 - **Works while you do something else.** Submit several links; each shows live status. Work survives restarts, temporary
   failures are retried, and a failure says why in plain language.
 - **Any model.** OpenAI-compatible endpoints (hosted, Azure / Microsoft Foundry, a proxy like LiteLLM or OpenRouter, or a local
   server) and Anthropic (direct or Claude on Foundry or Amazon Bedrock), chosen in configuration. Only captions and public video details are sent
   to the model.
+- **You have the last word.** Agree with a suggestion in one tap, or say what it should have been and why. Your verdict is what you see from
+  then on. Opening a video from Winnow marks it as watched. Ratings are kept to learn from, also when you delete the gist, unless you say
+  otherwise.
+- **Suggestions follow your taste.** Each one takes your earlier ratings into account and says which. Nothing is trained, so it works with every
+  model. What a gist says never depends on your taste.
+- **Your taste is yours.** One page has the description of what is worth your time, in plain words, and everything you have rated. Rewrite it,
+  correct or remove a rating, download it all as one readable file, or start again.
+- **See whether it helps.** A check judges everything you rated again, with the default taste and with yours, and shows how often each agrees
+  with you.
 - **A library.** Newest first with infinite scroll, duplicates detected (the same video in any URL form), delete with confirmation.
 - **An HTTP API** with the same abilities as the web UI ([`/openapi/v1.json`](./specs/001-youtube-gist/contracts/openapi.yaml)).
 - **Mobile first.** Made for a phone screen; light and dark follow your system.

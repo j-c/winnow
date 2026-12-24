@@ -23,6 +23,7 @@ logged. All example values are placeholders.
 | `Winnow:MinimumSpokenWords` | no | `20` | Fewer spoken words than this (sound tags like `[Music]` don't count) fails the item as `insufficient_speech` |
 | `Winnow:SecretsDirectory` | no | `/run/secrets` | Where secret files are read from (mainly for tests and local runs) |
 | `Winnow:LeaseMinutes` | no | `15` | How long a worker owns an item before another may take it over |
+| `Winnow:RatingLimit` | no | `30` | The most ratings a suggestion is given, 1 to 100. Beyond it: those of the same channel first, then those of videos between half and twice as long, then the newest |
 | `Winnow:EventHeartbeatSeconds` | no | `15` | Keep-alive comment interval on the `/events` stream |
 
 ## Database
@@ -75,9 +76,11 @@ Providers are named (any name). Tasks refer to providers by name.
 | `Llm:Tasks:gist:Provider` | yes | Provider name |
 | `Llm:Tasks:gist:Model` | yes | Model identifier as the provider expects it (on Azure, the deployment name) |
 | `Llm:Tasks:gist:InputTokenLimit` | yes | Used for sectioning |
-| `Llm:Tasks:gist:MaxOutputTokens` | no | Default `2000` |
+| `Llm:Tasks:gist:MaxOutputTokens` | no | Default `4000`. A gist with what watching adds needs up to about 2,000; a lower limit cuts it off and fails |
 | `Llm:Tasks:gist:StructuredOutput` | no | `native` (default) or `prompt` |
 | `Llm:Tasks:section-summary:*` | no | Same keys as above; falls back to `gist` |
+| `Llm:Tasks:verdict:*` | no | The suggestion (watch, skim or skip), made from the finished gist, the taste description and the ratings. Same keys; falls back to `gist` |
+| `Llm:Tasks:additions:*` | no | What watching adds, for gists made with v0.1.0, when a new suggestion is asked for. Same keys; falls back to `gist` |
 | `Llm:CharsPerToken` | no | Default `3.0`; conservative estimate used only for sectioning |
 
 ### Example: Azure model inference (Microsoft Foundry)
