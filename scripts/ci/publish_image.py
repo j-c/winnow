@@ -24,7 +24,7 @@ RECENT_COMMITS = 50
 # Semantic versioning without build metadata: an image tag cannot contain "+".
 NUMBER = r"(?:0|[1-9][0-9]*)"
 PRE_RELEASE = rf"(?:{NUMBER}|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)"
-VERSION_TAG = re.compile(rf"v({NUMBER}\.{NUMBER}\.{NUMBER}(?:-{PRE_RELEASE}(?:\.{PRE_RELEASE})*)?)")
+VERSION_TAG = re.compile(rf"v{NUMBER}\.{NUMBER}\.{NUMBER}(?:-{PRE_RELEASE}(?:\.{PRE_RELEASE})*)?")
 MAX_TAG_LENGTH = 128
 
 
@@ -83,10 +83,9 @@ def validate():
     name = os.environ["GITHUB_REF_NAME"]
     version = ""
     if os.environ["GITHUB_REF_TYPE"] == "tag":
-        match = VERSION_TAG.fullmatch(name)
-        if not match or len(name) > MAX_TAG_LENGTH:
+        if not VERSION_TAG.fullmatch(name) or len(name) > MAX_TAG_LENGTH:
             raise Refused(f"{name!r} is not a version such as v1.2.3 or v1.2.3-rc.1; nothing is published")
-        version = match.group(1)
+        version = name
         if run("git", "merge-base", "--is-ancestor", commit, MAIN).returncode != 0:
             raise Refused(f"{name} is on {commit}, which is not on main; nothing is published")
     elif name != "main":
@@ -141,7 +140,7 @@ def main(arguments=None):
     commands.add_parser("validate")
     publishing = commands.add_parser("publish")
     publishing.add_argument("--image", required=True, help="the local image that passed the smoke test")
-    publishing.add_argument("--version", default="", help="the version, without v; empty for a merge to main")
+    publishing.add_argument("--version", default="", help="the version, exactly as its Git tag (v1.2.3); empty for a merge to main")
     commands.add_parser("latest")
     options = parser.parse_args(arguments)
     try:

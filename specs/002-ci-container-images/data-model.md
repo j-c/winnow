@@ -18,7 +18,7 @@ One commit has at most one published image.
 | Kind | Example | May move |
 |---|---|---|
 | Commit | `sha-` + 40 characters | never |
-| Version | `0.1.0`, `1.0.0-rc.1` | never |
+| Version | `v1.2.3`, `v1.0.0-rc.1` | never |
 | `latest` | `latest` | only forward, to the newest commit on `main` that has an image |
 
 ## Test report

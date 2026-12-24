@@ -135,26 +135,26 @@ class VersionTests(PublishTestCase):
     def test_a_version_is_added_to_the_existing_image_without_a_push(self):
         tools = FakeTools()
         tools.add(f"sha-{A}", A, "sha256:first")
-        self.assertEqual(0, self.publish(tools, "1.2.3")[0])
-        self.assertEqual([("create", f"{REPOSITORY}:1.2.3")], tools.changes)
-        self.assertEqual("sha256:first", tools.tags[f"{REPOSITORY}:1.2.3"]["digest"])
+        self.assertEqual(0, self.publish(tools, "v1.2.3")[0])
+        self.assertEqual([("create", f"{REPOSITORY}:v1.2.3")], tools.changes)
+        self.assertEqual("sha256:first", tools.tags[f"{REPOSITORY}:v1.2.3"]["digest"])
 
     def test_without_an_image_yet_the_tested_one_is_pushed_under_both(self):
         tools = FakeTools()
-        self.assertEqual(0, self.publish(tools, "1.2.3")[0])
-        self.assertEqual([("push", f"{REPOSITORY}:sha-{A}"), ("create", f"{REPOSITORY}:1.2.3")], tools.changes)
+        self.assertEqual(0, self.publish(tools, "v1.2.3")[0])
+        self.assertEqual([("push", f"{REPOSITORY}:sha-{A}"), ("create", f"{REPOSITORY}:v1.2.3")], tools.changes)
 
     def test_the_same_version_on_the_same_commit_changes_nothing(self):
         tools = FakeTools()
         tools.add(f"sha-{A}", A)
-        tools.add("1.2.3", A)
-        self.assertEqual(0, self.publish(tools, "1.2.3")[0])
+        tools.add("v1.2.3", A)
+        self.assertEqual(0, self.publish(tools, "v1.2.3")[0])
         self.assertEqual([], tools.changes)
 
     def test_a_version_of_another_commit_is_refused_before_anything_changes(self):
         tools = FakeTools(main=(A, B), head=B)
-        tools.add("1.2.3", A)
-        code, out = self.publish(tools, "1.2.3")
+        tools.add("v1.2.3", A)
+        code, out = self.publish(tools, "v1.2.3")
         self.assertEqual(1, code)
         self.assertIn("already published", out)
         self.assertEqual([], tools.changes)
@@ -203,7 +203,7 @@ class ValidateTests(PublishTestCase):
             with self.subTest(tag):
                 code, output, _ = self.validate(tag)
                 self.assertEqual(0, code)
-                self.assertEqual(f"commit={A}\nversion={tag[1:]}\n", output)
+                self.assertEqual(f"commit={A}\nversion={tag}\n", output)
 
     def test_anything_else_is_refused(self):
         for tag in ("vfoo", "v1.2", "v1", "1.2.3", "v01.2.3", "v1.2.3+build", "v1.2.3-", "v1.2.3-01", "v1.2.3-a..b", "v1.2.3\n", "latest",

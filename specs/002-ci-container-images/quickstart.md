@@ -48,7 +48,7 @@ feature branch. Both runs fail in *Validate* and publish nothing. Delete both ta
 3. Deploy with `deploy/stack.yml`, following only `docs/deployment.md`. It reports healthy (SC-006).
 4. After the `yt-dlp` update of §4 has published a second image, update to it, then roll back with the documented command. Time the
    rollback (SC-005: 5 minutes).
-5. Tag `v0.1.0`. `0.1.0` has the same digest as the commit's `sha-` tag.
+5. Tag a version, such as `v1.2.3`. The image `v1.2.3` has the same digest as the commit's `sha-` tag.
 
 ## 4. `yt-dlp` updates (User Story 4)
 
