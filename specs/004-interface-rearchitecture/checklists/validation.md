@@ -66,6 +66,7 @@ The first run on GitHub, where each engine has its own job on a faster machine, 
 | WebKit: the list went back to the top after it had been scrolled (once) | Winnow: it heard of the list's width only after the scrolling, and put a list without a place at the top | It measures before one can scroll, and another width alone never leads to the top. With a test in every engine |
 | WebKit: the place was off by 3 px after several changes (once, while correcting this) | Winnow: browsers round where one has scrolled to, and each correction started from the rounded place | The exact place is kept. With a test of the logic |
 | Chromium: the field with unsaved words was not on the screen after a change of layout (once, in a repeated run) | Winnow: it kept the distance to the upper edge, so in a lower window a field near the lower end was cut off or gone. In a test made for it, in all engines, every time | The field that is typed in stays in sight when the layout changes, also when nothing was scrolled before. With tests of the logic and in every engine |
+| WebKit: a test of the sign-in was interrupted by another change of page (once) | The test: it ended the session while the gist was still loading, and Winnow led to the sign-in, as it should | The test leaves the page first |
 
 ## Final complete run
 

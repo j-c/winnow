@@ -84,7 +84,8 @@ public sealed class US4_GetInTests : InterfaceTest, IAsyncLifetime
         await Expect(Heading(page).First).ToHaveTextAsync("A private title");
         await Expect(SignOut(page)).ToBeVisibleAsync();
 
-        // Too often
+        // Too often. The page is left first: whatever it still asks for without a session would lead to the sign-in by itself.
+        await page.GotoAsync("about:blank");
         await page.Context.ClearCookiesAsync();
         await page.GotoAsync("/login");
         for (var attempt = 4; attempt <= 6; attempt++)
