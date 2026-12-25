@@ -1,0 +1,19 @@
+/* The pages of the server around signing in: one card in the middle of the page. */
+.sign-in {
+  display: grid;
+  gap: 1rem;
+  width: min(26rem, 100% - 2rem);
+  margin: clamp(1.5rem, 12vh, 7rem) auto 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--wn-line);
+  border-radius: 1rem;
+  background: var(--wn-surface);
+}
+.sign-in form {
+  display: grid;
+  gap: 1rem;
+}
+.sign-in .field {
+  display: grid;
+  gap: 0.375rem;
+}

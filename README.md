@@ -28,15 +28,19 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
 - **See whether it helps.** A check judges everything you rated again, with the default taste and with yours, and shows how often each agrees
   with you.
 - **A library.** Newest first with infinite scroll, duplicates detected (the same video in any URL form), delete with confirmation.
-- **An HTTP API** with the same abilities as the web UI ([`/openapi/v1.json`](./specs/001-youtube-gist/contracts/openapi.yaml)).
-- **Mobile first.** Made for a phone screen; light and dark follow your system.
+- **Fits your screen.** One page at a time on a phone; on a tablet the gist with its transcript beside it, on a large screen the library too, so
+  you go from one gist to the next without losing your place. Works with keyboard and screen reader; light and dark follow your system.
+- **An HTTP API** that can do everything the web interface can, which itself uses nothing else
+  ([`openapi.yaml`](./specs/001-youtube-gist/contracts/openapi.yaml), served at `/openapi/v1.json`).
 - **You choose the protection:** none, a username and password, or sign-in through your own OpenID Connect provider.
 
 ## Run it locally
 
-You need the .NET 10 SDK and, for real videos, [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) on the path (or set `YouTube__YtDlpPath`).
+You need the .NET 10 SDK, Node 26 (only to build the web interface) and, for real videos, [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) on the
+path (or set `YouTube__YtDlpPath`).
 
 ```bash
+scripts/build-ui.sh
 cd src/Winnow.Web
 dotnet user-secrets set "Llm:Providers:main:ApiKey" "<your key>"
 dotnet run -- \
@@ -50,7 +54,8 @@ dotnet run -- \
   --Llm:Tasks:gist:InputTokenLimit=100000
 ```
 
-Open the address it prints. `Auth:Mode=none` logs a warning: use it only on your own machine or behind something that protects it.
+Open the address it prints, in a current browser with JavaScript on. `Auth:Mode=none` logs a warning: use it only on your own machine or behind
+something that protects it.
 
 ## Run it in a container
 
@@ -76,16 +81,19 @@ Every setting, its default and which are secrets: [docs/configuration.md](./docs
 ## Tests
 
 ```bash
+scripts/build-ui.sh                        # first: the browser tests use the built interface
 dotnet test --solution Winnow.sln          # unit, integration, API and browser tests; no network, no real model
-scripts/run-tests.sh                       # the same with the 90% line-coverage floor and a report; nothing may be skipped
-scripts/lint.sh                            # formatting, workflow files and shell scripts (needs Docker)
+npm test --prefix ui                       # the logic of the interface, without a browser
+scripts/run-tests.sh                       # all of these with the 90% line-coverage floor and a report; nothing may be skipped
+scripts/lint.sh                            # formatting, types, workflow files and shell scripts (needs Docker)
 scripts/secret-scan.sh                     # looks for secrets in the whole history (needs Docker)
 scripts/container-smoke-test.sh            # builds the image and checks health, non-root, and that secrets stay out of logs
 dotnet run --project evals/Winnow.Evals    # on demand: real model on recorded captions (needs a configured provider)
 ```
 
-The browser tests use Playwright's Chromium; install it once with
-`pwsh tests/Winnow.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install chromium` (they skip when it is missing).
+The browser tests run in the engines of Chrome, Firefox and Safari. Install them once with
+`pwsh tests/Winnow.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium firefox webkit` (tests of a missing one are skipped);
+`WINNOW_BROWSERS=chromium` chooses fewer.
 The PostgreSQL persistence tests run when `WINNOW_TEST_POSTGRES` holds a connection string to a disposable database;
 `scripts/run-tests.sh` shows how to start one.
 
@@ -94,9 +102,14 @@ GitHub runs the same scripts on every pull request and shows a test report on th
 
 ## How it is built
 
-An ASP.NET Core (.NET 10) app with Razor Pages and htmx; live status over server-sent events; a database-backed work queue
-(SQLite by default, PostgreSQL optional). `Winnow.Core` holds the domain and has no dependency on the database, the web or any
-model provider. The design is written up in [`specs/001-youtube-gist/`](./specs/001-youtube-gist), and the project's rules in
+An ASP.NET Core (.NET 10) app with an HTTP API, live changes over server-sent events, and a database-backed work queue (SQLite by default,
+PostgreSQL optional). `Winnow.Core` holds the domain and has no dependency on the database, the web or any model provider.
+
+The web interface in `ui/` is a Vue 3 app in TypeScript. It is built into plain files that the app serves, so there is still one container and
+nothing else to run. To work on it, start the app and then `npm run dev` in `ui/`, which shows changes at once.
+
+The design is written up in [`specs/`](./specs), first in [`001-youtube-gist`](./specs/001-youtube-gist) and for the interface in
+[`004-interface-rearchitecture`](./specs/004-interface-rearchitecture), and the project's rules in
 [`.specify/memory/constitution.md`](./.specify/memory/constitution.md).
 
 ## License

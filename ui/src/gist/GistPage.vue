@@ -1,0 +1,159 @@
+<script setup lang="ts">
+import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Problem } from '../api/client'
+import { library, useItem } from '../api/queries'
+import { announce } from '../layout/announce'
+import { layout } from '../layout/layout'
+import { keepPlace } from '../layout/place'
+import Failed from '../parts/Failed.vue'
+import Fold from '../parts/Fold.vue'
+import Loading from '../parts/Loading.vue'
+import Failure from '../library/Failure.vue'
+import { languageName, nameOf, statusWords, transcriptTitle } from '../text/format'
+import { useTitle } from '../title'
+import Basis from './Basis.vue'
+import DeleteGist from './DeleteGist.vue'
+import GistHead from './GistHead.vue'
+import { momentOf, wantedMoment } from './moment'
+import Moments from './Moments.vue'
+import Notes from './Notes.vue'
+import Suggestion from './Suggestion.vue'
+import Transcript from './Transcript.vue'
+
+/** One gist, or what became of it. Its parts stand in the order of contracts/ui.md. */
+const props = defineProps<{ id: string }>()
+const route = useRoute()
+const router = useRouter()
+const { data: item, error, isFetching, isPlaceholderData, refetch } = useItem(toRef(props, 'id'))
+const gist = computed(() => item.value?.gist ?? null)
+
+// What was deleted elsewhere stays readable until the owner wants something of it. Opening it is that already.
+const isNotThere = () => error.value instanceof Problem && error.value.status === 404
+if (library.isGone(props.id)) library.missed(props.id)
+const opening = watch([isFetching, error], () => {
+    if (isFetching.value || (!error.value && (isPlaceholderData.value || !item.value))) return
+    if (isNotThere() && item.value) library.missed(props.id)
+    opening.stop()
+})
+const isGone = computed(() => library.isMissed(props.id))
+
+useTitle(() =>
+    isGone.value ? 'Deleted' : item.value ? nameOf(item.value.video) : isNotThere() ? 'No such gist' : undefined,
+)
+
+watch(
+    () => item.value?.status,
+    (now, before) => {
+        if (now && before) announce(statusWords(now))
+    },
+)
+watch(
+    () => gist.value?.suggestion?.id,
+    (now, before) => {
+        if (now && before) announce('The new suggestion is there.')
+    },
+)
+watch(
+    () => gist.value?.suggestionState,
+    (now, before) => {
+        if (before && now === 'failed') announce('Winnow could not make a new suggestion.')
+    },
+)
+
+keepPlace(
+    useTemplateRef('root'),
+    '.gist > :not(.suggestion, .moments, .basis, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
+        '.fold > h2, .fold-content > :not(ol), .transcript li, .basis > .actions',
+)
+
+// On a phone the transcript is closed until a key point or an address leads into it.
+const isOpen = ref(false)
+watch(
+    wantedMoment,
+    (wanted) => {
+        if (wanted !== null) isOpen.value = true
+    },
+    { immediate: true },
+)
+async function goToTranscript(seconds: number) {
+    if (momentOf(route.hash) === seconds) wantedMoment.value = seconds
+    else await router.push({ hash: `#t${seconds}` })
+}
+</script>
+
+<template>
+    <article ref="root" class="gist">
+        <template v-if="isGone">
+            <h1 tabindex="-1">This gist was deleted</h1>
+            <p>Go back to the <RouterLink to="/">library</RouterLink>.</p>
+        </template>
+        <template v-else-if="!item">
+            <template v-if="isNotThere()">
+                <h1 tabindex="-1">There is no such gist</h1>
+                <p>Go back to the <RouterLink to="/">library</RouterLink>.</p>
+            </template>
+            <Failed v-else-if="error" what="This gist could not be loaded." :problem="error" @again="refetch()" />
+            <Loading v-else />
+        </template>
+        <template v-else>
+            <GistHead :item="item" />
+            <template v-if="item.status === 'failed'">
+                <section class="note failed stack">
+                    <h2>{{ statusWords(item.status) }}</h2>
+                    <Failure :item="item" />
+                </section>
+            </template>
+            <p v-else-if="item.status !== 'done'" class="note">{{ statusWords(item.status) }}</p>
+            <template v-else-if="gist">
+                <section class="tldr">
+                    <h2 class="small muted">TL;DR</h2>
+                    <p>{{ gist.tldr }}</p>
+                </section>
+                <Suggestion :item-id="id" :gist="gist" />
+                <Moments title="Key points" :entries="gist.keyPoints" :item-id="id" @transcript="goToTranscript" />
+                <Moments
+                    v-if="gist.additions"
+                    title="What watching adds"
+                    :entries="gist.additions"
+                    :item-id="id"
+                    nothing="Watching adds nothing beyond this gist."
+                />
+                <Notes :gist="gist" />
+                <Basis
+                    v-if="gist.suggestion"
+                    :item-id="id"
+                    :suggestion="gist.suggestion"
+                    :state="gist.suggestionState"
+                />
+                <p class="muted small">
+                    Gist by {{ gist.model }} ({{ gist.provider }}) in {{ languageName(gist.language) }}.
+                </p>
+                <Fold v-if="layout === 'phone'" v-model:open="isOpen" :title="transcriptTitle(gist.captions)">
+                    <Transcript :item="item" />
+                </Fold>
+            </template>
+            <Failed v-else-if="error" what="This gist could not be loaded." :problem="error" @again="refetch()" />
+            <Loading v-else />
+            <div class="gist-end"><DeleteGist :item="item" /></div>
+        </template>
+    </article>
+</template>
+
+<style>
+.gist {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    max-width: var(--reading);
+    margin: 0 auto;
+    padding: 1.25rem 1rem 3rem;
+}
+.tldr p {
+    font-size: 1.0625rem;
+}
+.gist-end {
+    padding-top: 1rem;
+    border-top: 1px solid var(--wn-line);
+}
+</style>

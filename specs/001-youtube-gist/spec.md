@@ -315,6 +315,8 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   readable text with timestamps that link into the video. Each key point MUST link to
   its position in the transcript. The transcript view MUST be readable on a phone-sized
   screen and MUST NOT obscure the gist (e.g. collapsed by default or on its own view).
+  *Changed by [spec 004](../004-interface-rearchitecture/spec.md): folded on a phone; on wider
+  screens always open in a column beside the gist.*
 - **FR-017**: The LLM provider, model and endpoint used for gist generation MUST be set
   by configuration and changeable without code changes; both direct provider access
   and access through a compatible proxy/gateway MUST be supported.

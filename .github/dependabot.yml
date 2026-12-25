@@ -1,0 +1,14 @@
+# Pull requests for newer packages of the web interface. The .NET packages and the actions are updated by hand, and yt-dlp by its own
+# workflow (docs/releasing.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /ui
+    schedule:
+      interval: monthly
+    # The same wait as min-release-age in ui/.npmrc. Security updates do not wait.
+    cooldown:
+      default-days: 7
+    # No "groups": a group with a wildcard is reported to skip the cooldown (specs/004-interface-rearchitecture/research.md, R4).
+    commit-message:
+      prefix: build

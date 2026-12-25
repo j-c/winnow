@@ -1,5 +1,14 @@
 # syntax=docker/dockerfile:1
 
+# ---- web interface ---------------------------------------------------------
+# Only files that run in the browser come out of this stage: neither Node nor a package is in the final image.
+FROM node:26-alpine AS ui
+WORKDIR /ui
+COPY ui/package.json ui/package-lock.json ui/.npmrc ./
+RUN npm ci --no-audit --no-fund
+COPY ui/ ./
+RUN npm run build
+
 # ---- build -----------------------------------------------------------------
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
@@ -9,6 +18,7 @@ COPY src/Winnow.Infrastructure/Winnow.Infrastructure.csproj src/Winnow.Infrastru
 COPY src/Winnow.Web/Winnow.Web.csproj src/Winnow.Web/
 RUN dotnet restore src/Winnow.Web/Winnow.Web.csproj
 COPY src/ src/
+COPY --from=ui /src/Winnow.Web/wwwroot/ src/Winnow.Web/wwwroot/
 # Winnow.Core embeds these schemas as resources.
 COPY specs/001-youtube-gist/contracts/gist-output.schema.json specs/001-youtube-gist/contracts/
 COPY specs/003-owner-taste/contracts/verdict-output.schema.json specs/003-owner-taste/contracts/additions-output.schema.json specs/003-owner-taste/contracts/

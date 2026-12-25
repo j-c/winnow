@@ -12,13 +12,13 @@ reverse proxy, or with none (publish the port and use `http://` addresses).
 
 ## The live status stream
 
-`/events` is a long-lived Server-Sent Events stream that the browser holds open to get status
-updates. Make sure your proxy:
+`/api/v1/events` is a long-lived Server-Sent Events stream that the browser holds open to get
+changes as they happen (up to v0.2.1 it was `/events`). Make sure your proxy:
 
 - does not buffer the response (Winnow sends `X-Accel-Buffering: no`, and the labels in
   [`stack.yml`](./stack.yml) set a short flush interval), and
 - has an idle or read timeout longer than `Winnow:EventHeartbeatSeconds` (15 seconds by default),
-  because Winnow sends a keep-alive comment that often.
+  because Winnow sends a sign of life that often.
 
-If the stream is cut, the page reconnects by itself; status is also correct when the page is
-reloaded.
+If the stream is cut, the page connects again by itself and then reads everything anew. While that
+fails, it says "No connection. Trying again…".

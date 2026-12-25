@@ -1,0 +1,273 @@
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Winnow.TestSupport;
+
+namespace Winnow.E2E.Tests.Interface;
+
+/// <summary>US6 with the keyboard alone: no test here touches or clicks anything.</summary>
+public sealed class US6_KeyboardTests : InterfaceTest
+{
+    private static ILocator Dialog(IPage page) => page.GetByRole(AriaRole.Dialog);
+
+    private static Task<bool> HasFocusAsync(ILocator control) => control.EvaluateAsync<bool>("e => e === document.activeElement");
+
+    /// <summary>
+    /// What has the focus must be on the screen, with a ring around it that is not hidden by the bar. WebKit moves the focus first and
+    /// brings it into sight a moment later.
+    /// </summary>
+    private static async Task AssertFocusIsSeenAsync(IPage page)
+    {
+        string? fault = null;
+        for (var i = 0; i < 40; i++)
+        {
+            fault = await FaultOfFocusAsync(page);
+            if (fault is null)
+            {
+                return;
+            }
+
+            await Task.Delay(25, Ct);
+        }
+
+        Assert.Fail(fault!);
+    }
+
+    private static Task<string?> FaultOfFocusAsync(IPage page) => page.EvaluateAsync<string?>(
+            """
+            () => {
+              const e = document.activeElement
+              if (e === document.body) return null
+              const ring = [getComputedStyle(e), getComputedStyle(e, '::after')].some((s) => s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2)
+              const { top, bottom, left, right } = e.getBoundingClientRect()
+              const bar = e.closest('.bar, dialog, .skip-link') ? 0 : (document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0)
+              const seen = bottom > bar && top < innerHeight && right > 0 && left < innerWidth
+              return ring && seen ? null : `${ring ? 'not on the screen' : 'without a ring'}: ${e.outerHTML.slice(0, 160)}`
+            }
+            """);
+
+    /// <summary>Presses Tab until the control has the focus.</summary>
+    private static async Task TabToAsync(IPage page, ILocator control)
+    {
+        await Expect(control).ToBeVisibleAsync();
+        for (var i = 0; i < 60; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            await AssertFocusIsSeenAsync(page);
+            if (await HasFocusAsync(control))
+            {
+                return;
+            }
+        }
+
+        Assert.Fail("Tab never came to " + control);
+    }
+
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task US6_A_video_is_submitted_opened_rated_and_deleted_with_the_keyboard_alone(string engine, string screen)
+    {
+        App.Captions.For("aaaaaaaaaaa", Captions("The new one"));
+        App.Llm.Returns(GistOutput("What it is about."));
+        StartApp();
+        await App.SeedDoneItemsAsync(3, cancellationToken: Ct);
+        var page = await OpenAsync(engine, screen);
+        await Expect(Rows(page)).ToHaveCountAsync(3);
+
+        await TabToAsync(page, page.GetByLabel("Paste a YouTube link"));
+        await page.Keyboard.TypeAsync("https://youtu.be/aaaaaaaaaaa");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Rows(page).First).ToContainTextAsync("Suggestion: Watch");
+        await Expect(page.GetByLabel("Paste a YouTube link")).ToBeFocusedAsync(); // for the next link
+        await Expect(page.GetByLabel("Paste a YouTube link")).ToHaveValueAsync("");
+
+        await TabToAsync(page, Rows(page).First.GetByRole(AriaRole.Link));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page).ToHaveTitleAsync("The new one · Winnow");
+        await Expect(Gist(page)).ToContainTextAsync("What it is about.");
+
+        await TabToAsync(page, Button(Gist(page), "Agree"));
+        await page.Keyboard.PressAsync("Space");
+        await Expect(Button(Gist(page), "Watch")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Button(Gist(page), "Watch")).ToBeFocusedAsync(); // the same button under its new name
+        await TabToAsync(page, Button(Gist(page), "Needed the detail"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Button(Gist(page), "Needed the detail")).ToHaveAttributeAsync("aria-pressed", "true");
+        await TabToAsync(page, Words(page));
+        await page.Keyboard.TypeAsync("The proof is the point.");
+        await TabToAsync(page, Button(Gist(page), "Save"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Gist(page).GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
+        var rating = (await Api.GetItemAsync((await Api.GetLibraryAsync(Ct))[0].Id, Ct)).Gist!.Rating!;
+        Assert.Equal(("watch", "The proof is the point."), (rating.Verdict, rating.Words));
+
+        await TabToAsync(page, Button(Gist(page), "Delete"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Button(Dialog(page), "Cancel")).ToBeFocusedAsync();
+        await TabToAsync(page, Button(Dialog(page), "Delete"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page).ToHaveURLAsync(Address + "/");
+        await Expect(Rows(page)).ToHaveCountAsync(3);
+        await Expect(page.Locator("#content h1")).ToBeFocusedAsync();
+    }
+
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Tablet)]
+    [EveryEngine(Screens.Laptop)]
+    [EveryEngine(Screens.Wide)]
+    public async Task US6_S1_Tab_comes_to_every_control_in_the_order_of_reading(string engine, string screen)
+    {
+        StartApp();
+        await App.SeedDoneItemsAsync(3, cancellationToken: Ct);
+        var id = await App.SeedGistAsync("aaaaaaaaaaa", "A gist", additions: [], captionLines: 5, cancellationToken: Ct);
+        await Api.RateAsync(id, "skip", Ct);
+        var page = await OpenAsync(engine, screen);
+        foreach (var path in new[] { "/", "/items/" + id, "/taste", $"/taste/ratings/{(await Api.GetItemAsync(id, Ct)).Gist!.Rating!.Id}", "/taste/check" })
+        {
+            await page.GotoAsync(path);
+            await Expect(page.Locator("#content h1")).ToBeAttachedAsync();
+            await Expect(page.Locator(".loading")).ToHaveCountAsync(0); // its word comes only when it takes a moment
+            await Expect(page.Locator(".transcript li")).ToHaveCountAsync(path.Contains("/items/", StringComparison.Ordinal) && screen != Screens.Phone ? 5 : 0);
+            var controls = await page.EvaluateAsync<int>(
+                """
+                () => {
+                  window.controls = [...document.querySelectorAll('a[href], button, input, textarea')].filter((e) => e.getClientRects().length > 0 && e.tabIndex >= 0)
+                  return window.controls.length
+                }
+                """);
+            Assert.True(controls > 4, $"{path} has only {controls} controls.");
+
+            // The order in the document is the order of reading, and no control has an order of its own.
+            for (var n = 0; n < controls; n++)
+            {
+                await page.Keyboard.PressAsync("Tab");
+                await AssertFocusIsSeenAsync(page);
+                var at = await page.EvaluateAsync<int>("window.controls.indexOf(document.activeElement)");
+                Assert.True(at == n, $"{path}: control {n} is {await page.EvaluateAsync<string>("n => window.controls[n].outerHTML.slice(0, 160)", n)}, and the focus is on {await page.EvaluateAsync<string>("document.activeElement.outerHTML.slice(0, 160)")}");
+            }
+        }
+
+        // Link past the list, bar, list, gist, the video's place, transcript (ui.md, "Frame")
+        await page.GotoAsync("/items/" + id);
+        await Expect(Button(Gist(page), "Skim")).ToBeVisibleAsync();
+        var parts = await page.EvaluateAsync<string[]>(
+            """
+            () => [...document.querySelectorAll('.skip-link, .bar, .list-column, .gist-column, .video-column, .transcript-column')]
+              .filter((e) => e.getClientRects().length > 0).map((e) => e.classList[0])
+            """);
+        Assert.Equal(screen == Screens.Phone
+            ? ["skip-link", "bar", "gist-column"]
+            : ["skip-link", "bar", "list-column", "gist-column", "video-column", "transcript-column"], parts);
+    }
+
+    [Theory]
+    [EveryEngine("/", Screens.Phone)]
+    [EveryEngine("/", Screens.Laptop)]
+    [EveryEngine("a gist", Screens.Laptop)]
+    [EveryEngine("/taste", Screens.Laptop)]
+    public async Task US6_S1_The_first_link_leads_past_the_list(string engine, string place, string screen)
+    {
+        StartApp();
+        await App.SeedDoneItemsAsync(20, cancellationToken: Ct);
+        var id = await App.SeedGistAsync("aaaaaaaaaaa", "A gist", additions: [], cancellationToken: Ct);
+        var page = await OpenAsync(engine, screen, place == "a gist" ? "/items/" + id : place);
+        await Expect(page.Locator("#content h1")).ToBeAttachedAsync();
+
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Skip to the content" })).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page.Locator("#content")).ToBeFocusedAsync();
+        if (await page.Locator("#content").Locator("a, button, input, textarea").CountAsync() > 0)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            Assert.True(await page.EvaluateAsync<bool>("document.activeElement.parentElement.closest('#content') !== null"), "Tab did not go on from there.");
+        }
+
+        await Expect(page).ToHaveURLAsync(Address + (place == "a gist" ? "/items/" + id : place));
+    }
+
+    [Theory]
+    [EveryEngine("delete in the list", Screens.Laptop)]
+    [EveryEngine("delete a gist", Screens.Laptop)]
+    [EveryEngine("delete a gist", Screens.Phone)]
+    [EveryEngine("strip", Screens.Tablet)]
+    [EveryEngine("leave", Screens.Laptop)]
+    [EveryEngine("default", Screens.Laptop)]
+    [EveryEngine("forget", Screens.Laptop)]
+    [EveryEngine("remove", Screens.Laptop)]
+    public async Task US6_S3_A_question_keeps_the_focus_and_Escape_changes_nothing_and_gives_it_back(string engine, string question, string screen)
+    {
+        StartApp();
+        var id = await App.SeedGistAsync("aaaaaaaaaaa", "A gist", additions: [], cancellationToken: Ct);
+        await Api.RateAsync(id, "skip", Ct);
+        await Api.DescribeAsync("Only proofs.", Ct);
+        var (path, name) = question switch
+        {
+            "delete in the list" => ("/", "Delete “A gist”"),
+            "delete a gist" => ("/items/" + id, "Delete"),
+            "strip" => ("/items/" + id, "Show the list"),
+            "leave" => ("/items/" + id, ""),
+            "default" => ("/taste", "Back to the default…"),
+            "forget" => ("/taste", "Forget all ratings…"),
+            _ => ($"/taste/ratings/{(await Api.GetItemAsync(id, Ct)).Gist!.Rating!.Id}", "Remove this rating"),
+        };
+        var page = await OpenAsync(engine, screen, path);
+        await Expect(page.Locator("#content h1")).ToBeAttachedAsync();
+        ILocator opener;
+        if (question == "leave")
+        {
+            await Words(page).FocusAsync();
+            await page.Keyboard.TypeAsync("Half a thought");
+            await page.Keyboard.PressAsync("Shift+Tab");
+            opener = page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Taste" });
+            await opener.FocusAsync();
+        }
+        else
+        {
+            opener = Button(page, name);
+            await TabToAsync(page, opener);
+        }
+
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Dialog(page)).ToBeVisibleAsync();
+        Assert.True(await page.EvaluateAsync<bool>("document.querySelector('dialog').contains(document.activeElement)"), "The focus is not in the dialog.");
+        await Expect(Dialog(page)).ToHaveAccessibleNameAsync(new Regex(".+"));
+
+        for (var i = 0; i < 8; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            Assert.True(await page.EvaluateAsync<bool>("document.activeElement === document.body || document.querySelector('dialog').contains(document.activeElement)"), "The focus left the dialog.");
+        }
+
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(Dialog(page)).ToHaveCountAsync(0);
+        await Expect(opener).ToBeFocusedAsync();
+        await Expect(page).ToHaveURLAsync(Address + path);
+        Assert.Equal("skip", (await Api.GetItemAsync(id, Ct)).OwnersVerdict);
+        Assert.Equal("Only proofs.", (await Api.GetDescriptionAsync(Ct)).Text);
+        if (question == "leave")
+        {
+            await Expect(Words(page)).ToHaveValueAsync("Half a thought");
+        }
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task After_deleting_in_the_list_the_focus_is_on_the_next_gist(string engine)
+    {
+        StartApp();
+        await App.SeedDoneItemsAsync(3, cancellationToken: Ct);
+        var page = await OpenAsync(engine, Screens.Laptop);
+        await TabToAsync(page, Button(page, "Delete “Seeded video 0000002”"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Dialog(page)).ToBeVisibleAsync();
+        await TabToAsync(page, Button(Dialog(page), "Delete"));
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(Rows(page)).ToHaveCountAsync(2);
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Seeded video 0000001" })).ToBeFocusedAsync();
+    }
+}

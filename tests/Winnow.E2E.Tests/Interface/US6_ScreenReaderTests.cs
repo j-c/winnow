@@ -1,0 +1,213 @@
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Winnow.Core.Abstractions;
+using Winnow.Core.Gists;
+using Winnow.Core.Items;
+using Winnow.TestSupport;
+
+namespace Winnow.E2E.Tests.Interface;
+
+/// <summary>US6: what a screen reader is told, and what somebody sees who changes the display.</summary>
+public sealed class US6_ScreenReaderTests : InterfaceTest
+{
+    /// <summary>The place for polite messages. It is there from the start, or else screen readers would not follow it.</summary>
+    private static ILocator Messages(IPage page) => page.Locator("[role=status].visually-hidden");
+
+    private static ILocator Title(IPage page) => page.Locator("#content h1");
+
+    private static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
+
+    private static Task<string> FocusedAsync(IPage page) => page.EvaluateAsync<string>("document.activeElement.textContent.trim()");
+
+    private async Task<(string First, string Second)> SeedTwoAsync()
+    {
+        StartApp();
+        var second = await App.SeedGistAsync("bbbbbbbbbbb", "The second", additions: [], cancellationToken: Ct);
+        var first = await App.SeedGistAsync("aaaaaaaaaaa", "The first", additions: [], cancellationToken: Ct);
+        return (first, second);
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task US6_S2_A_gist_chosen_in_the_list_is_said_and_the_focus_stays_for_the_next_choice(string engine)
+    {
+        await SeedTwoAsync();
+        var page = await OpenAsync(engine, Screens.Laptop);
+        await Expect(page).ToHaveTitleAsync("Winnow");
+        foreach (var name in new[] { "The first", "The second" })
+        {
+            await Link(page, name).FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page).ToHaveTitleAsync(name + " · Winnow");
+            await Expect(Messages(page)).ToHaveTextAsync(name);
+            await Expect(Link(page, name)).ToBeFocusedAsync();
+            await Expect(Link(page, name)).ToHaveAttributeAsync("aria-current", "page");
+        }
+    }
+
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Tablet)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task US6_S2_On_another_page_the_focus_is_on_its_heading_and_the_tab_has_its_name(string engine, string screen)
+    {
+        var (first, _) = await SeedTwoAsync();
+        await Api.RateAsync(first, "skip", Ct);
+        var page = await OpenAsync(engine, screen);
+        await Expect(Rows(page)).ToHaveCountAsync(2);
+        Assert.Equal("BODY", await page.EvaluateAsync<string>("document.activeElement.tagName")); // a first visit starts at the beginning
+        if (screen != Screens.Laptop)
+        {
+            await Link(page, "The first").ClickAsync(); // here the list gives way to the gist
+            await Expect(Title(page)).ToBeFocusedAsync();
+            await Expect(page).ToHaveTitleAsync("The first · Winnow");
+            await Expect(Title(page)).ToHaveTextAsync("The first");
+        }
+
+        var visits = new (ILocator Way, string Heading, string Title)[]
+        {
+            (Link(page, "Taste"), "Your taste", "Your taste · Winnow"),
+            (page.GetByText("Correct or remove").First, "Your rating", "Your rating · Winnow"),
+            (Link(page, "Back to your taste"), "Your taste", "Your taste · Winnow"),
+            (Link(page, "Check"), "Does it help?", "Does it help? · Winnow"),
+            (Link(page, "Winnow"), screen == Screens.Phone ? "Library" : "Choose a gist", "Winnow"),
+        };
+        foreach (var (way, heading, title) in visits)
+        {
+            await way.ClickAsync();
+            await Expect(page).ToHaveTitleAsync(title);
+            await Expect(Title(page)).ToHaveTextAsync(heading);
+            await Expect(Title(page)).ToBeFocusedAsync();
+        }
+
+        await page.EvaluateAsync("history.back()");
+        await Expect(page).ToHaveTitleAsync("Does it help? · Winnow");
+        await Expect(Title(page)).ToBeFocusedAsync();
+        Assert.Equal("Does it help?", await FocusedAsync(page));
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task US6_S4_What_becomes_of_a_video_is_said_politely_and_the_focus_stays(string engine)
+    {
+        using var captions = new ManualResetEventSlim(false);
+        App.Captions.For("ccccccccccc", () =>
+        {
+            captions.Wait(TimeSpan.FromSeconds(30), CancellationToken.None);
+            return Captions("The new one");
+        });
+        App.Captions.For("ddddddddddd", CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language."));
+        App.Llm.Returns(GistOutput());
+        var (first, _) = await SeedTwoAsync();
+        var page = await OpenAsync(engine, Screens.Laptop, "/items/" + first);
+        await Button(Gist(page), "Agree").FocusAsync();
+
+        var added = await Api.SubmitLinkAsync("https://youtu.be/ccccccccccc", Ct).ItemIdAsync();
+        await Expect(Rows(page)).ToHaveCountAsync(3);
+        captions.Set();
+        await Expect(Messages(page)).ToHaveTextAsync("The new one: Done");
+        await Expect(Button(Gist(page), "Agree")).ToBeFocusedAsync();
+        await Api.SubmitLinkAsync("https://youtu.be/ddddddddddd", Ct);
+        await Expect(Messages(page)).ToHaveTextAsync(new Regex(": Couldn't make a gist$"));
+
+        // The open one says its steps itself, once.
+        App.Llm.ReturnsVerdict("skip", "The new reason.");
+        await Button(Gist(page), "Suggest again").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Messages(page)).ToHaveTextAsync("The new suggestion is there.");
+        await Expect(Button(Gist(page), "Suggest again")).ToBeFocusedAsync();
+
+        // What the owner did and what went wrong is said at once.
+        Expected.Add("ailed");
+        Expected.Add("/api/v1/");
+        await page.RouteAsync($"**/api/v1/items/{first}/**", route => route.AbortAsync());
+        await Button(Gist(page), "Agree").ClickAsync();
+        await Expect(Gist(page).GetByRole(AriaRole.Alert)).ToContainTextAsync("Not saved");
+        await page.UnrouteAllAsync();
+        await Api.DeleteGistAsync(added, Ct);
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task A_line_of_the_transcript_that_was_asked_for_has_the_focus(string engine)
+    {
+        var (first, _) = await SeedTwoAsync();
+        var page = await OpenAsync(engine, Screens.Laptop, "/items/" + first);
+
+        await Gist(page).GetByRole(AriaRole.Link, new() { Name = "In transcript at 3:20" }).ClickAsync();
+
+        var line = await CurrentLineAsync(page);
+        await Expect(line).ToBeFocusedAsync();
+        await Expect(line).ToContainTextAsync("seeded sentence number 20");
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task US6_S5_Nothing_is_told_by_colour_alone(string engine)
+    {
+        StartApp();
+        await App.SeedGistAsync("bbbbbbbbbbb", "Another", verdict: "skip", closeCall: true, cancellationToken: Ct);
+        var id = await App.SeedGistAsync(
+            "aaaaaaaaaaa", "A gist", additions: [new(100, "A demonstration", AdditionKind.Substance), new(300, "A word from the sponsor", AdditionKind.Filler)], verdict: "skim", marks: ["K2"], cancellationToken: Ct);
+        await Api.RateAsync(id, "watch", Ct);
+        var page = await OpenAsync(engine, Screens.Laptop, "/items/" + id + "#t100");
+
+        await Expect(Gist(page).Locator(".verdicts")).ToHaveTextAsync(new Regex("You: Watch\\s*Suggestion: Skim"));
+        await Expect(Rows(page).Last).ToContainTextAsync("Close call");
+        await Expect(Gist(page).Locator(".moment").Filter(new() { HasText = "Second point" })).ToContainTextAsync("worth jumping to");
+        await Expect(Gist(page).Locator(".moment").Filter(new() { HasText = "sponsor" })).ToContainTextAsync("filler", new() { IgnoreCase = true });
+        await Expect(Button(Gist(page), "Watch")).ToHaveAttributeAsync("aria-pressed", "true");
+
+        // The open gist and the line that was asked for have a bar beside them, also where a system has colours of its own.
+        await Expect(await CurrentLineAsync(page)).ToBeVisibleAsync();
+        Assert.Equal("4px 0px", await page.EvaluateAsync<string>("[...document.querySelectorAll('.list-column .row')].map(r => getComputedStyle(r).borderLeftWidth).join(' ')"));
+        Assert.NotEqual("none", await page.Locator(".transcript li[aria-current]").EvaluateAsync<string>("e => getComputedStyle(e).boxShadow"));
+        if (engine == Browsers.Chromium)
+        {
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+            Assert.NotEqual(
+                await Button(Gist(page), "Watch").EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"),
+                await Button(Gist(page), "Skim").EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
+        }
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task US6_S6_Zoomed_to_400_percent_a_laptop_gets_the_phone_layout_and_everything_can_be_read(string engine)
+    {
+        var (first, _) = await SeedTwoAsync();
+        await Api.RateAsync(first, "skip", Ct);
+        var page = await OpenAsync(engine, Screens.Window(320, "phone", height: 225));
+        foreach (var path in new[] { "/", "/items/" + first, "/taste", $"/taste/ratings/{(await Api.GetItemAsync(first, Ct)).Gist!.Rating!.Id}", "/taste/check" })
+        {
+            await page.GotoAsync(path);
+            await Expect(Title(page)).ToBeAttachedAsync();
+            await Expect(page.Locator("html")).ToHaveAttributeAsync("data-layout", "phone");
+            await AssertNoSidewaysScrollingAsync(page);
+            var cut = await page.EvaluateAsync<string[]>(
+                "[...document.querySelectorAll('#content *, .bar *')].filter(e => getComputedStyle(e).overflowX === 'hidden' && !e.closest('.visually-hidden') && e.scrollWidth > e.clientWidth + 1).map(e => e.outerHTML.slice(0, 160))");
+            Assert.Empty(cut);
+        }
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task US6_S7_With_less_motion_nothing_slides_or_spins(string engine)
+    {
+        var (first, _) = await SeedTwoAsync();
+        var page = await OpenAsync(engine, Screens.Named(Screens.Laptop), "/items/" + first, motion: ReducedMotion.Reduce);
+        await Button(Gist(page), "What this suggestion was based on").ClickAsync();
+        await Button(Gist(page), "Delete").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+
+        Assert.Equal(0, await page.EvaluateAsync<int>("document.getAnimations().length"));
+        var moving = await page.EvaluateAsync<string[]>(
+            """
+            [...document.querySelectorAll('*')].filter((e) => {
+              const s = getComputedStyle(e)
+              return s.animationName !== 'none' || s.transitionDuration.split(',').some((d) => parseFloat(d) > 0) || s.scrollBehavior === 'smooth'
+            }).map((e) => e.outerHTML.slice(0, 100))
+            """);
+        Assert.Empty(moving);
+    }
+}

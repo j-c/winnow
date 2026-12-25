@@ -1,0 +1,331 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+using Winnow.Core.Abstractions;
+using Winnow.Core.Gists;
+using Winnow.Core.Items;
+using Winnow.Core.Llm;
+using Winnow.Core.Taste;
+using Winnow.Core.Transcripts;
+using Winnow.TestSupport;
+
+namespace Winnow.E2E.Tests.Interface;
+
+/// <summary>
+/// Brings the interface into every state of contracts/ui.md, one after the other, so that a test can look at each of them. A new state
+/// belongs here, and then every rule for all states is tested on it.
+/// </summary>
+public abstract class EveryStateTest : InterfaceTest
+{
+    private const string LongWord = "AWordWithoutAnySpacesThatIsWiderThanTheWholeScreenOfASmallPhoneHeldUpright";
+
+    private readonly ManualResetEventSlim _captions = new(false);
+    private readonly ManualResetEventSlim _suggestion = new(false);
+    private readonly ManualResetEventSlim _check = new(false);
+
+    public override async ValueTask DisposeAsync()
+    {
+        _captions.Set();
+        _suggestion.Set();
+        _check.Set();
+        await base.DisposeAsync();
+        _captions.Dispose();
+        _suggestion.Dispose();
+        _check.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    private static ILocator Dialog(IPage page) => page.GetByRole(AriaRole.Dialog);
+
+    private static ILocator Text(IPage page, string text) => page.Locator("#content").GetByText(text);
+
+    /// <summary>Every page and state behind the sign-in, on a copy without protection.</summary>
+    protected async Task WalkAsync(string engine, Screen screen, Func<IPage, string, Task> look)
+    {
+        Expected.AddRange(["404", "500", "Failed to load", "ERR_FAILED", "NetworkError", "due to access control checks", "can’t establish a connection", "/api/v1/"]);
+        StartApp();
+        var page = await OpenAsync(engine, screen);
+
+        async Task OpenAsync2(string path)
+        {
+            await page.GotoAsync("about:blank"); // so that an address with # is a new visit too
+            await page.GotoAsync(path);
+        }
+
+        // Without anything in it
+        await Expect(page.GetByText("Nothing here yet.")).ToBeVisibleAsync();
+        await look(page, "an empty library");
+        await OpenAsync2("/taste");
+        await Expect(Text(page, "None yet.")).ToBeVisibleAsync();
+        await look(page, "the Taste page without ratings");
+        await OpenAsync2("/taste/check");
+        await Expect(Text(page, "You have not rated anything yet")).ToBeVisibleAsync();
+        await look(page, "a check with nothing rated");
+        await OpenAsync2("/nothing/here");
+        await Expect(Text(page, "There is no such page")).ToBeVisibleAsync();
+        await look(page, "no such page");
+
+        var full = await SeedAsync();
+
+        // Loading, and not loaded
+        var held = new TaskCompletionSource();
+        async Task HoldAsync(IRoute route)
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        }
+
+        Func<IRoute, Task> hold = HoldAsync;
+        await page.RouteAsync("**/api/v1/**", hold);
+        await OpenAsync2("/");
+        await Expect(page.GetByText("Loading…").First).ToBeVisibleAsync();
+        await look(page, "the library while it loads");
+        held.SetResult();
+        await Expect(page.Locator("#content").GetByRole(AriaRole.Heading).First).ToBeAttachedAsync();
+        await page.UnrouteAsync("**/api/v1/**", hold);
+
+        Func<IRoute, Task> refuse = route => route.FulfillAsync(new() { Status = 500, Body = "{}" });
+        await page.RouteAsync("**/api/v1/items**", refuse);
+        await page.RouteAsync("**/api/v1/items/**", refuse);
+        await OpenAsync2("/");
+        await Expect(page.GetByText("The library could not be loaded.")).ToBeVisibleAsync();
+        await look(page, "a library that cannot be loaded");
+        await OpenAsync2("/items/" + full);
+        await Expect(Text(page, "This gist could not be loaded.")).ToBeVisibleAsync();
+        await look(page, "a gist that cannot be loaded");
+        await page.UnrouteAsync("**/api/v1/items**", refuse);
+        await page.UnrouteAsync("**/api/v1/items/**", refuse);
+
+        // A gist with everything
+        await OpenAsync2("/items/" + full);
+        await Expect(Button(Gist(page), "Agree")).ToBeVisibleAsync();
+        await look(page, "a gist");
+        await Button(Gist(page), "What this suggestion was based on").ClickAsync();
+        if (await page.Locator(".gist-column .fold-button").CountAsync() > 1)
+        {
+            await page.Locator(".gist-column .fold-button").Last.ClickAsync(); // on a phone the transcript is closed
+        }
+
+        await Expect(page.Locator(".transcript li").First).ToBeVisibleAsync();
+        await Button(Gist(page), "Should be Skip").ClickAsync();
+        await Button(Gist(page), "Not my interest").ClickAsync();
+        await Words(page).FillAsync("Half a thought");
+        await Expect(Gist(page).GetByText("Not saved yet")).ToBeVisibleAsync();
+        await look(page, "a gist with everything open, rated, with words that are not saved");
+
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Taste" }).ClickAsync();
+        await Expect(LeaveQuestion(page)).ToBeVisibleAsync();
+        await look(page, "the question before leaving");
+        await Button(LeaveQuestion(page), "Stay").ClickAsync();
+
+        Func<IRoute, Task> cut = route => route.Request.Method == "GET" ? route.ContinueAsync() : route.AbortAsync();
+        await page.RouteAsync("**/api/v1/items/**", cut);
+        await Button(Gist(page), "Skim").ClickAsync();
+        await Expect(Gist(page).Locator(".rating").GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        await look(page, "a rating that is not saved");
+        await page.UnrouteAsync("**/api/v1/items/**", cut);
+        await Button(Gist(page), "Save").ClickAsync();
+        await Expect(Gist(page).GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
+
+        await Button(Gist(page), "Delete").ClickAsync();
+        await Expect(Dialog(page)).ToContainTextAsync("Your rating is kept");
+        await look(page, "the question before deleting a rated gist");
+        await Button(Dialog(page), "Cancel").ClickAsync();
+
+        // The list over a gist on a tablet
+        if (screen.Layout == "tablet")
+        {
+            await Button(page, "Show the list").ClickAsync();
+            await Expect(Dialog(page).Locator(".row").First).ToBeVisibleAsync();
+            await look(page, "the opened strip");
+            await Button(Dialog(page), "Close").ClickAsync();
+        }
+
+        // A suggestion that is made again
+        App.Llm.ReturnsVerdictAfter(_suggestion, "skip", "Slow.").FailsVerdict(LlmErrorKind.InvalidOutput);
+        await Button(Gist(page), "Suggest again").ClickAsync();
+        await Expect(Gist(page).GetByText("Making a new suggestion…")).ToBeVisibleAsync();
+        await look(page, "a suggestion that is made again");
+        _suggestion.Set();
+        await Expect(Gist(page).GetByText("Making a new suggestion…")).ToHaveCountAsync(0);
+        await Button(Gist(page), "Suggest again").ClickAsync();
+        await UntilAsync(
+            async () =>
+            {
+                App.Time.Advance(TimeSpan.FromMinutes(2)); // Winnow's own pauses between tries
+                return (await Api.GetItemAsync(full, Ct)).Gist!.SuggestionState == "failed";
+            },
+            "the suggestion failed");
+        await Expect(Gist(page).GetByText("Winnow could not make a new suggestion.")).ToBeVisibleAsync();
+        await look(page, "a suggestion that failed");
+
+        // Items without a gist
+        var gone = await App.SeedGistAsync("ggggggggggg", "Deleted elsewhere", additions: [], cancellationToken: Ct);
+        await OpenAsync2("/items/" + gone);
+        await Expect(Button(Gist(page), "Agree")).ToBeVisibleAsync();
+        await Api.DeleteGistAsync(gone, Ct);
+        await Button(Gist(page), "Agree").ClickAsync();
+        await Expect(Text(page, "This gist was deleted")).ToBeVisibleAsync();
+        await look(page, "a gist that was deleted elsewhere");
+        await OpenAsync2("/items/" + gone);
+        await Expect(Text(page, "There is no such gist")).ToBeVisibleAsync();
+        await look(page, "no such gist");
+        App.Captions.For("fffffffffff", CaptionResult.Failed(FailureCode.ProviderUnavailable, "The language model service could not be reached."));
+        var failed = await Api.SubmitLinkAsync("https://youtu.be/fffffffffff", Ct).ItemIdAsync();
+        await FailForGoodAsync(failed);
+        await OpenAsync2("/items/" + failed);
+        await Expect(Text(page, "Couldn't make a gist")).ToBeVisibleAsync();
+        await look(page, "a video that failed");
+
+        // Taste
+        await Api.RateAsync(full, "skip", Ct, reasons: ["gist_was_enough", "not_my_interest"], words: LongWord);
+        await OpenAsync2("/taste");
+        await Expect(page.Locator(".rated").First).ToBeVisibleAsync();
+        await page.GetByLabel("What is worth your time?").FillAsync(" ");
+        await Button(page, "Save").ClickAsync();
+        await Expect(Text(page, "Not saved. An empty description")).ToBeVisibleAsync();
+        await look(page, "the Taste page with an empty description");
+        await App.Services.GetRequiredService<ITasteRepository>().SaveDescriptionAsync(TasteDescription.Create("Only proofs. " + LongWord, "An older default.", App.Time.GetUtcNow()), Ct);
+        await OpenAsync2("/taste");
+        await Button(page, "Read it").ClickAsync();
+        await look(page, "the Taste page with a changed default");
+        await Button(page, "Back to the default…").ClickAsync();
+        await Expect(Dialog(page)).ToBeVisibleAsync();
+        await look(page, "the question before going back to the default");
+        await Button(Dialog(page), "Cancel").ClickAsync();
+        await Button(page, "Forget all ratings…").ClickAsync();
+        await Expect(Dialog(page)).ToBeVisibleAsync();
+        await look(page, "the question before forgetting all ratings");
+        await Button(Dialog(page), "Cancel").ClickAsync();
+        await page.GetByText("Correct or remove").First.ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Your rating");
+        await look(page, "one rating");
+        await Button(page, "Remove this rating").ClickAsync();
+        await Expect(Dialog(page)).ToBeVisibleAsync();
+        await look(page, "the question before removing a rating");
+        await OpenAsync2("/taste/ratings/nothing");
+        await Expect(Text(page, "There is no such rating")).ToBeVisibleAsync();
+        await look(page, "no such rating");
+
+        // The check
+        App.Llm.JudgesBy = _ => new VerdictOutput("Because.", "watch", [], true);
+        await OpenAsync2("/taste/check");
+        await Expect(Button(page, "Start")).ToBeVisibleAsync();
+        await look(page, "a check that can be started");
+        App.Llm.ReturnsVerdictAfter(_check, "watch", "Slow.");
+        await Button(page, "Start").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Progressbar)).ToBeVisibleAsync();
+        await look(page, "a check that runs");
+        await Button(page, "Stop").ClickAsync();
+        await Expect(Text(page, "The last check was stopped")).ToBeVisibleAsync();
+        await look(page, "a check that was stopped");
+        _check.Set();
+        await Button(page, "Start").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Table)).ToBeVisibleAsync();
+        await Button(page, "Details").ClickAsync();
+        await look(page, "the result of a check");
+
+        // The library with everything in it
+        App.Captions.For("wwwwwwwwwww", () =>
+        {
+            _captions.Wait(TimeSpan.FromSeconds(120), CancellationToken.None);
+            return Captions("Waits");
+        });
+        var waiting = await Api.SubmitLinkAsync("https://youtu.be/wwwwwwwwwww", Ct).ItemIdAsync();
+        await OpenAsync2("/items/" + waiting);
+        await Expect(Text(page, "Reading the captions…")).ToBeVisibleAsync();
+        await look(page, "a video that is being worked on");
+        await OpenAsync2("/");
+        await Expect(Rows(page).First).ToBeVisibleAsync();
+        await AddAsync(page, "not a link");
+        await Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("That doesn't look like a YouTube video link.");
+        await look(page, "the library with all kinds of items and a link that is none");
+
+        // No connection
+        Func<IRoute, Task> abort = route => route.AbortAsync();
+        await page.RouteAsync("**/api/v1/events", abort);
+        await OpenAsync2("/items/" + full);
+        await Expect(page.GetByRole(AriaRole.Banner).GetByText("No connection. Trying again…")).ToBeVisibleAsync(new() { Timeout = 15_000 });
+        await look(page, "a gist without a connection");
+    }
+
+    /// <summary>The pages of the server, and what is only there on a protected copy.</summary>
+    protected async Task WalkProtectedAsync(string engine, Screen screen, Func<IPage, string, Task> look)
+    {
+        Expected.AddRange(["401", "403", "404", "429", "Failed to load"]);
+        App.WithFormsSignIn();
+        StartApp();
+        var id = await App.SeedGistAsync("aaaaaaaaaaa", "A gist", additions: [], cancellationToken: Ct);
+        await App.Services.GetRequiredService<RatingService>().RateAsync(id, new RatingInput(Verdict.Watch, [], null, null, null), Ct);
+        var context = await NewContextAsync(engine, screen.Options(engine));
+        var page = await context.NewPageAsync();
+
+        async Task SignInAsync(string password)
+        {
+            await page.GetByLabel("Username").FillAsync(FormsCopy.Username);
+            await page.GetByLabel("Password").FillAsync(password);
+            await Button(page, "Sign in").ClickAsync();
+        }
+
+        await page.GotoAsync("/items/" + id);
+        await Expect(Button(page, "Sign in")).ToBeVisibleAsync();
+        await look(page, "the sign-in");
+        await SignInAsync("wrong");
+        await Expect(page.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        await look(page, "the sign-in after a mistake");
+        await SignInAsync(FormsCopy.Password);
+        await Expect(Button(page, "Sign out")).ToBeVisibleAsync();
+        await look(page, "a gist on a protected copy");
+
+        await Words(page).FillAsync("Half a thought");
+        await context.ClearCookiesAsync();
+        await Button(Gist(page), "Save").ClickAsync();
+        await Expect(page.GetByText("You have been signed out.")).ToBeVisibleAsync();
+        await page.EvaluateAsync("document.scrollingElement.scrollTo(0, 1e6)"); // to the end, where the notice covers nothing
+        await look(page, "an ended session with words that are not saved");
+
+        page = await context.NewPageAsync();
+        foreach (var address in new[] { "/signed-out", "/access-denied", "/auth-error" })
+        {
+            await page.GotoAsync(address);
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToBeVisibleAsync();
+            await look(page, address);
+        }
+
+        await page.GotoAsync("/login");
+        var blocked = page.GetByText("Too many attempts.");
+        for (var i = 0; i < 6 && !await blocked.IsVisibleAsync(); i++)
+        {
+            await SignInAsync("wrong");
+            await Expect(page.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        }
+
+        await Expect(blocked).ToBeVisibleAsync();
+        await look(page, "the sign-in after too many attempts");
+    }
+
+    /// <summary>All kinds of items. Returns the one whose gist has everything that a gist can have.</summary>
+    private async Task<string> SeedAsync()
+    {
+        await App.SeedDoneItemsAsync(20, cancellationToken: Ct);
+        await App.SeedGistAsync("skipskipski", "Bread without kneading: what time does that hands do not, explained over a whole afternoon", "Slow Kitchen", 1312, [], "skip", closeCall: true, cancellationToken: Ct);
+        await App.SeedGistAsync("watchwatchw", LongWord, LongWord, 36_000, [], cancellationToken: Ct);
+        await App.SeedGistAsync("nothingnoth", "Neither suggested nor rated", verdict: null, cancellationToken: Ct);
+        var deleted = await App.SeedGistAsync("deleteddele", "Deleted, and its rating kept", additions: [], cancellationToken: Ct);
+        await Api.RateAsync(deleted, "skip", Ct);
+        await Api.DeleteGistAsync(deleted, Ct);
+        return await App.SeedGistAsync(
+            "fullfullful",
+            "How a mechanical clock keeps time, and why it still loses some",
+            "The Bench",
+            3725,
+            [new(100, "The escapement in slow motion", AdditionKind.Substance), new(300, "A word from the sponsor", AdditionKind.Filler)],
+            "skim",
+            "Two parts show what words cannot.",
+            marks: ["K2", "A1"],
+            missing: [new TimeRange(500, 600)],
+            captionLanguage: "de",
+            captionKind: TranscriptKind.AutoGenerated,
+            captionLines: 120,
+            cancellationToken: Ct);
+    }
+}

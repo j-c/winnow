@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Primitives;
 using Winnow.Web.Api;
 
 namespace Winnow.Web.Auth;
@@ -138,19 +137,9 @@ internal sealed class WinnowAuthorizationResultHandler(ILogger<WinnowAuthorizati
             return;
         }
 
-        var path = context.Request.Path;
-        if (path.StartsWithSegments("/api"))
+        if (context.Request.Path.StartsWithSegments("/api"))
         {
             await Problems.Unauthenticated().ExecuteAsync(context);
-        }
-        else if (path.StartsWithSegments("/events"))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        }
-        else if (context.Request.Headers.ContainsKey("HX-Request"))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            context.Response.Headers["HX-Redirect"] = QueryHelpers.AddQueryString(AuthenticationSetup.LoginPath, "returnUrl", CurrentLocal(context));
         }
         else
         {
@@ -165,17 +154,5 @@ internal sealed class WinnowAuthorizationResultHandler(ILogger<WinnowAuthorizati
                 context.Response.Redirect(AuthenticationSetup.AuthErrorPath);
             }
         }
-    }
-
-    /// <summary>The page the htmx request came from, as a local path (never an absolute URL).</summary>
-    private static string CurrentLocal(HttpContext context)
-    {
-        if (context.Request.Headers.TryGetValue("HX-Current-URL", out StringValues current)
-            && Uri.TryCreate(current.ToString(), UriKind.Absolute, out var uri))
-        {
-            return uri.PathAndQuery;
-        }
-
-        return context.Request.Path + context.Request.QueryString;
     }
 }

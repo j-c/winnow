@@ -9,6 +9,7 @@ For the maintainer: what happens by itself, how to make a version, and the GitHu
 |---|---|
 | A pull request is opened or updated | Every check runs. Nothing is published. The test report is on the run's summary page. |
 | A pull request is merged | The same checks run on `main`. If they pass, the image is published as `sha-<commit>` and `latest`. |
+| Once a month | Newer npm packages of the web interface, once they are 7 days old, get a pull request each. You merge them. |
 | Twice a day | A newer `yt-dlp` release, once it is 3 days old, gets a pull request that merges and publishes itself. |
 
 The checks are scripts you can run yourself: see "Tests" in the [README](../README.md#tests).
@@ -39,6 +40,19 @@ container, with access to its secrets and data.
   example when YouTube no longer works with the one you have. Its pull request says that the wait was skipped.
 - **Paused schedule**: GitHub pauses schedules in public repositories after 60 days without activity. Turn it on again under *Actions → yt-dlp
   update*.
+
+## Packages of the web interface
+
+They come from npm, where a harmful version is usually found within hours or days. So everything waits, and nothing is installed that is not in the
+lock file:
+
+- **Version updates** come from Dependabot once a month, and only for versions that are at least 7 days old. Merge them when the checks pass.
+- **Security updates** from Dependabot come at once. If npm refuses such a version because it is younger than 7 days, add
+  `min-release-age-exclude=<package>` to `ui/.npmrc` in that pull request, and remove it when the version is old enough.
+- **By hand**: change the version in `ui/package.json`, run `npm install` in `ui/`, and commit both files. Needs npm 11.10 or newer, because older
+  ones ignore the wait without a word; `scripts/build-ui.sh` checks that.
+
+No package runs code while it is installed (`ignore-scripts`), and only three of them end up in the page that the browser loads.
 
 ## When a run fails
 

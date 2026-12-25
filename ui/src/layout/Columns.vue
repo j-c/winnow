@@ -1,0 +1,119 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import GistPage from '../gist/GistPage.vue'
+import TranscriptColumn from '../gist/TranscriptColumn.vue'
+import VideoPlace from '../gist/VideoPlace.vue'
+import ListColumn from '../library/ListColumn.vue'
+import StartPlace from '../library/StartPlace.vue'
+import { useTitle } from '../title'
+import { layout } from './layout'
+
+/**
+ * The library and the open gist side by side, or one of them on a phone. The order in the document is the order for Tab and for screen
+ * readers: list, gist, the video's place, transcript (contracts/ui.md). Only styles move the parts, so nothing in them is lost when the
+ * layout changes.
+ */
+const route = useRoute()
+const id = computed(() => (route.name === 'gist' ? String(route.params['id']) : undefined))
+const listIsThePage = computed(() => layout.value === 'phone' && id.value === undefined)
+useTitle(() => (route.name === 'library' ? null : undefined))
+</script>
+
+<template>
+    <div class="columns" :class="{ open: id !== undefined }">
+        <!-- A role and not another element: that would draw the list anew when the layout changes. -->
+        <div
+            :id="listIsThePage ? 'content' : undefined"
+            class="list-column"
+            data-scrolls
+            :role="listIsThePage ? 'main' : 'navigation'"
+            aria-label="Library"
+            :tabindex="listIsThePage ? -1 : undefined"
+        >
+            <ListColumn :open-id="id" />
+        </div>
+        <main v-if="!listIsThePage" id="content" class="gist-column" data-scrolls tabindex="-1">
+            <GistPage v-if="id !== undefined" :id="id" :key="id" />
+            <StartPlace v-else />
+        </main>
+        <template v-if="id !== undefined && layout !== 'phone'">
+            <section class="video-column" aria-label="Video"><VideoPlace :id="id" :key="id" /></section>
+            <section class="transcript-column" data-scrolls aria-label="Transcript">
+                <TranscriptColumn :id="id" :key="id" />
+            </section>
+        </template>
+    </div>
+</template>
+
+<style>
+.columns {
+    display: grid;
+}
+
+/* On a phone one of the two is the page, and the page itself scrolls. */
+[data-layout='phone'] .columns.open .list-column {
+    display: none;
+}
+
+/* Everywhere else each column scrolls by itself, and the page does not: the columns fill what the bar and a notice leave of the window. */
+html:not([data-layout='phone']) #app:has(> .columns) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+}
+html:not([data-layout='phone']) .columns {
+    flex: 1;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+}
+html:not([data-layout='phone']) .columns > * {
+    position: relative; /* also what is only for screen readers scrolls with its column */
+    min-width: 0;
+    overflow-y: auto;
+    overflow-anchor: none; /* layout/place.ts keeps the place, the same way in every browser */
+    border-left: 1px solid var(--wn-line);
+}
+html:not([data-layout='phone']) .columns > .list-column {
+    border-left: 0;
+}
+html:not([data-layout='phone']) :is(.list-column, .gist-column) {
+    grid-row: 1 / 3;
+}
+html:not([data-layout='phone']) .video-column {
+    grid-row: 1;
+    border-bottom: 1px solid var(--wn-line);
+}
+html:not([data-layout='phone']) .transcript-column {
+    grid-row: 2;
+}
+
+[data-layout='tablet'] .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-layout='tablet'] .columns.open {
+    grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-layout='desktop'] .columns {
+    grid-template-columns: 320px minmax(0, 1fr);
+}
+[data-layout='desktop'] .columns.open {
+    grid-template-columns: 320px minmax(0, 1fr) minmax(0, 1fr);
+}
+:is([data-layout='tablet'], [data-layout='desktop']) :is(.video-column, .transcript-column) {
+    grid-column: 3;
+}
+[data-layout='wide'] .columns {
+    grid-template-columns: 360px minmax(0, 1fr);
+}
+[data-layout='wide'] .columns.open {
+    grid-template-columns: 360px minmax(0, 760px) minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-layout='wide'] .video-column {
+    grid-column: 3;
+}
+[data-layout='wide'] .columns > .transcript-column {
+    grid-row: 1 / 3;
+    grid-column: 4;
+}
+</style>

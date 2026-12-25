@@ -20,9 +20,9 @@ public enum RateOutcome
 
 /// <summary>
 /// The owner says what a verdict should have been (003 FR-001 to FR-007). Only this makes a rating: what the owner opens, deletes or
-/// ignores never does.
+/// ignores never does. Every change is announced, so that no open page goes on showing, and saving, an older rating (004 FR-026).
 /// </summary>
-public sealed class RatingService(IItemRepository items, ITasteRepository taste, IIdGenerator ids, TimeProvider time)
+public sealed class RatingService(IItemRepository items, ITasteRepository taste, IItemEvents events, IIdGenerator ids, TimeProvider time)
 {
     public async Task<RateOutcome> RateAsync(string itemId, RatingInput input, CancellationToken cancellationToken)
     {
@@ -36,24 +36,64 @@ public sealed class RatingService(IItemRepository items, ITasteRepository taste,
             return RateOutcome.NotFinished;
         }
 
-        return await SaveAsync(itemId, input, cancellationToken);
+        return await SaveAsync(item, input, cancellationToken);
     }
 
-    public async Task<bool> RemoveAsync(string itemId, CancellationToken cancellationToken) =>
-        await items.GetAsync(itemId, cancellationToken) is not null && await taste.DeleteRatingAsync(itemId, cancellationToken);
+    public async Task<bool> RemoveAsync(string itemId, CancellationToken cancellationToken)
+    {
+        if (await items.GetAsync(itemId, cancellationToken) is not { } item || !await taste.DeleteRatingAsync(itemId, cancellationToken))
+        {
+            return false;
+        }
+
+        Announce(item);
+        return true;
+    }
+
+    /// <summary>Forgets a rating from the list of ratings. When its gist was deleted, everything kept for it goes too (003 FR-026).</summary>
+    public async Task<bool> ForgetAsync(string ratingId, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(ratingId, cancellationToken) is not { } rated || !await taste.ForgetRatingAsync(ratingId, cancellationToken))
+        {
+            return false;
+        }
+
+        Announce(rated.Item);
+        return true;
+    }
 
     /// <summary>The owner opened the source from Winnow, or says whether they have seen it. Never a rating by itself (FR-005, FR-007).</summary>
-    public Task<bool> SetWatchedAsync(string itemId, bool watched, CancellationToken cancellationToken) =>
-        items.SetWatchedAsync(itemId, watched ? time.GetUtcNow() : null, cancellationToken);
+    public async Task<bool> SetWatchedAsync(string itemId, bool watched, CancellationToken cancellationToken)
+    {
+        if (!await items.SetWatchedAsync(itemId, watched ? time.GetUtcNow() : null, cancellationToken))
+        {
+            return false;
+        }
+
+        events.Publish(new ItemChange(itemId, ItemChangeKind.Updated));
+        return true;
+    }
 
     /// <summary>Corrects a rating from the list of ratings, also when its gist was deleted (FR-026).</summary>
     public async Task<RateOutcome> CorrectAsync(string ratingId, RatingInput input, CancellationToken cancellationToken) =>
-        (await taste.ListRatedAsync([ratingId], cancellationToken)).SingleOrDefault() is { } rated
-            ? await SaveAsync(rated.Item.Id, input with { SuggestionId = input.SuggestionId ?? rated.Rating.SuggestionId }, cancellationToken)
+        await FindAsync(ratingId, cancellationToken) is { } rated
+            ? await SaveAsync(rated.Item, input with { SuggestionId = input.SuggestionId ?? rated.Rating.SuggestionId }, cancellationToken)
             : RateOutcome.NotFound;
 
-    private async Task<RateOutcome> SaveAsync(string itemId, RatingInput input, CancellationToken ct)
+    private async Task<RatedItem?> FindAsync(string ratingId, CancellationToken ct) => (await taste.ListRatedAsync([ratingId], ct)).SingleOrDefault();
+
+    /// <summary>No page shows a deleted gist, so nobody has to know about its rating.</summary>
+    private void Announce(Item item)
     {
+        if (item.RemovedAt is null)
+        {
+            events.Publish(new ItemChange(item.Id, ItemChangeKind.Updated));
+        }
+    }
+
+    private async Task<RateOutcome> SaveAsync(Item item, RatingInput input, CancellationToken ct)
+    {
+        var itemId = item.Id;
         if (input.Words?.Trim().Length > Rating.MaxWordsLength)
         {
             return RateOutcome.Invalid;
@@ -77,6 +117,7 @@ public sealed class RatingService(IItemRepository items, ITasteRepository taste,
             await items.SetWatchedAsync(itemId, watched ? now : null, ct, evenIfRemoved: true);
         }
 
+        Announce(item);
         return RateOutcome.Rated;
     }
 }

@@ -1,5 +1,5 @@
 using System.Net;
-using System.Text.RegularExpressions;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
@@ -9,8 +9,11 @@ using Winnow.TestSupport;
 
 namespace Winnow.Web.Tests.Stories;
 
-/// <summary>User story 2: several videos at once, live status, plain failure reasons, retry, restart (spec US2 scenarios S1–S7).</summary>
-public sealed partial class US2_TrackProcessingTests : IDisposable
+/// <summary>
+/// User story 2: several videos at once, live status, plain failure reasons, retry, restart (spec US2 scenarios S1–S7).
+/// How a page shows it is tested in a browser (Winnow.E2E.Tests/Interface/US1_FollowTests.cs).
+/// </summary>
+public sealed class US2_TrackProcessingTests : IDisposable
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
     private const string VideoA = "aaaaaaaaaaa";
@@ -80,8 +83,7 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         return gate;
     }
 
-    private async Task<string> SubmitAsync(string video, HttpClient? client = null) =>
-        (await (client ?? _browser).SubmitLinkAsync($"https://youtu.be/{video}", Ct)).ItemIdFromRedirect();
+    private Task<string> SubmitAsync(string video) => _browser.SubmitLinkAsync($"https://youtu.be/{video}", Ct).ItemIdAsync();
 
     private async Task<Item> WaitForAsync(string id, Func<Item, bool> condition, WinnowAppFactory? app = null)
     {
@@ -125,12 +127,16 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         throw new TimeoutException($"Item {id} never reached the expected state, however far the clock moved.");
     }
 
-    private static string StatusOf(string html) => StatusAttribute().Match(html).Groups[1].Value;
+    private async Task<string> StatusAsync(string id) => (await _browser.GetItemAsync(id, Ct)).Status;
 
-    [GeneratedRegex("data-status=\"([a-z]+)\"")]
-    private static partial Regex StatusAttribute();
+    private Task<HttpResponseMessage> RetryAsync(string id) => _browser.CallAsync(HttpMethod.Post, $"/items/{id}/retry", cancellationToken: Ct);
 
-    private async Task<string> StatusFragmentAsync(string id) => await _browser.GetStringAsync($"/items/{id}/status", Ct);
+    private async Task<SseReader> FollowAsync()
+    {
+        var events = await SseReader.ConnectAsync(_browser, "/api/v1/events", Ct);
+        Assert.Equal("ready", (await events.ReadAsync(Wait, Ct)).Name);
+        return events;
+    }
 
     [Fact]
     public async Task US2_S1_A_second_submission_is_accepted_while_the_first_runs_and_each_has_its_own_status()
@@ -144,14 +150,14 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         await WaitForAsync(b, i => i.Status == ItemStatus.FetchingCaptions);
 
         Assert.NotEqual(a, b);
-        Assert.Equal("fetchingcaptions", StatusOf(await StatusFragmentAsync(a)));
-        Assert.Equal("fetchingcaptions", StatusOf(await StatusFragmentAsync(b)));
+        Assert.Equal("fetching_captions", await StatusAsync(a));
+        Assert.Equal("fetching_captions", await StatusAsync(b));
 
         gateB.Set();
         await WaitForAsync(b, i => i.Status == ItemStatus.Done);
 
-        Assert.Equal("fetchingcaptions", StatusOf(await StatusFragmentAsync(a)));
-        Assert.Equal("done", StatusOf(await StatusFragmentAsync(b)));
+        Assert.Equal("fetching_captions", await StatusAsync(a));
+        Assert.Equal("done", await StatusAsync(b));
         gateA.Set();
         await WaitForAsync(a, i => i.Status == ItemStatus.Done);
     }
@@ -168,7 +174,7 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         await WaitForAsync(a, i => i.Status == ItemStatus.FetchingCaptions);
         var b = await SubmitAsync(VideoB);
 
-        Assert.Equal("queued", StatusOf(await StatusFragmentAsync(b)));
+        Assert.Equal("queued", await StatusAsync(b));
         gateA.Set();
         gateB.Set();
         await WaitForAsync(b, i => i.Status == ItemStatus.Done);
@@ -179,8 +185,7 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
     {
         var gateA = Gated(VideoA);
         var gateB = Gated(VideoB);
-        using var events = await SseReader.ConnectAsync(_browser, "/events", Ct);
-        await events.ReadAsync(Wait, Ct);
+        using var events = await FollowAsync();
 
         var a = await SubmitAsync(VideoA);
         var b = await SubmitAsync(VideoB);
@@ -190,32 +195,15 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         var done = new HashSet<string>();
         while (done.Count < 2)
         {
-            var message = await events.ReadUntilAsync(m => m.Name is not null && StatusOf(m.Data) == "done", Wait, Ct);
-            done.Add(message.Name!);
+            var message = await events.ReadUntilAsync(m => m.Name == "item", Wait, Ct);
+            var item = JsonDocument.Parse(message.Data).RootElement;
+            if (item.GetProperty("status").GetString() == "done")
+            {
+                done.Add(item.GetProperty("id").GetString()!);
+            }
         }
 
-        Assert.Equal([$"item-{a}", $"item-{b}"], done.Order());
-    }
-
-    [Fact]
-    public async Task US2_S2_The_home_page_streams_compact_rows_for_the_items_in_progress()
-    {
-        var gate = Gated(VideoA);
-        var a = await SubmitAsync(VideoA);
-        await WaitForAsync(a, i => i.Status == ItemStatus.FetchingCaptions);
-
-        var home = await _browser.GetStringAsync("/", Ct);
-        using var events = await SseReader.ConnectAsync(_browser, "/events?view=rows", Ct);
-        await events.ReadAsync(Wait, Ct);
-        var snapshot = await events.ReadUntilAsync(m => m.Name == $"item-{a}", Wait, Ct);
-
-        Assert.Contains($"id=\"row-{a}\"", home);
-        Assert.Contains($"sse-swap=\"item-{a}\"", home);
-        Assert.Contains("sse-connect=\"/events?view=rows\"", home);
-        Assert.Contains($"hx-get=\"/items/{a}/status?view=row\" hx-trigger=\"htmx:sseOpen from:closest [sse-connect]\"", home);
-        Assert.Contains("row-main", snapshot.Data);
-        Assert.DoesNotContain("<article", snapshot.Data);
-        gate.Set();
+        Assert.Equal(new[] { a, b }.Order(), done.Order());
     }
 
     [Theory]
@@ -225,46 +213,10 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
     public async Task US2_S3_A_link_that_is_not_a_video_is_rejected_at_once_with_nothing_queued(string link)
     {
         var response = await _browser.SubmitLinkAsync(link, Ct);
-        var html = await response.Content.ReadAsStringAsync(Ct);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("doesn't look like a YouTube video link", WebUtility.HtmlDecode(html));
+        Assert.Equal((HttpStatusCode.BadRequest, "invalid_url"), (response.StatusCode, await response.ProblemCodeAsync(Ct)));
         Assert.Empty(await _app.Services.GetRequiredService<IItemRepository>().ListUnfinishedAsync(Ct));
         Assert.Empty(await _app.Services.GetRequiredService<IItemRepository>().ListNewestFirstAsync(null, 10, Ct));
-    }
-
-    [Fact]
-    public async Task US2_S3_The_htmx_submit_shows_the_error_inline_without_leaving_the_page()
-    {
-        var token = await _browser.GetTokenAsync("/", Ct);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/items") { Content = new FormUrlEncodedContent([new("Link", "nope"), new("__RequestVerificationToken", token)]) };
-        request.Headers.Add("HX-Request", "true");
-
-        var response = await _browser.SendAsync(request, Ct);
-        var html = await response.Content.ReadAsStringAsync(Ct);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("id=\"submit-box\"", html);
-        Assert.Contains("doesn't look like a YouTube video link", WebUtility.HtmlDecode(html));
-        Assert.DoesNotContain("row-", html);
-        Assert.Empty(await _app.Services.GetRequiredService<IItemRepository>().ListUnfinishedAsync(Ct));
-    }
-
-    [Fact]
-    public async Task US2_S3_The_htmx_submit_adds_the_new_row_to_the_top_of_the_list()
-    {
-        Gated(VideoA);
-        var token = await _browser.GetTokenAsync("/", Ct);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/items") { Content = new FormUrlEncodedContent([new("Link", $"https://youtu.be/{VideoA}"), new("__RequestVerificationToken", token)]) };
-        request.Headers.Add("HX-Request", "true");
-
-        var response = await _browser.SendAsync(request, Ct);
-        var html = await response.Content.ReadAsStringAsync(Ct);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("hx-swap-oob=\"afterbegin:#items\"", html);
-        Assert.Matches("<li id=\"row-[0-9A-Za-z]+\"[^>]*>\\s*<div class=\"row-main\"[^>]*hx-trigger=\"load, ", html);
-        Assert.DoesNotContain(VideoA, Regex.Match(html, "id=\"url\"[^>]*>").Value);
     }
 
     [Fact]
@@ -274,11 +226,10 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
 
         var id = await SubmitAsync(VideoA);
         await WaitForAsync(id, i => i.Status == ItemStatus.Failed);
-        var html = await StatusFragmentAsync(id);
 
-        Assert.Equal("failed", StatusOf(html));
-        Assert.Contains("This video is private or has been removed.", html);
-        Assert.DoesNotContain("Retry", html);
+        var item = await _browser.GetItemAsync(id, Ct);
+        Assert.Equal("failed", item.Status);
+        Assert.Equal(("This video is private or has been removed.", false), (item.Failure!.Message, item.Failure.Retryable));
         Assert.Empty(_app.Llm.Requests);
     }
 
@@ -290,7 +241,7 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         var id = await SubmitAsync(VideoA);
         await WaitForAsync(id, i => i.Status == ItemStatus.Failed);
 
-        Assert.Contains("no captions", await StatusFragmentAsync(id));
+        Assert.Contains("no captions", (await _browser.GetItemAsync(id, Ct)).Failure!.Message);
         Assert.Null(await _app.Services.GetRequiredService<IItemRepository>().GetGistAsync(id, Ct));
     }
 
@@ -302,9 +253,8 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         await WaitForAsync(id, i => i.Status == ItemStatus.Failed);
 
         const string Thumbnail = $"https://i.ytimg.com/vi/{VideoA}/mqdefault.jpg";
-        Assert.Contains(Thumbnail, await _browser.GetStringAsync("/", Ct));
-        Assert.Contains(Thumbnail, await _browser.GetStringAsync($"/items/{id}", Ct));
-        Assert.Contains(Thumbnail, await _browser.GetStringAsync($"/api/v1/items/{id}", Ct));
+        Assert.Equal(Thumbnail, Assert.Single(await _browser.GetLibraryAsync(Ct)).Video.ThumbnailUrl);
+        Assert.Equal(Thumbnail, (await _browser.GetItemAsync(id, Ct)).Video.ThumbnailUrl);
     }
 
     [Fact]
@@ -319,15 +269,14 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
 
         var id = await SubmitAsync(VideoA);
         await WaitForAsync(id, i => i.Status == ItemStatus.Queued && i.Attempts == 1);
-        Assert.Equal("queued", StatusOf(await StatusFragmentAsync(id)));
+        Assert.Equal("queued", await StatusAsync(id));
 
         await AdvanceUntilAsync(id, i => i.Status == ItemStatus.Queued && i.Attempts == 2);
         await AdvanceUntilAsync(id, i => i.Status == ItemStatus.Failed);
 
-        var html = await StatusFragmentAsync(id);
+        var failure = (await _browser.GetItemAsync(id, Ct)).Failure!;
         Assert.Equal(3, attempts);
-        Assert.Contains("YouTube refused the request.", html);
-        Assert.Contains($"hx-post=\"/items/{id}/retry\"", html);
+        Assert.Equal(("YouTube refused the request.", true), (failure.Message, failure.Retryable));
     }
 
     [Fact]
@@ -341,32 +290,12 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         await AdvanceUntilAsync(id, i => i.Status == ItemStatus.Failed);
 
         healthy = true;
-        var token = await _browser.GetTokenAsync("/", Ct);
-        var response = await _browser.PostFormAsync($"/items/{id}/retry", [], token, Ct);
+        var response = await RetryAsync(id);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var done = await WaitForAsync(id, i => i.Status == ItemStatus.Done); // no clock change: the signal woke a worker
         Assert.Equal(0, done.Attempts);
         Assert.Null(done.FailureCode);
-    }
-
-    [Fact]
-    public async Task US2_S6_Retry_from_htmx_returns_the_fresh_fragment()
-    {
-        _app.Captions.For(VideoA, CaptionResult.Failed(FailureCode.NoCaptions, "none"));
-        var id = await SubmitAsync(VideoA);
-        await WaitForAsync(id, i => i.Status == ItemStatus.Failed);
-        Gated(VideoA);
-        var token = await _browser.GetTokenAsync("/", Ct);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/items/{id}/retry") { Content = new FormUrlEncodedContent([new("__RequestVerificationToken", token)]) };
-        request.Headers.Add("HX-Request", "true");
-
-        var response = await _browser.SendAsync(request, Ct);
-        var html = await response.Content.ReadAsStringAsync(Ct);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("<article", html);
-        Assert.Matches("data-status=\"(queued|fetchingcaptions)\"", html);
     }
 
     [Fact]
@@ -375,11 +304,9 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
         var gate = Gated(VideoA);
         var id = await SubmitAsync(VideoA);
         await WaitForAsync(id, i => i.Status == ItemStatus.FetchingCaptions);
-        var token = await _browser.GetTokenAsync("/", Ct);
 
-        Assert.Equal(HttpStatusCode.Conflict, (await _browser.PostFormAsync($"/items/{id}/retry", [], token, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _browser.PostFormAsync("/items/nope/retry", [], token, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await _browser.GetAsync($"/items/{id}/retry", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await RetryAsync(id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await RetryAsync("nope")).StatusCode);
         gate.Set();
     }
 
@@ -406,13 +333,12 @@ public sealed partial class US2_TrackProcessingTests : IDisposable
             second.Captions.For(VideoC, CaptionResult.Success(Content()));
             second.Llm.Returns(_ => Gist());
             Start(second);
-            using var events = await SseReader.ConnectAsync(_browser, "/events", Ct);
-            await events.ReadAsync(Wait, Ct);
 
-            // A reconnecting stream gets the current snapshot of what is unfinished.
-            var snapshot = await events.ReadUntilAsync(m => m.Name == $"item-{a}", Wait, Ct);
-            Assert.Contains("data-status=\"", snapshot.Data);
+            // A page that connects again first follows the changes and then reads what is unfinished.
+            using var events = await FollowAsync();
+            Assert.NotEqual("done", await StatusAsync(a));
             gate.Set();
+            await events.ReadUntilAsync(m => m.Name == "item" && m.Data.Contains(a) && m.Data.Contains("\"done\""), Wait, Ct);
 
             var items = second.Services.GetRequiredService<IItemRepository>();
             await WaitForAsync(a, i => i.Status == ItemStatus.Done, second);

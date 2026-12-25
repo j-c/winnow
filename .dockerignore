@@ -2,6 +2,10 @@
 **/obj/
 **/.vs/
 **/*.user
+**/node_modules/
+src/Winnow.Web/wwwroot/
+ui/tests/
+ui/src/api/schema.d.ts
 .git/
 .gitignore
 .specify/

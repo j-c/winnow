@@ -1,0 +1,253 @@
+using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Winnow.Core.Abstractions;
+using Winnow.Core.Gists;
+using Winnow.Core.Items;
+using Winnow.Core.Transcripts;
+using Winnow.TestSupport;
+
+namespace Winnow.E2E.Tests.Interface;
+
+/// <summary>
+/// A test of the built interface against the real app with its fakes. Everything that a page reports as wrong fails the test: errors in
+/// scripts, a breach of the security policy, and requests to other servers.
+/// </summary>
+public abstract class InterfaceTest : IAsyncDisposable
+{
+    /// <summary>How long a change may take to show on the screen (SC-006), and a known video to open (SC-005).</summary>
+    protected const float Soon = 2_000;
+
+    private readonly ConcurrentQueue<string> _faults = new();
+    private readonly List<IBrowserContext> _contexts = [];
+    private HttpClient? _api;
+
+    protected WinnowAppFactory App { get; } = new WinnowAppFactory().WithBuiltInterface();
+
+    protected static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    /// <summary>Faults that the test causes on purpose, by a part of their text.</summary>
+    protected List<string> Expected { get; } = [];
+
+    protected string Address { get; private set; } = string.Empty;
+
+    /// <summary>Talks to the app beside the browser, as another device would.</summary>
+    protected HttpClient Api
+    {
+        get
+        {
+            StartApp();
+            return _api ??= new HttpClient { BaseAddress = new Uri(App.ServerAddress) };
+        }
+    }
+
+    /// <summary>The address that the browser uses, for a test that puts something in between.</summary>
+    protected virtual string Through(string address) => address;
+
+    /// <summary>Starts the server; settings and seeds that have to be there from the start come before.</summary>
+    protected void StartApp()
+    {
+        if (Address.Length == 0)
+        {
+            App.UseKestrel(0);
+            App.StartServer();
+            Address = Through(App.ServerAddress);
+        }
+    }
+
+    protected Task<IPage> OpenAsync(string engine, string screen, string path = "/") => OpenAsync(engine, Screens.Named(screen), path);
+
+    protected async Task<IPage> OpenAsync(string engine, Screen screen, string path = "/", ColorScheme scheme = ColorScheme.Light, ReducedMotion motion = ReducedMotion.NoPreference)
+    {
+        var options = screen.Options(engine, scheme);
+        options.ReducedMotion = motion;
+        var context = await NewContextAsync(engine, options);
+        return await OpenAsync(context, path);
+    }
+
+    protected async Task<IBrowserContext> NewContextAsync(string engine, BrowserNewContextOptions options)
+    {
+        Assert.SkipUnless(WinnowAppFactory.InterfaceIsBuilt, "The interface is not built. Run scripts/build-ui.sh.");
+        StartApp();
+        var browser = await PlaywrightHost.SharedAsync(engine);
+        options.BaseURL = Address;
+        var context = await browser.NewContextAsync(options);
+        _contexts.Add(context);
+        context.SetDefaultTimeout(15_000);
+        await context.RouteAsync(url => !url.StartsWith(Address, StringComparison.Ordinal), route =>
+        {
+            // No test needs the internet: pictures from YouTube are one grey dot, and pages of others are empty.
+            var url = new Uri(route.Request.Url);
+            if (url.Host.EndsWith(".ytimg.com", StringComparison.Ordinal))
+            {
+                return route.FulfillAsync(new RouteFulfillOptions { ContentType = "image/svg+xml", Body = Picture });
+            }
+
+            if (route.Request.IsNavigationRequest)
+            {
+                return route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html", Body = "<title>Elsewhere</title>" });
+            }
+
+            _faults.Enqueue("asked another server: " + route.Request.Url);
+            return route.AbortAsync();
+        });
+        context.Console += (_, message) =>
+        {
+            if (message.Type == "error")
+            {
+                _faults.Enqueue("console: " + message.Text);
+            }
+        };
+        context.WebError += (_, error) =>
+        {
+            // This one is a notice: rows got their real height while a browser was telling about sizes, and it goes on in the next frame.
+            var isNotice = error.Error.Contains("ResizeObserver loop", StringComparison.Ordinal) || IsCutOff(error.Error);
+            if (!isNotice)
+            {
+                _faults.Enqueue("script: " + error.Error);
+            }
+        };
+        await context.AddInitScriptAsync("addEventListener('securitypolicyviolation', e => console.error('policy: ' + e.violatedDirective + ' ' + e.blockedURI))");
+        return context;
+    }
+
+    /// <summary>
+    /// WebKit calls it a lack of access when leaving a page cuts off a request, also one to Winnow itself, where access is never checked.
+    /// Playwright takes what comes before the first colon for a name, and so loses a slash of the address.
+    /// </summary>
+    private bool IsCutOff(string error) => Regex.IsMatch(
+        error, $@"^(Fetch API|EventSource) cannot load http:(//| /){Regex.Escape(new Uri(Address).Authority)}/\S* due to access control checks\.");
+
+    protected static async Task<IPage> OpenAsync(IBrowserContext context, string path)
+    {
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(path);
+        await Assertions.Expect(page.GetByRole(AriaRole.Banner)).ToBeVisibleAsync();
+        return page;
+    }
+
+    protected static ILocatorAssertions Expect(ILocator locator) => Assertions.Expect(locator);
+
+    protected static IPageAssertions Expect(IPage page) => Assertions.Expect(page);
+
+    /// <summary>The rows of the library, newest first.</summary>
+    protected static ILocator Rows(IPage page) => page.Locator(".list-column .row");
+
+    /// <summary>What belongs to the open gist, without its transcript.</summary>
+    protected static ILocator Gist(IPage page) => page.Locator(".gist-column");
+
+    /// <summary>
+    /// The line of the transcript that an address or a key point leads to, once it is there. It is waited for by counting: at every look at
+    /// which another expectation is not met yet, Playwright writes down the whole page, and with a long transcript Chromium then stands still
+    /// for seconds.
+    /// </summary>
+    protected static async Task<ILocator> CurrentLineAsync(IPage page)
+    {
+        var line = page.Locator(".transcript li[aria-current]");
+        await Expect(line).ToHaveCountAsync(1);
+        return line;
+    }
+
+    protected static ILocator Button(ILocator within, string name) => within.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+
+    protected static ILocator Button(IPage page, string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+
+    protected static Task AddAsync(IPage page, string link) => AddAsync(page.Locator("body"), link);
+
+    protected static async Task AddAsync(ILocator within, string link)
+    {
+        var field = within.GetByLabel("Paste a YouTube link");
+        await field.FillAsync(link);
+        await field.PressAsync("Enter");
+    }
+
+    /// <summary>Marks the page, so that <see cref="AssertNotReloadedAsync"/> sees whether it was loaded again.</summary>
+    protected static Task<int> ScrolledAsync(ILocator column) => column.EvaluateAsync<int>("e => Math.round(e.scrollTop)");
+
+    /// <summary>
+    /// Clicks, and says how far the column was scrolled when the pointer went down. Playwright scrolls by itself before a click when what it
+    /// should click still moved a moment ago, so a position from before that says nothing about Winnow.
+    /// </summary>
+    protected static async Task<int> ClickInAsync(ILocator column, ILocator target)
+    {
+        await column.EvaluateAsync(
+            "e => document.addEventListener('pointerdown', () => { window.scrolledAtClick = Math.round(e.scrollTop) }, { capture: true, once: true })");
+        await target.ClickAsync();
+        return await column.EvaluateAsync<int>("() => window.scrolledAtClick");
+    }
+
+    protected static Task MarkPageAsync(IPage page) => page.EvaluateAsync("window.notReloaded = true");
+
+    protected static async Task AssertNotReloadedAsync(IPage page) => Assert.True(await page.EvaluateAsync<bool>("window.notReloaded === true"), "The page was loaded again.");
+
+    protected static async Task AssertNoSidewaysScrollingAsync(IPage page) =>
+        Assert.Equal(0, await page.EvaluateAsync<int>("Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)"));
+
+    /// <summary>How far the page itself can be scrolled. Beside columns, which scroll by themselves, that is not at all.</summary>
+    protected const string ScrollsBehind = "document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight";
+
+    /// <summary>The field for the owner's words about the open gist.</summary>
+    protected static ILocator Words(IPage page) => Gist(page).GetByLabel("In your own words");
+
+    /// <summary>The question before leaving something that is not saved.</summary>
+    protected static ILocator LeaveQuestion(IPage page) => page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" });
+
+    /// <summary>Playwright cannot hide a page, so the page is told that it is hidden or shown.</summary>
+    protected static Task TurnAsync(IPage page, bool hidden) => page.EvaluateAsync(
+        """
+        hidden => {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' })
+          document.dispatchEvent(new Event('visibilitychange'))
+        }
+        """,
+        hidden);
+
+    protected static Task UntilAsync(Func<Task<bool>> condition, string what) => UntilAsync(condition, () => what);
+
+    /// <param name="what">Asked for when it took too long, so it can say what was seen last.</param>
+    protected static async Task UntilAsync(Func<Task<bool>> condition, Func<string> what)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+        while (!await condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "It took too long until " + what());
+            await Task.Delay(25, Ct);
+        }
+    }
+
+    /// <summary>Winnow tries again by itself after 30 and 60 seconds of the app's clock, which is moved on instead of waiting.</summary>
+    protected Task FailForGoodAsync(string id) => UntilAsync(
+        async () =>
+        {
+            App.Time.Advance(TimeSpan.FromMinutes(2));
+            return (await Api.GetItemAsync(id, Ct)).Status == "failed";
+        },
+        "the item failed");
+
+    /// <summary>Captions as the fakes give them: a line every ten seconds.</summary>
+    protected static CaptionResult Captions(string title = "A clip", int lines = 60) => CaptionResult.Success(new CaptionContent(
+        new VideoDetails(title, "A channel", "https://www.youtube.com/@channel", lines * 10, null, null),
+        "en",
+        TranscriptKind.Human,
+        [.. Enumerable.Range(0, lines).Select(i => new TranscriptSegment(i * 10, 10, $"this is spoken sentence number {i} about the topic at hand"))]));
+
+    protected static GistOutput GistOutput(string tldr = "A gist.") =>
+        new(tldr, [new("Point one", 0, null), new("Point two", 200, null), new("Point three", 400, null)], "Anyone.", []);
+
+    /// <summary>The shape of YouTube's picture for a video: 480 x 360.</summary>
+    private const string Picture = """<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#888"/></svg>""";
+
+    public virtual async ValueTask DisposeAsync()
+    {
+        foreach (var context in _contexts)
+        {
+            await context.DisposeAsync();
+        }
+
+        _api?.Dispose();
+        await App.DisposeAsync();
+        GC.SuppressFinalize(this);
+        var faults = _faults.Where(f => !Expected.Any(e => f.Contains(e, StringComparison.Ordinal))).ToList();
+        Assert.True(faults.Count == 0, string.Join('\n', faults));
+    }
+}

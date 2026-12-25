@@ -129,7 +129,7 @@ public sealed class TasteCheckRunnerTests : IAsyncLifetime
         var results = await _db.Checks.GetResultsAsync(check.Id, Ct);
         Assert.Equal([(second.Id, Verdict.Skip, Verdict.Watch, Verdict.Skip), (first.Id, Verdict.Watch, Verdict.Watch, Verdict.Skip)],
             results.Select(r => (r.RatingId, r.OwnersVerdict, r.DefaultVerdict!.Value, r.CurrentVerdict!.Value)));
-        Assert.Equal(3, _events.Changes.Count(c => c == new ItemChange(check.Id, ItemChangeKind.CheckProgress)));
+        Assert.Equal(4, _events.Changes.Count(c => c == new ItemChange(check.Id, ItemChangeKind.CheckProgress)));
     }
 
     [Fact]

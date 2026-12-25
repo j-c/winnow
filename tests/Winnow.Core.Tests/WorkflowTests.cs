@@ -14,6 +14,8 @@ public sealed partial class WorkflowTests
 {
     private static readonly string Folder = Path.Combine(RepoPaths.Root, ".github", "workflows");
 
+    private const string BrowserJob = "Browser tests (${{ matrix.engine }})";
+
     public static TheoryData<string> Files => [.. Directory.GetFiles(Folder, "*.y*ml").Select(f => Path.GetFileName(f))];
 
     private static string Text(string file) => File.ReadAllText(Path.Combine(Folder, file));
@@ -112,7 +114,7 @@ public sealed partial class WorkflowTests
     [Fact]
     public void All_checks_passed_waits_for_every_other_check_and_cannot_be_skipped()
     {
-        string[] names = ["Formatting", "Build and tests", "Secret scan", "Container image"];
+        string[] names = ["Formatting", "Build and tests", BrowserJob, "Secret scan", "Container image"];
         var (_, gate) = JobNamed("checks.yml", "All checks passed");
 
         Assert.Equal(names.Select(n => JobNamed("checks.yml", n).Id).Order(StringComparer.Ordinal), List(gate["needs"]).Order(StringComparer.Ordinal));
@@ -138,14 +140,42 @@ public sealed partial class WorkflowTests
         string Commands(string name) => string.Join('\n', Steps(JobNamed("checks.yml", name).Job).Select(s => s.GetValueOrDefault("run")));
 
         Assert.Contains("scripts/lint.sh", Commands("Formatting"), StringComparison.Ordinal);
-        Assert.Contains("scripts/run-tests.sh", Commands("Build and tests"), StringComparison.Ordinal);
+        Assert.Contains("scripts/run-tests.sh code", Commands("Build and tests"), StringComparison.Ordinal);
+        Assert.Contains("scripts/run-tests.sh browsers", Commands(BrowserJob), StringComparison.Ordinal);
         Assert.Contains("scripts/secret-scan.sh", Commands("Secret scan"), StringComparison.Ordinal);
         Assert.Contains("scripts/container-smoke-test.sh", Commands("Container image"), StringComparison.Ordinal);
 
         var tests = JobNamed("checks.yml", "Build and tests").Job;
         Assert.Contains("postgres", Map(tests["services"]).Keys);
-        var upload = Assert.Single(Steps(tests), s => ((string?)s.GetValueOrDefault("uses"))?.StartsWith("actions/upload-artifact@", StringComparison.Ordinal) == true);
-        Assert.Equal("always()", upload["if"]);
+        Assert.All(new[] { "Build and tests", BrowserJob }, name =>
+        {
+            var upload = Assert.Single(Steps(JobNamed("checks.yml", name).Job), s => ((string?)s.GetValueOrDefault("uses"))?.StartsWith("actions/upload-artifact@", StringComparison.Ordinal) == true);
+            Assert.Equal("always()", upload["if"]);
+        });
+    }
+
+    [Fact]
+    public void The_browser_tests_run_in_every_engine_and_one_that_fails_does_not_stop_the_others()
+    {
+        var job = JobNamed("checks.yml", BrowserJob).Job;
+        var strategy = Map(job["strategy"]);
+
+        Assert.Equal("false", strategy["fail-fast"]);
+        Assert.Equal(["chromium", "firefox", "webkit"], List(Map(strategy["matrix"])["engine"]));
+        Assert.Equal("${{ matrix.engine }}", Map(job["env"])["WINNOW_BROWSERS"]);
+    }
+
+    [Fact]
+    public void Every_job_that_builds_the_interface_has_the_same_node_as_the_image()
+    {
+        var image = Regex.Match(File.ReadAllText(Path.Combine(RepoPaths.Root, "Dockerfile")), @"^FROM node:(\d+)-alpine AS ui$", RegexOptions.Multiline).Groups[1].Value;
+
+        Assert.NotEmpty(image);
+        Assert.All(new[] { "Formatting", "Build and tests", BrowserJob }, name =>
+        {
+            var node = Assert.Single(Steps(JobNamed("checks.yml", name).Job), s => ((string?)s.GetValueOrDefault("uses"))?.StartsWith("actions/setup-node@", StringComparison.Ordinal) == true);
+            Assert.Equal(image, Map(node["with"])["node-version"]);
+        });
     }
 
     [Fact]

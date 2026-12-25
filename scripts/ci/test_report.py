@@ -2,7 +2,8 @@
 """Turns the test results and the coverage summary into one readable report, and decides whether the run is good enough.
 
 Written to the GitHub job summary when there is one, otherwise printed. Exits with 1 when a test failed, when a test was skipped
-for a reason that is not allowed, when an expected project or group of tests did not run, or when coverage is missing or too low.
+for a reason that is not allowed, when an expected project, browser or group of tests did not run, or when coverage is missing or too
+low. In CI the browser tests run in jobs of their own, one for each engine, so a report can be about a part of the tests.
 """
 
 import argparse
@@ -19,8 +20,11 @@ NAMESPACE = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
 ALLOWED_SKIPS = (
     "Set WINNOW_LIVE_LLM=1 to run live provider tests.",
     "This provider's API always returns token counts.",
+    "Runs only in chromium, which was not chosen.",  # the job for chromium runs it
 )
 BROWSER_PROJECT = "Winnow.E2E.Tests"
+POSTGRES_PROJECT = "Winnow.Infrastructure.Tests"
+INTERFACE = "Interface (Vitest)"
 # The classes that talk to a server; tests elsewhere also have "Postgres" in their names.
 POSTGRES_CLASS = re.compile(r"\.Postgres\w*Tests\.")
 
@@ -64,11 +68,27 @@ def read_project(folder, name):
             text = "\n".join(p for p in parts if p)
         else:
             text = result.findtext("t:Output/t:StdOut", "", ns).strip() if outcome == "skipped" else ""
-        project.tests.append(Test(result.get("testName", "?"), outcome, text))
+        test_name = result.get("testName", "?").replace('\\"', '"')  # xUnit writes the quotes around an argument as \"
+        project.tests.append(Test(test_name, outcome, text))
 
     summary = root.find("t:ResultSummary", ns)
     if not project.having("failed") and (summary is None or summary.get("outcome") != "Completed"):
         project.problem = f"{name} did not complete, although no test is marked as failed"
+    return project
+
+
+def read_interface(path):
+    """The results of Vitest, in the format of JUnit."""
+    try:
+        cases = list(ET.parse(path).getroot().iter("testcase"))
+    except (OSError, ET.ParseError):
+        cases = []
+    project = Project(INTERFACE, problem=None if cases else f"{INTERFACE} has no test results")
+    for case in cases:
+        errors = [*case.iter("failure"), *case.iter("error")]
+        outcome = "failed" if errors else "skipped" if case.find("skipped") is not None else "passed"
+        text = "\n".join(part for e in errors for part in (e.get("message"), e.text) if part)
+        project.tests.append(Test(case.get("name", "?"), outcome, text))
     return project
 
 
@@ -100,29 +120,39 @@ def block(text):
     return f"{fence}\n{text}\n{fence}"
 
 
-def find_problems(projects, coverage, floor):
+def find_problems(projects, engines):
     tests = [t for p in projects for t in p.tests]
     reasons = [p.problem for p in projects if p.problem]
     if count := sum(t.outcome == "failed" for t in tests):
         reasons.append(f"{plural(count, 'test', 'tests')} failed")
     if count := sum(t.outcome == "skipped" and t.text not in ALLOWED_SKIPS for t in tests):
         reasons.append(f"{plural(count, 'test was', 'tests were')} skipped for a reason that is not allowed")
-    if not any(t.outcome == "passed" and POSTGRES_CLASS.search(t.name) for t in tests):
+    names = {p.name: [t.name for t in p.having("passed")] for p in projects}
+    if POSTGRES_PROJECT in names and not any(POSTGRES_CLASS.search(name) for name in names[POSTGRES_PROJECT]):
         reasons.append("No PostgreSQL test passed")
-    if not any(p.name == BROWSER_PROJECT and p.having("passed") for p in projects):
-        reasons.append("No browser test passed")
-    if coverage is None:
-        reasons.append("Line coverage was not measured")
-    elif coverage < floor:
-        reasons.append(f"Line coverage {coverage:g}% is below the floor of {floor:g}%")
+    if BROWSER_PROJECT in names:
+        for engine in engines:
+            if not any(f'engine: "{engine}"' in name for name in names[BROWSER_PROJECT]):
+                reasons.append(f"No browser test passed in {engine}")
     return reasons
 
 
-def build_report(results, coverage_summary, floor, project_names):
+def find_coverage_problem(coverage, floor):
+    if coverage is None:
+        return ["Line coverage was not measured"]
+    return [f"Line coverage {coverage:g}% is below the floor of {floor:g}%"] if coverage < floor else []
+
+
+def build_report(results, project_names, *, coverage_summary=None, floor=0.0, engines=(), interface=None):
     """Returns the Markdown and the reasons to fail (none when the run is good)."""
     projects = [read_project(results, name) for name in project_names]
-    coverage = read_coverage(coverage_summary)
-    reasons = find_problems(projects, coverage, floor)
+    if interface is not None:
+        projects.append(read_interface(interface))
+    reasons = find_problems(projects, engines)
+    coverage = None
+    if coverage_summary is not None:
+        coverage = read_coverage(coverage_summary)
+        reasons += find_coverage_problem(coverage, floor)
 
     head = ["## ❌ Tests failed" if reasons else "## ✅ Tests passed", ""]
     head += [f"- {reason}" for reason in reasons]
@@ -133,8 +163,10 @@ def build_report(results, coverage_summary, floor, project_names):
         totals = [a + b for a, b in zip(totals, counts)]
         head.append(f"| {project.name} | {counts[0]} | {counts[1]} | {counts[2]} |")
     head.append("| **Total** | " + " | ".join(f"**{t}**" for t in totals) + " |")
-    measured = "not measured" if coverage is None else f"{coverage:g}%"
-    head += ["", f"**Line coverage**: {measured} (floor {floor:g}%)", ""]
+    head.append("")
+    if coverage_summary is not None:
+        measured = "not measured" if coverage is None else f"{coverage:g}%"
+        head += [f"**Line coverage**: {measured} (floor {floor:g}%)", ""]
 
     entries = []
     failed = [t for p in projects for t in p.having("failed")]
@@ -158,12 +190,15 @@ def build_report(results, coverage_summary, floor, project_names):
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, required=True, help="folder with one <project>.trx per project")
-    parser.add_argument("--coverage", type=Path, required=True, help="the text summary of the coverage report")
-    parser.add_argument("--floor", type=float, required=True)
     parser.add_argument("--project", action="append", required=True, help="a project that must have results; repeat for each")
+    parser.add_argument("--coverage", type=Path, help="the text summary of the coverage report")
+    parser.add_argument("--floor", type=float, default=90.0)
+    parser.add_argument("--engine", action="append", default=[], help="a browser that tests must have passed in; repeat for each")
+    parser.add_argument("--interface", type=Path, help="the results of Vitest, in the format of JUnit")
     options = parser.parse_args(arguments)
 
-    markdown, reasons = build_report(options.results, options.coverage, options.floor, options.project)
+    markdown, reasons = build_report(
+        options.results, options.project, coverage_summary=options.coverage, floor=options.floor, engines=options.engine, interface=options.interface)
     if target := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(target, "a", encoding="utf-8") as summary:
             summary.write(markdown)

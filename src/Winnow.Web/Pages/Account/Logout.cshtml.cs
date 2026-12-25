@@ -33,7 +33,7 @@ public sealed class LogoutModel(AuthOptions auth, IServiceProvider services) : P
         if (auth.Mode == AuthModes.Forms)
         {
             await HttpContext.SignOutAsync(AuthenticationSetup.CookieScheme);
-            return LocalRedirect(AuthenticationSetup.LoginPath);
+            return LocalRedirect(AuthenticationSetup.SignedOutPath);
         }
 
         return LocalRedirect("/");

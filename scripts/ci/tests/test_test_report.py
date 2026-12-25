@@ -12,9 +12,10 @@ from xml.sax.saxutils import escape, quoteattr
 import test_report as tr
 
 PROJECTS = ["Winnow.Core.Tests", "Winnow.E2E.Tests", "Winnow.Infrastructure.Tests"]
+ENGINES = ["chromium", "firefox"]
 LIVE = "Set WINNOW_LIVE_LLM=1 to run live provider tests."
 NO_POSTGRES = "Set WINNOW_TEST_POSTGRES to run the PostgreSQL persistence tests."
-NO_BROWSER = "Playwright's Chromium is not available: Executable doesn't exist"
+NO_BROWSER = "Playwright's firefox is not available: Executable doesn't exist"
 
 
 def passed(name):
@@ -37,7 +38,7 @@ class ReportTests(unittest.TestCase):
         self.trx("Winnow.Core.Tests", passed("Core.A"), passed("Core.B"))
         self.trx("Winnow.Infrastructure.Tests", passed("X.PostgresPersistenceTests.Saves"), passed("X.PostgresItemQueueTests.Claims"),
                  skipped("X.Live", LIVE))
-        self.trx("Winnow.E2E.Tests", passed("E2E.Home"))
+        self.trx("Winnow.E2E.Tests", *(passed(f'E2E.Home(engine: \\"{e}\\", screen: \\"phone\\")') for e in ENGINES))
         self.coverage = self.dir / "Summary.txt"
         self.coverage.write_text("Summary\n  Line coverage: 97.4%\n  Covered lines: 1\n")
 
@@ -47,7 +48,12 @@ class ReportTests(unittest.TestCase):
             f'<ResultSummary outcome="{outcome}" /></TestRun>', encoding="utf-8")
 
     def report(self, **options):
-        return tr.build_report(self.dir, self.coverage, 90.0, PROJECTS, **options)
+        return tr.build_report(self.dir, PROJECTS, **{"coverage_summary": self.coverage, "floor": 90.0, "engines": ENGINES} | options)
+
+    def junit(self, *cases):
+        path = self.dir / "interface.xml"
+        path.write_text(f'<testsuites><testsuite name="tests/live.test.ts">{"".join(cases)}</testsuite></testsuites>', encoding="utf-8")
+        return path
 
     def assert_fails_with(self, text):
         markdown, reasons = self.report()
@@ -61,7 +67,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn("✅", markdown.splitlines()[0])
         self.assertIn("| Winnow.Core.Tests | 2 | 0 | 0 |", markdown)
         self.assertIn("| Winnow.Infrastructure.Tests | 2 | 0 | 1 |", markdown)
-        self.assertIn("| **Total** | **5** | **0** | **1** |", markdown)
+        self.assertIn("| **Total** | **6** | **0** | **1** |", markdown)
         self.assertIn("97.4%", markdown)
         self.assertIn("90%", markdown)
 
@@ -69,6 +75,13 @@ class ReportTests(unittest.TestCase):
         markdown, _ = self.report()
         self.assertIn("X.Live", markdown)
         self.assertIn(LIVE, markdown)
+
+    def test_a_test_for_an_engine_of_another_job_may_be_skipped(self):
+        self.trx("Winnow.E2E.Tests", passed('E2E.Home(engine: \\"firefox\\")'),
+                 skipped("E2E.OnlyChromium", "Runs only in chromium, which was not chosen."))
+        markdown, reasons = self.report(engines=["firefox"])
+        self.assertEqual([], reasons)
+        self.assertIn("E2E.OnlyChromium", markdown)
 
     def test_a_failed_test_is_shown_with_its_error(self):
         self.trx("Winnow.Core.Tests", failed("Core.A", "Expected: 1\nActual: 2"), outcome="Failed")
@@ -98,6 +111,40 @@ class ReportTests(unittest.TestCase):
     def test_missing_browser_fails(self):
         self.trx("Winnow.E2E.Tests", skipped("E2E.Home", NO_BROWSER))
         self.assert_fails_with("No browser test passed")
+
+    def test_every_engine_must_have_run(self):
+        self.trx("Winnow.E2E.Tests", passed('E2E.Home(engine: \\"chromium\\")'), skipped('E2E.Home(engine: \\"firefox\\")', NO_BROWSER))
+        _, reasons = self.report()
+        self.assertIn("No browser test passed in firefox", reasons)
+        self.assertFalse(any("chromium" in r for r in reasons), reasons)
+
+    def test_the_code_without_browser_tests_can_be_reported_alone(self):
+        (self.dir / "Winnow.E2E.Tests.trx").unlink()
+        markdown, reasons = tr.build_report(
+            self.dir, ["Winnow.Core.Tests", "Winnow.Infrastructure.Tests"], coverage_summary=self.coverage, floor=90.0)
+        self.assertEqual([], reasons)
+        self.assertNotIn("E2E", markdown)
+
+    def test_one_engine_can_be_reported_alone_and_then_has_no_coverage(self):
+        self.trx("Winnow.E2E.Tests", passed('E2E.Home(engine: \\"webkit\\")'))
+        markdown, reasons = tr.build_report(self.dir, ["Winnow.E2E.Tests"], engines=["webkit"])
+        self.assertEqual([], reasons)
+        self.assertNotIn("coverage", markdown.lower())
+
+    def test_the_tests_of_the_interface_are_part_of_the_report(self):
+        file = self.junit('<testcase name="a lost connection &gt; is noticed" />', '<testcase name="b"><skipped /></testcase>')
+        self.assertIn("1 test was skipped for a reason that is not allowed", self.report(interface=file)[1])
+
+        file = self.junit('<testcase name="a" />', '<testcase name="b"><failure message="expected 1 to be 2">at live.test.ts:3</failure></testcase>')
+        markdown, reasons = self.report(interface=file)
+        self.assertEqual(["1 test failed"], reasons)
+        self.assertIn("| Interface (Vitest) | 1 | 1 | 0 |", markdown)
+        self.assertIn("expected 1 to be 2", markdown)
+        self.assertIn("live.test.ts:3", markdown)
+
+    def test_missing_tests_of_the_interface_fail(self):
+        self.assertIn("Interface (Vitest) has no test results", self.report(interface=self.dir / "nothing.xml")[1])
+        self.assertIn("Interface (Vitest) has no test results", self.report(interface=self.junit())[1])
 
     def test_groups_that_vanish_without_a_skip_fail_too(self):
         self.trx("Winnow.Infrastructure.Tests", passed("X.Other"))
@@ -151,6 +198,8 @@ class ReportTests(unittest.TestCase):
     def run_main(self, **env):
         out = io.StringIO()
         arguments = ["--results", str(self.dir), "--coverage", str(self.coverage), "--floor", "90"]
+        for engine in ENGINES:
+            arguments += ["--engine", engine]
         for project in PROJECTS:
             arguments += ["--project", project]
         with contextlib.redirect_stdout(out), unittest.mock.patch.dict(os.environ, env, clear=True):

@@ -2,22 +2,23 @@ using System.Threading.RateLimiting;
 
 namespace Winnow.Web.Auth;
 
-public static class LoginRateLimiting
+/// <summary>At most 5 sign-in attempts per client per 15 minutes (001 FR-031). The sign-in page asks, so that it can say how long to wait.</summary>
+public sealed class LoginAttempts : IDisposable
 {
-    public const int Attempts = 5;
+    public const int Limit = 5;
 
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
 
-    /// <summary>At most 5 sign-in attempts per client per 15 minutes; everything else is unlimited (FR-031).</summary>
-    public static IServiceCollection AddLoginRateLimiting(this IServiceCollection services) =>
-        services.AddRateLimiter(options =>
-        {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                HttpMethods.IsPost(context.Request.Method) && context.Request.Path.Equals(AuthenticationSetup.LoginPath, StringComparison.OrdinalIgnoreCase)
-                    ? RateLimitPartition.GetFixedWindowLimiter(
-                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                        _ => new FixedWindowRateLimiterOptions { PermitLimit = Attempts, Window = Window, QueueLimit = 0 })
-                    : RateLimitPartition.GetNoLimiter("unlimited"));
-        });
+    private readonly PartitionedRateLimiter<string> _limiter = PartitionedRateLimiter.Create<string, string>(client =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            client, _ => new FixedWindowRateLimiterOptions { PermitLimit = Limit, Window = Window, QueueLimit = 0 }));
+
+    /// <summary>Counts one attempt. Null when it is allowed, otherwise how long this client has to wait.</summary>
+    public TimeSpan? Count(string client)
+    {
+        using var lease = _limiter.AttemptAcquire(client);
+        return lease.IsAcquired ? null : lease.TryGetMetadata(MetadataName.RetryAfter, out var wait) ? wait : Window;
+    }
+
+    public void Dispose() => _limiter.Dispose();
 }

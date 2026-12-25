@@ -11,7 +11,7 @@ using Winnow.TestSupport;
 
 namespace Winnow.Web.Tests.Stories.Taste;
 
-/// <summary>Spec 003 US5: see whether it helps.</summary>
+/// <summary>Spec 003 US5: see whether it helps. How the page shows it is tested in Winnow.E2E.Tests/Interface/US5_CheckTests.cs.</summary>
 public sealed class US5_CheckTests : IDisposable
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
@@ -35,28 +35,28 @@ public sealed class US5_CheckTests : IDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private async Task<string> RatedAsync(int number, string verdict = "Skip", bool watched = false, bool additions = true)
+    private async Task<string> RatedAsync(int number, string verdict = "skip", bool watched = false, bool additions = true)
     {
         var id = await _app.SeedGistAsync($"video{number:000000}", $"Number {number:00}.", additions: additions ? [] : null, cancellationToken: Ct);
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", verdict));
+        await _browser.RateAsync(id, verdict, Ct);
         if (watched)
         {
-            await _browser.TapAsync($"/items/{id}/watched", Ct, ("watched", "true"));
+            await _browser.SetWatchedAsync(id, true, Ct);
         }
 
         _app.Time.Advance(TimeSpan.FromSeconds(1));
         return id;
     }
 
-    private Task<HttpResponseMessage> StartAsync() => _browser.PostFormAsync("/taste/check", [], cancellationToken: Ct);
+    private Task<HttpResponseMessage> StartAsync() => _browser.CallAsync(HttpMethod.Post, "/taste/check", cancellationToken: Ct);
 
-    private Task<string> CheckPageAsync() => _browser.PageAsync("/taste/check", Ct);
+    private Task<Winnow.Web.Api.Contracts.TasteCheckStatus> CheckAsync() => _browser.GetCheckAsync(Ct);
 
-    private async Task<string> FinishedPageAsync()
+    private async Task<Winnow.Web.Api.Contracts.CheckOutcome> OutcomeAsync()
     {
-        await StartAsync();
+        Assert.Equal(HttpStatusCode.Accepted, (await StartAsync()).StatusCode);
         await EndedAsync();
-        return await CheckPageAsync();
+        return (await CheckAsync()).Latest!;
     }
 
     private async Task EndedAsync()
@@ -81,25 +81,22 @@ public sealed class US5_CheckTests : IDisposable
         await RatedAsync(2, additions: false);
         await RatedAsync(3, additions: false);
 
-        var page = await CheckPageAsync();
+        var check = await CheckAsync();
 
-        Assert.Contains("It will judge 3 gists twice, with 8 model calls in all.", page);
-        Assert.Contains("2 gists have no list of what watching adds yet.", page);
+        Assert.Equal(new Winnow.Web.Api.Contracts.CheckPlan(Gists: 3, MissingAdditions: 2, ModelCalls: 8), check.Plan);
+        Assert.Equal((null, null, null), (check.Running, check.Unfinished, check.Latest));
         Assert.Empty(_app.Llm.Requests);
-        Assert.Contains("href=\"/taste/check\"", await _browser.PageAsync("/taste", Ct));
-        Assert.DoesNotContain("$", page.Split("<main", 2)[1].Split("<script", 2)[0]);
     }
 
     [Fact]
     public async Task Without_ratings_it_cannot_be_started()
     {
-        var page = await CheckPageAsync();
-        Assert.Contains("You have not rated anything yet", page);
-        Assert.DoesNotContain(">Start<", page);
+        Assert.Equal(0, (await CheckAsync()).Plan.Gists);
 
-        await StartAsync();
+        var response = await StartAsync();
 
-        Assert.Contains("You have not rated anything yet", await CheckPageAsync());
+        Assert.Equal((HttpStatusCode.Conflict, "nothing_rated"), (response.StatusCode, await response.ProblemCodeAsync(Ct)));
+        Assert.Null((await CheckAsync()).Running);
     }
 
     [Fact]
@@ -108,8 +105,9 @@ public sealed class US5_CheckTests : IDisposable
         await RatedAsync(1);
         await RatedAsync(2);
         _app.Llm.ReturnsVerdictAfter(_gate, "skip", "Slow.");
-        Assert.Equal("/taste/check", (await StartAsync()).Headers.Location!.OriginalString);
-        Assert.Contains("Checking… 0 of 2", await CheckPageAsync());
+        Assert.Equal(HttpStatusCode.Accepted, (await StartAsync()).StatusCode);
+        var running = (await CheckAsync()).Running!;
+        Assert.Equal((0, 2), (running.Done, running.Total));
         while (_app.Llm.Requests.Count == 0)
         {
             await Task.Delay(10, Ct);
@@ -119,14 +117,16 @@ public sealed class US5_CheckTests : IDisposable
             new VideoDetails("The new one", "A channel", null, 600, null, null), "en", TranscriptKind.Human,
             [.. Enumerable.Range(0, 60).Select(i => new TranscriptSegment(i * 10, 10, $"this is spoken sentence number {i}"))])));
         _app.Llm.Returns(new GistOutput("A gist.", [new("one", 0, null), new("two", 200, null), new("three", 400, null)], "Anyone.", []));
-        var id = (await _browser.SubmitLinkAsync("https://youtu.be/newnewnew01", Ct)).ItemIdFromRedirect();
+        var id = await _browser.SubmitLinkAsync("https://youtu.be/newnewnew01", Ct).ItemIdAsync();
         await _app.WaitForItemAsync(id, i => i.Status == ItemStatus.Done, Ct);
-        Assert.Contains("Checking…", await CheckPageAsync());
+        Assert.NotNull((await CheckAsync()).Running);
 
         _gate.Set();
         await EndedAsync();
 
-        Assert.Contains("Result", await CheckPageAsync());
+        var ended = await CheckAsync();
+        Assert.Null(ended.Running);
+        Assert.NotNull(ended.Latest);
     }
 
     [Fact]
@@ -137,38 +137,34 @@ public sealed class US5_CheckTests : IDisposable
             await RatedAsync(i, watched: i <= 2);
         }
 
-        var right = await RatedAsync(10, "Watch", watched: true);
-        var wrong = await RatedAsync(11, "Watch");
-        var deleted = await RatedAsync(12, "Skim");
-        await _browser.PostFormAsync($"/items/{deleted}/delete", [], cancellationToken: Ct);
+        await RatedAsync(10, "watch", watched: true);
+        var wrong = await RatedAsync(11, "watch");
+        var deleted = await RatedAsync(12, "skim");
+        await _browser.DeleteGistAsync(deleted, Ct);
         OwnersTasteSaysSkip("Number 10.");
 
-        var page = await FinishedPageAsync();
+        var outcome = await OutcomeAsync();
 
-        // Row by row: all, watch, skim, skip, watched. First the default taste, then mine.
-        var cells = System.Text.RegularExpressions.Regex.Matches(page, "<td>([^<]+)</td>").Select(m => m.Groups[1].Value);
-        Assert.Equal(["2 of 12", "10 of 12", "2 of 2", "1 of 2", "0 of 1", "0 of 1", "0 of 9", "9 of 9", "1 of 3", "3 of 3"], cells);
-        var differences = page.Split("id=\"differences\"")[1];
-        Assert.Contains($"href=\"/items/{wrong}\">Number 11.</a>", differences);
-        Assert.Contains("You: Worth watching", differences);
-        Assert.Contains("Suggestion: Safe to skip", differences);
-        Assert.Contains("gist deleted", differences);
-        Assert.DoesNotContain(right, differences);
-        Assert.Contains("2 gists would be a Skip against your word. 0 of them would have been marked as a close call.", page);
-        Assert.DoesNotContain("Too few", page);
-        Assert.DoesNotContain("changed since", page);
+        static (int, int)[] Counts(Winnow.Web.Api.Contracts.CheckCounts c) =>
+            [(c.Agreed, c.Of), .. new[] { c.ByVerdict.Watch, c.ByVerdict.Skim, c.ByVerdict.Skip }.Select(v => (v.Agreed, v.Of)), (c.WatchedAgreed, c.WatchedOf)];
+        Assert.Equal([(2, 12), (2, 2), (0, 1), (0, 9), (1, 3)], Counts(outcome.Default));
+        Assert.Equal([(10, 12), (1, 2), (0, 1), (9, 9), (3, 3)], Counts(outcome.Current));
+        Assert.Equal(
+            [("Number 11.", wrong, "watch", "skip"), ("Number 12.", null, "skim", "skip")],
+            outcome.Differences.OrderBy(d => d.Title, StringComparer.Ordinal).Select(d => (d.Title, d.ItemId, d.OwnersVerdict, d.Verdict)));
+        Assert.Equal((2, 0, false, false), (outcome.WrongSkips, outcome.WrongSkipsMarkedClose, outcome.TooFew, outcome.TasteChangedSince));
 
-        await _browser.PostFormAsync("/taste/description", [new("text", "Mine.")], cancellationToken: Ct);
-        Assert.Contains("Your description has changed since.", await CheckPageAsync());
+        await _browser.DescribeAsync("Mine.", Ct);
+        Assert.True((await CheckAsync()).Latest!.TasteChangedSince);
     }
 
     [Fact]
     public async Task US5_S4_My_rating_of_an_item_is_not_among_what_the_model_is_given_for_it()
     {
-        await RatedAsync(1, "Watch");
-        await RatedAsync(2, "Skip");
+        await RatedAsync(1, "watch");
+        await RatedAsync(2, "skip");
 
-        await FinishedPageAsync();
+        await OutcomeAsync();
 
         var withRatings = _app.Llm.Requests.Where(r => r.UserContent.StartsWith("Ratings:", StringComparison.Ordinal)).ToList();
         Assert.Equal(2, withRatings.Count);
@@ -188,7 +184,7 @@ public sealed class US5_CheckTests : IDisposable
             await RatedAsync(i);
         }
 
-        Assert.Contains("Too few ratings to conclude anything.", await FinishedPageAsync());
+        Assert.True((await OutcomeAsync()).TooFew);
     }
 
     [Fact]
@@ -197,11 +193,10 @@ public sealed class US5_CheckTests : IDisposable
         await RatedAsync(1, additions: false);
         _app.Llm.Returns(new AdditionsOutput([]), inputTokens: 5000, outputTokens: 400);
 
-        var page = await FinishedPageAsync();
+        var outcome = await OutcomeAsync();
 
-        var details = page.Split("<details>")[1];
-        Assert.Contains("with 5,200 tokens read and 500 written", details); // the list, and two verdicts of 100 and 50
-        Assert.DoesNotContain("tokens", page.Split("<main", 2)[1].Split("<details>")[0]);
+        Assert.Equal((5200, 500), (outcome.InputTokens, outcome.OutputTokens)); // the list, and two verdicts of 100 and 50
+        Assert.Equal(("main", "test-model"), (outcome.Provider, outcome.Model));
     }
 
     [Fact]
@@ -211,95 +206,52 @@ public sealed class US5_CheckTests : IDisposable
         _app.Llm.Returns(new AdditionsOutput([new(300, "a proof", "substance")]));
         var suggestion = (await _app.Services.GetRequiredService<ITasteRepository>().GetSuggestionAsync(older, Ct))!.Id;
 
-        var page = await FinishedPageAsync();
+        await OutcomeAsync();
 
-        Assert.Contains("It will judge 1 gist twice, with 2 model calls in all.", page);
-        Assert.DoesNotContain("no list of what watching adds", page);
-        var gist = await _browser.PageAsync($"/items/{older}", Ct);
-        Assert.Contains("a proof", gist);
-        Assert.Equal(suggestion, (await _app.Services.GetRequiredService<ITasteRepository>().GetSuggestionAsync(older, Ct))!.Id);
+        Assert.Equal(new Winnow.Web.Api.Contracts.CheckPlan(Gists: 1, MissingAdditions: 0, ModelCalls: 2), (await CheckAsync()).Plan);
+        var gist = (await _browser.GetItemAsync(older, Ct)).Gist!;
+        Assert.Equal(("a proof", suggestion), (Assert.Single(gist.Additions!).What, gist.Suggestion!.Id));
     }
 
     [Fact]
     public async Task Gists_that_could_not_be_judged_are_reported_and_a_wrong_skip_can_be_a_close_call()
     {
-        await RatedAsync(1, "Watch");
-        await RatedAsync(2, "Watch");
+        await RatedAsync(1, "watch");
+        await RatedAsync(2, "watch");
         _app.Llm.FailsVerdict(LlmErrorKind.InvalidOutput).ReturnsVerdict("watch").ReturnsVerdict("skip", closeCall: true);
 
-        var page = await FinishedPageAsync();
+        var outcome = await OutcomeAsync();
 
-        Assert.Contains("1 gist could not be judged and is not counted.", page);
-        Assert.Contains("1 gist would be a Skip against your word. 1 of them would have been marked as a close call.", page);
-        Assert.Contains("Close call", page.Split("id=\"differences\"")[1]);
+        Assert.Equal((1, 1, 1), (outcome.Failed, outcome.WrongSkips, outcome.WrongSkipsMarkedClose));
+        Assert.True(Assert.Single(outcome.Differences).CloseCall);
     }
 
     [Fact]
     public async Task It_can_be_stopped_and_the_last_result_stays()
     {
         await RatedAsync(1);
-        await FinishedPageAsync();
+        await OutcomeAsync();
         _app.Llm.ReturnsVerdictAfter(_gate, "skip", "Slow.");
         await StartAsync();
-        Assert.Contains("Last result", await CheckPageAsync());
+        Assert.NotNull((await CheckAsync()).Latest);
 
-        var response = await _browser.TapAsync("/taste/check/stop", Ct);
+        var response = await _browser.CallAsync(HttpMethod.Delete, "/taste/check", cancellationToken: Ct);
 
-        Assert.Equal((HttpStatusCode.NoContent, "/taste/check"), (response.StatusCode, response.Headers.GetValues("HX-Redirect").Single()));
-        var page = await CheckPageAsync();
-        Assert.Contains("The last check was stopped after 0 of 1.", page);
-        Assert.Contains("<table class=\"counts\">", page);
-        Assert.Contains(">Start<", page);
-        Assert.Equal("/taste/check", (await _browser.GetAsync("/taste/check/stop", Ct)).Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var check = await CheckAsync();
+        Assert.Null(check.Running);
+        Assert.Equal(("stopped", 0, 1), (check.Unfinished!.State, check.Unfinished.Done, check.Unfinished.Total));
+        Assert.NotNull(check.Latest);
     }
 
     [Fact]
     public async Task When_all_judged_ratings_are_removed_one_by_one_there_is_no_result_left_to_show()
     {
         var id = await RatedAsync(1);
-        await FinishedPageAsync();
+        await OutcomeAsync();
 
-        await _browser.TapAsync($"/items/{id}/rating/remove", Ct);
+        await _browser.RemoveRatingAsync(id, Ct);
 
-        Assert.DoesNotContain("Result", await CheckPageAsync());
-    }
-
-    [Fact]
-    public async Task Its_progress_comes_over_the_live_stream_which_closes_at_the_end()
-    {
-        await RatedAsync(1);
-        await RatedAsync(2);
-        _app.Llm.ReturnsVerdictAfter(_gate, "skip", "Slow.");
-        await StartAsync();
-        Assert.Contains("sse-connect=\"/events?view=check\"", await CheckPageAsync());
-        using var events = await SseReader.ConnectAsync(_browser, "/events?view=check", Ct);
-        var first = await events.ReadUntilAsync(m => m.Name is not null, Wait, Ct);
-        Assert.Equal("check", first.Name);
-        Assert.Contains("0 of 2", first.Data);
-
-        await _browser.TapAsync($"/items/{await RatedAsync(3)}/watched", Ct, ("watched", "true")); // changes of items are not for this page
-        _gate.Set();
-
-        var seen = new List<SseMessage>();
-        do
-        {
-            seen.Add(await events.ReadUntilAsync(m => m.Name is not null, Wait, Ct));
-        }
-        while (seen[^1].Name != "finished");
-        Assert.All(seen.SkipLast(1), m => Assert.Equal("check", m.Name));
-        Assert.Contains("Result", seen[^2].Data);
-        await Assert.ThrowsAsync<EndOfStreamException>(() => events.ReadAsync(Wait, Ct));
-    }
-
-    [Fact]
-    public async Task A_page_that_connects_after_the_end_gets_the_result_at_once()
-    {
-        await RatedAsync(1);
-        await FinishedPageAsync();
-
-        using var events = await SseReader.ConnectAsync(_browser, "/events?view=check", Ct);
-
-        Assert.Contains("Result", (await events.ReadUntilAsync(m => m.Name == "check", Wait, Ct)).Data);
-        Assert.Equal("finished", (await events.ReadUntilAsync(m => m.Name is not null, Wait, Ct)).Name);
+        Assert.Null((await CheckAsync()).Latest);
     }
 }

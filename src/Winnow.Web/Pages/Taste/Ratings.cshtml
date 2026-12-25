@@ -1,9 +1,0 @@
-@page "/taste/ratings"
-@model Winnow.Web.Pages.Taste.RatingsModel
-@{
-    ViewData["Title"] = "Older ratings";
-}
-@* Only seen without JavaScript: otherwise the next page is added to the list while scrolling. *@
-<h1>Older ratings</h1>
-<ul class="rows"><partial name="_Ratings" model="Model.Ratings" /></ul>
-<p><a href="/taste">Your taste</a></p>

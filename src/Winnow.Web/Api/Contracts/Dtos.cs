@@ -70,13 +70,15 @@ public sealed record Suggestion(
     int RatingsRemovedSince);
 
 /// <summary>A rating that the model was given for a suggestion.</summary>
-public sealed record ConsideredRating(string Id, string? Title, string Verdict);
+/// <param name="ItemId">The gist it belongs to; null when that was deleted.</param>
+public sealed record ConsideredRating(string Id, string? ItemId, string? Title, string Verdict);
 
 /// <param name="Watched">Left out: the mark stays as it is.</param>
 /// <param name="SuggestionId">The suggestion the client showed; left out: the current one.</param>
 public sealed record RateRequest(string? Verdict, IReadOnlyList<string>? Reasons, string? Words, bool? Watched, string? SuggestionId);
 
-public sealed record RatingPage(IReadOnlyList<Rating> Ratings, string? NextCursor);
+/// <param name="Total">How many ratings there are in all, not only on this page.</param>
+public sealed record RatingPage(IReadOnlyList<Rating> Ratings, int Total, string? NextCursor);
 
 public sealed record DescribeRequest(string? Text);
 
@@ -125,12 +127,14 @@ public sealed record CheckDifference(string RatingId, string? ItemId, string? Ti
 public sealed record Suggested(string Verdict, string Reason);
 
 /// <param name="ItemId">Null when the gist was deleted and only the rating kept.</param>
+/// <param name="Tldr">The TL;DR of the rated gist, which is kept with the rating.</param>
 public sealed record Rating(
     string Id,
     string? ItemId,
     string? Title,
     string VideoUrl,
     string? Maker,
+    string Tldr,
     string ContentKind,
     int? DurationSeconds,
     string Verdict,
@@ -160,6 +164,24 @@ public sealed record TranscriptSegment(double StartSeconds, double DurationSecon
 public sealed record Transcript(string Language, string Kind, IReadOnlyList<TranscriptSegment> Segments);
 
 public sealed record ItemPage(IReadOnlyList<ItemSummary> Items, string? NextCursor);
+
+/// <param name="SignedIn">False on a copy without protection, where there is nothing to sign out of.</param>
+/// <param name="CsrfToken">What every change made with a session cookie sends as the <c>RequestVerificationToken</c> header.</param>
+public sealed record Session(bool SignedIn, string? CsrfToken);
+
+// What the events of the live stream carry, besides ItemSummary.
+
+/// <summary>From this event on, no change is missed.</summary>
+/// <param name="InterfaceVersion">Another value than before means that the web interface was updated.</param>
+public sealed record Ready(int HeartbeatSeconds, string InterfaceVersion);
+
+public sealed record DeletedItem(string Id);
+
+/// <param name="Running">Null: no check is running any more.</param>
+public sealed record CheckProgress(RunningCheck? Running);
+
+/// <summary>Nothing has changed, but the connection is there.</summary>
+public sealed record Alive;
 
 /// <summary>RFC 9457 problem details with a stable <c>code</c> (FR-025). Declared for the OpenAPI document; bodies are written by <c>Problems</c>.</summary>
 [ExcludeFromCodeCoverage(Justification = "Never constructed: it only names the problem body in the OpenAPI document. See plan.md Complexity Tracking.")]

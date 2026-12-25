@@ -3,8 +3,6 @@ using Winnow.Core.Abstractions;
 using Winnow.Core.Items;
 using Winnow.Core.Taste;
 using Winnow.Web.Api.Contracts;
-using Winnow.Web.Components;
-using Winnow.Web.Rendering;
 
 namespace Winnow.Web.Api;
 
@@ -175,8 +173,8 @@ public static class ItemsEndpoints
                 return Problems.InvalidRequest(RatingRequests.Limits);
         }
 
-        return await loader.LoadAsync(id, ct) is { Rating: { } rating } view
-            ? Results.Ok(rating.ToDto(view.Item, await AnsweredAsync(rating, taste, ct)))
+        return await loader.LoadAsync(id, ct) is { Rating: { } rating, Gist: { } gist } view
+            ? Results.Ok(rating.ToDto(view.Item, gist, await AnsweredAsync(rating, taste, ct)))
             : Problems.NotFound();
     }
 

@@ -1,16 +1,24 @@
 using System.Net;
-using System.Text.RegularExpressions;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Transcripts;
 using Winnow.TestSupport;
+using Winnow.Web.Api.Contracts;
+using Gist = Winnow.Core.Gists.Gist;
+using Transcript = Winnow.Core.Transcripts.Transcript;
+using TranscriptSegment = Winnow.Core.Transcripts.TranscriptSegment;
 
 namespace Winnow.Web.Tests.Stories;
 
-/// <summary>User story 1: paste a link, get the gist (spec US1 scenarios S1–S6), through the real web app with fakes behind it.</summary>
-public sealed partial class US1_GetGistTests : IDisposable
+/// <summary>
+/// User story 1: paste a link, get the gist (spec US1 scenarios S1–S6), through the real web app with fakes behind it.
+/// How a page shows it is tested in a browser (Winnow.E2E.Tests/Interface/US1_*).
+/// </summary>
+public sealed class US1_GetGistTests : IDisposable
 {
     private const string TalkVideo = "Jcl3--cbULk"; // human English captions, 1539 s
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
@@ -54,53 +62,37 @@ public sealed partial class US1_GetGistTests : IDisposable
         return (content, gate);
     }
 
-    private async Task<string> SubmitAndGetIdAsync(string link)
+    private Task<string> SubmitAndGetIdAsync(string link) => _browser.SubmitLinkAsync(link, Ct).ItemIdAsync();
+
+    private Task<ItemDetail> WaitForDoneAsync(string id) => WaitForStatusAsync(id, ItemStatus.Done);
+
+    private async Task<ItemDetail> WaitForStatusAsync(string id, ItemStatus status)
     {
-        var response = await _browser.SubmitLinkAsync(link, Ct);
-        return response.ItemIdFromRedirect();
-    }
-
-    private Task<string> WaitForDoneAsync(string id) => WaitForPageAsync(id, "done");
-
-    private async Task<string> WaitForPageAsync(string id, string status)
-    {
-        var deadline = DateTime.UtcNow + Wait;
-        while (DateTime.UtcNow < deadline)
-        {
-            var html = await _browser.GetStringAsync($"/items/{id}", Ct);
-            if (html.Contains($"data-status=\"{status}\"", StringComparison.Ordinal))
-            {
-                return html;
-            }
-
-            await Task.Delay(50, Ct);
-        }
-
-        throw new TimeoutException($"The item never became {status}.");
+        await _app.WaitForItemAsync(id, i => i.Status == status, Ct);
+        return await _browser.GetItemAsync(id, Ct);
     }
 
     [Fact]
     public async Task US1_S1_Submitting_a_link_shows_a_status_and_the_gist_arrives_on_the_event_stream()
     {
         var (_, gate) = Prepare();
+        using var events = await SseReader.ConnectAsync(_browser, "/api/v1/events", Ct);
+        Assert.Equal("ready", (await events.ReadAsync(Wait, Ct)).Name);
 
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
-        var page = await WaitForPageAsync(id, "fetchingcaptions"); // a worker takes it a moment after the submit
-        Assert.Contains("Reading the captions", page);
-        Assert.Contains($"sse-connect=\"/events?item={id}\"", page);
-        Assert.Contains($"sse-swap=\"item-{id}\"", page);
-
-        using var events = await SseReader.ConnectAsync(_browser, "/events", Ct);
-        Assert.Equal("text/event-stream", events.Response.Content.Headers.ContentType?.MediaType);
-        Assert.Contains("no-cache", events.Response.Headers.CacheControl?.ToString());
-        Assert.Equal("no", events.Response.Headers.GetValues("X-Accel-Buffering").Single());
-        var snapshot = await events.ReadUntilAsync(m => m.Name == $"item-{id}", Wait, Ct);
-        Assert.Contains("Reading the captions", snapshot.Data);
+        var submitted = await _browser.SubmitLinkAsync($"https://www.youtube.com/watch?v={TalkVideo}", Ct);
+        Assert.Equal(HttpStatusCode.Accepted, submitted.StatusCode);
+        var id = await Task.FromResult(submitted).ItemIdAsync();
+        Task<SseMessage> Status(string status) => events.ReadUntilAsync(
+            m => m.Name == "item" && JsonDocument.Parse(m.Data).RootElement is var item && item.GetProperty("id").GetString() == id && item.GetProperty("status").GetString() == status, Wait, Ct);
+        await Status("fetching_captions"); // a worker takes it a moment after the submit
+        Assert.Null((await _browser.GetItemAsync(id, Ct)).Gist);
 
         gate.Set();
-        var done = await events.ReadUntilAsync(m => m.Name == $"item-{id}" && m.Data.Contains("data-status=\"done\""), Wait, Ct);
-        Assert.Contains("Schools should nurture creativity", done.Data);
-        Assert.Contains("Key point number 1", done.Data);
+        await Status("done");
+
+        var gist = (await _browser.GetItemAsync(id, Ct)).Gist!;
+        Assert.Equal("Schools should nurture creativity as much as literacy.", gist.Tldr);
+        Assert.Equal("Key point number 1", gist.KeyPoints[0].Text);
     }
 
     [Fact]
@@ -110,14 +102,11 @@ public sealed partial class US1_GetGistTests : IDisposable
         gate.Set();
         var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
-        var html = await WaitForDoneAsync(id);
+        var item = await WaitForDoneAsync(id);
 
         var n = content.Segments.Count;
-        foreach (var i in new[] { 0, n / 4, n / 2, 3 * n / 4 })
-        {
-            var seconds = (int)Math.Floor(content.Segments[i].StartSeconds);
-            Assert.Contains($"href=\"https://www.youtube.com/watch?v={TalkVideo}&amp;t={seconds}s\"", html);
-        }
+        var seconds = new[] { 0, n / 4, n / 2, 3 * n / 4 }.Select(i => (int)Math.Floor(content.Segments[i].StartSeconds));
+        Assert.Equal(seconds.Select(s => $"https://www.youtube.com/watch?v={TalkVideo}&t={s}s"), item.Gist!.KeyPoints.Select(k => k.VideoUrl));
     }
 
     [Fact]
@@ -127,31 +116,26 @@ public sealed partial class US1_GetGistTests : IDisposable
         gate.Set();
         var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
-        var html = await WaitForDoneAsync(id);
+        var item = await WaitForDoneAsync(id);
 
-        Assert.Contains("Blender Conference 2019 Keynote", html);
-        Assert.Contains(">Blender<", html);
-        Assert.Contains("25:39", html);
-        Assert.Contains($"href=\"https://www.youtube.com/watch?v={TalkVideo}\"", html);
-        Assert.Contains("Schools should nurture creativity as much as literacy.", html);
-        Assert.Contains("Teachers and parents.", html);
+        Assert.Equal(
+            ("Blender Conference 2019 Keynote - Ton Roosendaal", "Blender", 1539, $"https://www.youtube.com/watch?v={TalkVideo}"),
+            (item.Video.Title, item.Video.ChannelName, item.Video.DurationSeconds!.Value, item.Video.Url));
+        Assert.Equal(("Schools should nurture creativity as much as literacy.", "Teachers and parents."), (item.Gist!.Tldr, item.Gist.Audience));
     }
 
     [Fact]
-    public async Task US1_S3_The_verdict_comes_between_the_tldr_and_the_key_points_and_is_worded_as_a_suggestion()
+    public async Task US1_S3_The_verdict_comes_apart_from_the_gist_as_a_suggestion_and_marks_what_is_worth_jumping_to()
     {
         var (_, gate) = Prepare();
         gate.Set();
         var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
-        var html = await WaitForDoneAsync(id);
+        var item = await WaitForDoneAsync(id);
 
-        var tldr = html.IndexOf("Schools should nurture", StringComparison.Ordinal);
-        var points = html.IndexOf("Key point number 4", StringComparison.Ordinal);
-        var verdict = html.IndexOf("Suggestion:", StringComparison.Ordinal);
-        Assert.True(tldr >= 0 && tldr < verdict && verdict < points, "the TL;DR, then the verdict, then key points");
-        Assert.Contains("Worth skimming", html);
-        Assert.Contains("worth jumping to", html);
+        Assert.Equal("skim", item.Verdict);
+        Assert.Equal(("skim", "It is funny and thoughtful."), (item.Gist!.Suggestion!.Verdict, item.Gist.Suggestion.Reason));
+        Assert.Equal([false, false, true, false], item.Gist.KeyPoints.Select(k => k.WorthJumpingTo));
     }
 
     [Fact]
@@ -161,36 +145,14 @@ public sealed partial class US1_GetGistTests : IDisposable
         gate.Set();
         var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
-        var html = await WaitForDoneAsync(id);
+        var item = await WaitForDoneAsync(id);
 
-        Assert.Contains("<details class=\"transcript\">", html);
-        var first = content.Segments[0];
-        Assert.Contains($"id=\"t{(int)Math.Floor(first.StartSeconds)}\"", html);
-        Assert.Contains(first.Text.Replace("'", "&#x27;"), html);
-        foreach (var segment in content.Segments)
-        {
-            Assert.Contains($"watch?v={TalkVideo}&amp;t={(int)Math.Floor(segment.StartSeconds)}s", html);
-        }
-
-        var anchors = KeyPointAnchor().Matches(html).Select(m => m.Groups[1].Value).ToList();
-        Assert.Equal(4, anchors.Count);
-        Assert.All(anchors, a => Assert.Contains($"id=\"{a}\"", html));
-    }
-
-    [Fact]
-    public async Task US1_S4_The_transcript_endpoint_serves_it_once_the_item_is_done()
-    {
-        var (_, gate) = Prepare();
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
-
-        var before = await _browser.GetStringAsync($"/items/{id}/transcript", Ct);
-        Assert.DoesNotContain("<details", before);
-        gate.Set();
-        await WaitForDoneAsync(id);
-        var after = await _browser.GetStringAsync($"/items/{id}/transcript", Ct);
-
-        Assert.Contains("<details class=\"transcript\">", after);
-        Assert.Contains($"hx-get=\"/items/{id}/transcript\"", after);
+        // The page makes its links and anchors from the whole seconds of these.
+        var transcript = (await _browser.GetFromJsonAsync<Winnow.Web.Api.Contracts.Transcript>($"/api/v1/items/{id}/transcript", Ct))!;
+        Assert.Equal(content.Segments.Select(s => (s.StartSeconds, s.Text)), transcript.Segments.Select(s => (s.StartSeconds, s.Text)));
+        var lines = transcript.Segments.Select(s => (int)Math.Floor(s.StartSeconds)).ToHashSet();
+        Assert.Equal(4, item.Gist!.KeyPoints.Count);
+        Assert.All(item.Gist.KeyPoints, k => Assert.Contains(k.StartSeconds, lines));
     }
 
     [Theory]
@@ -224,34 +186,26 @@ public sealed partial class US1_GetGistTests : IDisposable
 
         var response = await _browser.SubmitLinkAsync($"https://www.youtube.com/watch?v={TalkVideo}", Ct);
 
-        Assert.Equal(id, response.ItemIdFromRedirect());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(id, await Task.FromResult(response).ItemIdAsync());
         Assert.Single(_app.Llm.Requests, r => r.Task == "gist");
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("not a link")]
-    [InlineData("https://example.com/watch?v=Jcl3--cbULk")]
-    [InlineData("https://www.youtube.com/playlist?list=PL123")]
-    public async Task US1_S5_An_invalid_link_shows_an_inline_error_and_queues_nothing(string link)
+    [InlineData("", "invalid_request", "field is required")]
+    [InlineData("not a link", "invalid_url", "doesn't look like a YouTube video link")]
+    [InlineData("https://example.com/watch?v=Jcl3--cbULk", "invalid_url", "doesn't look like a YouTube video link")]
+    [InlineData("https://www.youtube.com/playlist?list=PL123", "invalid_url", "doesn't look like a YouTube video link")]
+    public async Task US1_S5_An_invalid_link_is_refused_with_a_reason_and_queues_nothing(string link, string code, string reason)
     {
         var response = await _browser.SubmitLinkAsync(link, Ct);
-        var html = await response.Content.ReadAsStringAsync(Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("doesn&#x27;t look like a YouTube video link", html);
-        Assert.Contains("role=\"alert\"", html);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(code, problem.GetProperty("code").GetString());
+        Assert.Contains(reason, problem.GetProperty("detail").GetString());
         var items = _app.Services.GetRequiredService<IItemRepository>();
         Assert.Empty(await items.ListUnfinishedAsync(Ct));
-        Assert.Empty(_app.Captions.Fetched);
-    }
-
-    [Fact]
-    public async Task US1_S5_A_post_without_the_antiforgery_token_is_refused()
-    {
-        var response = await _browser.PostAsync("/items", new FormUrlEncodedContent([new("Link", $"https://youtu.be/{TalkVideo}")]), Ct);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Empty(_app.Captions.Fetched);
     }
 
@@ -262,10 +216,9 @@ public sealed partial class US1_GetGistTests : IDisposable
         gate.Set();
         var id = await SubmitAndGetIdAsync("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
 
-        var html = await WaitForDoneAsync(id);
+        var item = await WaitForDoneAsync(id);
 
-        Assert.Contains("generated automatically by YouTube", html);
-        Assert.Contains("generated automatically", html);
+        Assert.Equal("auto_generated", item.Gist!.Captions.Kind);
     }
 
     [Fact]
@@ -276,10 +229,9 @@ public sealed partial class US1_GetGistTests : IDisposable
         gate.Set();
         var id = await SubmitAndGetIdAsync("https://www.youtube.com/watch?v=z04waXBXrAM");
 
-        var html = await WaitForDoneAsync(id);
+        var item = await WaitForDoneAsync(id);
 
-        Assert.Contains("captions are in German", html);
-        Assert.Contains("this gist is written in English", html);
+        Assert.Equal(("de", "en"), (item.Gist!.Captions.Language, item.Gist.Language));
     }
 
     [Fact]
@@ -297,10 +249,10 @@ public sealed partial class US1_GetGistTests : IDisposable
         item.Complete(_app.Time.GetUtcNow());
         await items.UpdateAsync(item, Ct);
 
-        var html = await _browser.GetStringAsync($"/items/{item.Id}", Ct);
+        var gist = (await _browser.GetItemAsync(item.Id, Ct)).Gist!;
 
-        Assert.Contains("does not cover the whole video", html);
-        Assert.Contains("5:00&#x2013;15:00", html);
+        Assert.Equal("partial", gist.Completeness);
+        Assert.Equal([new UncoveredRange(300, 900)], gist.UncoveredRanges);
     }
 
     [Fact]
@@ -309,45 +261,20 @@ public sealed partial class US1_GetGistTests : IDisposable
         _app.Captions.For(TalkVideo, CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language."));
         var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
 
-        var deadline = DateTime.UtcNow + Wait;
-        string html;
-        do
-        {
-            html = await _browser.GetStringAsync($"/items/{id}", Ct);
-            await Task.Delay(50, Ct);
-        }
-        while (!html.Contains("data-status=\"failed\"", StringComparison.Ordinal) && DateTime.UtcNow < deadline);
+        var item = await WaitForStatusAsync(id, ItemStatus.Failed);
 
-        Assert.Contains("Couldn&#x27;t make a gist", html);
-        Assert.Contains("This video has no captions in its own language.", html);
+        Assert.Equal(("failed", "This video has no captions in its own language."), (item.Status, item.Failure!.Message));
         Assert.Empty(_app.Llm.Requests);
     }
 
     [Fact]
     public async Task US1_An_unknown_item_is_a_404()
     {
-        var page = await _browser.GetAsync("/items/NOSUCHITEM", Ct);
-        var status = await _browser.GetAsync("/items/NOSUCHITEM/status", Ct);
+        var item = await _browser.GetAsync("/api/v1/items/NOSUCHITEM", Ct);
+        var transcript = await _browser.GetAsync("/api/v1/items/NOSUCHITEM/transcript", Ct);
 
-        Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, status.StatusCode);
-    }
-
-    [Fact]
-    public async Task US1_The_home_page_has_the_submit_box_and_the_status_fragment_resyncs()
-    {
-        var (_, gate) = Prepare();
-        gate.Set();
-        var home = await _browser.GetStringAsync("/", Ct);
-        var id = await SubmitAndGetIdAsync($"https://www.youtube.com/watch?v={TalkVideo}");
-        await WaitForDoneAsync(id);
-
-        var fragment = await _browser.GetStringAsync($"/items/{id}/status", Ct);
-
-        Assert.Contains("name=\"Link\"", home);
-        Assert.Contains("__RequestVerificationToken", home);
-        Assert.StartsWith("<article", fragment);
-        Assert.Contains("data-status=\"done\"", fragment);
+        Assert.Equal(HttpStatusCode.NotFound, item.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, transcript.StatusCode);
     }
 
     private static CaptionContent AutoCaptionsWithSpeech()
@@ -356,7 +283,4 @@ public sealed partial class US1_GetGistTests : IDisposable
         var details = new VideoDetails("Short clip", "Someone", null, 120, null, null);
         return new CaptionContent(details, "en", TranscriptKind.AutoGenerated, segments);
     }
-
-    [GeneratedRegex("class=\"in-transcript\" href=\"#(t\\d+)\"")]
-    private static partial Regex KeyPointAnchor();
 }

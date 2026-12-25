@@ -65,7 +65,7 @@ public sealed class US4_ApiTests : IDisposable
     private static StringContent Json(string url) => new($$"""{"url":"{{url}}"}""", System.Text.Encoding.UTF8, "application/json");
 
     [Fact]
-    public async Task US4_S1_Submit_poll_and_fetch_the_gist_and_it_matches_what_the_ui_shows()
+    public async Task US4_S1_Submit_poll_and_fetch_the_gist()
     {
         var app = Track(new WinnowAppFactory());
         app.Captions.For("aaaaaaaaaaa", CaptionResult.Success(Content()));
@@ -76,38 +76,32 @@ public sealed class US4_ApiTests : IDisposable
         var id = (await submitted.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("item").GetProperty("id").GetString()!;
         await WaitDoneAsync(app, id);
         var item = await client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{id}", Ct);
-        var page = await client.GetStringAsync($"/items/{id}", Ct);
 
         Assert.Equal(HttpStatusCode.Accepted, submitted.StatusCode);
         Assert.Equal("done", item.GetProperty("status").GetString());
-        Assert.Contains(item.GetProperty("gist").GetProperty("tldr").GetString()!, page);
-        foreach (var point in item.GetProperty("gist").GetProperty("keyPoints").EnumerateArray())
-        {
-            Assert.Contains(point.GetProperty("text").GetString()!, page);
-            Assert.Contains(System.Net.WebUtility.HtmlEncode(point.GetProperty("videoUrl").GetString()!), page);
-        }
-
-        Assert.Contains(item.GetProperty("video").GetProperty("title").GetString()!, page);
+        Assert.Equal("A clip", item.GetProperty("video").GetProperty("title").GetString());
+        var gist = item.GetProperty("gist");
+        Assert.Equal("A summary.", gist.GetProperty("tldr").GetString());
+        Assert.Equal(
+            [("one", "https://www.youtube.com/watch?v=aaaaaaaaaaa&t=0s"), ("two", "https://www.youtube.com/watch?v=aaaaaaaaaaa&t=200s"), ("three", "https://www.youtube.com/watch?v=aaaaaaaaaaa&t=400s")],
+            gist.GetProperty("keyPoints").EnumerateArray().Select(p => (p.GetProperty("text").GetString()!, p.GetProperty("videoUrl").GetString()!)));
     }
 
     [Fact]
-    public async Task US4_S1_Validation_and_duplicate_rules_match_the_ui()
+    public async Task US4_S1_A_duplicate_leads_to_the_existing_item_and_a_link_to_something_else_is_refused()
     {
         var app = Track(new WinnowAppFactory());
         app.Captions.For("aaaaaaaaaaa", CaptionResult.Success(Content()));
         app.Llm.Returns(Gist());
-        using var client = app.CreateBrowser();
         using var api = app.CreateClient();
-        var viaUi = (await client.SubmitLinkAsync("https://youtu.be/aaaaaaaaaaa", Ct)).ItemIdFromRedirect();
+        var first = await api.SubmitLinkAsync("https://youtu.be/aaaaaaaaaaa", Ct).ItemIdAsync();
 
         var duplicate = await api.PostAsync("/api/v1/items", Json("https://www.youtube.com/watch?v=aaaaaaaaaaa"), Ct);
-        var invalidViaApi = await api.PostAsync("/api/v1/items", Json("https://example.com/x"), Ct);
-        var invalidViaUi = await client.SubmitLinkAsync("https://example.com/x", Ct);
+        var invalid = await api.PostAsync("/api/v1/items", Json("https://example.com/x"), Ct);
 
         Assert.Equal(HttpStatusCode.OK, duplicate.StatusCode);
-        Assert.Equal(viaUi, (await duplicate.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("item").GetProperty("id").GetString());
-        Assert.Equal(HttpStatusCode.BadRequest, invalidViaApi.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, invalidViaUi.StatusCode);
+        Assert.Equal(first, (await duplicate.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("item").GetProperty("id").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
 
     [Fact]
@@ -119,7 +113,7 @@ public sealed class US4_ApiTests : IDisposable
         using var anonymous = app.CreateBrowser();
         using var owner = app.CreateBrowser();
         await owner.LoginAsync();
-        var csrf = await owner.GetTokenAsync("/", Ct);
+        var csrf = await owner.GetTokenAsync(Ct);
         using var seeded = new HttpRequestMessage(HttpMethod.Post, "/api/v1/items") { Content = Json("https://youtu.be/aaaaaaaaaaa") };
         seeded.Headers.Add("RequestVerificationToken", csrf);
         var created = await owner.SendAsync(seeded, Ct);
@@ -162,7 +156,7 @@ public sealed class US4_ApiTests : IDisposable
         app.Llm.Returns(Gist());
         using var owner = app.CreateBrowser();
         await owner.LoginAsync();
-        var csrf = await owner.GetTokenAsync("/", Ct);
+        var csrf = await owner.GetTokenAsync(Ct);
 
         var withoutHeader = await owner.PostAsync("/api/v1/items", Json("https://youtu.be/aaaaaaaaaaa"), Ct);
         var wrongHeader = new HttpRequestMessage(HttpMethod.Post, "/api/v1/items") { Content = Json("https://youtu.be/aaaaaaaaaaa") };
@@ -187,7 +181,7 @@ public sealed class US4_ApiTests : IDisposable
         app.Captions.For("aaaaaaaaaaa", CaptionResult.Failed(FailureCode.NoCaptions, "none"));
         using var owner = app.CreateBrowser();
         await owner.LoginAsync();
-        var csrf = await owner.GetTokenAsync("/", Ct);
+        var csrf = await owner.GetTokenAsync(Ct);
         var items = app.Services.GetRequiredService<SubmissionService>();
         var id = (await items.SubmitAsync("https://youtu.be/aaaaaaaaaaa", Ct)).Item!.Id;
 

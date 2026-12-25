@@ -2,7 +2,10 @@
 
 > **Status: research input, not a spec.** This records the interaction design worked out on 2026-12-21 for the gist page, the player and
 > the library. Work on it starts with `/speckit-specify`, as the constitution requires (Principle I); a spec may change anything here.
-> It does not choose a UI technology: the [backlog](../../backlog.md#best-parts-only) reopens that choice, and it belongs in a plan.
+> It does not choose a UI technology.
+>
+> **Built so far** (2026-12-24, [spec 004](../../../specs/004-interface-rearchitecture/spec.md)): the layouts and the colours, with the functions Winnow
+> had. See [What spec 004 built differently](#what-spec-004-built-differently).
 
 The mockups are lo-fi renders: they show the interaction, not finished visuals. The hi-fi design needs everything in
 [Controls, states and accessibility](#controls-states-and-accessibility) as well.
@@ -255,22 +258,33 @@ the same list.
 | Keyboard shortcuts | View all |
 | About | Version |
 
+## What spec 004 built differently
+
+| Topic | Here | In spec 004 |
+|---|---|---|
+| Player's place | Player, or the thumbnail with two play buttons | The picture with "Watch on YouTube", until there is a player |
+| Phone on its side | Video full screen | The phone layout: a screen whose shorter side is under 600 px is a phone, however it is held |
+| Rating | Slot, with reasons such as "padded" | The rating of spec 003 with its four reasons |
+| What watching adds | Not in the mockups | In the gist column, after the key points |
+| Colours | No colour for failures; lines at 1.3:1 | Two more tokens: `danger` for failures and deleting, `field-line` for the edges of fields and buttons (3:1) |
+
+Everything that needs a new function is left out, with nothing unfinished in its place.
+
 ## Open questions
 
 - Export details (see [Export](#export)).
 - Whether key point pictures earn their place (Auto by default; to be judged in use).
 - Whether archiving downloads every video or only those that can't be embedded, given storage and YouTube's terms.
-- How the rating control looks and behaves: the taste spec decides; this design only keeps its slot.
 
 ## A possible order of work
 
 A suggestion for splitting this into specs, each small enough for a few iterations. The owner decides the order.
 
-1. **Play inside Winnow**: the gist page with the embedded player, the four layouts, the current key point and "Back to now", the phone's
-   watch view and the player staying on screen while playing, the fallback to YouTube for videos that can't be embedded, and the colour
-   tokens. Fixes problems 1 and 2.
+0. **The four layouts and the colour tokens** with today's functions, and the list column: done in spec 004.
+1. **Play inside Winnow**: the gist page with the embedded player, the current key point and "Back to now", the phone's watch view and the player
+   staying on screen while playing, and the fallback to YouTube for videos that can't be embedded. Fixes problems 1 and 2.
 2. **Readable transcript**: paragraphs lined up with key point times, the collapsed transcript row and its setting. Fixes problem 3.
-3. **Moving between gists**: the list column and rail, resume positions, previous and next gist, keyboard shortcuts.
+3. **Moving between gists**: resume positions, previous and next gist, keyboard shortcuts.
 4. **Marked points only**: the second play button and the marked-points mode.
 5. **Settings screen**, as each of the above adds its settings.
 6. **Export** (Principle VI).

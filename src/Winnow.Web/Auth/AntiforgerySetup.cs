@@ -11,7 +11,7 @@ public static class AntiforgerySetup
         services.AddAntiforgery(options => options.HeaderName = HeaderName);
 
     /// <summary>
-    /// Razor forms are validated by Razor Pages and htmx sends the token as a header. Unsafe API calls made with a session
+    /// The forms of the sign-in pages are validated by Razor Pages. Unsafe API calls made with a session
     /// cookie need the header too (a browser would send the cookie from another site); with no session there is nothing to forge.
     /// </summary>
     public static IApplicationBuilder UseApiAntiforgery(this IApplicationBuilder app) =>

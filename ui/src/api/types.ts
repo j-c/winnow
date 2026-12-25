@@ -1,0 +1,30 @@
+import type { components } from './schema'
+
+/** The data of the HTTP API, by the names that openapi.yaml gives them. */
+type Schemas = components['schemas']
+
+export type Session = Schemas['Session']
+export type Ready = Schemas['Ready']
+export type CheckProgress = Schemas['CheckProgress']
+export type RunningCheck = Schemas['RunningCheck']
+export type Status = Schemas['Status']
+export type Video = Schemas['Video']
+export type ItemSummary = Schemas['ItemSummary']
+export type ItemDetail = Schemas['ItemDetail']
+export type ItemPage = { items: ItemSummary[]; nextCursor?: string | null }
+export type SubmitResult = Schemas['SubmitResult']
+export type Gist = Schemas['Gist']
+export type KeyPoint = Schemas['KeyPoint']
+export type Addition = Schemas['Addition']
+export type Suggestion = Schemas['Suggestion']
+export type Captions = Gist['captions']
+export type Transcript = Schemas['Transcript']
+export type Verdict = Rating['verdict']
+export type Rating = Schemas['Rating']
+export type RatingReason = Schemas['RatingReason']
+export type RateRequest = Schemas['RateRequest']
+export type RatingPage = Schemas['RatingPage']
+export type Description = Schemas['Description']
+export type CheckStatus = Schemas['TasteCheckStatus']
+export type CheckOutcome = Schemas['CheckOutcome']
+export type CheckCount = Schemas['CheckCount']

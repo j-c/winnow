@@ -9,10 +9,12 @@ using Winnow.TestSupport;
 
 namespace Winnow.Web.Tests.Stories.Taste;
 
-/// <summary>Spec 003, the parts of US3 that need no ratings: the verdict is a step of its own and can be made again.</summary>
+/// <summary>
+/// Spec 003, the parts of US3 that need no ratings: the verdict is a step of its own and can be made again.
+/// How a page shows it is tested in Winnow.E2E.Tests/Interface/US1_ReadTests.cs and US1_RateTests.cs.
+/// </summary>
 public sealed class US3_SuggestAgainTests : IDisposable
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(20);
     private static readonly IReadOnlyList<Addition> Additions = [new(100, "an aside", AdditionKind.Filler), new(300, "a worked example", AdditionKind.Substance)];
 
     private readonly WinnowAppFactory _app = new();
@@ -28,19 +30,12 @@ public sealed class US3_SuggestAgainTests : IDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private Task<string> PageAsync(string id) => _browser.GetStringAsync($"/items/{id}", Ct);
+    private async Task<Winnow.Web.Api.Contracts.Gist> GistAsync(string id) => (await _browser.GetItemAsync(id, Ct)).Gist!;
 
-    private async Task<HttpResponseMessage> SuggestAgainAsync(string id, bool htmx = true)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/items/{id}/suggestion");
-        request.Headers.Add("RequestVerificationToken", await _browser.GetTokenAsync("/", Ct));
-        if (htmx)
-        {
-            request.Headers.Add("HX-Request", "true");
-        }
+    /// <summary>The numbers of the key points that are worth jumping to.</summary>
+    private static string Marks(Winnow.Web.Api.Contracts.Gist gist) => string.Join(' ', gist.KeyPoints.Index().Where(k => k.Item.WorthJumpingTo).Select(k => k.Index + 1));
 
-        return await _browser.SendAsync(request, Ct);
-    }
+    private Task<HttpResponseMessage> SuggestAgainAsync(string id) => _browser.SuggestAgainAsync(id, Ct);
 
     private async Task<string> StoredGistAsync(string id)
     {
@@ -53,19 +48,16 @@ public sealed class US3_SuggestAgainTests : IDisposable
     {
         var id = await _app.SeedGistAsync("aaaaaaaaaaa", additions: Additions, verdict: "skim", reason: "The old reason.", marks: ["K2"], cancellationToken: Ct);
         var before = await StoredGistAsync(id);
-        Assert.Contains("worth jumping to", await PageAsync(id));
+        Assert.Equal("2", Marks(await GistAsync(id)));
         _app.Llm.ReturnsVerdict("skip", "The new reason.");
 
         var response = await SuggestAgainAsync(id);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal($"/items/{id}", response.Headers.GetValues("HX-Redirect").Single());
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
-        var html = await PageAsync(id);
-        Assert.Contains("Safe to skip", html);
-        Assert.Contains("The new reason.", html);
-        Assert.DoesNotContain("The old reason.", html);
-        Assert.DoesNotContain("worth jumping to", html);
+        var gist = await GistAsync(id);
+        Assert.Equal(("skip", "The new reason."), (gist.Suggestion!.Verdict, gist.Suggestion.Reason));
+        Assert.Equal("", Marks(gist));
         Assert.Equal(before, await StoredGistAsync(id));
         Assert.Equal(["verdict"], _app.Llm.Requests.Select(r => r.Task));
     }
@@ -79,27 +71,11 @@ public sealed class US3_SuggestAgainTests : IDisposable
 
         await SuggestAgainAsync(id);
 
-        var waiting = await PageAsync(id);
-        Assert.Contains("Making a new suggestion…", waiting);
-        Assert.Contains("The old reason.", waiting);
-        Assert.DoesNotContain(">Suggest again<", waiting);
-        Assert.Contains($"sse-connect=\"/events?item={id}\"", waiting);
+        var waiting = await GistAsync(id);
+        Assert.Equal(("pending", "The old reason."), (waiting.SuggestionState, waiting.Suggestion!.Reason));
         gate.Set();
         await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
-        Assert.Contains("sse-connect=\"/events\"", await PageAsync(id));
-    }
-
-    [Fact]
-    public async Task US3_S2_Without_javascript_a_page_asks_first_and_posting_goes_back_to_the_gist()
-    {
-        var id = await _app.SeedGistAsync("aaaaaaaaaaa", additions: Additions, cancellationToken: Ct);
-
-        var ask = await _browser.GetStringAsync($"/items/{id}/suggestion", Ct);
-        Assert.Contains("The gist itself stays as it is.", ask);
-        var response = await _browser.PostFormAsync($"/items/{id}/suggestion", [], cancellationToken: Ct);
-
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.EndsWith($"/{id}", response.Headers.Location!.OriginalString);
+        Assert.Equal(("ready", "The new reason."), ((await GistAsync(id)).SuggestionState, (await GistAsync(id)).Suggestion!.Reason));
     }
 
     [Fact]
@@ -110,20 +86,18 @@ public sealed class US3_SuggestAgainTests : IDisposable
             [.. Enumerable.Range(0, 60).Select(i => new Winnow.Core.Transcripts.TranscriptSegment(i * 10, 10, $"this is spoken sentence number {i}"))])));
         _app.Llm.Returns(new GistOutput("The whole gist.", [new("one", 0, null), new("two", 200, null), new("three", 400, null)], "Anyone.", []));
         _app.Llm.FailsVerdict(LlmErrorKind.Unavailable, times: 3);
-        var id = (await _browser.SubmitLinkAsync("https://youtu.be/aaaaaaaaaaa", Ct)).ItemIdFromRedirect();
+        var id = await _browser.SubmitLinkAsync("https://youtu.be/aaaaaaaaaaa", Ct).ItemIdAsync();
 
         await _app.WaitForItemAsync(id, i => i.Status == ItemStatus.Done, Ct);
-        var html = await PageAsync(id);
+        var gist = await GistAsync(id);
 
-        Assert.Contains("The whole gist.", html);
-        Assert.Contains("Winnow could not make a suggestion.", html);
-        Assert.Contains("Try again", html);
-        Assert.DoesNotContain("Suggestion:", html);
+        Assert.Equal("The whole gist.", gist.Tldr);
+        Assert.Equal((null, "failed"), (gist.Suggestion, gist.SuggestionState));
 
         _app.Llm.ReturnsVerdict("watch", "Now it worked.");
         await SuggestAgainAsync(id);
         await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
-        Assert.Contains("Now it worked.", await PageAsync(id));
+        Assert.Equal("Now it worked.", (await GistAsync(id)).Suggestion!.Reason);
         Assert.Single(_app.Llm.Requests, r => r.Task == "gist");
     }
 
@@ -136,10 +110,8 @@ public sealed class US3_SuggestAgainTests : IDisposable
         await SuggestAgainAsync(id);
         await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Failed, Ct);
 
-        var html = await PageAsync(id);
-        Assert.Contains("The old reason.", html);
-        Assert.Contains("Winnow could not make a new suggestion.", html);
-        Assert.Contains("Try again", html);
+        var gist = await GistAsync(id);
+        Assert.Equal(("failed", "The old reason."), (gist.SuggestionState, gist.Suggestion!.Reason));
     }
 
     [Fact]
@@ -148,13 +120,10 @@ public sealed class US3_SuggestAgainTests : IDisposable
         var id = await _app.SeedGistAsync("aaaaaaaaaaa", additions: Additions, verdict: "skip", reason: "Little new, but the example is good.", closeCall: true, cancellationToken: Ct);
         await _app.SeedGistAsync("bbbbbbbbbbb", additions: Additions, verdict: "skip", reason: "Nothing new.", cancellationToken: Ct);
 
-        var gist = await PageAsync(id);
-        var library = await _browser.GetStringAsync("/", Ct);
+        var suggestion = (await GistAsync(id)).Suggestion!;
 
-        Assert.Contains("Close call", gist);
-        Assert.Contains("Little new, but the example is good.", gist);
-        Assert.Equal(1, library.Split("Close call").Length - 1);
-        Assert.Equal(2, library.Split("Safe to skip").Length - 1);
+        Assert.Equal((true, "Little new, but the example is good."), (suggestion.CloseCall, suggestion.Reason));
+        Assert.Equal([("skip", false), ("skip", true)], (await _browser.GetLibraryAsync(Ct)).Select(i => (i.Verdict, i.CloseCall)));
     }
 
     [Fact]
@@ -162,10 +131,7 @@ public sealed class US3_SuggestAgainTests : IDisposable
     {
         var id = await _app.SeedGistAsync("aaaaaaaaaaa", additions: Additions, verdict: "skim", marks: ["K1", "K3"], cancellationToken: Ct);
 
-        var html = await PageAsync(id);
-
-        Assert.Equal(2, html.Split("worth jumping to").Length - 1);
-        Assert.DoesNotContain("worth jumping to", html[html.IndexOf("id=\"kp-2\"", StringComparison.Ordinal)..html.IndexOf("id=\"kp-3\"", StringComparison.Ordinal)]);
+        Assert.Equal("1 3", Marks(await GistAsync(id)));
     }
 
     [Fact]
@@ -181,18 +147,17 @@ public sealed class US3_SuggestAgainTests : IDisposable
         var after = (await _app.Services.GetRequiredService<IItemRepository>().GetGistAsync(id, Ct))!;
         Assert.Equal("a worked example", Assert.Single(after.Additions!).What);
         Assert.Equivalent(new { before.Tldr, before.Audience, before.KeyPoints, before.UncoveredRanges, before.Model, before.CreatedAt }, after);
-        Assert.Contains("The example.", await PageAsync(id));
+        Assert.Equal("The example.", (await GistAsync(id)).Suggestion!.Reason);
     }
 
     [Fact]
     public async Task Only_a_finished_gist_can_be_judged_again()
     {
         _app.Captions.For("fffffffffff", CaptionResult.Failed(FailureCode.NoCaptions, "none"));
-        var failed = (await _browser.SubmitLinkAsync("https://youtu.be/fffffffffff", Ct)).ItemIdFromRedirect();
+        var failed = await _browser.SubmitLinkAsync("https://youtu.be/fffffffffff", Ct).ItemIdAsync();
         await _app.WaitForItemAsync(failed, i => i.Status == ItemStatus.Failed, Ct);
 
         Assert.Equal(HttpStatusCode.Conflict, (await SuggestAgainAsync(failed)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SuggestAgainAsync("01JD0000000000000000000000")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _browser.GetAsync($"/items/{failed}/suggestion", Ct)).StatusCode);
     }
 }

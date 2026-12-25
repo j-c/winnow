@@ -1,0 +1,135 @@
+using System.Data.Common;
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Winnow.Infrastructure.Persistence;
+
+namespace Winnow.Infrastructure.Tests.Persistence;
+
+/// <summary>
+/// A database as v0.2.1 leaves it: its last migration, and rows written with SQL, so that a later change of the classes cannot change them.
+/// One gist with everything that can be stored, one that was deleted while its rating was kept, one failed item, the owner's description
+/// and a finished check.
+/// </summary>
+internal static class V021Seed
+{
+    public const string LastMigration = "TasteChecks";
+    public const string Full = "01JE0000000000000000000001";
+    public const string Deleted = "01JE0000000000000000000002";
+    public const string Failed = "01JE0000000000000000000003";
+    public const string Rating = "01JE0000000000000000000011";
+    public const string KeptRating = "01JE0000000000000000000012";
+    public const string Suggestion = "01JE0000000000000000000021";
+    public const string KeptSuggestion = "01JE0000000000000000000022";
+    public const string Check = "01JE0000000000000000000031";
+    public const string Call = "01JE0000000000000000000041";
+    public const string Description = "Only what I cannot read elsewhere.";
+
+    public static readonly string[] Tables =
+        ["Items", "Transcripts", "Gists", "KeyPoints", "Suggestions", "TasteTexts", "Ratings", "TasteDescription", "TasteChecks", "CheckResults", "LlmCalls", "__EFMigrationsHistory"];
+
+    public static readonly DateTimeOffset At = new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
+
+    private static readonly string Hash = new('a', 64);
+
+    public static async Task CreateAsync(IDbContextFactory<WinnowDbContext> factory)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        await db.GetService<IMigrator>().MigrateAsync(LastMigration);
+        var postgres = db.Database.IsNpgsql();
+        var (yes, no) = postgres ? ("TRUE", "FALSE") : ("1", "0");
+        var at = postgres ? $"'{At:yyyy-MM-dd HH:mm:ss}+00'" : At.UtcTicks.ToString(CultureInfo.InvariantCulture);
+
+        string Item(string id, string video, string removedAt = "NULL", string watchedAt = "NULL", bool failed = false) =>
+            $"""
+            INSERT INTO "Items" ("Id", "VideoId", "SubmittedUrl", "Status", "FailureCode", "FailureMessage", "Retryable", "Attempts", "CreatedAt", "UpdatedAt", "CompletedAt",
+                "Title", "ChannelName", "ChannelUrl", "DurationSeconds", "ThumbnailUrl", "PublishedAt", "SuggestionState", "RemovedAt", "WatchedAt")
+            VALUES ('{id}', '{video}', 'https://youtu.be/{video}', {(failed ? $"'Failed', 'NotYetAvailable', 'Not yet.', {yes}" : $"'Done', NULL, NULL, {no}")}, 1, {at}, {at}, {at},
+                'Title of {video}', 'A channel', 'https://www.youtube.com/@channel', 600, 'https://i.ytimg.com/vi/{video}/hqdefault.jpg', '2026-12-01', 'Ready', {removedAt}, {watchedAt})
+            """;
+        IEnumerable<string> Gist(string id) =>
+        [
+            $"""
+            INSERT INTO "Gists" ("ItemId", "Language", "Tldr", "Audience", "Completeness", "UncoveredRanges", "Provider", "Model", "CreatedAt", "Additions")
+            VALUES ('{id}', 'en', 'The TL;DR.', 'Everyone.', 'Partial', '[{Json("start", 500, "end", 600)}]', 'main', 'model-x', {at},
+                '[{Json("StartSeconds", 100, "What", "A demonstration", "Kind", "Substance")}]')
+            """,
+            .. Enumerable.Range(1, 3).Select(n =>
+                $"""INSERT INTO "KeyPoints" ("GistItemId", "Ordinal", "Text", "StartSeconds", "Quote") VALUES ('{id}', {n}, 'Point {n}', {n * 100}, 'Quote {n}')"""),
+        ];
+        string Suggested(string id, string item, string ratings) =>
+            $"""
+            INSERT INTO "Suggestions" ("Id", "ItemId", "OfEarlierGist", "Verdict", "Reason", "CloseCall", "JumpTo", "WithAdditions", "TasteHash", "RatingIds", "Provider", "Model", "CreatedAt")
+            VALUES ('{id}', '{item}', {no}, 'Skim', 'One part shows more.', {no}, '[{Json("Target", "Addition", "Ordinal", 1)}]', {yes}, '{Hash}', '{ratings}', 'main', 'model-x', {at})
+            """;
+        string Rated(string id, string item, string suggestion, string words) =>
+            $"""
+            INSERT INTO "Ratings" ("Id", "ItemId", "Verdict", "Reasons", "Words", "SuggestionId", "RatedAt")
+            VALUES ('{id}', '{item}', 'Watch', '["NeededTheDetail"]', {words}, '{suggestion}', {at})
+            """;
+
+        string[] statements =
+        [
+            Item(Full, "v021full001", watchedAt: at),
+            Item(Deleted, "v021deleted", removedAt: at),
+            Item(Failed, "v021failed1", failed: true),
+            $"""
+            INSERT INTO "Transcripts" ("ItemId", "Language", "Kind", "Segments", "CharacterCount")
+            VALUES ('{Full}', 'de', 'AutoGenerated', '[{Json("start", 0, "duration", 10, "text", "first line")},{Json("start", 10, "duration", 10, "text", "second line")}]', 21)
+            """,
+            .. Gist(Full),
+            .. Gist(Deleted),
+            $"""INSERT INTO "TasteTexts" ("Hash", "Text", "IsOwners", "CreatedAt") VALUES ('{Hash}', '{Description}', {yes}, {at})""",
+            $"""INSERT INTO "TasteDescription" ("Id", "Text", "EditedFromDefaultHash", "UpdatedAt") VALUES (1, '{Description}', '{new string('b', 64)}', {at})""",
+            Suggested(KeptSuggestion, Deleted, "[]"),
+            Rated(KeptRating, Deleted, KeptSuggestion, "NULL"),
+            Suggested(Suggestion, Full, $"[\"{KeptRating}\"]"),
+            Rated(Rating, Full, Suggestion, "'my words'"),
+            $"""
+            INSERT INTO "TasteChecks" ("Id", "State", "Total", "Done", "Provider", "Model", "TasteHash", "InputTokens", "OutputTokens", "StartedAt", "EndedAt")
+            VALUES ('{Check}', 'Finished', 2, 2, 'main', 'model-x', '{Hash}', 2000, 100, {at}, {at})
+            """,
+            $"""
+            INSERT INTO "CheckResults" ("CheckId", "RatingId", "OwnersVerdict", "Watched", "DefaultVerdict", "DefaultCloseCall", "CurrentVerdict", "CurrentCloseCall")
+            VALUES ('{Check}', '{Rating}', 'Watch', {yes}, 'Skip', {yes}, 'Watch', {no})
+            """,
+            $"""
+            INSERT INTO "LlmCalls" ("Id", "ItemId", "CheckId", "Task", "Provider", "Model", "InputTokens", "OutputTokens", "TotalTokens", "LatencyMs", "Outcome", "CreatedAt")
+            VALUES ('{Call}', '{Full}', '{Check}', 'verdict', 'main', 'model-x', 1000, 50, 1050, 5, 'Success', {at})
+            """,
+        ];
+        foreach (var statement in statements)
+        {
+#pragma warning disable EF1002 // Constants of this class only.
+            await db.Database.ExecuteSqlRawAsync(statement.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal));
+#pragma warning restore EF1002
+        }
+    }
+
+    /// <summary>Every row of every table, as text.</summary>
+    public static async Task<List<string>> ReadEverythingAsync(IDbContextFactory<WinnowDbContext> factory)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        await db.Database.OpenConnectionAsync();
+        List<string> rows = [];
+        foreach (var table in Tables)
+        {
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+#pragma warning disable CA2100 // Constants of this class only.
+            command.CommandText = $"SELECT * FROM \"{table}\"";
+#pragma warning restore CA2100
+            await using DbDataReader reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                rows.Add(table + ": " + string.Join(" | ", Enumerable.Range(0, reader.FieldCount).Select(i => $"{reader.GetName(i)}={Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture)}")));
+            }
+        }
+
+        rows.Sort(StringComparer.Ordinal);
+        return rows;
+    }
+
+    private static string Json(params object[] namesAndValues) =>
+        "{" + string.Join(",", namesAndValues.Chunk(2).Select(p => $"\"{p[0]}\":{(p[1] is string s ? $"\"{s}\"" : p[1])}")) + "}";
+}

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Taste;
+using Winnow.Infrastructure.Persistence;
 
 namespace Winnow.Infrastructure.Tests.Persistence;
 
@@ -97,5 +98,90 @@ public class PostgresMigrationTests : MigrationTests
         var connection = Environment.GetEnvironmentVariable("WINNOW_TEST_POSTGRES");
         Assert.SkipWhen(string.IsNullOrWhiteSpace(connection), "Set WINNOW_TEST_POSTGRES to run the PostgreSQL persistence tests.");
         return PersistenceHarness.CreatePostgresAsync(connection!, V010Seed.CreateAsync);
+    }
+}
+
+/// <summary>Spec 004 SC-009: the new interface needs nothing from the database that v0.2.1 does not have, and keeps everything.</summary>
+public abstract class UpgradeFromV021Tests : IAsyncLifetime
+{
+    private List<string> _before = [];
+    private IEnumerable<string> _pending = [];
+
+    protected PersistenceHarness H { get; private set; } = null!;
+
+    protected abstract Task<PersistenceHarness> CreateHarnessAsync();
+
+    public async ValueTask InitializeAsync() => H = await CreateHarnessAsync();
+
+    public async ValueTask DisposeAsync() => await H.DisposeAsync();
+
+    protected async Task SeedAsync(IDbContextFactory<WinnowDbContext> factory)
+    {
+        await V021Seed.CreateAsync(factory);
+        await using var db = await factory.CreateDbContextAsync();
+        _pending = await db.Database.GetPendingMigrationsAsync();
+        _before = await V021Seed.ReadEverythingAsync(factory);
+    }
+
+    [Fact]
+    public async Task SC009_No_migration_is_needed_and_every_row_is_as_it_was()
+    {
+        Assert.Empty(_pending);
+        Assert.All(V021Seed.Tables, table => Assert.Contains(_before, row => row.StartsWith(table + ": ", StringComparison.Ordinal)));
+
+        Assert.Equal(_before, await V021Seed.ReadEverythingAsync(H.Factory));
+    }
+
+    [Fact]
+    public async Task SC009_The_library_the_gist_and_the_transcript_are_read()
+    {
+        Assert.Equal([V021Seed.Failed, V021Seed.Full], (await H.Repository.ListNewestFirstAsync(null, 10, default)).Select(i => i.Id));
+        var item = (await H.Repository.GetAsync(V021Seed.Full, default))!;
+        Assert.Equal(("Title of v021full001", V021Seed.At, SuggestionState.Ready), (item.Title, item.WatchedAt, item.SuggestionState));
+        var failed = (await H.Repository.GetAsync(V021Seed.Failed, default))!;
+        Assert.Equal((ItemStatus.Failed, FailureCode.NotYetAvailable, "Not yet.", true), (failed.Status, failed.FailureCode, failed.FailureMessage, failed.Retryable));
+
+        var gist = (await H.Repository.GetGistAsync(V021Seed.Full, default))!;
+        Assert.Equal([new Addition(100, "A demonstration", AdditionKind.Substance)], gist.Additions);
+        Assert.Equal([new TimeRange(500, 600)], gist.UncoveredRanges);
+        Assert.Equal([(100, "Quote 1"), (200, "Quote 2"), (300, "Quote 3")], gist.KeyPoints.Select(k => (k.StartSeconds, k.Quote!)));
+        Assert.Equal(["first line", "second line"], (await H.Repository.GetTranscriptAsync(V021Seed.Full, default))!.Segments.Select(s => s.Text));
+    }
+
+    [Fact]
+    public async Task SC009_The_suggestion_the_ratings_the_description_and_the_check_are_read()
+    {
+        var suggestion = (await H.Taste.GetSuggestionAsync(V021Seed.Full, default))!;
+        Assert.Equal((Verdict.Skim, "One part shows more.", true), (suggestion.Verdict, suggestion.Reason, suggestion.WithAdditions));
+        Assert.Equal([new JumpMark(JumpTarget.Addition, 1)], suggestion.JumpTo);
+        Assert.Equal([V021Seed.KeptRating], suggestion.RatingIds);
+
+        var ratings = await H.Taste.ListRatedAsync(null, default);
+        Assert.Equal([V021Seed.Rating, V021Seed.KeptRating], ratings.Select(r => r.Rating.Id).Order(StringComparer.Ordinal));
+        Assert.Equal("my words", ratings.Single(r => r.Rating.Id == V021Seed.Rating).Rating.Words);
+        Assert.Equal(V021Seed.KeptSuggestion, ratings.Single(r => r.Rating.Id == V021Seed.KeptRating).Answered!.Id);
+        Assert.Equal(V021Seed.Description, (await H.Taste.GetDescriptionAsync(default))!.Text);
+
+        var check = Assert.Single(await H.Checks.ListAsync(default));
+        Assert.Equal((V021Seed.Check, TasteCheckState.Finished, 2000, 100), (check.Id, check.State, check.InputTokens, check.OutputTokens));
+        var result = Assert.Single(await H.Checks.GetResultsAsync(V021Seed.Check, default));
+        Assert.Equal((Verdict.Watch, Verdict.Skip, Verdict.Watch, true), (result.OwnersVerdict, result.DefaultVerdict, result.CurrentVerdict, result.Watched));
+    }
+}
+
+[Trait("Category", "Persistence")]
+public class SqliteUpgradeFromV021Tests : UpgradeFromV021Tests
+{
+    protected override Task<PersistenceHarness> CreateHarnessAsync() => PersistenceHarness.CreateSqliteAsync("wal", SeedAsync);
+}
+
+[Trait("Category", "Persistence")]
+public class PostgresUpgradeFromV021Tests : UpgradeFromV021Tests
+{
+    protected override Task<PersistenceHarness> CreateHarnessAsync()
+    {
+        var connection = Environment.GetEnvironmentVariable("WINNOW_TEST_POSTGRES");
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connection), "Set WINNOW_TEST_POSTGRES to run the PostgreSQL persistence tests.");
+        return PersistenceHarness.CreatePostgresAsync(connection!, SeedAsync);
     }
 }

@@ -111,22 +111,11 @@ public sealed class AuthModeTests
         using var client = app.CreateBrowser();
 
         var home = await client.GetAsync("/", TestContext.Current.CancellationToken);
-        var events = await client.GetAsync("/events", HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
+        var events = await client.GetAsync("/api/v1/events", HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
         Assert.Equal(HttpStatusCode.OK, events.StatusCode);
         Assert.Contains(app.Logs.Entries, e => e.StartsWith("Warning", StringComparison.Ordinal) && e.Contains("Auth:Mode is 'none'", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task None_mode_has_no_sign_out_button()
-    {
-        using var app = new WinnowAppFactory();
-        using var client = app.CreateClient();
-
-        var html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
-
-        Assert.DoesNotContain("Sign out", html);
     }
 
     [Fact]

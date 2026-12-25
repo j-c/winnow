@@ -29,7 +29,7 @@ One commit has at most one published image.
 | Failed test | full name and error, shortened when long |
 | Skipped test | full name, reason, and whether the reason is allowed |
 | Line coverage | percentage and floor, or "not measured" |
-| Result | fail if a test failed, a skip is not allowed, a project or a required group is missing, or coverage is missing or below the floor |
+| Result | fail if a test failed, a skip is not allowed, a project, an engine or a required group is missing, or coverage is missing or below the floor. In CI each part has its own report: the code, and the browser tests of each engine |
 
 ## `yt-dlp` release: what the updater does
 

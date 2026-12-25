@@ -1,9 +1,0 @@
-@model Winnow.Web.Components.ItemView
-@* The answer to an htmx submit: a fresh, empty submit box, and the new item's row added to the top of the list. *@
-@{
-    var resync = new ViewDataDictionary(ViewData) { ["Resync"] = true };
-}
-<partial name="_SubmitBox" model="@((string?)null)" />
-<div hx-swap-oob="afterbegin:#items">
-  <partial name="/Pages/Items/_ItemRow.cshtml" model="Model" view-data="resync" />
-</div>
