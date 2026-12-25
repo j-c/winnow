@@ -1,0 +1,108 @@
+# Contract: Web Interface
+
+Replaces the page contracts of [spec 001](../../001-youtube-gist/contracts/ui-routes.md) and
+[spec 003](../../003-owner-taste/contracts/ui-routes.md). What each part means still comes from those specs.
+
+## Addresses
+
+| Address | Shows | Layout |
+|---|---|---|
+| `/` | Library; from 768 px the full list and an invitation | All four |
+| `/items/{id}` | A gist, or its status or failure | All four |
+| `/items/{id}#t{seconds}` | The same, with the transcript at that line. The form is today's, so old links keep working | All four |
+| `/taste` | Description, ratings, export, resets, way to the check | One column |
+| `/taste/ratings/{ratingId}` | One rating | One column |
+| `/taste/check` | The check | One column |
+| anything else | "There is no such page", with a link to the library | One column |
+| `/login`, `/signed-out`, `/access-denied`, `/auth-error` | Pages of the server, which work without a session | One column |
+| `POST /logout`, `/signin-oidc` | As today | |
+| `/healthz`, `/openapi/v1.json`, `/api/…` | Not pages: the health check and the HTTP API, as today | |
+
+The app's page needs a session like every other address. Without one the server redirects to the sign-in and back. Without JavaScript the page says
+that Winnow needs it.
+
+## Files and headers
+
+| What | Rule |
+|---|---|
+| `/assets/*` (hash in the name) | May be kept for a year. A missing one is 404 |
+| The app's page and all other files | `no-cache` |
+| Every page | Content security policy: only Winnow itself, and pictures from `ytimg.com`; no framing by other sites ([research R14](../research.md#r14-nothing-from-elsewhere)) |
+
+## Frame
+
+| Part | Phone | Tablet | Laptop and desktop | 21:9 |
+|---|---|---|---|---|
+| Bar at the top | Way back or name, Taste, Sign out | The same, and the link field | As tablet | As tablet |
+| Link field | Top of the library | In the bar | In the bar | In the bar |
+| List | The library page | Strip of pictures, 72 px; opens as a dialog over the page | 320 px | 360 px |
+| Gist | One column, at most reading width | Left of two equal columns | Middle | At most 760 px |
+| Video's place | With the title | Top of the right column | Top of the right column | Third column |
+| Transcript | Closed, at the end | Right column, open | Right column, open | Fourth column, open |
+
+- Order in the document, and so for Tab and screen readers: link past the list, bar, list, gist, video's place, transcript.
+- The link field is in the bar on the library and on gists, and not on the pages with one column.
+- The video's place has the shape 16:9 from the start. Its picture is never wider than the picture itself is.
+- Beside columns the page itself does not scroll. The columns fill what the bar, and a message at the bottom, leave of the window.
+- On a phone held sideways only the bar stays on the screen, and it takes at most a third of the height.
+
+## The gist, in order
+
+1. Title; channel with its link, length; on a phone the picture with "Watch on YouTube"
+2. TL;DR
+3. Suggestion: "You: …" after a rating; "Suggestion:" with **Watch**, **Skim** or **Skip**; "Close call"; the reason; "Best for …"; the rating
+4. Key points: time, text, quote, "worth jumping to", way into the transcript
+5. What watching adds: the same shape; "filler" as a word and in muted text; "Watching adds nothing beyond this gist."; left out if never made
+6. Notes on missing parts, automatic captions and another language
+7. What this suggestion was based on (closed), with "Suggest again" beside it; then model, provider and language of the gist
+8. Transcript, on a phone
+9. Delete
+
+The words for a verdict are the same everywhere. "Worth watching", "Worth skimming" and "Safe to skip" are no longer used.
+
+## States
+
+| Where | State | Shown |
+|---|---|---|
+| Library | empty | What Winnow does, in a sentence, and the link field |
+| Library, gist | loading for more than 300 ms | "Loading…", with the space already taken |
+| Library, gist | cannot be loaded | Why, in plain words, and "Try again" |
+| Item | not finished | "Waiting in line…", "Reading the captions…", "Writing the gist…" |
+| Item | failed | "Couldn't make a gist", the reason, and "Retry" when that can help |
+| Item | gone | "This gist was deleted", with a link to the library |
+| Suggestion | being made again | The old one, with "Making a new suggestion…" |
+| Suggestion | failed | "Winnow could not make a suggestion" or "… a new suggestion", with "Try again" |
+| Rating, watched mark | being saved, not saved | "Saving…"; "Not saved", with "Try again". The button goes back to what is saved |
+| Text field | see [data model](../data-model.md#draft) | "Not saved yet", "Saving…", "Saved", "Not saved" |
+| Page | connection lost for more than 5 s | "No connection. Trying again…" in the bar |
+| Page | session ended with text that is not saved | "You have been signed out", with a link that opens the sign-in in a new tab; at the bottom, always in sight, and covering nothing for good |
+| Link field | not a YouTube link | The message at the field; the text stays |
+| Sign-in | too many attempts | How long to wait |
+
+## Questions
+
+All are dialogs with the focus on the choice that changes nothing. Escape is that choice.
+
+| Question | Choices |
+|---|---|
+| Leave without saving? | Stay, Leave without saving |
+| Delete "{title}"? For a rated gist: what is kept | Cancel, Delete; "Forget my rating as well" (off) |
+| Go back to the default description? Shows it | Cancel, Use the default |
+| Forget all {total} ratings? | Cancel, Forget them |
+| Remove this rating? On the page of one rating | Cancel, Remove |
+
+## Keyboard and screen readers
+
+- Choosing a gist in the list keeps the focus there, and a polite message names the gist. On a phone, and on a change of page, the focus goes to the
+  heading. The tab's title names the gist or page.
+- Going to a moment of the transcript takes the focus to its line. Deleting a gist in the list takes it to the next one.
+- Changes of status are polite messages: a video that is finished, with its name, a new suggestion, and the end of a check. Failures of something
+  the owner just did are announced at once.
+- The open gist in the list and the line that was asked for in the transcript have a bar at their side, not only another colour.
+- Buttons for verdicts and reasons say whether they are pressed.
+- With reduced motion nothing moves by itself.
+
+## Links to the video
+
+Ordinary links that open a new tab, or the YouTube app on a phone. Opening one with a tap, a click, the middle button or the keyboard sets the
+watched mark. Opening one from the browser's own menu does not, because the page is not told, as today.
