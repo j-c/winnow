@@ -87,6 +87,18 @@ public sealed partial class InterfaceSourceTests
         Assert.All(updates, u => Assert.DoesNotContain("groups", u.Keys));
     }
 
+    [Fact]
+    public void Dependabot_leaves_out_nothing_but_new_major_versions_of_TypeScript()
+    {
+        var file = new DeserializerBuilder().Build().Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(RepoPaths.Root, ".github", "dependabot.yml")));
+        var updates = Assert.IsType<List<object>>(file["updates"]).Cast<Dictionary<object, object>>();
+        var ignored = updates.Where(u => u.ContainsKey("ignore")).SelectMany(u => (List<object>)u["ignore"]).Cast<Dictionary<object, object>>();
+
+        var rule = Assert.Single(ignored);
+        Assert.Equal("typescript", rule["dependency-name"]);
+        Assert.Equal(["version-update:semver-major"], (List<object>)rule["update-types"]);
+    }
+
     [Theory]
     [MemberData(nameof(Forbidden))]
     public void The_interface_never_uses(string word, string because)

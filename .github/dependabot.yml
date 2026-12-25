@@ -9,6 +9,11 @@ updates:
     # The same wait as min-release-age in ui/.npmrc. Security updates do not wait.
     cooldown:
       default-days: 7
+    # Two development tools crash with TypeScript 7. Look again when @vue/content-mapper 4 is stable, or in April 2027 at the latest:
+    # https://github.com/j-c/winnow/issues/27
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     # No "groups": a group with a wildcard is reported to skip the cooldown (specs/004-interface-rearchitecture/research.md, R4).
     commit-message:
       prefix: build
