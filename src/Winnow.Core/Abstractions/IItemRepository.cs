@@ -21,9 +21,6 @@ public interface IItemRepository
     /// <summary>Newest first (by ID). <paramref name="beforeId"/> is the last ID of the previous page.</summary>
     Task<IReadOnlyList<Item>> ListNewestFirstAsync(string? beforeId, int limit, CancellationToken cancellationToken);
 
-    /// <summary>Items that are queued or in progress, for resync when a client (re)connects.</summary>
-    Task<IReadOnlyList<Item>> ListUnfinishedAsync(CancellationToken cancellationToken);
-
     /// <summary>Sets or clears the watched mark (003 FR-005); a mark that is there keeps its time. Returns false if there is no such item.</summary>
     /// <param name="evenIfRemoved">Also for a deleted item whose rating was kept: only the taste page does this.</param>
     Task<bool> SetWatchedAsync(string id, DateTimeOffset? at, CancellationToken cancellationToken, bool evenIfRemoved = false);

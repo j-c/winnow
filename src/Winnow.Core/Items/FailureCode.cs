@@ -31,8 +31,4 @@ public static class FailureCodes
 
     /// <summary>Whether the failure is likely temporary (data-model.md failure codes).</summary>
     public static bool IsRetryable(this FailureCode code) => Table[code].Retryable;
-
-    public static FailureCode FromWireName(string wire) =>
-        Table.Where(kv => kv.Value.Wire == wire).Select(kv => kv.Key).Cast<FailureCode?>().FirstOrDefault()
-        ?? throw new ArgumentException($"Unknown failure code '{wire}'.", nameof(wire));
 }

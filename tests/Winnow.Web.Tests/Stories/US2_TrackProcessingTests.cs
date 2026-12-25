@@ -215,7 +215,6 @@ public sealed class US2_TrackProcessingTests : IDisposable
         var response = await _browser.SubmitLinkAsync(link, Ct);
 
         Assert.Equal((HttpStatusCode.BadRequest, "invalid_url"), (response.StatusCode, await response.ProblemCodeAsync(Ct)));
-        Assert.Empty(await _app.Services.GetRequiredService<IItemRepository>().ListUnfinishedAsync(Ct));
         Assert.Empty(await _app.Services.GetRequiredService<IItemRepository>().ListNewestFirstAsync(null, 10, Ct));
     }
 

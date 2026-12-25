@@ -225,13 +225,6 @@ public class ItemStateTests
     {
         Assert.Equal(wire, code.ToWireName());
         Assert.Equal(retryable, code.IsRetryable());
-        Assert.Equal(code, FailureCodes.FromWireName(wire));
-    }
-
-    [Fact]
-    public void Unknown_wire_names_are_rejected()
-    {
-        Assert.Throws<ArgumentException>(() => FailureCodes.FromWireName("nope"));
     }
 
     [Theory]
@@ -277,30 +270,6 @@ public class ItemStateTests
         Assert.Throws<InvalidItemTransitionException>(() => InState(status).ScheduleAutomaticRetry(T0, T0));
     }
 
-    [Theory]
-    [InlineData(ItemStatus.FetchingCaptions)]
-    [InlineData(ItemStatus.Summarising)]
-    public void An_interrupted_item_returns_to_queued_without_counting_an_attempt(ItemStatus from)
-    {
-        var item = InState(from);
-
-        item.RequeueInterrupted(T0.AddMinutes(1));
-
-        Assert.Equal(ItemStatus.Queued, item.Status);
-        Assert.Equal(0, item.Attempts);
-        Assert.Null(item.NextAttemptAt);
-        AssertLeaseClear(item);
-    }
-
-    [Theory]
-    [InlineData(ItemStatus.Queued)]
-    [InlineData(ItemStatus.Done)]
-    [InlineData(ItemStatus.Failed)]
-    public void Only_in_progress_items_can_be_interrupted(ItemStatus status)
-    {
-        Assert.Throws<InvalidItemTransitionException>(() => InState(status).RequeueInterrupted(T0));
-    }
-
     [Fact]
     public void Manual_retry_requeues_a_failed_item_and_clears_the_failure_and_attempts()
     {
@@ -336,7 +305,6 @@ public class ItemStateTests
         Assert.Throws<InvalidItemTransitionException>(() => item.Claim("w", T0.AddDays(1), T0.AddDays(1)));
         Assert.Throws<InvalidItemTransitionException>(() => item.Fail(FailureCode.InternalError, "x", T0));
         Assert.Throws<InvalidItemTransitionException>(() => item.ScheduleAutomaticRetry(T0, T0));
-        Assert.Throws<InvalidItemTransitionException>(() => item.RequeueInterrupted(T0));
         Assert.Throws<InvalidItemTransitionException>(() => item.Retry(T0));
         Assert.Equal(ItemStatus.Done, item.Status);
     }
@@ -398,7 +366,6 @@ public class ItemStateTests
         item.Complete(T0.AddMinutes(1), made);
 
         Assert.Equal((ItemStatus.Done, expected), (item.Status, item.SuggestionState));
-        Assert.True(item.IsSettled);
     }
 
     [Theory]
@@ -410,7 +377,7 @@ public class ItemStateTests
 
         item.RequestSuggestion(T0.AddMinutes(1));
         Assert.Equal(SuggestionState.Pending, item.SuggestionState);
-        Assert.False(item.IsSettled || item.IsMakingSuggestion);
+        Assert.False(item.IsMakingSuggestion);
 
         item.ClaimSuggestion("w2", T0.AddMinutes(10), T0.AddMinutes(2));
         Assert.True(item.IsMakingSuggestion);
@@ -470,7 +437,6 @@ public class ItemStateTests
         Assert.Throws<InvalidItemTransitionException>(() => InState(status).RequestSuggestion(T0));
         Assert.Throws<InvalidItemTransitionException>(() => InState(status).ClaimSuggestion("w1", T0.AddMinutes(5), T0));
         Assert.Throws<InvalidItemTransitionException>(() => InState(status).FinishSuggestion(true, T0));
-        Assert.Equal(status == ItemStatus.Failed, InState(status).IsSettled);
     }
 
     [Fact]

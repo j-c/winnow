@@ -76,15 +76,6 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
         return await query.OrderByDescending(i => i.Id).Take(limit).ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Item>> ListUnfinishedAsync(CancellationToken cancellationToken)
-    {
-        await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        return await db.Items.AsNoTracking()
-            .Where(i => i.Status != ItemStatus.Done && i.Status != ItemStatus.Failed)
-            .OrderByDescending(i => i.Id)
-            .ToListAsync(cancellationToken);
-    }
-
     public async Task<bool> DeleteAsync(string id, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);

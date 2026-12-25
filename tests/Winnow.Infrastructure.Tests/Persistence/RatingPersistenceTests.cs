@@ -127,7 +127,6 @@ public abstract class RatingPersistenceTests : IAsyncLifetime
         Assert.Null(await H.Repository.GetAsync(item.Id, default));
         Assert.Null(await H.Repository.GetByVideoIdAsync("aaaaaaaaaaa", default));
         Assert.Empty(await H.Repository.ListNewestFirstAsync(null, 10, default));
-        Assert.Empty(await H.Repository.ListUnfinishedAsync(default));
         Assert.False(await H.Repository.SetWatchedAsync(item.Id, Now, default));
         Assert.False(await H.Repository.DeleteAsync(item.Id, default));
         Assert.Null(await H.Queue.ClaimNextAsync("w", TimeSpan.FromMinutes(1), default));

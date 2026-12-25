@@ -270,29 +270,6 @@ public abstract class PersistenceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Lists_only_unfinished_items()
-    {
-        var queued = NewItem();
-        var fetching = NewItem();
-        fetching.Claim("w", H.Clock.GetUtcNow().AddMinutes(5), H.Clock.GetUtcNow());
-        var failed = NewItem();
-        failed.Claim("w", H.Clock.GetUtcNow().AddMinutes(5), H.Clock.GetUtcNow());
-        failed.Fail(FailureCode.InternalError, "x", H.Clock.GetUtcNow());
-        var done = NewItem();
-        done.Claim("w", H.Clock.GetUtcNow().AddMinutes(5), H.Clock.GetUtcNow());
-        done.BeginSummarising(H.Clock.GetUtcNow());
-        done.Complete(H.Clock.GetUtcNow());
-        foreach (var item in new[] { queued, fetching, failed, done })
-        {
-            await H.Repository.AddAsync(item, default);
-        }
-
-        var unfinished = await H.Repository.ListUnfinishedAsync(default);
-
-        Assert.Equal([fetching.Id, queued.Id], unfinished.Select(i => i.Id));
-    }
-
-    [Fact]
     public async Task Additions_round_trip_and_none_made_is_not_the_same_as_nothing_to_add()
     {
         IReadOnlyList<Addition> some = [new(5, "Begrüßung – \"hallo\"", AdditionKind.Filler), new(500, "a worked example", AdditionKind.Substance)];

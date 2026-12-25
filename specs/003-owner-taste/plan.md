@@ -4,6 +4,9 @@
 
 **Input**: Feature specification from `/specs/003-owner-taste/spec.md`
 
+**Partly replaced by** [spec 004](../004-interface-rearchitecture/plan.md) on 2026-12-24: the web UI is a Vue app in `ui/` that uses the HTTP API.
+What this plan says about Razor pages, components, fragments and htmx is history.
+
 ## Summary
 
 The owner rates suggestions, and later verdicts follow those ratings and a taste description that the owner can edit. The gist step stops

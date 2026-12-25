@@ -21,7 +21,7 @@ services:
         - traefik.http.routers.winnow.entrypoints=websecure
         - traefik.http.routers.winnow.tls=true
         - traefik.http.services.winnow.loadbalancer.server.port=8080
-        # /events is a long-lived stream: do not buffer or compress it.
+        # /api/v1/events is a long-lived stream: do not buffer or compress it.
         - traefik.http.services.winnow.loadbalancer.responseforwarding.flushinterval=100ms
 
 networks:
