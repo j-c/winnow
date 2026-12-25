@@ -32,7 +32,7 @@ public sealed class US3_PlaceTests : InterfaceTest
     /// </summary>
     private static async Task ReadAsync(ILocator block, double offset)
     {
-        await block.ScrollIntoViewIfNeededAsync();
+        await Expect(block).ToBeAttachedAsync();
         await UntilAsync(
             async () =>
             {
@@ -166,12 +166,47 @@ public sealed class US3_PlaceTests : InterfaceTest
     public async Task Scrolling_right_after_a_gist_has_opened_is_not_undone(string engine, string screen)
     {
         var id = await SeedLongGistAsync();
-        var context = await NewContextAsync(engine, Screens.Named(screen).Options(engine, ColorScheme.Light));
-        // In the page, because from outside nobody is quick enough.
-        await context.AddInitScriptAsync(
+
+        var page = await ScrollAsSoonAsThereAsync(engine, screen, $"/items/{id}", ".gist-column .moment", "Something to see, number 2");
+
+        Assert.Equal(-10, await OffsetAsync(Point(page, "Something to see, number 2")), 2d);
+    }
+
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task Scrolling_as_soon_as_the_library_is_there_is_not_undone(string engine, string screen)
+    {
+        StartApp();
+        await App.SeedDoneItemsAsync(40, cancellationToken: Ct);
+
+        // While a page is busy, it hears only late how large its parts are.
+        const string LateSizes =
             """
+            window.ResizeObserver = class extends ResizeObserver {
+              constructor(tell) {
+                let isFirst = true
+                super((...sizes) => { isFirst ? setTimeout(() => tell(...sizes), 100) : tell(...sizes); isFirst = false })
+              }
+            }
+            """;
+        var page = await ScrollAsSoonAsThereAsync(engine, screen, "/", ".list-column .row", "Seeded video 0000030", LateSizes);
+
+        Assert.Equal(-10, await OffsetAsync(Row(page, "Seeded video 0000030")), 2d);
+    }
+
+    /// <summary>
+    /// Opens a page and scrolls 10 px into a block in the same moment in which it appears. In the page, because from outside nobody is quick
+    /// enough.
+    /// </summary>
+    private async Task<IPage> ScrollAsSoonAsThereAsync(string engine, string screen, string path, string blocks, string text, string first = "")
+    {
+        var context = await NewContextAsync(engine, Screens.Named(screen).Options(engine, ColorScheme.Light));
+        await context.AddInitScriptAsync(
+            $$"""
+            {{first}}
             new MutationObserver((_, observer) => {
-              const block = [...document.querySelectorAll('.gist-column .moment')].find(e => e.textContent.includes('Something to see, number 2'))
+              const block = [...document.querySelectorAll('{{blocks}}')].find(e => e.textContent.includes('{{text}}'))
               if (!block) return
               observer.disconnect()
               const isPage = document.documentElement.dataset.layout === 'phone'
@@ -179,15 +214,13 @@ public sealed class US3_PlaceTests : InterfaceTest
               const edge = isPage ? document.querySelector('.bar').getBoundingClientRect().bottom : scroller.getBoundingClientRect().top
               scroller.scrollBy(0, block.getBoundingClientRect().top - edge + 10)
               let frames = 0
-              const next = () => ++frames < 10 ? requestAnimationFrame(next) : window.hasSettled = true
+              const next = () => ++frames < 20 ? requestAnimationFrame(next) : window.hasSettled = true
               next()
             }).observe(document, { childList: true, subtree: true })
             """);
-
-        var page = await OpenAsync(context, $"/items/{id}");
+        var page = await OpenAsync(context, path);
         await page.WaitForFunctionAsync("() => window.hasSettled");
-
-        Assert.Equal(-10, await OffsetAsync(Point(page, "Something to see, number 2")), 2d);
+        return page;
     }
 
     public static TheoryData<string, string, string> WaysBack()

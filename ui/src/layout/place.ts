@@ -10,6 +10,8 @@ import { layout } from './layout'
 export interface View<Block> {
     /** What the heights of the blocks depend on; null while none of it is on the screen. */
     readonly shape: string | null
+    /** What it scrolls in at the moment, to tell one from another. */
+    readonly scroller: unknown
     readonly scrolledTo: number
     scrollTo(position: number): void
     blocks(): ArrayLike<Block>
@@ -29,6 +31,9 @@ export function firstBelow(count: number, bottomOf: (n: number) => number, edge:
     }
     return from
 }
+
+/** Browsers round where one has scrolled to. What it should be counts then, or the parts of a pixel would add up. */
+const near = (seen: number, should: number): number => (Math.abs(seen - should) < 1 ? should : seen)
 
 type Settle = (step: () => boolean) => Promise<void>
 
@@ -52,6 +57,7 @@ export class Place<Block> {
     #mark: { block: Block | null; offset: number; scrolledTo: number } = { block: null, offset: 0, scrolledTo: 0 }
     /** The shape that the mark was made in. Until the place is found again in a new one, scrolling is not the owner's. */
     #shape: string | null = null
+    #scroller: unknown = null
     #turn = 0
 
     constructor(
@@ -65,14 +71,19 @@ export class Place<Block> {
     }
 
     scrolled(): void {
-        if (this.view.shape !== null && this.view.shape === this.#shape) this.#remember()
+        if (this.view.shape === null || this.view.shape !== this.#shape) return
+        this.#takeBackShift()
+        this.#remember()
     }
 
     /** Something in it got another height, or all of it another shape. In a new shape it takes some frames until the place is found. */
     resized(): void {
         if (this.view.shape === null) this.#shape = null
         else if (this.view.shape !== this.#shape) void this.#find()
-        else if (this.#mark.block !== null) this.#putBack()
+        else if (this.#mark.block !== null) {
+            this.#putBack()
+            this.#stay()
+        }
     }
 
     /** Brings a block to this distance from the edge, or as near as possible. */
@@ -84,10 +95,38 @@ export class Place<Block> {
 
     async #find(): Promise<void> {
         const turn = ++this.#turn
-        // The top does not depend on any height. Holding it for some frames would undo what the owner already scrolls.
-        if (this.#mark.block === null) this.#putBack()
-        else await this.settled(() => turn !== this.#turn || this.view.shape === null || this.#putBack())
-        if (turn === this.#turn) this.#shape = this.view.shape
+        if (this.#mark.block !== null) {
+            await this.settled(() => turn !== this.#turn || this.view.shape === null || this.#putBack())
+            if (turn !== this.#turn) return
+            if (this.view.shape !== null) this.#stay()
+        } else if (this.#shape !== null && this.view.scroller === this.#scroller) {
+            // Another width does not move the top, so whoever is not there any more has scrolled.
+            this.#remember()
+        } else {
+            // The top does not depend on any height. Holding it for some frames would undo what the owner already scrolls.
+            this.#putBack()
+        }
+        this.#shape = this.view.shape
+        this.#scroller = this.view.scroller
+    }
+
+    /** Where the block stands now is its place, also when it could not get to where it should be. */
+    #stay(): void {
+        const { block, offset } = this.#mark
+        const box = block === null ? null : this.view.box(block)
+        if (box !== null) this.#mark = { block, offset: near(box.top, offset), scrolledTo: this.view.scrolledTo }
+    }
+
+    /**
+     * Scrolling moves a block just as far as one scrolls. What is more than that comes from a height that changed above it, and browsers may
+     * report the scroll first: Safari's engine lets a row fall back to its estimated height when Winnow has scrolled it off the screen.
+     */
+    #takeBackShift(): void {
+        const { block, offset, scrolledTo } = this.#mark
+        const box = block === null ? null : this.view.box(block)
+        if (box === null || Math.abs(box.top - offset) < 1) return
+        const shift = box.top - offset + (this.view.scrolledTo - scrolledTo)
+        if (Math.abs(shift) >= 1) this.view.scrollTo(this.view.scrolledTo + shift)
     }
 
     #remember(): void {
@@ -98,11 +137,10 @@ export class Place<Block> {
         const block =
             view.field ??
             (isAtTop ? null : (blocks[firstBelow(blocks.length, (n) => view.box(blocks[n]!)!.bottom, 0)] ?? null))
-        this.#mark = {
-            block,
-            offset: block === null ? 0 : view.box(block)!.top,
-            scrolledTo: view.scrolledTo,
-        }
+        const before = this.#mark
+        const top = block === null ? 0 : view.box(block)!.top
+        const offset = block === before.block ? near(top, before.offset - (view.scrolledTo - before.scrolledTo)) : top
+        this.#mark = { block, offset, scrolledTo: view.scrolledTo }
     }
 
     /** Whether there was nothing to do. */
@@ -180,6 +218,7 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
     }
     const observer = new ResizeObserver(() => place.resized())
     onMounted(() => {
+        place.resized() // before one can scroll
         // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.
         document.addEventListener('scroll', onScroll, { capture: true, passive: true })
         observer.observe(root.value!)

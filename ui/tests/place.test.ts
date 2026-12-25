@@ -4,6 +4,7 @@ import { firstBelow, Place, type View } from '../src/layout/place'
 /** A column with blocks of these heights under each other, 100 high itself. A name is a block. */
 class Column implements View<string> {
     shape: string | null = 'wide'
+    scroller: unknown = 'the column'
     scrolledTo = 0
     field: string | null = null
     constructor(public heights: [name: string, height: number][]) {}
@@ -85,6 +86,56 @@ describe('while something is read', () => {
         expect(column.scrolledTo).toBe(160)
     })
 
+    // Safari's engine gives a row its real height while it is near the screen, and may take that back before it reports the scroll.
+    it('a height that changes before the scroll is reported moves nothing', async () => {
+        await scroll(160)
+
+        await change(() => {
+            column.heights.unshift(['new', 120])
+            column.heights[2] = ['b', 60]
+        })
+        expect(column.box('c')!.top).toBe(-10)
+        column.heights[2] = ['b', 100]
+        place.scrolled() // only tells of what Winnow has scrolled itself
+        await change(() => {})
+
+        expect(column.box('c')!.top).toBe(-10)
+    })
+
+    it('one scrolls as far as one wants, also when a height above changes in the same moment', async () => {
+        await scroll(160)
+
+        column.heights[0] = ['a', 90]
+        await scroll(180) // 20 further
+        await change(() => {})
+
+        expect(column.box('c')!.top).toBe(-30)
+    })
+
+    it('many changes do not add up, although browsers round where one has scrolled to', async () => {
+        await scroll(160)
+        const exact = column.scrollTo.bind(column)
+        column.scrollTo = (to) => exact(Math.floor(to))
+
+        for (let n = 0; n < 20; n++) {
+            await change(() => column.heights.unshift([`new ${n}`, 20.3]))
+            place.scrolled()
+        }
+
+        expect(Math.abs(column.box('c')!.top - -10)).toBeLessThan(1)
+    })
+
+    it('it stays at the end when that comes nearer', async () => {
+        await scroll(column.height) // 200 into e
+        const { top } = column.box('e')!
+
+        column.heights[1] = ['b', 20]
+        await scroll(column.scrolledTo) // the browser cannot stay so far down, and reports that first
+        await change(() => {})
+
+        expect(column.box('e')!.top).toBe(top)
+    })
+
     it('the field that is typed in counts more than the block at the edge', async () => {
         await scroll(160)
         column.field = 'd'
@@ -134,6 +185,26 @@ describe('another shape', () => {
         expect(column.scrolledTo).toBe(300)
     })
 
+    it('when it is hidden while the place is still looked for, it is there afterwards', async () => {
+        let finish = () => {}
+        place = new Place(column, (step) => new Promise<void>((done) => (finish = () => (step(), done()))))
+        await change(() => {})
+        await scroll(160)
+
+        await change(() => (column.shape = 'narrow'))
+        column.shape = null
+        const { box } = column
+        column.box = () => ({ top: 0, bottom: 0 }) // what a browser says about something hidden
+        finish()
+        await change(() => {})
+        column.box = box
+        column.scrolledTo = 0
+        await change(() => (column.shape = 'wide'))
+        finish()
+
+        expect(column.scrolledTo).toBe(160)
+    })
+
     it('goes to about the same height when the block is not there any more', async () => {
         await scroll(160)
 
@@ -143,6 +214,27 @@ describe('another shape', () => {
         })
 
         expect(column.scrolledTo).toBe(160)
+    })
+})
+
+describe('scrolling away from the top is not undone', () => {
+    it('by another width, as when a scroll bar appears', async () => {
+        column.shape = 'less wide'
+        await scroll(160) // comes before Winnow hears of the width
+        await change(() => {})
+
+        expect(column.scrolledTo).toBe(160)
+        await change(() => (column.heights[0] = ['a', 90]))
+        expect(column.box('c')!.top).toBe(-10)
+    })
+
+    it('but another part that scrolls begins at the top', async () => {
+        column.shape = 'less wide'
+        column.scroller = 'the page'
+        await scroll(160) // where the page was for something else
+        await change(() => {})
+
+        expect(column.scrolledTo).toBe(0)
     })
 })
 

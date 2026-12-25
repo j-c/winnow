@@ -146,6 +146,8 @@ gists, layouts and pages, in all three engines. This feature does not build the 
 **Decision**: Winnow keeps the place itself, with one owner for each scroll position.
 - *Gist*: remember the first block on the screen. When the width of the column or the layout changes, put it back, and look again until it has
   stayed for two frames. At the top one look is enough: holding the top for longer threw back whoever scrolled right after opening (WebKit).
+- *Heights that change while one scrolls*: a scroll moves a block just as far as one scrolls. What is more than that is taken back, because
+  WebKit lets a row that leaves the screen fall back to its estimated height, and reports the scroll before the change of size.
 - *List*: when a new item comes in at the top, move the list by its height. The browser's own correction is switched off there.
 - *Library on a phone*: remember the position while a gist is open.
 

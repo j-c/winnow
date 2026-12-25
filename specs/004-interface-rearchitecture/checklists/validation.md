@@ -56,16 +56,19 @@ Then all 250 browser tests of an engine were run twice in all three engines, aga
 |---|---|---|
 | WebKit: the list had moved by 338 px after a gist was chosen (once) | Playwright: it scrolls by itself before a click when its target still moved a moment ago, here because rows got their real height. Recorded in 5 of 240 provoked tries: always before the click, and never by Winnow | The two tests that compare a position note it when the pointer goes down. A list that moves on choosing still fails them |
 
-The first run on GitHub, where each engine has its own job on a faster machine, showed two more, both in the tests:
+The first run on GitHub, where each engine has its own job on a faster machine, showed more:
 
 | Seen | Cause | Done |
 |---|---|---|
 | All engines: a row of the library was not where it had been (8 tests) | The helper that scrolls looked once and too early. A row gets its real height up to 3 frames after it came near the screen, and what is below it moves then. Recorded in all three engines | The helper goes on until the row rests at its place. A failure now says where the row stood |
 | Firefox and WebKit: the test of the first visit had no data | It runs only in Chromium, and a test without data counts as failed. Here all engines had always run together | It is skipped with this reason where Chromium was not chosen |
+| WebKit: a new video moved the library that was being read by 28 or 42 px (3 tests). Recorded in 27 of 28 tries | Winnow: after it had put the list back, a row that had left the screen fell back to its estimated height. The report of Winnow's own scrolling came first, and the shifted place counted as the one being read | Corrected in `ui/src/layout/place.ts`: what moved further than was scrolled is taken back. 0 of 28 tries afterwards. The helper of the tests now scrolls so that the old code fails here too |
+| WebKit: the list went back to the top after it had been scrolled (once) | Winnow: it heard of the list's width only after the scrolling, and put a list without a place at the top | It measures before one can scroll, and another width alone never leads to the top. With a test in every engine |
+| WebKit: the place was off by 3 px after several changes (once, while correcting this) | Winnow: browsers round where one has scrolled to, and each correction started from the rounded place | The exact place is kept. With a test of the logic |
 
 ## Final complete run
 
-On 2026-12-25, after all corrections: `scripts/lint.sh`, `scripts/run-tests.sh` and `scripts/container-smoke-test.sh` all passed.
+On 2026-12-25, before the first run on GitHub: `scripts/lint.sh`, `scripts/run-tests.sh` and `scripts/container-smoke-test.sh` all passed.
 
 | Part | Result |
 |---|---|
