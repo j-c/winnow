@@ -14,6 +14,18 @@ public sealed class BrowsersTests
         Assert.Throws<InvalidOperationException>(() => Browsers.Choose("chrome"));
     }
 
+    [Fact]
+    public void A_test_for_one_engine_runs_in_it_and_says_so_where_it_was_not_chosen()
+    {
+        var chromiumOnly = new EveryEngineAttribute(Screens.Phone) { Only = Browsers.Chromium };
+
+        var row = Assert.Single(chromiumOnly.RowsFor(["chromium", "firefox", "webkit"]));
+        Assert.Equal(["chromium", Screens.Phone], row.GetData());
+        Assert.Null(row.Skip);
+        Assert.Equal("Runs only in chromium, which was not chosen.", Assert.Single(chromiumOnly.RowsFor(["firefox"])).Skip);
+        Assert.Equal(["chromium", "webkit"], new EveryEngineAttribute().RowsFor(["chromium", "webkit"]).Select(r => r.GetData()[0]));
+    }
+
     [Theory]
     [Trait("Category", "Playwright")]
     [EveryEngine(Screens.Phone)]

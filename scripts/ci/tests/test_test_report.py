@@ -76,6 +76,13 @@ class ReportTests(unittest.TestCase):
         self.assertIn("X.Live", markdown)
         self.assertIn(LIVE, markdown)
 
+    def test_a_test_for_an_engine_of_another_job_may_be_skipped(self):
+        self.trx("Winnow.E2E.Tests", passed('E2E.Home(engine: \\"firefox\\")'),
+                 skipped("E2E.OnlyChromium", "Runs only in chromium, which was not chosen."))
+        markdown, reasons = self.report(engines=["firefox"])
+        self.assertEqual([], reasons)
+        self.assertIn("E2E.OnlyChromium", markdown)
+
     def test_a_failed_test_is_shown_with_its_error(self):
         self.trx("Winnow.Core.Tests", failed("Core.A", "Expected: 1\nActual: 2"), outcome="Failed")
         markdown = self.assert_fails_with("1 test failed")

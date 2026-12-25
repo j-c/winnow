@@ -202,12 +202,15 @@ public abstract class InterfaceTest : IAsyncDisposable
         """,
         hidden);
 
-    protected static async Task UntilAsync(Func<Task<bool>> condition, string what)
+    protected static Task UntilAsync(Func<Task<bool>> condition, string what) => UntilAsync(condition, () => what);
+
+    /// <param name="what">Asked for when it took too long, so it can say what was seen last.</param>
+    protected static async Task UntilAsync(Func<Task<bool>> condition, Func<string> what)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
         while (!await condition())
         {
-            Assert.True(DateTime.UtcNow < deadline, "It took too long until " + what);
+            Assert.True(DateTime.UtcNow < deadline, "It took too long until " + what());
             await Task.Delay(25, Ct);
         }
     }

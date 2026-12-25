@@ -44,8 +44,15 @@ public sealed class EveryEngineAttribute(params object?[] data) : DataAttribute
     public string? Only { get; set; }
 
     public override ValueTask<IReadOnlyCollection<ITheoryDataRow>> GetData(MethodInfo testMethod, DisposalTracker disposalTracker) =>
-        ValueTask.FromResult<IReadOnlyCollection<ITheoryDataRow>>(
-            [.. Browsers.Chosen.Where(e => Only is null || e == Only).Select(e => ConvertDataRow((object?[])[e, .. data]))]);
+        ValueTask.FromResult(RowsFor(Browsers.Chosen));
+
+    /// <summary>A theory without any row counts as failed, so where the only engine was not chosen, one row says why it does not run.</summary>
+    public IReadOnlyCollection<ITheoryDataRow> RowsFor(IReadOnlyList<string> chosen) =>
+        Only is null || chosen.Contains(Only)
+            ? [.. chosen.Where(e => Only is null || e == Only).Select(Row)]
+            : [new TheoryDataRow([Only, .. data]) { Skip = $"Runs only in {Only}, which was not chosen." }];
+
+    private ITheoryDataRow Row(string engine) => ConvertDataRow((object?[])[engine, .. data]);
 
     public override bool SupportsDiscoveryEnumeration() => true;
 }

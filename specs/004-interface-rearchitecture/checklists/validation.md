@@ -56,6 +56,13 @@ Then all 250 browser tests of an engine were run twice in all three engines, aga
 |---|---|---|
 | WebKit: the list had moved by 338 px after a gist was chosen (once) | Playwright: it scrolls by itself before a click when its target still moved a moment ago, here because rows got their real height. Recorded in 5 of 240 provoked tries: always before the click, and never by Winnow | The two tests that compare a position note it when the pointer goes down. A list that moves on choosing still fails them |
 
+The first run on GitHub, where each engine has its own job on a faster machine, showed two more, both in the tests:
+
+| Seen | Cause | Done |
+|---|---|---|
+| All engines: a row of the library was not where it had been (8 tests) | The helper that scrolls looked once and too early. A row gets its real height up to 3 frames after it came near the screen, and what is below it moves then. Recorded in all three engines | The helper goes on until the row rests at its place. A failure now says where the row stood |
+| Firefox and WebKit: the test of the first visit had no data | It runs only in Chromium, and a test without data counts as failed. Here all engines had always run together | It is skipped with this reason where Chromium was not chosen |
+
 ## Final complete run
 
 On 2026-12-25, after all corrections: `scripts/lint.sh`, `scripts/run-tests.sh` and `scripts/container-smoke-test.sh` all passed.

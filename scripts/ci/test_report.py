@@ -20,6 +20,7 @@ NAMESPACE = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"
 ALLOWED_SKIPS = (
     "Set WINNOW_LIVE_LLM=1 to run live provider tests.",
     "This provider's API always returns token counts.",
+    "Runs only in chromium, which was not chosen.",  # the job for chromium runs it
 )
 BROWSER_PROJECT = "Winnow.E2E.Tests"
 POSTGRES_PROJECT = "Winnow.Infrastructure.Tests"
