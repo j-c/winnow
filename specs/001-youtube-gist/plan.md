@@ -4,6 +4,9 @@
 
 **Input**: Feature specification from `/specs/001-youtube-gist/spec.md`
 
+**Partly replaced by** [spec 004](../004-interface-rearchitecture/plan.md) on 2026-12-24: the web UI is a Vue app in `ui/` that uses the HTTP API.
+Razor Pages are left only for signing in and out, and htmx is gone. What this plan says about pages, fragments and `wwwroot/` is history.
+
 ## Summary
 
 Submit a YouTube URL from a mobile-first web UI or HTTP API. Winnow fetches the video's

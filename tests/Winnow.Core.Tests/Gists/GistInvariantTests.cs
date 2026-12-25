@@ -122,19 +122,17 @@ public class GistInvariantTests
     }
 
     [Fact]
-    public void Key_points_expose_the_video_link_and_transcript_anchor()
+    public void Key_points_link_to_their_moment_in_the_video()
     {
         var gist = Make(Points(125, 200, 300));
         var point = gist.KeyPoints[0];
 
         Assert.Equal("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=125s", point.VideoUrl(YouTubeVideoId.FromValue("dQw4w9WgXcQ")));
-        Assert.Equal("t125", point.TranscriptAnchor);
     }
 
     [Fact]
-    public void Time_ranges_know_their_length_and_validate_themselves()
+    public void Time_ranges_validate_themselves()
     {
-        Assert.Equal(60, new TimeRange(60, 120).LengthSeconds);
         Assert.Throws<ArgumentException>(() => TimeRange.Validate(new TimeRange(5, 5)));
     }
 

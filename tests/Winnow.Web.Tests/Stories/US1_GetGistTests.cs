@@ -205,7 +205,7 @@ public sealed class US1_GetGistTests : IDisposable
         Assert.Equal(code, problem.GetProperty("code").GetString());
         Assert.Contains(reason, problem.GetProperty("detail").GetString());
         var items = _app.Services.GetRequiredService<IItemRepository>();
-        Assert.Empty(await items.ListUnfinishedAsync(Ct));
+        Assert.Empty(await items.ListNewestFirstAsync(null, 10, Ct));
         Assert.Empty(_app.Captions.Fetched);
     }
 

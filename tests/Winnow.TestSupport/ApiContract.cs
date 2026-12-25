@@ -45,8 +45,6 @@ public sealed class ApiOperation(string path, string method, Dictionary<object, 
 
     public string Method => method;
 
-    public Dictionary<object, object> Definition => definition;
-
     public string Id => (string)definition["operationId"];
 
     public IReadOnlyList<string> StatusCodes { get; } = [.. ApiContract.Child(definition, "responses").Keys.Cast<string>()];

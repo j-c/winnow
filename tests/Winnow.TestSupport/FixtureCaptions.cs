@@ -20,7 +20,4 @@ public static class FixtureCaptions
         var segments = Json3CaptionParser.Parse(File.ReadAllText(Path.Combine(folder, $"{videoId}.{trackKey}.json3")));
         return new CaptionContent(details, language, kind, segments);
     }
-
-    public static FakeCaptionSource ForFixture(this FakeCaptionSource source, string videoId, string trackKey, TranscriptKind kind, string language) =>
-        source.For(videoId, CaptionResult.Success(Load(videoId, trackKey, kind, language)));
 }

@@ -269,6 +269,9 @@ PostgreSQL only (makes a second service mandatory for every deployer); LiteDB or
 
 ## R8. Web UI (FR-007, FR-039)
 
+**Replaced by** [spec 004](../004-interface-rearchitecture/research.md) on 2026-12-24: a Vue app in `ui/`, with live changes from `/api/v1/events`.
+Razor Pages are left only for signing in and out. What R10 says about htmx is history as well.
+
 **Decision**: Server-rendered **Razor Pages**, with **htmx** (vendored, served from the
 app with no CDN) for partial updates, plus hand-written mobile-first CSS that uses CSS
 custom properties and supports `prefers-color-scheme`.

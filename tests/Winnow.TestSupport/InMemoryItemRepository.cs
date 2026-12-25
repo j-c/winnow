@@ -71,15 +71,6 @@ public sealed class InMemoryItemRepository : IItemRepository
         }
     }
 
-    public Task<IReadOnlyList<Item>> ListUnfinishedAsync(CancellationToken cancellationToken)
-    {
-        lock (_gate)
-        {
-            IReadOnlyList<Item> list = [.. _items.Values.Where(i => i.Status is ItemStatus.Queued or ItemStatus.FetchingCaptions or ItemStatus.Summarising)];
-            return Task.FromResult(list);
-        }
-    }
-
     /// <summary>When each item was marked as watched. Items here do not carry the mark themselves: only the database writes it.</summary>
     public Dictionary<string, DateTimeOffset?> Watched { get; } = [];
 

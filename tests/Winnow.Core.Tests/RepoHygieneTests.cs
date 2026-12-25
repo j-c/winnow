@@ -22,7 +22,7 @@ public sealed partial class RepoHygieneTests
         "github.com", "githubusercontent.com", "ghcr.io", "nuget.org", "npmjs.org",
         "amazonaws.com", "api.aws", "microsoft.com", "asp.net", "aka.ms", "xunit.net", "json-schema.org", "w3.org", "yaml.org", "spec.openapis.org", "spec.commonmark.org",
         "datatracker.ietf.org", "rfc-editor.org", "docker.com", "traefik.io", "specify.dev", "keepachangelog.com", "semver.org",
-        "htmx.org", "unpkg.com", "jsdelivr.net", "playwright.dev", "mozilla.org", "wikipedia.org",
+        "playwright.dev", "mozilla.org", "wikipedia.org",
     ];
 
     private static readonly (IPNetwork Network, string Name)[] DocumentationRanges =

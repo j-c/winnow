@@ -73,9 +73,6 @@ public sealed class Item
     /// <summary>A worker holds the item to make its suggestion again.</summary>
     public bool IsMakingSuggestion => Status == ItemStatus.Done && SuggestionState == SuggestionState.Pending && LeaseOwner is not null;
 
-    /// <summary>Nothing more will happen to it by itself.</summary>
-    public bool IsSettled => Status == ItemStatus.Failed || (Status == ItemStatus.Done && SuggestionState != SuggestionState.Pending);
-
     public bool IsInProgress => Status is ItemStatus.FetchingCaptions or ItemStatus.Summarising;
 
     public bool CanRetryAutomatically => Attempts + 1 < MaxAutomaticAttempts;
@@ -230,16 +227,6 @@ public sealed class Item
         Status = ItemStatus.Queued;
         Attempts++;
         NextAttemptAt = nextAttemptAt;
-        ReleaseLease();
-        Touch(now);
-    }
-
-    /// <summary>The process stopped or the lease expired: back to queued, attempt not counted.</summary>
-    public void RequeueInterrupted(DateTimeOffset now)
-    {
-        RequireInProgress("requeued");
-        Status = ItemStatus.Queued;
-        NextAttemptAt = null;
         ReleaseLease();
         Touch(now);
     }
