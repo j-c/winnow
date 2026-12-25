@@ -137,16 +137,16 @@ if your provider or proxy reports a cost, it is stored with the usage record.
 ## What is kept when you delete a gist
 
 A gist that you have not rated is deleted with its captions. A gist that you have rated disappears from the library too, but your rating is kept
-with everything it was given on: title and link, channel, length, the gist, its captions and the suggestions. The page that asks before deleting
-says so and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes over
+with everything it was given on: title and link, channel, length, the gist, its captions and the suggestions. The question before deleting says so
+and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes over
 your rating, and what was left of the old one is deleted.
 
 ## Your taste: read, export and reset
 
-The page **Taste** (link in the header) has the description that suggestions are made with, all your ratings, and the export. A change counts from
+The page **Taste** (link at the top) has the description that suggestions are made with, all your ratings, and the export. A change counts from
 the next suggestion on, without a restart.
 
-- **Export** (`/taste/export`) is one JSON file with the description and every rating, with the gist and the suggestions it was given on. For
+- **Export** is one JSON file with the description and every rating, with the gist and the suggestions it was given on. For
   deleted gists it has the captions too, so the file can be large. Winnow cannot import it.
 - **Back to the default** deletes the description you wrote, everywhere it was kept. **Forget all ratings** deletes the ratings and what was kept
   of deleted gists. Neither touches the gists in your library, nor each other. Copies in your backups and exports stay.
@@ -173,7 +173,7 @@ trust, otherwise `X-Forwarded-*` headers are ignored:
 - `Network__TrustedNetworks__0=10.0.0.0/8` (the network the proxy connects from), or `Network__TrustedProxies__0=<address>`
 - `Winnow__PublicBaseUrl=https://winnow.example.com`. It sets the `Secure` flag on cookies and the sign-in callback address.
 
-`/events` is a long-lived stream that the browser holds open to receive status changes. Do not buffer it, and set idle timeouts
+`/api/v1/events` is a long-lived stream that the browser holds open to receive changes as they happen. Do not buffer it, and set idle timeouts
 longer than `Winnow__EventHeartbeatSeconds` (15 seconds by default). A [Traefik example](../deploy/examples/traefik/README.md) is
 included; it is one option among many.
 
@@ -195,6 +195,17 @@ At startup the log names the `yt-dlp` version and where the session key came fro
 **From v0.1.0 to a later version:** make the backup, because the older image does not run on the updated database. If your stack sets
 `Llm__Tasks__gist__MaxOutputTokens`, raise it to at least `4000` or remove it. Gists you have keep their suggestion. "Suggest again" on one of
 them first reads its captions once more to see what watching adds, which takes about as long as a new gist.
+
+**From v0.2.1 to a later version:** the web interface is new, with the same functions. The database does not change, so the older image still runs
+on it. What is different:
+
+- The browser needs JavaScript. Any current Chrome, Edge, Firefox or Safari works.
+- **Check your proxy.** Live changes come from `/api/v1/events`; the address `/events` is gone. If your proxy has a rule for `/events`, such as no
+  buffering or a longer timeout, change the address in it.
+- The export is at `/api/v1/taste/export`; the address `/taste/export` is gone.
+- A tap on a verdict or a ready-made reason is saved at once, as before. What you type as your own words is saved only with **Save**, and Winnow
+  asks before you leave words that are not saved.
+- Bookmarks of gists, also of a moment in a transcript, still work. If a page looks wrong right after the update, load it again.
 
 A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
 

@@ -11,7 +11,7 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 |---|---|---|
 | 1 | [Learning the owner's taste](#learning-the-owners-taste) | Has a spec: [003](../specs/003-owner-taste/spec.md) |
 | 2 | [Web pages, then papers](#more-kinds-of-content) | After 1, which does not depend on it |
-| 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Research before a spec |
+| 3 | [Best parts only](#best-parts-only), with the redesign of the interface | First step done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md). Next: playing videos inside Winnow |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
 
 Not placed: [sharing from a phone](#sharing-from-a-phone), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
@@ -44,18 +44,26 @@ Get the valuable parts of a video without watching all of it. To research before
 - **In the app**: play only the parts worth jumping to; a transcript that reads well (the current one is very hard to read for a talk).
 - **Through MCP**: let the owner's own AI assistant read Winnow's gists and transcripts, and ask it about a video there. Needs API tokens.
 
-They may turn out to be two features and not two ways to build one. Goes together with redesigning the interface, which also reopens the
-choice of UI technology.
+They may turn out to be two features and not two ways to build one.
 
-Design research for the redesign (2026-12-21): [docs/design/interface-redesign](./design/interface-redesign/README.md), with mockups.
+Design research for the redesign (2026-12-21): [docs/design/interface-redesign](./design/interface-redesign/README.md), with mockups. Its first
+step has a spec: [004](../specs/004-interface-rearchitecture/spec.md) brought the four layouts, the colours and a new technology with the functions
+there were. In place of the player stands the picture with a link to YouTube. Left for the specs after it: the player and following along, a
+transcript in paragraphs, previous and next gist, resume positions, search, settings, export, archived copies and key point pictures.
 
-From spec 003, for the redesign:
+From spec 003, for the player:
 
-- **What watching adds** needs a place in the gist column and in the phone's watch view. The mockups do not have it yet.
+- **What watching adds** has its place in the gist column since 004. The phone's watch view needs one too.
 - A Skim can now mark parts of what watching adds as well as key points, so "play the marked points" and the marker strip have to include both.
 - **Watched**: a player in Winnow sets the mark only after more than 3 seconds of playback, with the number of seconds as a setting (003 FR-005a).
   Opening the video on YouTube sets it at once, as today.
 - The rating can be shown a second time at the end of a video; it is one component.
+
+From spec 004, for previous and next gist:
+
+- **The list follows the open gist**: when a gist is opened from a rating, a bookmark or a repeated link, the list jumps to its place and shows the
+  newer and older ones around it. In 004 it stays where it is. The library has to load in both directions for it, which previous and next need as
+  well.
 
 ## Sharing from a phone
 

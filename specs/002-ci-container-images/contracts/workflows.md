@@ -4,7 +4,7 @@
 
 | File | Starts on | Jobs | Write permission |
 |---|---|---|---|
-| `checks.yml` | pull request; called by `publish.yml` | Formatting, Build and tests, Secret scan, Container image, All checks passed | none |
+| `checks.yml` | pull request; called by `publish.yml` | Formatting, Build and tests, Browser tests (one job for each engine), Secret scan, Container image, All checks passed | none |
 | `publish.yml` | push to `main`; Git tag `v*` | Validate, Checks (calls `checks.yml`), Publish, Latest (only `main`), Published | `packages` in Publish and Latest only |
 | `yt-dlp-update.yml` | twice a day; by hand, with the input `skip-wait` | Update | through the GitHub App only |
 
@@ -21,13 +21,14 @@ All run from any folder, locally or in CI, and exit with 0 only on success.
 
 | Script | Input | Result |
 |---|---|---|
-| `scripts/run-tests.sh` (new) | `WINNOW_TEST_POSTGRES`; Chromium installed | Script tests, all default tests with coverage, browser tests, then the report. Fails as the report does. |
-| `scripts/coverage.sh` (changed) | `COVERAGE_FLOOR` | As today, plus TRX files; runs every project even after a failure |
-| `scripts/lint.sh` (new) | none | C# formatting, actionlint on the workflows, shellcheck on the scripts |
+| `scripts/run-tests.sh` (new) | `code` or `browsers` for one part; `WINNOW_TEST_POSTGRES`; `WINNOW_BROWSERS`; Node and browsers installed | Builds the interface, then script tests, all default tests with coverage, tests of the interface, browser tests in three engines, then the report. Fails as the report does. |
+| `scripts/coverage.sh` (changed) | `COVERAGE_FLOOR` | As today, plus TRX files; runs every project except the browser tests, even after a failure |
+| `scripts/lint.sh` (new) | none | C# formatting, types and formatting of the interface, actionlint on the workflows, shellcheck on the scripts |
+| `scripts/build-ui.sh` (spec 004) | `--install` for only the packages | Builds `ui/` into `src/Winnow.Web/wwwroot/` from the locked packages |
 | `scripts/secret-scan.sh` (new) | none | Scans the full history |
 | `scripts/build-image.sh` (new) | `IMAGE` | Builds the amd64 image with the labels of [image.md](./image.md) |
 | `scripts/container-smoke-test.sh` (changed) | `IMAGE`, `SKIP_BUILD` | As today, plus platform, commit label and `yt-dlp` label |
-| `scripts/ci/test_report.py` (new) | TRX folder, coverage summary, floor | Markdown report; fails by the rules in [data-model.md](../data-model.md#test-report) |
+| `scripts/ci/test_report.py` (new) | TRX folder, projects, and as they apply coverage summary, floor, engines, Vitest results | Markdown report; fails by the rules in [data-model.md](../data-model.md#test-report) |
 | `scripts/ci/publish_image.py` (new) | `validate`, `publish` or `latest`, with commit and version | Follows [image.md](./image.md) |
 | `scripts/ci/ytdlp_update.py` (new) | repository, App token | Follows the diagram in [data-model.md](../data-model.md#yt-dlp-release-what-the-updater-does) |
 

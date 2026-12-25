@@ -90,11 +90,13 @@ public sealed class TasteApiTests : IDisposable
         var page = await GetAsync("/ratings?limit=2");
         Assert.Equal([third, second], page.GetProperty("ratings").EnumerateArray().Select(r => r.GetProperty("id").GetString()));
         Assert.Equal(there, page.GetProperty("ratings")[1].GetProperty("itemId").GetString());
+        Assert.Equal((3, "TL;DR of Title of ccccccccccc."), (page.GetProperty("total").GetInt32(), page.GetProperty("ratings")[0].GetProperty("tldr").GetString()));
 
         var rest = await GetAsync($"/ratings?limit=2&cursor={page.GetProperty("nextCursor").GetString()}");
         var last = Assert.Single(rest.GetProperty("ratings").EnumerateArray());
         Assert.Equal((first, JsonValueKind.Null, "Title of aaaaaaaaaaa"), (last.GetProperty("id").GetString(), last.GetProperty("itemId").ValueKind, last.GetProperty("title").GetString()));
         Assert.Equal(JsonValueKind.Null, rest.GetProperty("nextCursor").ValueKind);
+        Assert.Equal((3, "TL;DR of Title of aaaaaaaaaaa."), (rest.GetProperty("total").GetInt32(), last.GetProperty("tldr").GetString()));
         Assert.Equal(3, (await GetAsync("/ratings")).GetProperty("ratings").GetArrayLength());
     }
 
@@ -110,7 +112,8 @@ public sealed class TasteApiTests : IDisposable
         var (item, id) = await RatedAsync("aaaaaaaaaaa");
         await _client.DeleteAsync($"/api/v1/items/{item}", Ct);
 
-        Assert.Equal("skip", (await GetAsync($"/ratings/{id}")).GetProperty("verdict").GetString());
+        var rating = await GetAsync($"/ratings/{id}");
+        Assert.Equal(("skip", "TL;DR of Title of aaaaaaaaaaa."), (rating.GetProperty("verdict").GetString(), rating.GetProperty("tldr").GetString()));
         var corrected = await JsonAsync(await PutAsync($"/ratings/{id}", """{"verdict":"watch","reasons":["needed_the_detail"],"watched":true}"""));
         Assert.Equal((id, "watch", true, JsonValueKind.Null), (
             corrected.GetProperty("id").GetString(), corrected.GetProperty("verdict").GetString(), corrected.GetProperty("watched").GetBoolean(), corrected.GetProperty("words").ValueKind));
@@ -134,17 +137,17 @@ public sealed class TasteApiTests : IDisposable
     }
 
     [Fact]
-    public async Task All_ratings_can_be_forgotten_and_the_export_is_the_same_file_as_the_pages()
+    public async Task All_ratings_can_be_exported_as_one_file_and_forgotten()
     {
         await RatedAsync("aaaaaaaaaaa");
         var export = await _client.GetAsync("/api/v1/taste/export", Ct);
-        Assert.Equal(await _client.GetStringAsync("/taste/export", Ct), await export.Content.ReadAsStringAsync(Ct));
         Assert.Equal("application/json", export.Content.Headers.ContentType!.MediaType);
         Assert.Equal(1, (await JsonAsync(export)).GetProperty("ratings").GetArrayLength());
 
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync("/api/v1/taste/ratings", Ct)).StatusCode);
 
-        Assert.Equal(0, (await GetAsync("/ratings")).GetProperty("ratings").GetArrayLength());
+        var none = await GetAsync("/ratings");
+        Assert.Equal((0, 0), (none.GetProperty("ratings").GetArrayLength(), none.GetProperty("total").GetInt32()));
     }
 
     private async Task<JsonElement> UntilAsync(Func<JsonElement, bool> condition)

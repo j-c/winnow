@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the default test suite with coverage, merges the per-project reports, writes
+# Runs the default test suite except the browser tests with coverage, merges the per-project reports, writes
 # Cobertura + HTML + a text summary under ./coverage, and fails if line coverage of
 # src/ is below the floor (default 90%). The floor is a safety net: before merge every
 # uncovered line in coverage/Summary.txt (see coverage/html) must also be tested or
@@ -16,12 +16,13 @@ failed=()
 # One run per test project, each with its own report file (a solution-wide run would overwrite one file).
 for project in tests/Winnow.*.Tests; do
   name="$(basename "$project")"
+  [ "$name" != Winnow.E2E.Tests ] || continue
   if ! dotnet test --project "$project" --no-progress --ignore-exit-code 8 \
     --coverage --coverage-settings coverage.settings.xml \
     --coverage-output-format cobertura --coverage-output "$name.cobertura.xml" \
     --report-xunit-trx --report-xunit-trx-filename "$name.trx" \
     --results-directory TestResults \
-    --filter-not-trait "Category=LiveLlm" --filter-not-trait "Category=Playwright"; then
+    --filter-not-trait "Category=LiveLlm"; then
     failed+=("$name")
   fi
 done

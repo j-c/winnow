@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,7 +16,7 @@ namespace Winnow.Web.Pages.Account;
 /// identity provider; in <c>none</c> mode there is nothing to sign in to.
 /// </summary>
 [AllowAnonymous]
-public sealed class LoginModel(AuthOptions auth) : PageModel
+public sealed class LoginModel(AuthOptions auth, LoginAttempts attempts) : PageModel
 {
     private const string GenericError = "Incorrect username or password.";
     private static readonly string DummyHash = new PasswordHasher<string>().HashPassword("winnow", "not-the-password");
@@ -47,6 +48,15 @@ public sealed class LoginModel(AuthOptions auth) : PageModel
         if (auth.Mode != AuthModes.Forms)
         {
             return NotFound();
+        }
+
+        if (attempts.Count(HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown") is { } wait)
+        {
+            var minutes = (int)Math.Ceiling(wait.TotalMinutes);
+            Error = $"Too many attempts. Wait {(minutes <= 1 ? "a minute" : $"{minutes} minutes")}, then try again.";
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            Response.Headers.RetryAfter = ((int)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            return Page();
         }
 
         var userOk = FixedTimeEquals(Username ?? string.Empty, auth.Forms.Username!);

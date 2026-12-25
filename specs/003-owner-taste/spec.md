@@ -5,7 +5,8 @@
 **Created**: 2026-12-16
 
 **Status**: Implemented (2026-12-22); what was measured is in [checklists/validation.md](./checklists/validation.md). SC-005 is open until the owner
-has 20 ratings (T106)
+has 20 ratings (T106). [Spec 004](../004-interface-rearchitecture/spec.md) moved it to the new interface: the same functions, but the owner's own words
+are saved with a button and no longer as soon as they are typed
 
 **Input**: User description: "Learning the owner's taste. The watch / skim / skip verdict should learn from the owner's corrections
 instead of depending on one taste written into the prompt inside the app." Scope taken from

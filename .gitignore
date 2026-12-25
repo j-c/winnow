@@ -9,6 +9,11 @@ publish/
 .idea/
 .vscode/
 
+# Web interface (ui/): packages, what is built from it and the types made from openapi.yaml
+node_modules/
+src/Winnow.Web/wwwroot/
+ui/src/api/schema.d.ts
+
 # Local data and secrets: never commit these (constitution Principle VI)
 *.db
 *.db-shm

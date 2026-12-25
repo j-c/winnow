@@ -298,6 +298,31 @@ public sealed class ItemsApiTests : IDisposable
     }
 
     [Fact]
+    public async Task A_suggestion_names_the_gists_of_its_ratings_and_a_rating_the_tldr_of_its_gist()
+    {
+        var kept = await _app.SeedGistAsync("aaaaaaaaaaa", "First", additions: [], cancellationToken: Ct);
+        var deleted = await _app.SeedGistAsync("bbbbbbbbbbb", "Second", additions: [], cancellationToken: Ct);
+        foreach (var rated in new[] { kept, deleted })
+        {
+            var rating = await _client.PutAsJsonAsync($"/api/v1/items/{rated}/rating", new { verdict = "skip" }, Ct);
+            Assert.StartsWith("TL;DR of ", JsonDocument.Parse(await rating.Content.ReadAsStringAsync(Ct)).RootElement.GetProperty("tldr").GetString());
+        }
+
+        var id = await _app.SeedGistAsync("ccccccccccc", additions: [], cancellationToken: Ct);
+        await _client.PostAsync($"/api/v1/items/{id}/suggestion", null, Ct);
+        await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
+        await _client.DeleteAsync($"/api/v1/items/{deleted}", Ct);
+
+        var considered = (await _client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{id}", Ct)).GetProperty("gist").GetProperty("suggestion").GetProperty("ratingsConsidered");
+
+        Assert.Equal(
+            [("First", kept), ("Second", null)],
+            considered.EnumerateArray().Select(r => (r.GetProperty("title").GetString()!, r.GetProperty("itemId").GetString())).OrderBy(r => r.Item1, StringComparer.Ordinal));
+        var own = await _client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{kept}", Ct);
+        Assert.Equal("TL;DR of First.", own.GetProperty("gist").GetProperty("rating").GetProperty("tldr").GetString());
+    }
+
+    [Fact]
     public async Task An_unknown_item_is_404_not_found_on_every_route()
     {
         foreach (var (method, path) in new[] { ("GET", "/api/v1/items/nope"), ("GET", "/api/v1/items/nope/transcript"), ("DELETE", "/api/v1/items/nope"), ("POST", "/api/v1/items/nope/retry") })
@@ -417,15 +442,5 @@ public sealed class ItemsApiTests : IDisposable
         _app.Llm.Returns(Gist());
         var again = await PostSubmitAsync("https://youtu.be/aaaaaaaaaaa", HttpStatusCode.Accepted);
         Assert.NotEqual(id, again.GetProperty("item").GetProperty("id").GetString());
-    }
-
-    [Fact]
-    public async Task The_api_and_the_ui_share_one_library()
-    {
-        var id = await SubmitDoneAsync("aaaaaaaaaaa");
-
-        var html = await _client.GetStringAsync("/", Ct);
-
-        Assert.Contains($"/items/{id}", html);
     }
 }

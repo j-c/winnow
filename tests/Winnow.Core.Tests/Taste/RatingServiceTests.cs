@@ -1,3 +1,4 @@
+using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Ids;
 using Winnow.Core.Items;
@@ -10,10 +11,11 @@ public class RatingServiceTests
 {
     private readonly InMemoryItemRepository _items = new();
     private readonly InMemoryTasteRepository _taste = new();
+    private readonly RecordingItemEvents _events = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private RatingService Service() => new(_items, _taste, new UlidGenerator(TimeProvider.System), TimeProvider.System);
+    private RatingService Service() => new(_items, _taste, _events, new UlidGenerator(TimeProvider.System), TimeProvider.System);
 
     private async Task<Item> AddAsync(string id, bool done = true)
     {
@@ -116,5 +118,63 @@ public class RatingServiceTests
         Assert.True(await Service().RemoveAsync("one", Ct));
         Assert.False(await Service().RemoveAsync("nope", Ct));
         Assert.Empty(_taste.Ratings);
+    }
+
+    [Fact]
+    public async Task Each_change_is_announced_once()
+    {
+        await AddAsync("one");
+
+        await Service().RateAsync("one", Input(Verdict.Skip, watched: true), Ct);
+        await Service().RateAsync("one", Input(Verdict.Watch), Ct);
+        await Service().SetWatchedAsync("one", false, Ct);
+        await Service().RemoveAsync("one", Ct);
+
+        Assert.Equal(Enumerable.Repeat(new ItemChange("one", ItemChangeKind.Updated), 4), _events.Changes);
+    }
+
+    [Fact]
+    public async Task Correcting_and_forgetting_a_rating_from_the_list_is_announced_for_a_gist_that_is_there()
+    {
+        await AddAsync("one");
+        _taste.Rated.Add(RatedItems.Rated("one", suggested: null));
+        _taste.Ratings["one"] = _taste.Rated[0].Rating;
+
+        Assert.Equal(RateOutcome.Rated, await Service().CorrectAsync("r-one", new RatingInput(Verdict.Watch, [], null), Ct));
+        Assert.True(await Service().ForgetAsync("r-one", Ct));
+
+        Assert.Equal(Enumerable.Repeat(new ItemChange("one", ItemChangeKind.Updated), 2), _events.Changes);
+    }
+
+    [Fact]
+    public async Task Nothing_is_announced_for_a_deleted_gist()
+    {
+        var rated = RatedItems.Rated("one", suggested: null);
+        RatedItems.MarkRemoved(rated.Item, DateTimeOffset.UtcNow);
+        _taste.Rated.Add(rated);
+        _taste.Ratings["one"] = rated.Rating;
+
+        Assert.Equal(RateOutcome.Rated, await Service().CorrectAsync("r-one", new RatingInput(Verdict.Watch, [], null, Watched: true), Ct));
+        Assert.True(await Service().ForgetAsync("r-one", Ct));
+
+        Assert.Empty(_events.Changes);
+    }
+
+    [Fact]
+    public async Task Nothing_is_announced_when_nothing_changed()
+    {
+        await AddAsync("one");
+        await AddAsync("new", done: false);
+
+        await Service().RateAsync("nope", Input(Verdict.Skip), Ct);
+        await Service().RateAsync("new", Input(Verdict.Skip), Ct);
+        await Service().RateAsync("one", Input(Verdict.Skip, "unknown"), Ct);
+        await Service().RateAsync("one", Input(Verdict.Skip) with { Words = new string('x', 501) }, Ct);
+        Assert.False(await Service().RemoveAsync("one", Ct));
+        Assert.False(await Service().SetWatchedAsync("nope", true, Ct));
+        Assert.False(await Service().ForgetAsync("nope", Ct));
+        Assert.Equal(RateOutcome.NotFound, await Service().CorrectAsync("nope", Input(Verdict.Skip), Ct));
+
+        Assert.Empty(_events.Changes);
     }
 }

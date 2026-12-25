@@ -17,15 +17,7 @@ public sealed class OidcAuthTests : IAsyncLifetime
     }
 
     private WinnowAppFactory OidcApp(string claim = "sub", string value = "user-1", string publicBaseUrl = "http://winnow.example.com") =>
-        new WinnowAppFactory()
-            .WithSetting("Auth:Mode", "oidc")
-            .WithSetting("Auth:Oidc:Authority", _idp.Authority)
-            .WithSetting("Auth:Oidc:ClientId", FakeOidcProvider.ClientId)
-            .WithSetting("Auth:Oidc:ClientSecret", FakeOidcProvider.ClientSecret)
-            .WithSetting("Auth:Oidc:AllowedClaim", claim)
-            .WithSetting("Auth:Oidc:AllowedValue", value)
-            .WithSetting("Winnow:PublicBaseUrl", publicBaseUrl)
-            .SyncClockWithBrowser();
+        new WinnowAppFactory().WithProvider(_idp, publicBaseUrl, claim, value);
 
     /// <summary>Walks the browser through the provider and back; returns the response to the callback request.</summary>
     private async Task<HttpResponseMessage> SignInAsync(HttpClient browser, string startPath)
@@ -66,6 +58,9 @@ public sealed class OidcAuthTests : IAsyncLifetime
         Assert.True(callback.IsRedirectTo("/access-denied"));
         Assert.Null(callback.SetCookieFor(AuthTestHelpers.SessionCookie));
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        var html = await denied.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("this account is not allowed to use Winnow", html);
+        Assert.Contains("href=\"/login\"", html);
         var home = await browser.GetAsync("/", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, home.StatusCode);
     }
@@ -135,7 +130,9 @@ public sealed class OidcAuthTests : IAsyncLifetime
 
         Assert.True(start.IsRedirectTo("/auth-error"), start.Headers.Location?.OriginalString);
         Assert.Equal(HttpStatusCode.BadGateway, page.StatusCode);
-        Assert.Contains("identity provider", await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("the identity provider was unreachable or refused the request", html);
+        Assert.Contains("href=\"/login\">Try again</a>", html);
     }
 
     [Fact]
@@ -161,14 +158,14 @@ public sealed class OidcAuthTests : IAsyncLifetime
         Assert.StartsWith(_idp.Authority + "/authorize", start.Headers.Location!.OriginalString);
         var callback = await SignInAsync(browser, "/login?returnUrl=%2FItems%2Fz");
         Assert.True(callback.IsRedirectTo("/Items/z"));
-        var token = await browser.GetTokenAsync("/", TestContext.Current.CancellationToken);
 
-        var logout = await browser.PostFormAsync("/logout", [], token, TestContext.Current.CancellationToken);
+        var logout = await browser.LogoutAsync();
         var signedOut = await browser.GetAsync("/signed-out", TestContext.Current.CancellationToken);
         var home = await browser.GetAsync("/", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        Assert.True(logout.IsRedirectTo("/signed-out"), logout.Headers.Location?.OriginalString);
         Assert.Equal(HttpStatusCode.OK, signedOut.StatusCode);
+        Assert.Contains("<h1>Signed out</h1>", await signedOut.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(HttpStatusCode.Redirect, home.StatusCode);
     }
 
@@ -179,9 +176,8 @@ public sealed class OidcAuthTests : IAsyncLifetime
         using var app = OidcApp();
         using var browser = app.CreateBrowser();
         await SignInAsync(browser, "/");
-        var token = await browser.GetTokenAsync("/", TestContext.Current.CancellationToken);
 
-        var logout = await browser.PostFormAsync("/logout", [], token, TestContext.Current.CancellationToken);
+        var logout = await browser.LogoutAsync();
 
         Assert.StartsWith(_idp.Authority + "/end-session", logout.Headers.Location!.OriginalString);
     }

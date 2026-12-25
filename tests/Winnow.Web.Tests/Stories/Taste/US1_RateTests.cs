@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
@@ -10,8 +9,8 @@ using Winnow.TestSupport;
 
 namespace Winnow.Web.Tests.Stories.Taste;
 
-/// <summary>Spec 003 US1: say what the verdict should have been.</summary>
-public sealed partial class US1_RateTests : IDisposable
+/// <summary>Spec 003 US1: say what the verdict should have been. How a page asks for it is tested in Winnow.E2E.Tests/Interface/US1_RateTests.cs.</summary>
+public sealed class US1_RateTests : IDisposable
 {
     private const string Video = "aaaaaaaaaaa";
     private readonly WinnowAppFactory _app = new();
@@ -32,8 +31,7 @@ public sealed partial class US1_RateTests : IDisposable
 
     private ITasteRepository Taste => _app.Services.GetRequiredService<ITasteRepository>();
 
-    [GeneratedRegex("name=\"suggestionId\" value=\"([0-9A-Z]{26})\"")]
-    private static partial Regex SuggestionId();
+    private async Task<Winnow.Web.Api.Contracts.Gist> GistAsync(string id) => (await _browser.GetItemAsync(id, Ct)).Gist!;
 
     private void ScriptProcessing(string tldr)
     {
@@ -44,19 +42,17 @@ public sealed partial class US1_RateTests : IDisposable
     }
 
     [Fact]
-    public async Task US1_S1_Agreeing_is_one_tap_and_stays_on_the_gist()
+    public async Task US1_S1_Agreeing_needs_only_the_verdict_and_answers_the_suggestion_on_the_screen()
     {
         var id = await SeedAsync("skip");
-        var page = await _browser.PageAsync($"/items/{id}", Ct);
-        Assert.Matches("(?s)value=\"Skip\"[^>]*>Agree<.*>Should be Watch<.*>Should be Skim<", page);
+        var shown = (await GistAsync(id)).Suggestion!;
 
-        var response = await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Skip"), ("suggestionId", SuggestionId().Match(page).Groups[1].Value));
+        var response = await _browser.RateAsync(id, shown.Verdict, Ct, suggestionId: shown.Id);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var fragment = await response.HtmlAsync(Ct);
-        Assert.StartsWith("<aside class=\"verdict\"", fragment.TrimStart());
-        Assert.Contains("You said: <strong>Safe to skip</strong>", fragment);
-        Assert.Equal(Verdict.Skip, (await Taste.GetRatingAsync(id, Ct))!.Verdict);
+        Assert.Equal("skip", (await GistAsync(id)).Rating!.Verdict);
+        var rating = (await Taste.GetRatingAsync(id, Ct))!;
+        Assert.Equal((Verdict.Skip, shown.Id), (rating.Verdict, rating.SuggestionId));
     }
 
     [Fact]
@@ -64,48 +60,44 @@ public sealed partial class US1_RateTests : IDisposable
     {
         var id = await SeedAsync("skip");
 
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Watch"));
+        await _browser.RateAsync(id, "watch", Ct);
 
-        var page = await _browser.PageAsync($"/items/{id}", Ct);
-        Assert.Contains("You said: <strong>Worth watching</strong>", page);
-        Assert.Contains("Suggestion: <strong>Safe to skip</strong>", page);
-        Assert.Contains("What Winnow thought.", page);
-        Assert.Matches("value=\"Watch\"[^>]*aria-pressed=\"true\"", page);
+        var gist = await GistAsync(id);
+        Assert.Equal("watch", gist.Rating!.Verdict);
+        Assert.Equal(("skip", "What Winnow thought."), (gist.Suggestion!.Verdict, gist.Suggestion.Reason));
     }
 
     [Fact]
     public async Task US1_S3_Reasons_are_kept_when_given_and_not_needed()
     {
         var id = await SeedAsync("watch");
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Skip"));
+        await _browser.RateAsync(id, "skip", Ct);
         Assert.Empty((await Taste.GetRatingAsync(id, Ct))!.Reasons);
 
-        // What the form sends when a reason changes: everything that is on the screen, and no button.
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("current", "Skip"), ("reasons", "GistWasEnough"), ("reasons", "EntertainmentOnly"), ("words", " Just <b>padding</b>. "));
+        await _browser.RateAsync(id, "skip", Ct, ["gist_was_enough", "entertainment_only"], " Just <b>padding</b>. ");
 
         var rating = (await Taste.GetRatingAsync(id, Ct))!;
         Assert.Equal([RatingReason.GistWasEnough, RatingReason.EntertainmentOnly], rating.Reasons);
         Assert.Equal("Just <b>padding</b>.", rating.Words);
-        var raw = await _browser.GetStringAsync($"/items/{id}", Ct);
-        Assert.Contains("Just &lt;b&gt;padding&lt;/b&gt;.", raw);
-        Assert.Equal(2, Regex.Count(raw, "name=\"reasons\"[^>]*checked"));
+        var shown = (await GistAsync(id)).Rating!;
+        Assert.Equal("Just <b>padding</b>.", shown.Words);
+        Assert.Equal(["gist_was_enough", "entertainment_only"], shown.Reasons);
     }
 
     [Fact]
     public async Task US1_S4_A_rating_can_be_changed_and_removed_everywhere()
     {
         var id = await SeedAsync("skip");
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Watch"));
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Skim"));
-        Assert.Contains("You: Worth skimming", await _browser.PageAsync("/", Ct));
+        await _browser.RateAsync(id, "watch", Ct);
+        await _browser.RateAsync(id, "skim", Ct);
+        Assert.Equal("skim", Assert.Single(await _browser.GetLibraryAsync(Ct)).OwnersVerdict);
 
-        var response = await _browser.TapAsync($"/items/{id}/rating/remove", Ct);
+        var response = await _browser.RemoveRatingAsync(id, Ct);
 
-        Assert.Contains(">Agree<", await response.HtmlAsync(Ct));
-        Assert.DoesNotContain("You said", await _browser.PageAsync($"/items/{id}", Ct));
-        var library = await _browser.PageAsync("/", Ct);
-        Assert.DoesNotContain("You:", library);
-        Assert.Contains("Safe to skip", library);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Null((await GistAsync(id)).Rating);
+        var row = Assert.Single(await _browser.GetLibraryAsync(Ct));
+        Assert.Equal((null, "skip"), (row.OwnersVerdict, row.Verdict));
     }
 
     [Fact]
@@ -113,9 +105,9 @@ public sealed partial class US1_RateTests : IDisposable
     {
         var id = await _app.SeedGistAsync(Video, additions: null, cancellationToken: Ct);
 
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Skip"));
+        await _browser.RateAsync(id, "skip", Ct);
 
-        Assert.Contains("You said", await _browser.PageAsync($"/items/{id}", Ct));
+        Assert.Equal("skip", (await GistAsync(id)).Rating!.Verdict);
     }
 
     [Fact]
@@ -124,16 +116,12 @@ public sealed partial class US1_RateTests : IDisposable
         await SeedAsync("watch", "aaaaaaaaaaa", "Oldest");
         var middle = await SeedAsync("skip", "bbbbbbbbbbb", "Middle");
         await SeedAsync("skip", "ccccccccccc", "Newest");
-        static string[] Titles(string html) => [.. Regex.Matches(html, "class=\"row-title\"[^>]*>([^<]*)<").Select(m => m.Groups[1].Value)];
-        var before = Titles(await _browser.PageAsync("/", Ct));
 
-        await _browser.TapAsync($"/items/{middle}/rating", Ct, ("verdict", "Watch"));
+        await _browser.RateAsync(middle, "watch", Ct);
 
-        var library = await _browser.PageAsync("/", Ct);
-        Assert.Equal(["Newest", "Middle", "Oldest"], before);
-        Assert.Equal(before, Titles(library));
-        Assert.Equal(1, Regex.Count(library, "You: Worth watching"));
-        Assert.Equal(1, Regex.Count(library, "Safe to skip"));
+        Assert.Equal(
+            [("Newest", "skip", null), ("Middle", "skip", "watch"), ("Oldest", "watch", null)],
+            (await _browser.GetLibraryAsync(Ct)).Select(i => (i.Video.Title, i.Verdict, i.OwnersVerdict)));
     }
 
     [Fact]
@@ -142,48 +130,33 @@ public sealed partial class US1_RateTests : IDisposable
         var before = await SeedAsync(video: "aaaaaaaaaaa");
         var after = await SeedAsync(video: "bbbbbbbbbbb");
         var never = await SeedAsync(video: "ccccccccccc");
-        await _browser.TapAsync($"/items/{before}/watched", Ct, ("watched", "true"));
+        await _browser.SetWatchedAsync(before, true, Ct);
         foreach (var id in new[] { before, after, never })
         {
-            await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Skip"));
+            await _browser.RateAsync(id, "skip", Ct);
         }
 
-        await _browser.TapAsync($"/items/{after}/watched", Ct, ("watched", "true"));
+        await _browser.SetWatchedAsync(after, true, Ct);
 
-        Assert.Matches("data-watched=\"[^\"]*\"[^>]*checked|checked[^>]*data-watched", await _browser.PageAsync($"/items/{before}", Ct));
-        Assert.Matches("data-watched=\"[^\"]*\"[^>]*checked|checked[^>]*data-watched", await _browser.PageAsync($"/items/{after}", Ct));
-        Assert.DoesNotMatch("data-watched=\"[^\"]*\"[^>]*checked|checked[^>]*data-watched", await _browser.PageAsync($"/items/{never}", Ct));
+        Assert.True((await GistAsync(before)).Rating!.Watched);
+        Assert.True((await GistAsync(after)).Rating!.Watched);
+        Assert.False((await GistAsync(never)).Rating!.Watched);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task US1_S8_Deleting_says_that_the_rating_is_kept_and_does_what_the_owner_chooses(bool forget)
+    public async Task US1_S8_Deleting_keeps_the_rating_unless_the_owner_chooses_otherwise(bool forget)
     {
         var id = await SeedAsync("skip");
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Watch"));
+        await _browser.RateAsync(id, "watch", Ct);
 
-        var ask = await _browser.PageAsync($"/items/{id}/delete", Ct);
-        Assert.Contains("Your rating is kept", ask);
-        Assert.Contains("Forget my rating as well", ask);
-        Assert.DoesNotMatch("name=\"forget\"[^>]*checked", ask);
-        var response = await _browser.PostFormAsync($"/items/{id}/delete", forget ? [new("forget", "true")] : [], cancellationToken: Ct);
+        var response = await _browser.DeleteGistAsync(id, Ct, forget);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _browser.GetAsync($"/items/{id}", Ct)).StatusCode);
-        Assert.DoesNotContain("A seeded talk", await _browser.PageAsync("/", Ct));
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _browser.GetAsync($"/api/v1/items/{id}", Ct)).StatusCode);
+        Assert.Empty(await _browser.GetLibraryAsync(Ct));
         Assert.Equal(!forget, await Taste.GetRatingAsync(id, Ct) is not null);
-    }
-
-    [Fact]
-    public async Task US1_S8_Deleting_a_gist_that_is_not_rated_says_nothing_about_ratings()
-    {
-        var id = await SeedAsync();
-
-        var ask = await _browser.PageAsync($"/items/{id}/delete", Ct);
-
-        Assert.DoesNotContain("rating", ask);
-        Assert.Contains("This removes the gist and its transcript", ask);
     }
 
     [Theory]
@@ -192,8 +165,8 @@ public sealed partial class US1_RateTests : IDisposable
     public async Task US1_S9_A_resubmitted_video_shows_the_kept_rating(bool verdictWorks)
     {
         var old = await SeedAsync("skip");
-        await _browser.TapAsync($"/items/{old}/rating", Ct, ("verdict", "Watch"), ("reasons", "NeededTheDetail"));
-        await _browser.PostFormAsync($"/items/{old}/delete", [], cancellationToken: Ct);
+        await _browser.RateAsync(old, "watch", Ct, ["needed_the_detail"]);
+        await _browser.DeleteGistAsync(old, Ct);
         ScriptProcessing("The new gist.");
         if (verdictWorks)
         {
@@ -204,27 +177,25 @@ public sealed partial class US1_RateTests : IDisposable
             _app.Llm.FailsVerdict(Winnow.Core.Llm.LlmErrorKind.InvalidOutput);
         }
 
-        var id = (await _browser.SubmitLinkAsync($"https://youtu.be/{Video}", Ct)).ItemIdFromRedirect();
+        var id = await _browser.SubmitLinkAsync($"https://youtu.be/{Video}", Ct).ItemIdAsync();
         await _app.WaitForItemAsync(id, i => i.Status == ItemStatus.Done, Ct);
 
         Assert.NotEqual(old, id);
-        var page = await _browser.PageAsync($"/items/{id}", Ct);
-        Assert.Contains("The new gist.", page);
-        Assert.Contains("You said: <strong>Worth watching</strong>", page);
-        Assert.Matches("value=\"NeededTheDetail\"[^>]*checked", page);
-        Assert.DoesNotContain("What Winnow thought.", page);
-        Assert.Contains(verdictWorks ? "The new reason." : "Winnow could not make a suggestion.", page);
+        var gist = await GistAsync(id);
+        Assert.Equal("The new gist.", gist.Tldr);
+        Assert.Equal("watch", gist.Rating!.Verdict);
+        Assert.Equal(["needed_the_detail"], gist.Rating.Reasons);
+        Assert.Equal(verdictWorks ? "The new reason." : null, gist.Suggestion?.Reason);
+        Assert.Equal(verdictWorks ? "ready" : "failed", gist.SuggestionState);
     }
 
     [Fact]
     public async Task A_gist_without_a_suggestion_can_be_rated_and_there_is_nothing_to_agree_with()
     {
         var id = await _app.SeedGistAsync(Video, additions: [], verdict: null, cancellationToken: Ct);
+        Assert.Null((await GistAsync(id)).Suggestion);
 
-        var page = await _browser.PageAsync($"/items/{id}", Ct);
-        Assert.DoesNotContain(">Agree<", page);
-        Assert.Matches("(?s)>Watch</button>.*>Skim</button>.*>Skip</button>", page);
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Skim"));
+        await _browser.RateAsync(id, "skim", Ct);
 
         Assert.Null((await Taste.GetRatingAsync(id, Ct))!.SuggestionId);
     }
@@ -233,50 +204,31 @@ public sealed partial class US1_RateTests : IDisposable
     public async Task A_rating_given_while_a_new_suggestion_is_made_answers_the_one_that_was_on_the_screen()
     {
         var id = await SeedAsync("skip");
-        var shown = SuggestionId().Match(await _browser.PageAsync($"/items/{id}", Ct)).Groups[1].Value;
+        var shown = (await GistAsync(id)).Suggestion!.Id;
         _app.Llm.ReturnsVerdict("watch", "The new reason.");
-        await _browser.TapAsync($"/items/{id}/suggestion", Ct);
+        await _browser.SuggestAgainAsync(id, Ct);
         await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
 
-        await _browser.TapAsync($"/items/{id}/rating", Ct, ("verdict", "Skip"), ("suggestionId", shown));
+        await _browser.RateAsync(id, "skip", Ct, suggestionId: shown);
 
         var rating = (await Taste.GetRatingAsync(id, Ct))!;
         Assert.Equal(shown, rating.SuggestionId);
         Assert.Equal("What Winnow thought.", (await Taste.GetSuggestionByIdAsync(shown, Ct))!.Reason);
-        Assert.Contains("The new reason.", await _browser.PageAsync($"/items/{id}", Ct));
+        Assert.Equal("The new reason.", (await GistAsync(id)).Suggestion!.Reason);
     }
 
     [Fact]
     public async Task Reading_opening_and_deleting_never_make_a_rating()
     {
         var id = await SeedAsync();
-        await _browser.PageAsync("/", Ct);
-        await _browser.PageAsync($"/items/{id}", Ct);
-        await _browser.TapAsync($"/items/{id}/watched", Ct, ("watched", "true"));
+        await _browser.GetLibraryAsync(Ct);
+        await _browser.GetItemAsync(id, Ct);
+        await _browser.SetWatchedAsync(id, true, Ct);
         Assert.Null(await Taste.GetRatingAsync(id, Ct));
 
-        await _browser.PostFormAsync($"/items/{id}/delete", [], cancellationToken: Ct);
+        await _browser.DeleteGistAsync(id, Ct);
 
         Assert.Null(await Taste.GetRatingAsync(id, Ct));
-    }
-
-    [Fact]
-    public async Task Everything_works_without_javascript_as_plain_forms()
-    {
-        var id = await SeedAsync("skip");
-        var page = await _browser.GetStringAsync($"/items/{id}", Ct);
-        var token = Regex.Match(page, "(?s)id=\"rating-[^\"]*\".*?name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value;
-        Assert.NotEmpty(token);
-
-        var rated = await _browser.PostFormAsync($"/items/{id}/rating", [new("verdict", "Watch")], WebUtility.HtmlDecode(token), Ct);
-        var watched = await _browser.PostFormAsync($"/items/{id}/watched", [new("watched", "true")], cancellationToken: Ct);
-        var removed = await _browser.PostFormAsync($"/items/{id}/rating/remove", [], cancellationToken: Ct);
-
-        Assert.All([rated, watched, removed], r => Assert.EndsWith($"/{id}", r.Headers.Location!.OriginalString));
-        foreach (var path in new[] { "rating", "rating/remove", "watched" })
-        {
-            Assert.EndsWith($"/{id}", (await _browser.GetAsync($"/items/{id}/{path}", Ct)).Headers.Location!.OriginalString);
-        }
     }
 
     [Fact]
@@ -284,16 +236,16 @@ public sealed partial class US1_RateTests : IDisposable
     {
         var id = await SeedAsync();
         _app.Captions.For("fffffffffff", CaptionResult.Failed(FailureCode.NoCaptions, "none"));
-        var failed = (await _browser.SubmitLinkAsync("https://youtu.be/fffffffffff", Ct)).ItemIdFromRedirect();
+        var failed = await _browser.SubmitLinkAsync("https://youtu.be/fffffffffff", Ct).ItemIdAsync();
         await _app.WaitForItemAsync(failed, i => i.Status == ItemStatus.Failed, Ct);
 
-        async Task<HttpStatusCode> Rate(string item, params (string, string)[] fields) => (await _browser.TapAsync($"/items/{item}/rating", Ct, fields)).StatusCode;
+        async Task<HttpStatusCode> Rate(string item, object body) => (await _browser.CallAsync(HttpMethod.Put, $"/items/{item}/rating", body, Ct)).StatusCode;
 
-        Assert.Equal(HttpStatusCode.BadRequest, await Rate(id));
-        Assert.Equal(HttpStatusCode.BadRequest, await Rate(id, ("verdict", "Maybe")));
-        Assert.Equal(HttpStatusCode.BadRequest, await Rate(id, ("verdict", "Skip"), ("words", new string('x', 501))));
-        Assert.Equal(HttpStatusCode.Conflict, await Rate(failed, ("verdict", "Skip")));
-        Assert.Equal(HttpStatusCode.NotFound, await Rate("01JD0000000000000000000000", ("verdict", "Skip")));
-        Assert.Equal(HttpStatusCode.NotFound, (await _browser.TapAsync("/items/01JD0000000000000000000000/rating/remove", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, await Rate(id, new { }));
+        Assert.Equal(HttpStatusCode.BadRequest, await Rate(id, new { verdict = "maybe" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await Rate(id, new { verdict = "skip", words = new string('x', 501) }));
+        Assert.Equal(HttpStatusCode.Conflict, await Rate(failed, new { verdict = "skip" }));
+        Assert.Equal(HttpStatusCode.NotFound, await Rate("01JD0000000000000000000000", new { verdict = "skip" }));
+        Assert.Equal(HttpStatusCode.NotFound, (await _browser.RemoveRatingAsync("01JD0000000000000000000000", Ct)).StatusCode);
     }
 }

@@ -78,8 +78,8 @@ public sealed class PrivacyTests : IDisposable
         await client.PutAsJsonAsync("/api/v1/taste/description", new { text = "Secret description" }, Ct);
         await client.PutAsJsonAsync("/api/v1/taste/description", new { text = "Secret " + new string('x', 5000) }, Ct);
         await client.PutAsJsonAsync($"/api/v1/items/{id}/rating", new { verdict = "skip", words = "Secret words" }, Ct);
-        Assert.Contains("Secret words", await client.GetStringAsync("/taste/export", Ct));
-        Assert.Contains("Secret title", await client.GetStringAsync("/taste", Ct));
+        Assert.Contains("Secret words", await client.GetStringAsync("/api/v1/taste/export", Ct));
+        Assert.Contains("Secret title", await client.GetStringAsync("/api/v1/taste/ratings", Ct));
         await client.DeleteAsync("/api/v1/taste/ratings", Ct);
         await client.DeleteAsync("/api/v1/taste/description", Ct);
 
@@ -104,39 +104,17 @@ public sealed class PrivacyTests : IDisposable
         }
 
         Assert.Contains("could not judge item", _app.Logs.All);
-        Assert.Contains("Secret title", await client.GetStringAsync("/taste/check", Ct));
+        Assert.Contains("Secret title", await client.GetStringAsync("/api/v1/taste/check", Ct));
         Assert.DoesNotContain("secret", _app.Logs.All, StringComparison.OrdinalIgnoreCase);
     }
 
     public static TheoryData<string, string> TasteRoutes => new()
     {
-        { "GET", "/items/{id}/suggestion" },
-        { "POST", "/items/{id}/suggestion" },
         { "POST", "/api/v1/items/{id}/suggestion" },
-        { "GET", "/items/{id}/rating" },
-        { "POST", "/items/{id}/rating" },
-        { "POST", "/items/{id}/rating/remove" },
-        { "POST", "/items/{id}/watched" },
         { "PUT", "/api/v1/items/{id}/rating" },
         { "DELETE", "/api/v1/items/{id}/rating" },
         { "PUT", "/api/v1/items/{id}/watched" },
         { "DELETE", "/api/v1/items/{id}/watched" },
-        { "GET", "/taste" },
-        { "GET", "/taste/export" },
-        { "POST", "/taste/description" },
-        { "GET", "/taste/description/reset" },
-        { "POST", "/taste/description/reset" },
-        { "GET", "/taste/ratings?cursor=x" },
-        { "GET", "/taste/ratings/clear" },
-        { "POST", "/taste/ratings/clear" },
-        { "GET", "/taste/ratings/{id}" },
-        { "POST", "/taste/ratings/{id}" },
-        { "POST", "/taste/ratings/{id}?handler=Remove" },
-        { "GET", "/taste/check" },
-        { "POST", "/taste/check" },
-        { "GET", "/taste/check/stop" },
-        { "POST", "/taste/check/stop" },
-        { "GET", "/events?view=check" },
         { "GET", "/api/v1/taste/check" },
         { "POST", "/api/v1/taste/check" },
         { "DELETE", "/api/v1/taste/check" },
@@ -161,7 +139,7 @@ public sealed class PrivacyTests : IDisposable
 
         var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), route.Replace("{id}", id, StringComparison.Ordinal)), Ct);
 
-        Assert.Equal(route.StartsWith("/api/", StringComparison.Ordinal) || route.StartsWith("/events", StringComparison.Ordinal) ? HttpStatusCode.Unauthorized : HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(app.Llm.Requests);
     }
 

@@ -1,8 +1,11 @@
 using System.Net;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Winnow.TestSupport;
+using Winnow.Web.Auth;
 
 namespace Winnow.Web.Tests.Auth;
 
@@ -55,21 +58,56 @@ public sealed class FormsAuthTests
     }
 
     [Fact]
-    public async Task US5_S4_The_sixth_attempt_within_the_window_is_throttled()
+    public async Task US5_S4_The_sixth_attempt_within_the_window_gets_the_page_that_says_how_long_to_wait()
     {
         using var app = AuthTestHelpers.FormsApp().WithRemoteIp("192.0.2.10");
         using var client = app.CreateBrowser();
-        var token = await client.GetTokenAsync("/login", TestContext.Current.CancellationToken);
-
-        List<HttpStatusCode> codes = [];
-        for (var attempt = 0; attempt < 6; attempt++)
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            var response = await client.PostFormAsync("/login", [new("Username", "owner"), new("Password", "nope")], token, TestContext.Current.CancellationToken);
-            codes.Add(response.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.LoginAsync(password: "nope")).StatusCode);
         }
 
-        Assert.All(codes.Take(5), c => Assert.Equal(HttpStatusCode.OK, c));
-        Assert.Equal(HttpStatusCode.TooManyRequests, codes[5]);
+        var sixth = await client.LoginAsync(returnUrl: "/items/abc"); // the right password does not help any more
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, sixth.StatusCode);
+        Assert.Null(sixth.SetCookieFor(AuthTestHelpers.SessionCookie));
+        Assert.InRange(sixth.Headers.RetryAfter!.Delta!.Value, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(15));
+        var html = await sixth.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("Too many attempts. Wait 15 minutes, then try again.", html);
+        Assert.Contains("value=\"/items/abc\"", html); // after waiting it still leads there
+        Assert.DoesNotContain(AuthTestHelpers.Password, html);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/login", TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public void The_limit_is_counted_for_each_client_and_signing_in_counts_as_well()
+    {
+        using var attempts = new LoginAttempts();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            Assert.Null(attempts.Count("192.0.2.10"));
+        }
+
+        Assert.NotNull(attempts.Count("192.0.2.10"));
+        Assert.Null(attempts.Count("192.0.2.11"));
+        Assert.Equal((5, TimeSpan.FromMinutes(15)), (LoginAttempts.Limit, LoginAttempts.Window));
+    }
+
+    [Fact]
+    public async Task A_form_without_its_token_is_refused()
+    {
+        using var app = AuthTestHelpers.FormsApp();
+        using var client = app.CreateBrowser();
+
+        var login = await client.PostFormAsync("/login", [new("Username", AuthTestHelpers.Username), new("Password", AuthTestHelpers.Password)], null, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, login.StatusCode);
+        Assert.Null(login.SetCookieFor(AuthTestHelpers.SessionCookie));
+
+        await client.LoginAsync();
+        var logout = await client.PostFormAsync("/logout", [], null, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, logout.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Fact]
@@ -78,26 +116,14 @@ public sealed class FormsAuthTests
         using var app = AuthTestHelpers.FormsApp();
         using var client = app.CreateBrowser();
         await client.LoginAsync();
-        var token = await client.GetTokenAsync("/", TestContext.Current.CancellationToken);
 
-        var logout = await client.PostFormAsync("/logout", [], token, TestContext.Current.CancellationToken);
+        var logout = await client.LogoutAsync();
         var after = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
-        Assert.True(logout.IsRedirectTo("/login"));
+        Assert.True(logout.IsRedirectTo("/signed-out"), logout.Headers.Location?.OriginalString);
+        Assert.Contains("<h1>Signed out</h1>", await client.GetStringAsync("/signed-out", TestContext.Current.CancellationToken));
         Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
         Assert.Contains("/login", after.Headers.Location!.OriginalString);
-    }
-
-    [Fact]
-    public async Task A_signed_in_page_offers_sign_out()
-    {
-        using var app = AuthTestHelpers.FormsApp();
-        using var client = app.CreateBrowser();
-        await client.LoginAsync();
-
-        var html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
-
-        Assert.Contains("Sign out", html);
     }
 
     [Fact]
@@ -109,71 +135,6 @@ public sealed class FormsAuthTests
         var response = await client.GetAsync("/logout", TestContext.Current.CancellationToken);
 
         Assert.True(response.IsRedirectTo("/"));
-    }
-
-    [Fact]
-    public async Task An_unauthenticated_htmx_request_gets_401_with_a_redirect_to_login()
-    {
-        using var app = AuthTestHelpers.FormsApp();
-        using var client = app.CreateBrowser();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/Items/abc/status");
-        request.Headers.Add("HX-Request", "true");
-        request.Headers.Add("HX-Current-URL", "http://localhost/Items/abc");
-
-        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Equal("/login?returnUrl=%2FItems%2Fabc", response.Headers.GetValues("HX-Redirect").Single());
-    }
-
-    [Fact]
-    public async Task An_htmx_request_without_a_current_url_returns_to_the_requested_path()
-    {
-        using var app = AuthTestHelpers.FormsApp();
-        using var client = app.CreateBrowser();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/Items/abc/status");
-        request.Headers.Add("HX-Request", "true");
-
-        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-
-        Assert.Equal("/login?returnUrl=%2FItems%2Fabc%2Fstatus", response.Headers.GetValues("HX-Redirect").Single());
-    }
-
-    [Fact]
-    public async Task The_event_stream_requires_a_session()
-    {
-        using var app = AuthTestHelpers.FormsApp();
-        using var client = app.CreateBrowser();
-
-        var response = await client.GetAsync("/events", HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.False(response.Headers.Contains("Location"));
-    }
-
-    [Fact]
-    public async Task A_post_without_an_antiforgery_token_is_rejected()
-    {
-        using var app = AuthTestHelpers.FormsApp();
-        using var client = app.CreateBrowser();
-        await client.LoginAsync();
-
-        var response = await client.PostAsync("/items", new FormUrlEncodedContent([new("Link", "https://youtu.be/dQw4w9WgXcQ")]), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task The_layout_carries_the_token_for_htmx()
-    {
-        using var app = AuthTestHelpers.FormsApp();
-        using var client = app.CreateBrowser();
-        await client.LoginAsync();
-
-        var html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
-
-        Assert.Contains("hx-headers='{\"RequestVerificationToken\":", html);
-        Assert.Contains("name=\"csrf-token\"", html);
     }
 
     [Theory]
@@ -210,7 +171,7 @@ public sealed class FormsAuthTests
         using var client = app.CreateBrowser();
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/healthz", TestContext.Current.CancellationToken)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/css/site.css", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/css/tokens.css", TestContext.Current.CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/login", TestContext.Current.CancellationToken)).StatusCode);
     }
 
@@ -219,9 +180,11 @@ public sealed class FormsAuthTests
     {
         using var app = new WinnowAppFactory();
         using var client = app.CreateBrowser();
-        var token = await client.GetTokenAsync("/", TestContext.Current.CancellationToken);
+        // There is no form to take a token from, so it is made here, as if somebody had kept one from before.
+        var tokens = app.Services.GetRequiredService<IAntiforgery>().GetTokens(new DefaultHttpContext { RequestServices = app.Services });
+        client.DefaultRequestHeaders.Add("Cookie", $"{app.Services.GetRequiredService<IOptions<AntiforgeryOptions>>().Value.Cookie.Name}={tokens.CookieToken}");
 
-        var response = await client.PostFormAsync("/login", [new("Username", "x"), new("Password", "y")], token, TestContext.Current.CancellationToken);
+        var response = await client.PostFormAsync("/login", [new("Username", "x"), new("Password", "y")], tokens.RequestToken, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.True((await client.GetAsync("/login", TestContext.Current.CancellationToken)).IsRedirectTo("/"));

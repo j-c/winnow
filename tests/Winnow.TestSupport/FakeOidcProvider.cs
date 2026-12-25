@@ -92,6 +92,8 @@ public sealed class FakeOidcProvider : IAsyncDisposable
                 + "code=" + code + "&state=" + Uri.EscapeDataString(query["state"]);
             return Results.Redirect(redirect);
         });
+        _app.MapGet("/end-session", (string post_logout_redirect_uri, string? state) =>
+            Results.Redirect(post_logout_redirect_uri + (state is null ? "" : "?state=" + Uri.EscapeDataString(state))));
         _app.MapPost("/token", async (HttpContext context) =>
         {
             var form = await context.Request.ReadFormAsync();
@@ -149,4 +151,18 @@ public sealed class FakeOidcProvider : IAsyncDisposable
     }
 
     private sealed record PendingCode(string? Challenge, string? Nonce, string? RedirectUri);
+}
+
+public static class ProviderCopy
+{
+    /// <summary>A copy of Winnow that signs in through this provider and admits one identity.</summary>
+    public static WinnowAppFactory WithProvider(this WinnowAppFactory app, FakeOidcProvider provider, string publicBaseUrl, string claim = "sub", string value = "user-1") => app
+        .WithSetting("Auth:Mode", "oidc")
+        .WithSetting("Auth:Oidc:Authority", provider.Authority)
+        .WithSetting("Auth:Oidc:ClientId", FakeOidcProvider.ClientId)
+        .WithSetting("Auth:Oidc:ClientSecret", FakeOidcProvider.ClientSecret)
+        .WithSetting("Auth:Oidc:AllowedClaim", claim)
+        .WithSetting("Auth:Oidc:AllowedValue", value)
+        .WithSetting("Winnow:PublicBaseUrl", publicBaseUrl)
+        .SyncClockWithBrowser();
 }

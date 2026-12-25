@@ -1,0 +1,33 @@
+{
+  "name": "winnow-ui",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26",
+    "npm": ">=11.10"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "types": "openapi-typescript ../specs/001-youtube-gist/contracts/openapi.yaml -o src/api/schema.d.ts",
+    "check": "vue-tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tanstack/vue-query": "5.108.7",
+    "vue": "3.5.47",
+    "vue-router": "5.7.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "axe-core": "4.14.1",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.3"
+  }
+}

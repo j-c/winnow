@@ -59,6 +59,7 @@ public sealed class TasteCheckRunner(
             await checks.AddAsync(check, CancellationToken.None);
             var run = new Run(check.Id, [.. rated.OrderByDescending(r => r.Rating.RatedAt)], current);
             _current = run;
+            events.Publish(new ItemChange(run.Id, ItemChangeKind.CheckProgress));
             _runs.Writer.TryWrite(run);
             return CheckStart.Started;
         }

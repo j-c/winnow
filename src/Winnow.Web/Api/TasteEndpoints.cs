@@ -3,7 +3,6 @@ using Winnow.Core.Abstractions;
 using Winnow.Core.Taste;
 using Winnow.Infrastructure.Processing;
 using Winnow.Web.Api.Contracts;
-using Winnow.Web.Rendering;
 
 namespace Winnow.Web.Api;
 
@@ -18,7 +17,6 @@ public static class TasteEndpoints
 
     public static IEndpointRouteBuilder MapTaste(this IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/taste/export", Export).ExcludeFromDescription();
 
         var taste = routes.MapGroup("/api/v1/taste");
         taste.WithTags("Taste");
@@ -71,14 +69,14 @@ public static class TasteEndpoints
             .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
             .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson);
 
-        taste.MapDelete("/ratings/{ratingId}", async (string ratingId, ITasteRepository repository, CancellationToken ct) =>
-                await repository.ForgetRatingAsync(ratingId, ct) ? Results.NoContent() : Problems.NotFound())
+        taste.MapDelete("/ratings/{ratingId}", async (string ratingId, RatingService ratings, CancellationToken ct) =>
+                await ratings.ForgetAsync(ratingId, ct) ? Results.NoContent() : Problems.NotFound())
             .WithName("forgetRating")
             .Produces(StatusCodes.Status204NoContent)
             .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
             .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson);
 
-        taste.MapGet("/check", async (CheckViewLoader loader, CancellationToken ct) => Results.Ok((await loader.LoadAsync(ct, alwaysPlan: true)).ToDto()))
+        taste.MapGet("/check", async (CheckViewLoader loader, CancellationToken ct) => Results.Ok((await loader.LoadAsync(ct)).ToDto()))
             .WithName("getCheck")
             .Produces<TasteCheckStatus>()
             .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson);
@@ -100,7 +98,7 @@ public static class TasteEndpoints
     private static async Task<IResult> StartCheckAsync(TasteCheckRunner runner, CheckViewLoader loader, CancellationToken ct) =>
         await runner.TryStartAsync(ct) switch
         {
-            CheckStart.Started => Results.Accepted("/api/v1/taste/check", (await loader.LoadAsync(ct, alwaysPlan: true)).ToDto()),
+            CheckStart.Started => Results.Accepted("/api/v1/taste/check", (await loader.LoadAsync(ct)).ToDto()),
             CheckStart.AlreadyRunning => Problems.CheckRunning(),
             _ => Problems.NothingRated(),
         };
@@ -160,7 +158,7 @@ public static class TasteEndpoints
         }
 
         var page = await loader.LoadAsync(before, pageSize, ct);
-        return Results.Ok(new Contracts.RatingPage([.. page.Ratings.Select(r => r.Rating.ToDto(r.Item, r.Answered))], page.NextCursor));
+        return Results.Ok(new Contracts.RatingPage([.. page.Ratings.Select(r => r.ToDto())], page.Total, page.NextCursor));
     }
 
     private static async Task<IResult> CorrectAsync(string ratingId, HttpContext context, RatingService ratings, ITasteRepository repository, CancellationToken ct)
@@ -179,5 +177,5 @@ public static class TasteEndpoints
     }
 
     private static async Task<Contracts.Rating?> FindAsync(string ratingId, ITasteRepository repository, CancellationToken ct) =>
-        (await repository.ListRatedAsync([ratingId], ct)).SingleOrDefault() is { } r ? r.Rating.ToDto(r.Item, r.Answered) : null;
+        (await repository.ListRatedAsync([ratingId], ct)).SingleOrDefault() is { } rated ? rated.ToDto() : null;
 }

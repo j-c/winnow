@@ -3,16 +3,71 @@ info:
   title: Winnow API
   version: 1.0.0
   description: |
-    HTTP API for Winnow (feature 001-youtube-gist). Same rules as the web UI (FR-024).
+    HTTP API for Winnow. The web interface uses nothing else, apart from the pages for
+    signing in and out.
 
     Authentication: when Auth:Mode is `forms` or `oidc`, every operation except
     `/healthz` requires a valid session cookie, and state-changing operations
-    (POST/DELETE) also require the antiforgery token in the `RequestVerificationToken`
-    header. Unauthenticated calls get 401 (never a redirect). In `none` mode no
-    session is needed.
+    (POST/PUT/DELETE) also require the antiforgery token in the `RequestVerificationToken`
+    header. `GET /api/v1/session` gives the token. A change that is refused with
+    `csrf_failed` can be sent again after reading it once more. Unauthenticated calls
+    get 401 (never a redirect). In `none` mode no session is needed.
+
+    There is no operation for signing in. A script for a protected copy uses the session of a
+    browser that is signed in: it sends the browser's cookie `winnow.session`, and with a change
+    also the antiforgery cookie that came with the token.
+
+    Answers under `/api` carry `Cache-Control: no-store`. Any other address under `/api`
+    is 404 `not_found`.
 servers:
   - url: https://winnow.example.com
 paths:
+  /api/v1/session:
+    get:
+      operationId: getSession
+      summary: Whether there is a session, and the token that changes need (004 FR-034)
+      responses:
+        '200':
+          description: The session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/events:
+    get:
+      operationId: followChanges
+      summary: What changes from now on, as server-sent events (004 FR-022)
+      description: |
+        Each event has a name and JSON data:
+
+        | Event | Data | When |
+        |---|---|---|
+        | `ready` | `Ready` | First. From here on no change is missed: read now what you want to follow |
+        | `item` | `ItemSummary` | An item is new, or its status, details, suggestion, rating or watched mark changed |
+        | `deleted` | `DeletedItem` | An item was deleted |
+        | `check` | `CheckProgress` | A check started, went on or ended. After null, read `GET /api/v1/taste/check` |
+        | `alive` | `{}` | Every `heartbeatSeconds` |
+
+        There is no snapshot, and nothing that happened before is sent. After a lost connection,
+        open the stream again and read again. When nothing arrived for two and a half times
+        `heartbeatSeconds`, treat the connection as lost. An `item` event says how the item is
+        now, so several quick changes may arrive as one state twice. A session that ends does not
+        close an open stream; the next one is refused.
+      responses:
+        '200':
+          description: The stream, which stays open
+          headers:
+            X-Accel-Buffering: { schema: { type: string, enum: ['no'] }, description: Asks proxies not to buffer it }
+          content:
+            text/event-stream:
+              schema:
+                description: The data of one event
+                anyOf:
+                  - $ref: '#/components/schemas/Ready'
+                  - $ref: '#/components/schemas/ItemSummary'
+                  - $ref: '#/components/schemas/DeletedItem'
+                  - $ref: '#/components/schemas/CheckProgress'
+        '401': { $ref: '#/components/responses/Problem' }
   /api/v1/items:
     post:
       operationId: submitItem
@@ -372,6 +427,29 @@ components:
             - not_finished         # 409: the item has no finished gist yet
             - check_running        # 409: a check of the owner's taste is running already
             - nothing_rated        # 409: there is nothing to check yet
+    Session:
+      type: object
+      required: [signedIn]
+      properties:
+        signedIn: { type: boolean, description: 'False on a copy without protection, where there is nothing to sign out of' }
+        csrfToken: { type: [string, 'null'], description: The value for the `RequestVerificationToken` header. Null without a session }
+    Ready:
+      type: object
+      required: [heartbeatSeconds, interfaceVersion]
+      properties:
+        heartbeatSeconds: { type: integer, minimum: 1 }
+        interfaceVersion: { type: string, description: Changes when the web interface was updated. Only to be compared; other clients can ignore it }
+    DeletedItem:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+    CheckProgress:
+      type: object
+      properties:
+        running:
+          description: Null when no check runs any more
+          oneOf: [ { $ref: '#/components/schemas/RunningCheck' }, { type: 'null' } ]
     Status:
       type: string
       enum: [queued, fetching_captions, summarising, done, failed]
@@ -465,6 +543,7 @@ components:
       required: [id, verdict]
       properties:
         id: { type: string }
+        itemId: { type: [string, 'null'], description: The gist it belongs to; null when that was deleted }
         title: { type: [string, 'null'] }
         verdict: { type: string, enum: [watch, skim, skip] }
     RateRequest:
@@ -483,8 +562,9 @@ components:
       enum: [gist_was_enough, needed_the_detail, not_my_interest, entertainment_only]
     RatingPage:
       type: object
-      required: [ratings]
+      required: [ratings, total]
       properties:
+        total: { type: integer, minimum: 0, description: How many ratings there are in all }
         ratings:
           type: array
           items: { $ref: '#/components/schemas/Rating' }
@@ -602,13 +682,14 @@ components:
         reason: { type: string }
     Rating:
       type: object
-      required: [id, videoUrl, contentKind, verdict, reasons, watched, ratedAt]
+      required: [id, videoUrl, tldr, contentKind, verdict, reasons, watched, ratedAt]
       properties:
         id: { type: string }
         itemId: { type: [string, 'null'], description: Null when the gist was deleted and only the rating kept }
         title: { type: [string, 'null'] }
         videoUrl: { type: string }
         maker: { type: [string, 'null'], description: The channel }
+        tldr: { type: string, description: 'The TL;DR of the rated gist, also when that was deleted' }
         contentKind: { type: string, enum: [video] }
         durationSeconds: { type: [integer, 'null'] }
         verdict: { type: string, enum: [watch, skim, skip] }

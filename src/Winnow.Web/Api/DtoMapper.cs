@@ -50,7 +50,7 @@ public static class DtoMapper
         var summary = item.ToSummary(suggestion, rating);
         return new ItemDetail(
             summary.Id, summary.Status, summary.Video, summary.Verdict, summary.CloseCall, summary.OwnersVerdict, summary.Watched, summary.Failure, summary.CreatedAt, summary.CompletedAt,
-            gist is null || item.Status != ItemStatus.Done ? null : gist.ToDto(item, transcript, suggestion, rating?.ToDto(item, answered), basis));
+            gist is null || item.Status != ItemStatus.Done ? null : gist.ToDto(item, transcript, suggestion, rating?.ToDto(item, gist, answered), basis));
     }
 
     public static Video ToVideo(this Item item)
@@ -69,15 +69,19 @@ public static class DtoMapper
         suggestion.Model,
         suggestion.CreatedAt,
         basis?.TasteChangedSince ?? false,
-        [.. (basis?.Considered ?? []).Select(r => new ConsideredRating(r.Rating.Id, r.Item.Title, r.Rating.Verdict.Wire()))],
+        [.. (basis?.Considered ?? []).Select(r => new ConsideredRating(r.Rating.Id, r.Item.RemovedAt is null ? r.Item.Id : null, r.Item.Title, r.Rating.Verdict.Wire()))],
         basis?.RemovedSince ?? 0);
 
-    public static Rating ToDto(this Core.Taste.Rating rating, Item item, Core.Taste.Suggestion? answered) => new(
+    public static Rating ToDto(this Core.Taste.RatedItem rated) => rated.Rating.ToDto(rated.Item, rated.Gist, rated.Answered);
+
+    /// <param name="answered">The suggestion that the rating answers, which may have been replaced since.</param>
+    public static Rating ToDto(this Core.Taste.Rating rating, Item item, Core.Gists.Gist gist, Core.Taste.Suggestion? answered) => new(
         rating.Id,
         item.RemovedAt is null ? item.Id : null,
         item.Title,
         YouTubeVideoId.FromValue(item.VideoId).WatchUrl(),
         item.ChannelName,
+        gist.Tldr,
         item.ContentKind,
         item.DurationSeconds,
         rating.Verdict.Wire(),
@@ -87,15 +91,17 @@ public static class DtoMapper
         answered is null ? null : new Suggested(answered.Verdict.Wire(), answered.Reason),
         rating.RatedAt);
 
-    public static TasteCheckStatus ToDto(this Rendering.TasteCheckView view) => new(
-        new CheckPlan(view.Plan!.Gists, view.Plan.MissingAdditions, view.Plan.ModelCalls),
-        view.Running is { } running ? new RunningCheck(running.StartedAt, running.Total, running.Done) : null,
+    public static TasteCheckStatus ToDto(this TasteCheckView view) => new(
+        new CheckPlan(view.Plan.Gists, view.Plan.MissingAdditions, view.Plan.ModelCalls),
+        view.Running?.ToRunning(),
         view.Unfinished is { } u
             ? new UnfinishedCheck(u.State == Core.Taste.TasteCheckState.Stopped ? "stopped" : "interrupted", u.StartedAt, u.EndedAt, u.Total, u.Done, u.InputTokens, u.OutputTokens)
             : null,
         view.Latest is { } latest ? ToOutcome(latest) : null);
 
-    private static CheckOutcome ToOutcome(Rendering.FinishedCheck latest) => new(
+    public static RunningCheck ToRunning(this Core.Taste.TasteCheck check) => new(check.StartedAt, check.Total, check.Done);
+
+    private static CheckOutcome ToOutcome(FinishedCheck latest) => new(
         latest.Check.EndedAt!.Value,
         latest.Check.Provider,
         latest.Check.Model,

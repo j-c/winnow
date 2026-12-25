@@ -11,7 +11,7 @@ using Winnow.TestSupport;
 
 namespace Winnow.Web.Tests.Stories.Taste;
 
-/// <summary>Spec 003 US4: read, correct, export and reset my taste.</summary>
+/// <summary>Spec 003 US4: read, correct, export and reset my taste. How the pages do it is tested in Winnow.E2E.Tests/Interface/US5_TasteTests.cs.</summary>
 public sealed class US4_TastePageTests : IDisposable
 {
     private readonly WinnowAppFactory _app = new();
@@ -29,19 +29,22 @@ public sealed class US4_TastePageTests : IDisposable
 
     private ITasteRepository Taste => _app.Services.GetRequiredService<ITasteRepository>();
 
-    private Task<string> TastePageAsync() => _browser.PageAsync("/taste", Ct);
+    private Task<Winnow.Web.Api.Contracts.Description> DescriptionAsync() => _browser.GetDescriptionAsync(Ct);
 
-    private Task<HttpResponseMessage> PostAsync(string path, params (string Name, string Value)[] fields) =>
-        _browser.PostFormAsync(path, fields.Select(f => new KeyValuePair<string, string>(f.Name, f.Value)), cancellationToken: Ct);
+    private Task<Winnow.Web.Api.Contracts.RatingPage> RatingsAsync() => _browser.GetRatingsAsync(Ct);
+
+    private Task<HttpResponseMessage> CorrectAsync(string ratingId, object body) => _browser.CallAsync(HttpMethod.Put, $"/taste/ratings/{ratingId}", body, Ct);
+
+    private Task<HttpResponseMessage> RemoveAsync(string ratingId) => _browser.CallAsync(HttpMethod.Delete, $"/taste/ratings/{ratingId}", cancellationToken: Ct);
 
     /// <summary>A rated item; each rating is a second later than the one before.</summary>
-    private async Task<(string ItemId, string RatingId)> RatedAsync(string video, string title, string verdict = "Skip", params (string, string)[] more)
+    private async Task<(string ItemId, string RatingId)> RatedAsync(string video, string title, string verdict = "skip", string[]? reasons = null, string? words = null, bool watched = false)
     {
         var id = await _app.SeedGistAsync(video, title, additions: [], cancellationToken: Ct);
-        await _browser.TapAsync($"/items/{id}/rating", Ct, [("verdict", verdict), .. more]);
-        if (more.Contains(("watched", "true")))
+        await _browser.RateAsync(id, verdict, Ct, reasons, words);
+        if (watched)
         {
-            await _browser.TapAsync($"/items/{id}/watched", Ct, ("watched", "true")); // on a gist it is a tap of its own
+            await _browser.SetWatchedAsync(id, true, Ct); // on a gist it is a tap of its own
         }
 
         _app.Time.Advance(TimeSpan.FromSeconds(1));
@@ -51,112 +54,91 @@ public sealed class US4_TastePageTests : IDisposable
     [Fact]
     public async Task US4_S1_A_new_copy_has_the_default_description_and_no_ratings()
     {
-        var page = await TastePageAsync();
+        var description = await DescriptionAsync();
+        var ratings = await RatingsAsync();
 
-        Assert.Contains(TasteText.Default, page.ReplaceLineEndings("\n"));
-        Assert.Contains("This is the description that comes with Winnow.", page);
-        Assert.Contains("None yet.", page);
-        Assert.DoesNotContain("/taste/description/reset", page);
-        Assert.DoesNotContain("/taste/ratings/clear", page);
-        Assert.Contains("<a href=\"/taste\">Taste</a>", await _browser.PageAsync("/", Ct));
+        Assert.Equal((TasteText.Default, true, false), (description.Text, description.IsDefault, description.DefaultChanged));
+        Assert.Equal((0, 0, null), (ratings.Ratings.Count, ratings.Total, ratings.NextCursor));
     }
 
     [Fact]
     public async Task US4_S2_What_I_save_is_used_by_the_next_verdict()
     {
-        var saved = await PostAsync("/taste/description", ("text", "Only <proofs> & {ideas}."));
+        var saved = await _browser.DescribeAsync("Only <proofs> & {ideas}.", Ct);
         var id = await _app.SeedGistAsync("aaaaaaaaaaa", additions: [], cancellationToken: Ct);
 
-        await _browser.TapAsync($"/items/{id}/suggestion", Ct);
+        await _browser.SuggestAgainAsync(id, Ct);
         await _app.WaitForItemAsync(id, i => i.SuggestionState == SuggestionState.Ready, Ct);
 
-        Assert.Equal((HttpStatusCode.Redirect, "/taste"), (saved.StatusCode, saved.Headers.Location!.OriginalString));
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         Assert.Contains("<taste>\nOnly <proofs> & {ideas}.\n</taste>", _app.Llm.Requests.Single().SystemPrompt);
-        var page = await TastePageAsync();
-        Assert.Contains("Only <proofs> & {ideas}.</textarea>", page);
-        Assert.DoesNotContain("This is the description that comes with Winnow.", page);
+        var description = await DescriptionAsync();
+        Assert.Equal(("Only <proofs> & {ideas}.", false), (description.Text, description.IsDefault));
     }
 
     [Fact]
     public async Task Of_two_saves_the_last_one_counts()
     {
-        await PostAsync("/taste/description", ("text", "First."));
-        await PostAsync("/taste/description", ("text", "Second."));
+        await _browser.DescribeAsync("First.", Ct);
+        await _browser.DescribeAsync("Second.", Ct);
 
-        var page = await TastePageAsync();
-
-        Assert.Contains("Second.</textarea>", page);
-        Assert.DoesNotContain("First.", page);
+        Assert.Equal("Second.", (await DescriptionAsync()).Text);
     }
 
     [Theory]
-    [InlineData("", "An empty description says nothing")]
-    [InlineData("  \r\n ", "An empty description says nothing")]
-    [InlineData(null, "That is too long")]
-    public async Task What_cannot_be_saved_stays_in_the_field_and_the_way_back_to_the_default_is_offered(string? text, string message)
+    [InlineData("")]
+    [InlineData("  \r\n ")]
+    [InlineData(null)]
+    public async Task What_cannot_be_saved_is_refused_and_the_last_text_stays(string? text)
     {
-        await PostAsync("/taste/description", ("text", "Mine."));
-        text ??= new string('x', 4001);
+        await _browser.DescribeAsync("Mine.", Ct);
 
-        var response = await PostAsync("/taste/description", ("text", text));
+        var response = await _browser.DescribeAsync(text ?? new string('x', 4001), Ct);
 
-        var page = await response.HtmlAsync(Ct);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains(message, page);
-        Assert.Contains("href=\"/taste/description/reset\"", page);
-        Assert.Contains($"{text.Trim()}</textarea>", page);
-        Assert.Contains("Mine.</textarea>", await TastePageAsync());
+        Assert.Equal((HttpStatusCode.BadRequest, "invalid_request"), (response.StatusCode, await response.ProblemCodeAsync(Ct)));
+        Assert.Equal("Mine.", (await DescriptionAsync()).Text);
     }
 
     [Fact]
-    public async Task US4_S3_A_reset_asks_first_and_leaves_the_ratings_alone()
+    public async Task US4_S3_A_reset_leaves_the_ratings_alone()
     {
         await RatedAsync("aaaaaaaaaaa", "Rated");
-        await PostAsync("/taste/description", ("text", "Mine."));
+        await _browser.DescribeAsync("Mine.", Ct);
+        Assert.Equal(TasteText.Default, (await DescriptionAsync()).DefaultText); // what a page shows when it asks
 
-        var question = await _browser.PageAsync("/taste/description/reset", Ct);
-        Assert.Contains("Go back to the default description?", question);
-        Assert.Contains(TasteText.Default[..60], question);
-        Assert.Contains("Mine.", await TastePageAsync());
+        await _browser.CallAsync(HttpMethod.Delete, "/taste/description", cancellationToken: Ct);
 
-        await PostAsync("/taste/description/reset");
-
-        var page = await TastePageAsync();
-        Assert.Contains("This is the description that comes with Winnow.", page);
-        Assert.DoesNotContain("Mine.", page);
-        Assert.Contains("Rated", page);
-        Assert.Single(await Taste.ListRatingIdsAsync(Ct));
+        var description = await DescriptionAsync();
+        Assert.Equal((TasteText.Default, true), (description.Text, description.IsDefault));
+        Assert.Equal("Rated", Assert.Single((await RatingsAsync()).Ratings).Title);
     }
 
     [Fact]
-    public async Task US4_S4_Forgetting_all_ratings_asks_first_and_leaves_the_description_and_the_library_alone()
+    public async Task US4_S4_Forgetting_all_ratings_leaves_the_description_and_the_library_alone()
     {
         var (kept, _) = await RatedAsync("aaaaaaaaaaa", "In the library");
         var (deleted, _) = await RatedAsync("bbbbbbbbbbb", "Deleted");
-        await PostAsync($"/items/{deleted}/delete");
-        await PostAsync("/taste/description", ("text", "Mine."));
+        await _browser.DeleteGistAsync(deleted, Ct);
+        await _browser.DescribeAsync("Mine.", Ct);
+        Assert.Equal(2, (await RatingsAsync()).Total); // what a page names when it asks
 
-        Assert.Contains("all 2 ratings", await _browser.PageAsync("/taste/ratings/clear", Ct));
-        Assert.Equal(2, (await Taste.ListRatingIdsAsync(Ct)).Count);
+        await _browser.CallAsync(HttpMethod.Delete, "/taste/ratings", cancellationToken: Ct);
 
-        await PostAsync("/taste/ratings/clear");
-
-        var page = await TastePageAsync();
-        Assert.Contains("None yet.", page);
-        Assert.Contains("Mine.", page);
-        Assert.Contains("Agree", await _browser.PageAsync($"/items/{kept}", Ct));
+        Assert.Equal(0, (await RatingsAsync()).Total);
+        Assert.Equal("Mine.", (await DescriptionAsync()).Text);
+        Assert.Null((await _browser.GetItemAsync(kept, Ct)).Gist!.Rating);
         Assert.Null(await _app.Services.GetRequiredService<IItemRepository>().GetTranscriptAsync(deleted, Ct));
     }
 
     [Fact]
     public async Task US4_S5_The_export_is_one_file_with_the_description_and_every_rating()
     {
-        var (inLibrary, first) = await RatedAsync("aaaaaaaaaaa", "In the library", "Watch", ("reasons", "NeededTheDetail"), ("words", "Größe & \"Maß\""), ("watched", "true"));
+        var (inLibrary, first) = await RatedAsync("aaaaaaaaaaa", "In the library", "watch", ["needed_the_detail"], "Größe & \"Maß\"", watched: true);
         var (deleted, second) = await RatedAsync("bbbbbbbbbbb", "Deleted");
-        await PostAsync($"/items/{deleted}/delete");
-        await PostAsync("/taste/description", ("text", "Mine."));
+        await _browser.DeleteGistAsync(deleted, Ct);
+        await _browser.DescribeAsync("Mine.", Ct);
 
-        var response = await _browser.GetAsync("/taste/export", Ct);
+        var response = await _browser.GetAsync("/api/v1/taste/export", Ct);
 
         Assert.Equal("application/json", response.Content.Headers.ContentType!.MediaType);
         Assert.Equal(("attachment", $"winnow-taste-{_app.Time.GetUtcNow():yyyy-MM-dd}.json"), (response.Content.Headers.ContentDisposition!.DispositionType, response.Content.Headers.ContentDisposition.FileName));
@@ -184,34 +166,29 @@ public sealed class US4_TastePageTests : IDisposable
             new TasteDescriptionService(p.GetRequiredService<ITasteRepository>(), p.GetRequiredService<TimeProvider>(), "A better default.")))));
         using var browser = updated.CreateClient();
 
-        Assert.Contains("A better default.</textarea>", await browser.PageAsync("/taste", Ct));
+        Assert.Equal("A better default.", (await browser.GetDescriptionAsync(Ct)).Text);
 
         var taste = updated.Services.GetRequiredService<ITasteRepository>();
         await taste.SaveDescriptionAsync(TasteDescription.Create("Mine.", TasteText.Default, app.Time.GetUtcNow()), Ct);
 
-        var page = await browser.PageAsync("/taste", Ct);
-        Assert.Contains("Mine.</textarea>", page);
-        Assert.Contains("has changed since you wrote yours", page);
-        Assert.Contains("A better default.</p>", page);
+        var description = await browser.GetDescriptionAsync(Ct);
+        Assert.Equal(("Mine.", true, "A better default."), (description.Text, description.DefaultChanged, description.DefaultText));
     }
 
     [Fact]
     public async Task Ratings_are_listed_newest_first_with_a_way_to_each_gist_and_what_had_been_suggested()
     {
-        var (first, _) = await RatedAsync("aaaaaaaaaaa", "The first", "Watch");
-        var (second, _) = await RatedAsync("bbbbbbbbbbb", "The second", "Skip", ("reasons", "NotMyInterest"), ("words", "Not for me."), ("watched", "true"));
-        await PostAsync($"/items/{first}/delete");
+        var (first, _) = await RatedAsync("aaaaaaaaaaa", "The first", "watch");
+        var (second, _) = await RatedAsync("bbbbbbbbbbb", "The second", "skip", ["not_my_interest"], "Not for me.", watched: true);
+        await _browser.DeleteGistAsync(first, Ct);
 
-        var page = await TastePageAsync();
+        var ratings = (await RatingsAsync()).Ratings;
 
-        Assert.InRange(page.IndexOf("The second", StringComparison.Ordinal), 1, page.IndexOf("The first", StringComparison.Ordinal));
-        Assert.Contains($"href=\"/items/{second}\">The second</a>", page);
-        Assert.Contains("href=\"https://www.youtube.com/watch?v=aaaaaaaaaaa\"", page);
-        Assert.Contains("gist deleted", page);
-        Assert.Contains("Winnow had suggested the same", page);
-        Assert.Contains("Winnow had suggested: Worth watching", page);
-        Assert.Contains("Not my interest · Watched", page);
-        Assert.Contains("Not for me.</q>", page);
+        Assert.Equal([("The second", second, "skip"), ("The first", null, "watch")], ratings.Select(r => (r.Title, r.ItemId, r.Verdict)));
+        Assert.Equal("https://www.youtube.com/watch?v=aaaaaaaaaaa", ratings[1].VideoUrl);
+        Assert.All(ratings, r => Assert.Equal("watch", r.Suggested!.Verdict));
+        Assert.Equal(["not_my_interest"], ratings[0].Reasons);
+        Assert.Equal((true, "Not for me."), (ratings[0].Watched, ratings[0].Words));
     }
 
     [Fact]
@@ -223,19 +200,18 @@ public sealed class US4_TastePageTests : IDisposable
         }
 
         var seen = new List<string>();
-        var page = await TastePageAsync();
+        var page = await RatingsAsync();
         var pages = 1;
         while (true)
         {
-            seen.AddRange(System.Text.RegularExpressions.Regex.Matches(page, "data-rating-id=\"(\\w+)\"").Select(m => m.Groups[1].Value));
-            var next = System.Text.RegularExpressions.Regex.Match(page, "hx-get=\"(/taste/ratings\\?cursor=[^\"]+)\"");
-            if (!next.Success)
+            seen.AddRange(page.Ratings.Select(r => r.Id));
+            if (page.NextCursor is null)
             {
                 break;
             }
 
             await Taste.ForgetRatingAsync(seen[^1], Ct); // the one that the cursor points at
-            page = await _browser.PageAsync(next.Groups[1].Value, Ct);
+            page = await _browser.GetRatingsAsync(Ct, page.NextCursor);
             pages++;
         }
 
@@ -243,27 +219,17 @@ public sealed class US4_TastePageTests : IDisposable
     }
 
     [Fact]
-    public async Task A_page_marker_that_Winnow_did_not_make_is_refused_and_none_leads_to_the_taste_page()
-    {
-        Assert.Equal(HttpStatusCode.BadRequest, (await _browser.GetAsync("/taste/ratings?cursor=nonsense", Ct)).StatusCode);
-        Assert.Equal("/taste", (await _browser.GetAsync("/taste/ratings", Ct)).Headers.Location!.OriginalString);
-        Assert.Equal("/taste", (await _browser.GetAsync("/taste/description", Ct)).Headers.Location!.OriginalString);
-    }
-
-    [Fact]
     public async Task The_rating_of_a_deleted_gist_can_be_corrected()
     {
-        var (id, rating) = await RatedAsync("aaaaaaaaaaa", "Deleted later", "Skip", ("words", "Old words"));
-        await PostAsync($"/items/{id}/delete");
+        var (id, rating) = await RatedAsync("aaaaaaaaaaa", "Deleted later", "skip", words: "Old words");
+        await _browser.DeleteGistAsync(id, Ct);
 
-        var form = await _browser.PageAsync($"/taste/ratings/{rating}", Ct);
-        Assert.Contains("Deleted later", form);
-        Assert.Contains("You deleted this gist and kept your rating.", form);
-        Assert.Contains("Old words</textarea>", form);
+        var kept = Assert.Single((await RatingsAsync()).Ratings);
+        Assert.Equal((rating, null, "Deleted later", "TL;DR of Deleted later.", "Old words"), (kept.Id, kept.ItemId, kept.Title, kept.Tldr, kept.Words));
 
-        var response = await PostAsync($"/taste/ratings/{rating}", ("verdict", "Watch"), ("reasons", "NeededTheDetail"), ("words", "New words"), ("watched", "true"));
+        var response = await CorrectAsync(rating, new { verdict = "watch", reasons = new[] { "needed_the_detail" }, words = "New words", watched = true });
 
-        Assert.Equal("/taste", response.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var rated = Assert.Single(await Taste.ListRatedAsync([rating], Ct));
         Assert.Equal((Verdict.Watch, "New words", true), (rated.Rating.Verdict, rated.Rating.Words, rated.Item.WatchedAt is not null));
         Assert.Equal([RatingReason.NeededTheDetail], rated.Rating.Reasons);
@@ -271,7 +237,7 @@ public sealed class US4_TastePageTests : IDisposable
         Assert.NotNull(rated.Item.RemovedAt);
 
         // Everything can be taken back, the watched mark too.
-        await PostAsync($"/taste/ratings/{rating}", ("verdict", "Watch"));
+        await CorrectAsync(rating, new { verdict = "watch", watched = false });
         rated = Assert.Single(await Taste.ListRatedAsync([rating], Ct));
         Assert.Equal((0, null, null), (rated.Rating.Reasons.Count, rated.Rating.Words, rated.Item.WatchedAt));
     }
@@ -281,27 +247,27 @@ public sealed class US4_TastePageTests : IDisposable
     {
         var (there, first) = await RatedAsync("aaaaaaaaaaa", "In the library");
         var (deleted, second) = await RatedAsync("bbbbbbbbbbb", "Deleted");
-        await PostAsync($"/items/{deleted}/delete");
+        await _browser.DeleteGistAsync(deleted, Ct);
 
-        Assert.Equal("/taste", (await PostAsync($"/taste/ratings/{first}?handler=Remove", ("verdict", "Skip"))).Headers.Location!.OriginalString);
-        await PostAsync($"/taste/ratings/{second}?handler=Remove", ("verdict", "Skip"));
+        Assert.Equal(HttpStatusCode.NoContent, (await RemoveAsync(first)).StatusCode);
+        await RemoveAsync(second);
 
         Assert.Empty(await Taste.ListRatingIdsAsync(Ct));
-        Assert.Equal(HttpStatusCode.OK, (await _browser.GetAsync($"/items/{there}", Ct)).StatusCode);
+        Assert.Equal(there, Assert.Single(await _browser.GetLibraryAsync(Ct)).Id);
         Assert.Null(await _app.Services.GetRequiredService<IItemRepository>().GetTranscriptAsync(deleted, Ct));
-        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync($"/taste/ratings/{second}?handler=Remove")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await RemoveAsync(second)).StatusCode);
     }
 
     [Fact]
     public async Task An_unknown_rating_is_404_and_a_nonsensical_correction_400()
     {
         var (_, rating) = await RatedAsync("aaaaaaaaaaa", "Rated");
-        const string unknown = "/taste/ratings/01JD0000000000000000000000";
+        const string unknown = "01JD0000000000000000000000";
 
-        Assert.Equal(HttpStatusCode.NotFound, (await _browser.GetAsync(unknown, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(unknown, ("verdict", "Skip"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync($"/taste/ratings/{rating}", ("verdict", "Maybe"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync($"/taste/ratings/{rating}")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync($"/taste/ratings/{rating}", ("verdict", "Skip"), ("words", new string('x', 1001)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _browser.GetAsync($"/api/v1/taste/ratings/{unknown}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CorrectAsync(unknown, new { verdict = "skip" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await CorrectAsync(rating, new { verdict = "maybe" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await CorrectAsync(rating, new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await CorrectAsync(rating, new { verdict = "skip", words = new string('x', 1001) })).StatusCode);
     }
 }

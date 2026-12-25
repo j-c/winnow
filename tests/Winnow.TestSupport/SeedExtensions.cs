@@ -41,6 +41,7 @@ public static class SeedExtensions
     /// straight into the database. Returns its ID.
     /// </summary>
     /// <param name="additions">Null makes a gist from before spec 003.</param>
+    /// <param name="fromBeforeTaste">The suggestion is one from before spec 003, which was made without what watching adds.</param>
     /// <param name="marks">Labels as the model gives them: K1 is the first key point, A1 the first addition.</param>
     public static async Task<string> SeedGistAsync(
         this WinnowAppFactory app,
@@ -53,6 +54,12 @@ public static class SeedExtensions
         string reason = "Because it is good.",
         bool closeCall = false,
         string[]? marks = null,
+        string? quote = "seeded sentence number 0",
+        IReadOnlyList<TimeRange>? missing = null,
+        string captionLanguage = "en",
+        TranscriptKind captionKind = TranscriptKind.Human,
+        int captionLines = 60,
+        bool fromBeforeTaste = false,
         CancellationToken cancellationToken = default)
     {
         var items = app.Services.GetRequiredService<IItemRepository>();
@@ -66,11 +73,11 @@ public static class SeedExtensions
         item.Complete(now, hasSuggestion: verdict is not null);
         await items.AddAsync(item, cancellationToken);
         await items.SaveTranscriptAsync(
-            Transcript.Create(item.Id, "en", TranscriptKind.Human, Enumerable.Range(0, 60).Select(i => new TranscriptSegment(i * 10, 10, $"seeded sentence number {i}"))), cancellationToken);
+            Transcript.Create(item.Id, captionLanguage, captionKind, Enumerable.Range(0, captionLines).Select(i => new TranscriptSegment(i * 10, 10, $"seeded sentence number {i}"))), cancellationToken);
         await items.SaveGistAsync(
             Gist.Create(
-                item.Id, "en", $"TL;DR of {title}.", "Seed readers.", [new("First point", 0, "seeded sentence number 0"), new("Second point", 200, null), new("Third point", 400, null)],
-                [], additions, "seed", "seed-model", now, 600),
+                item.Id, "en", $"TL;DR of {title}.", "Seed readers.", [new("First point", 0, quote), new("Second point", 200, null), new("Third point", 400, null)],
+                missing ?? [], additions, "seed", "seed-model", now, 600),
             cancellationToken);
         if (verdict is not null)
         {
@@ -82,8 +89,13 @@ public static class SeedExtensions
                 "seed",
                 "seed-model");
             var taste = TasteText.Create(TasteText.Default, isOwners: false, now);
-            await app.Services.GetRequiredService<ITasteRepository>()
-                .AddSuggestionAsync(Suggestion.Create(ids.NewId(), item.Id, draft, taste.Hash, [], now), taste, cancellationToken);
+            var suggestion = Suggestion.Create(ids.NewId(), item.Id, draft, taste.Hash, [], now);
+            if (fromBeforeTaste)
+            {
+                typeof(Suggestion).GetProperty(nameof(Suggestion.WithAdditions))!.SetValue(suggestion, false);
+            }
+
+            await app.Services.GetRequiredService<ITasteRepository>().AddSuggestionAsync(suggestion, taste, cancellationToken);
         }
 
         return item.Id;

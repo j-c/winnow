@@ -15,6 +15,9 @@ What a deployer can rely on. The registry is `ghcr.io/<owner>/<repository>`, in 
 - `sha-` and version tags never change. Pin one of them, or the digest (`@sha256:...`), which the registry itself guarantees.
 - Nothing is deleted automatically.
 
+What is inside: Winnow with its web interface as plain files (since spec 004), and `yt-dlp`. Node and npm are used only while the image is
+built and are not in it.
+
 Labels: `org.opencontainers.image.revision` (commit), `.source` (repository), `.created` (build time), `.version` (the commit, because the
 image exists before it gets a version), and `io.github.yt-dlp.version`.
 

@@ -66,6 +66,16 @@ check "generate-key prints a base64 key" bash -c "docker run --rm '$IMAGE' gener
 check "hash-password prints a hash" bash -c "printf 'pw\npw\n' | docker run --rm -i '$IMAGE' hash-password | grep -Eq '^AQAAAA'"
 check "the secret value is not in the container's environment" bash -c "! docker inspect -f '{{.Config.Env}}' $NAME | grep -q '$SENTINEL'"
 
+page="$(docker exec "$NAME" curl -fsS http://localhost:8080/ || true)"
+served() { docker exec "$NAME" curl -fsS -o /dev/null -w '%{content_type}' "http://localhost:8080$1"; }
+script="$(grep -oE '/assets/[^"]+\.js' <<< "$page" | head -n 1)"
+styles="$(grep -oE '/assets/[^"]+\.css' <<< "$page" | head -n 1)"
+check "the page of the web interface is served" grep -q '<div id="app">' <<< "$page"
+check "its script is served" test "$(served "$script")" = text/javascript
+check "its styles are served" test "$(served "$styles")" = text/css
+check "the image has the licences of the packages in the page" bash -c "docker exec $NAME grep -q 'MIT' /app/wwwroot/licenses.txt"
+check "Node is not in the image" bash -c "! docker exec $NAME sh -c 'command -v node'"
+
 label() { docker image inspect -f "{{index .Config.Labels \"$1\"}}" "$IMAGE"; }
 check "the image is for linux/amd64" test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$IMAGE")" = linux/amd64
 check "a label names the source commit" bash -c "[[ '$(label org.opencontainers.image.revision)' =~ ^[0-9a-f]{40}\$ ]]"

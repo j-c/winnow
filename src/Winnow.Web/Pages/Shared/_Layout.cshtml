@@ -1,36 +1,17 @@
-@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
-@{
-    var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
-}
+@* Only for the pages around signing in: they work without a session and without JavaScript. Everything else is the interface in ui/. *@
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="csrf-token" content="@csrf">
-  @* htmx connects new content only after this delay, which is meant for CSS transitions. Until then a tap or a change in it is lost. *@
-  <meta name="htmx-config" content='{"defaultSettleDelay": 0}'>
-  <title>@(ViewData["Title"] is string t ? $"{t} · Winnow" : "Winnow")</title>
-  <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
-  <script src="~/lib/htmx/htmx.min.js" defer></script>
-  <script src="~/lib/htmx/sse.min.js" defer></script>
+  <title>@ViewData["Title"] · Winnow</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/sign-in.css">
 </head>
-<body hx-ext="sse" hx-headers='{"RequestVerificationToken": "@csrf"}'>
-  <header class="site-header"><a class="brand" href="/">Winnow</a>
-    @if (ViewContext.RouteData.Values["page"] is string current && !current.StartsWith("/Account/", StringComparison.Ordinal))
-    {
-        <nav><a href="/taste">Taste</a></nav>
-    }
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        <form method="post" asp-page="/Account/Logout" class="signout"><button type="submit" class="link">Sign out</button></form>
-    }
-  </header>
-  <main class="site-main">@RenderBody()</main>
-  <script src="~/js/session.js" asp-append-version="true"></script>
-  <script src="~/js/opened.js" asp-append-version="true"></script>
-  <script src="~/js/typing.js" asp-append-version="true"></script>
-  @await RenderSectionAsync("Scripts", required: false)
+<body>
+  <header class="bar"><span class="brand">Winnow</span></header>
+  <main class="sign-in">@RenderBody()</main>
 </body>
 </html>

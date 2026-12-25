@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Winnow.TestSupport;
-using YamlDotNet.Serialization;
 
 namespace Winnow.Web.Tests.Api;
 
@@ -13,20 +12,8 @@ public sealed class OpenApiContractTests : IDisposable
     private static readonly string[] Methods = ["get", "post", "put", "delete", "patch"];
     private readonly WinnowAppFactory _app = new();
     private JsonElement? _generated;
-    private Dictionary<object, object>? _contract;
 
     public void Dispose() => _app.Dispose();
-
-    private Dictionary<object, object> Contract()
-    {
-        if (_contract is null)
-        {
-            var yaml = File.ReadAllText(Path.Combine(RepoPaths.Root, "specs", "001-youtube-gist", "contracts", "openapi.yaml"));
-            _contract = (Dictionary<object, object>)new DeserializerBuilder().Build().Deserialize<object>(yaml);
-        }
-
-        return _contract;
-    }
 
     private async Task<JsonElement> GeneratedAsync()
     {
@@ -40,37 +27,21 @@ public sealed class OpenApiContractTests : IDisposable
         return _generated.Value;
     }
 
-    private static Dictionary<object, object> Child(Dictionary<object, object> parent, string key) => (Dictionary<object, object>)parent[key];
-
-    private static IEnumerable<(string Path, string Method, Dictionary<object, object> Operation)> ContractOperations(Dictionary<object, object> contract)
-    {
-        foreach (var (path, item) in Child(contract, "paths"))
-        {
-            foreach (var (method, operation) in (Dictionary<object, object>)item)
-            {
-                if (Methods.Contains((string)method))
-                {
-                    yield return ((string)path, (string)method, (Dictionary<object, object>)operation);
-                }
-            }
-        }
-    }
-
     [Fact]
     public async Task Every_path_and_operation_of_the_contract_is_served_with_the_same_operation_id()
     {
         var generated = await GeneratedAsync();
 
-        foreach (var (path, method, operation) in ContractOperations(Contract()))
+        foreach (var operation in ApiContract.Operations)
         {
-            if (path == "/healthz")
+            if (operation.Path == "/healthz")
             {
                 continue; // a plain endpoint, covered by HealthTests
             }
 
-            Assert.True(generated.GetProperty("paths").TryGetProperty(path, out var pathItem), $"{path} is missing from the generated document.");
-            Assert.True(pathItem.TryGetProperty(method, out var generatedOperation), $"{method.ToUpperInvariant()} {path} is missing.");
-            Assert.Equal((string)operation["operationId"], generatedOperation.GetProperty("operationId").GetString());
+            Assert.True(generated.GetProperty("paths").TryGetProperty(operation.Path, out var pathItem), $"{operation.Path} is missing from the generated document.");
+            Assert.True(pathItem.TryGetProperty(operation.Method.ToLowerInvariant(), out var generatedOperation), $"{operation.Method} {operation.Path} is missing.");
+            Assert.Equal(operation.Id, generatedOperation.GetProperty("operationId").GetString());
         }
     }
 
@@ -78,13 +49,13 @@ public sealed class OpenApiContractTests : IDisposable
     public async Task The_generated_api_has_no_operations_the_contract_lacks()
     {
         var generated = await GeneratedAsync();
-        var expected = ContractOperations(Contract()).Select(o => $"{o.Method} {o.Path}").ToHashSet();
+        var expected = ApiContract.Operations.Select(o => $"{o.Method} {o.Path}").ToHashSet();
 
         foreach (var path in generated.GetProperty("paths").EnumerateObject().Where(p => p.Name.StartsWith("/api/", StringComparison.Ordinal)))
         {
             foreach (var operation in path.Value.EnumerateObject().Where(o => Methods.Contains(o.Name)))
             {
-                Assert.Contains($"{operation.Name} {path.Name}", expected);
+                Assert.Contains($"{operation.Name.ToUpperInvariant()} {path.Name}", expected);
             }
         }
     }
@@ -94,17 +65,17 @@ public sealed class OpenApiContractTests : IDisposable
     {
         var generated = await GeneratedAsync();
 
-        foreach (var (path, method, operation) in ContractOperations(Contract()))
+        foreach (var operation in ApiContract.Operations)
         {
-            if (path == "/healthz")
+            if (operation.Path == "/healthz")
             {
                 continue;
             }
 
-            var declared = generated.GetProperty("paths").GetProperty(path).GetProperty(method).GetProperty("responses").EnumerateObject().Select(r => r.Name).ToHashSet();
-            foreach (var code in Child(operation, "responses").Keys.Cast<string>())
+            var declared = generated.GetProperty("paths").GetProperty(operation.Path).GetProperty(operation.Method.ToLowerInvariant()).GetProperty("responses").EnumerateObject().Select(r => r.Name).ToHashSet();
+            foreach (var code in operation.StatusCodes)
             {
-                Assert.True(declared.Contains(code), $"{method.ToUpperInvariant()} {path} does not declare {code}.");
+                Assert.True(declared.Contains(code), $"{operation.Method} {operation.Path} does not declare {code}.");
             }
         }
     }
@@ -114,7 +85,7 @@ public sealed class OpenApiContractTests : IDisposable
     {
         var generated = await GeneratedAsync();
         var schemas = generated.GetProperty("components").GetProperty("schemas");
-        var contractSchemas = Child(Child(Contract(), "components"), "schemas");
+        var contractSchemas = ApiContract.Child(ApiContract.Child(ApiContract.Document, "components"), "schemas");
 
         foreach (var (name, definition) in contractSchemas)
         {
@@ -142,7 +113,7 @@ public sealed class OpenApiContractTests : IDisposable
 
         foreach (var name in new[] { "ItemSummary", "SubmitResult", "Failure", "Video", "KeyPoint", "Gist", "Transcript" })
         {
-            var required = Child(Child(Child(Contract(), "components"), "schemas"), name)["required"] is List<object> list ? list.Cast<string>() : [];
+            var required = ApiContract.Child(ApiContract.Child(ApiContract.Child(ApiContract.Document, "components"), "schemas"), name)["required"] is List<object> list ? list.Cast<string>() : [];
             var generatedRequired = schemas.GetProperty(name).TryGetProperty("required", out var r) ? r.EnumerateArray().Select(e => e.GetString()!).ToHashSet() : [];
             foreach (var property in required)
             {

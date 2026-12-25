@@ -32,7 +32,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-      - name: Check formatting, workflows and scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Check formatting, types, workflows and scripts
         run: scripts/lint.sh
 
   tests:
@@ -55,12 +59,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-      - name: Build
-        run: dotnet build Winnow.sln
-      - name: Install Chromium for the browser tests
-        run: pwsh tests/Winnow.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
       - name: Tests, coverage floor and report
-        run: scripts/run-tests.sh
+        run: scripts/run-tests.sh code
       - name: Keep the test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -68,7 +72,43 @@ jobs:
           name: test-results
           path: |
             TestResults/*.trx
+            TestResults/*.xml
             coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+  browsers:
+    name: Browser tests (${{ matrix.engine }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # what fails in one engine only is worth knowing
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      WINNOW_BROWSERS: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Build
+        run: dotnet build tests/Winnow.E2E.Tests
+      - name: Install the browser
+        run: pwsh tests/Winnow.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps "$WINNOW_BROWSERS"
+      - name: Browser tests and report
+        run: scripts/run-tests.sh browsers
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.engine }}
+          path: TestResults/*.trx
           if-no-files-found: ignore
           retention-days: 14
           overwrite: true
@@ -115,7 +155,7 @@ jobs:
   all:
     name: All checks passed
     if: always()
-    needs: [formatting, tests, secrets, image]
+    needs: [formatting, tests, browsers, secrets, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

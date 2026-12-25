@@ -24,7 +24,7 @@ logged. All example values are placeholders.
 | `Winnow:SecretsDirectory` | no | `/run/secrets` | Where secret files are read from (mainly for tests and local runs) |
 | `Winnow:LeaseMinutes` | no | `15` | How long a worker owns an item before another may take it over |
 | `Winnow:RatingLimit` | no | `30` | The most ratings a suggestion is given, 1 to 100. Beyond it: those of the same channel first, then those of videos between half and twice as long, then the newest |
-| `Winnow:EventHeartbeatSeconds` | no | `15` | Keep-alive comment interval on the `/events` stream |
+| `Winnow:EventHeartbeatSeconds` | no | `15` | How often the stream of live changes, `/api/v1/events`, sends a sign of life. A page that heard nothing for two and a half times as long connects again |
 
 ## Database
 

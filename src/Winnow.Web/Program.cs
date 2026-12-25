@@ -2,13 +2,13 @@ using Microsoft.Extensions.Options;
 using Winnow.Infrastructure;
 using Winnow.Infrastructure.Configuration;
 using Winnow.Infrastructure.Persistence;
+using Winnow.Web;
 using Winnow.Web.Api;
 using Winnow.Web.Auth;
 using Winnow.Web.Commands;
 using Winnow.Web.Configuration;
 using Winnow.Web.Events;
 using Winnow.Web.Network;
-using Winnow.Web.Rendering;
 
 if (CommandLine.IsCommand(args))
 {
@@ -40,18 +40,18 @@ if (startupErrors.Count > 0)
 
 builder.Services.AddWinnowAuth(auth, publicBaseUrl);
 builder.Services.AddWinnowAntiforgery();
-builder.Services.AddLoginRateLimiting();
+builder.Services.AddSingleton<LoginAttempts>();
 builder.Services.AddWinnowDataProtection(sessionKey, dataDirectory);
 builder.Services.AddWinnowPersistence(builder.Configuration);
 builder.Services.AddWinnowIntegrationOptions(builder.Configuration);
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddWinnowOpenApi();
+builder.Services.AddSingleton<InterfaceVersion>();
 builder.Services.AddWinnowProcessing();
-builder.Services.AddSingleton<FragmentRenderer>();
 builder.Services.AddSingleton<ItemViewLoader>();
-builder.Services.AddSingleton<LibraryPageLoader>();
 builder.Services.AddSingleton<RatingsPageLoader>();
 builder.Services.AddSingleton<CheckViewLoader>();
+builder.Services.AddSingleton<LiveEvents>();
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
@@ -65,18 +65,21 @@ if (auth.Mode == AuthModes.None)
 }
 
 app.UseWinnowForwardedHeaders(network);
+app.UseSecurityPolicy();
+app.UseApiAnswerHeaders();
 app.UseStatusCodePages();
-app.UseStaticFiles();
-app.UseRateLimiter();
+app.UseInterfaceFiles();
 app.UseWinnowAuth(auth);
 app.UseApiAntiforgery();
 app.MapHealth();
-app.MapEvents();
-app.MapItemFragments();
+app.MapSession();
+app.MapLiveEvents();
 app.MapItemsApi();
 app.MapTaste();
+app.MapUnknownApiAddresses();
 app.MapOpenApi("/openapi/v1.json");
 app.MapRazorPages();
+app.MapInterface();
 await app.RunAsync();
 return 0;
 

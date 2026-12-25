@@ -32,6 +32,9 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     };
 
     private static readonly Lock SecretsEnvironmentGate = new();
+    private static readonly Lazy<string> StandIn = new(MakeStandIn);
+    private static readonly string BuiltInterface = Path.Combine(RepoPaths.Root, "src", "Winnow.Web", "wwwroot");
+    private string? _webRoot;
     private System.Net.IPAddress? _remoteIp;
     private string _secretsDirectory = Path.Combine(Path.GetTempPath(), "winnow-no-secrets");
 
@@ -49,6 +52,12 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     {
         _settings["Winnow:DataDirectory"] = _dataDirectory;
     }
+
+    /// <summary>A script that only the stand-in for the interface has, with a hash in its name like the real one.</summary>
+    public const string StandInScript = "/assets/index-StandIn1.js";
+
+    /// <summary>Whether <c>scripts/build-ui.sh</c> has run. Only browser tests need it.</summary>
+    public static bool InterfaceIsBuilt => File.Exists(Path.Combine(BuiltInterface, "index.html"));
 
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero));
 
@@ -93,6 +102,13 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>Serves the real interface instead of a stand-in that has only its page and its styles.</summary>
+    public WinnowAppFactory WithBuiltInterface()
+    {
+        _webRoot = BuiltInterface;
+        return this;
+    }
+
     public WinnowAppFactory WithoutSetting(string key)
     {
         _settings.Remove(key);
@@ -102,6 +118,7 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseWebRoot(_webRoot ?? StandIn.Value);
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(_settings));
         builder.ConfigureServices(services =>
         {
@@ -127,6 +144,23 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
                 services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new RemoteIpStartupFilter(_remoteIp));
             }
         });
+    }
+
+    /// <summary>The page and the styles from <c>ui/</c> as they are written, and a script that does nothing.</summary>
+    private static string MakeStandIn()
+    {
+        var source = Path.Combine(RepoPaths.Root, "ui");
+        var folder = Path.Combine(AppContext.BaseDirectory, "stand-in-interface");
+        Directory.CreateDirectory(Path.Combine(folder, "assets"));
+        Directory.CreateDirectory(Path.Combine(folder, "css"));
+        File.Copy(Path.Combine(source, "index.html"), Path.Combine(folder, "index.html"), overwrite: true);
+        File.WriteAllText(Path.Combine(folder, StandInScript.TrimStart('/')), "// Stands in for the interface.\n");
+        foreach (var style in Directory.GetFiles(Path.Combine(source, "public", "css")))
+        {
+            File.Copy(style, Path.Combine(folder, "css", Path.GetFileName(style)), overwrite: true);
+        }
+
+        return folder;
     }
 
     protected override IHost CreateHost(IHostBuilder builder)

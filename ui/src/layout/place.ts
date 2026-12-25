@@ -1,0 +1,196 @@
+import { inject, type InjectionKey, onBeforeUnmount, onMounted, provide, type ShallowRef } from 'vue'
+import { layout } from './layout'
+
+/*
+ * Winnow owns every scroll position itself, and this is the only place that sets one (research R9). Browsers lose it when a page that
+ * scrolls becomes a column that scrolls, and only some keep it when something changes above.
+ */
+
+/** What scrolls, seen from its upper edge. Blocks stand under each other. */
+export interface View<Block> {
+    /** What the heights of the blocks depend on; null while none of it is on the screen. */
+    readonly shape: string | null
+    readonly scrolledTo: number
+    scrollTo(position: number): void
+    blocks(): ArrayLike<Block>
+    /** Null when it is not there any more. */
+    box(block: Block): { top: number; bottom: number } | null
+    /** The field that is being typed in, when it can be seen. */
+    readonly field: Block | null
+}
+
+/** The number of the first block that ends below the edge. */
+export function firstBelow(count: number, bottomOf: (n: number) => number, edge: number): number {
+    let [from, to] = [0, count]
+    while (from < to) {
+        const middle = (from + to) >> 1
+        if (bottomOf(middle) > edge) to = middle
+        else from = middle + 1
+    }
+    return from
+}
+
+type Settle = (step: () => boolean) => Promise<void>
+
+/**
+ * Does something in each frame until it had nothing to do twice in a row. Browsers go on moving things for some frames after a change:
+ * what is outside the screen gets its real height only when it comes near.
+ */
+const settle: Settle = (step) =>
+    new Promise((resolve) => {
+        const next = (calm: number, left: number) => {
+            const isCalm = step()
+            if ((isCalm && calm >= 1) || left === 0) return resolve()
+            requestAnimationFrame(() => next(isCalm ? calm + 1 : 0, left - 1))
+        }
+        next(0, 20)
+    })
+
+/** Knows which block is being read, and keeps it where it is. */
+export class Place<Block> {
+    /** `block` is null at the top, where one sees what comes in. */
+    #mark: { block: Block | null; offset: number; scrolledTo: number } = { block: null, offset: 0, scrolledTo: 0 }
+    /** The shape that the mark was made in. Until the place is found again in a new one, scrolling is not the owner's. */
+    #shape: string | null = null
+    #turn = 0
+
+    constructor(
+        private readonly view: View<Block>,
+        private readonly settled: Settle = settle,
+    ) {}
+
+    /** The block that is being read; null at the top. */
+    get current(): Block | null {
+        return this.#mark.block
+    }
+
+    scrolled(): void {
+        if (this.view.shape !== null && this.view.shape === this.#shape) this.#remember()
+    }
+
+    /** Something in it got another height, or all of it another shape. In a new shape it takes some frames until the place is found. */
+    resized(): void {
+        if (this.view.shape === null) this.#shape = null
+        else if (this.view.shape !== this.#shape) void this.#find()
+        else if (this.#mark.block !== null) this.#putBack()
+    }
+
+    /** Brings a block to this distance from the edge, or as near as possible. */
+    async goTo(block: Block, offset: number): Promise<void> {
+        this.#mark = { block, offset, scrolledTo: this.view.scrolledTo }
+        this.#shape = null
+        await this.#find()
+    }
+
+    async #find(): Promise<void> {
+        const turn = ++this.#turn
+        // The top does not depend on any height. Holding it for some frames would undo what the owner already scrolls.
+        if (this.#mark.block === null) this.#putBack()
+        else await this.settled(() => turn !== this.#turn || this.view.shape === null || this.#putBack())
+        if (turn === this.#turn) this.#shape = this.view.shape
+    }
+
+    #remember(): void {
+        const { view } = this
+        const blocks = view.blocks()
+        const first = blocks.length > 0 ? view.box(blocks[0]!) : null
+        const isAtTop = first === null || first.top >= 0
+        const block =
+            view.field ??
+            (isAtTop ? null : (blocks[firstBelow(blocks.length, (n) => view.box(blocks[n]!)!.bottom, 0)] ?? null))
+        this.#mark = {
+            block,
+            offset: block === null ? 0 : view.box(block)!.top,
+            scrolledTo: view.scrolledTo,
+        }
+    }
+
+    /** Whether there was nothing to do. */
+    #putBack(): boolean {
+        const { block, offset, scrolledTo } = this.#mark
+        const box = block === null ? null : this.view.box(block)
+        const before = this.view.scrolledTo
+        const to = box === null ? scrolledTo : before + box.top - offset
+        if (Math.abs(to - before) < 1) return true
+        this.view.scrollTo(to)
+        return Math.abs(this.view.scrolledTo - before) < 1 // at the end it goes no further
+    }
+}
+
+/** The page on a phone, and elsewhere the column or dialog that `root` is in. */
+class ElementView implements View<Element> {
+    constructor(
+        private readonly root: Readonly<ShallowRef<HTMLElement | null>>,
+        private readonly selector: string,
+    ) {}
+
+    get scroller(): Element {
+        return (layout.value !== 'phone' && this.root.value?.closest('[data-scrolls]')) || document.scrollingElement!
+    }
+    get #edge(): number {
+        const { scroller } = this
+        const upper = scroller === document.scrollingElement ? document.querySelector('.bar') : null
+        return upper === null ? scroller.getBoundingClientRect().top : upper.getBoundingClientRect().bottom
+    }
+    get shape(): string | null {
+        const width = this.root.value?.clientWidth ?? 0
+        return width === 0 ? null : `${layout.value} ${width}`
+    }
+    get scrolledTo(): number {
+        return this.scroller.scrollTop
+    }
+    scrollTo(position: number): void {
+        this.scroller.scrollTop = position
+    }
+    blocks(): ArrayLike<Element> {
+        return this.root.value?.querySelectorAll(this.selector) ?? []
+    }
+    box(block: Element) {
+        if (!block.isConnected || !this.root.value?.contains(block)) return null
+        const { top, bottom } = block.getBoundingClientRect()
+        return { top: top - this.#edge, bottom: bottom - this.#edge }
+    }
+    get field(): Element | null {
+        const field = document.activeElement
+        if (!field?.matches('textarea') || !this.root.value?.contains(field)) return null
+        const { top, bottom } = field.getBoundingClientRect()
+        return bottom > this.#edge && top < innerHeight ? field : null
+    }
+    /** Where a block stands that is in the middle of what can be seen. */
+    middleFor(block: Element): number {
+        const end = Math.min(innerHeight, this.scroller.getBoundingClientRect().bottom)
+        const height = (this.scroller === document.scrollingElement ? innerHeight : end) - this.#edge
+        return Math.max(0, (height - block.getBoundingClientRect().height) / 2)
+    }
+}
+
+export type KeptPlace = { goTo: (block: Element) => Promise<void>; current: () => Element | null }
+const key: InjectionKey<KeptPlace> = Symbol('place')
+
+/**
+ * Keeps the place in `root`, from the top on: when something changes above, when the layout changes, and after it was hidden. The parts in
+ * it can go to one of their blocks with `usePlace`.
+ * @param blocks Selector for what can be read at the edge, from top to bottom and not inside each other.
+ */
+export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks: string): KeptPlace {
+    const view = new ElementView(root, blocks)
+    const place = new Place<Element>(view)
+    const onScroll = (event: Event) => {
+        if (event.target === view.scroller || event.target === document) place.scrolled()
+    }
+    const observer = new ResizeObserver(() => place.resized())
+    onMounted(() => {
+        // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.
+        document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+        observer.observe(root.value!)
+    })
+    onBeforeUnmount(() => {
+        document.removeEventListener('scroll', onScroll, { capture: true })
+        observer.disconnect()
+    })
+    const kept = { goTo: (block: Element) => place.goTo(block, view.middleFor(block)), current: () => place.current }
+    provide(key, kept)
+    return kept
+}
+
+export const usePlace = (): KeptPlace => inject(key)!

@@ -20,7 +20,7 @@ All example values are placeholders.
 | `Winnow:MinimumSpokenWords` | no | `20` | Fewer spoken words than this (sound tags like `[Music]` don't count) fails the item as `insufficient_speech` |
 | `Winnow:SecretsDirectory` | no | `/run/secrets` | Where secret files are read from (mainly for tests and local runs) |
 | `Winnow:LeaseMinutes` | no | `15` | How long a worker owns an item before another may take it over |
-| `Winnow:EventHeartbeatSeconds` | no | `15` | Keep-alive comment interval on the `/events` stream (research R8) |
+| `Winnow:EventHeartbeatSeconds` | no | `15` | Interval of the `alive` events on `/api/v1/events` (research R8, changed by [spec 004](../../004-interface-rearchitecture/contracts/api.md)) |
 
 ## Database (FR-037a, research R7)
 
