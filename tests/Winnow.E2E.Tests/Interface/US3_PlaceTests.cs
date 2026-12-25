@@ -126,6 +126,39 @@ public sealed class US3_PlaceTests : InterfaceTest
     }
 
     [Theory]
+    [EveryEngine(true)]
+    [EveryEngine(false)]
+    public async Task US3_S4_The_field_that_is_typed_in_can_be_seen_in_a_lower_window_too(string engine, bool hasScrolled)
+    {
+        const int Lower = 600; // anything lower would be a phone
+        var id = await SeedLongGistAsync();
+        await Api.RateAsync(id, "watch", Ct);
+        var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
+        await Expect(Words(page)).ToBeVisibleAsync();
+        if (hasScrolled)
+        {
+            await page.SetViewportSizeAsync(700, Lower + 50); // narrower, so that the field is further down
+            await page.WaitForFunctionAsync("() => document.documentElement.dataset.layout === 'phone'");
+            await Words(page).EvaluateAsync("e => e.scrollIntoView({ block: 'end' })");
+            Assert.True(await page.EvaluateAsync<bool>("() => document.scrollingElement.scrollTop > 0"), "The gist was not scrolled.");
+        }
+
+        await Words(page).ClickAsync();
+        await Words(page).PressSequentiallyAsync("Half a thought");
+        var end = await Words(page).EvaluateAsync<double>("e => e.getBoundingClientRect().bottom");
+        Assert.True(end > Lower, $"The field ends at {end} px and would be seen anyway.");
+
+        foreach (var (width, layout) in ThroughAllLayouts)
+        {
+            await page.SetViewportSizeAsync(width, Lower);
+            await page.WaitForFunctionAsync("layout => document.documentElement.dataset.layout === layout", layout);
+            await Expect(Words(page)).ToBeInViewportAsync(new() { Ratio = 0.9f });
+            await Expect(Words(page)).ToBeFocusedAsync();
+            await Expect(Words(page)).ToHaveValueAsync("Half a thought");
+        }
+    }
+
+    [Theory]
     [EveryEngine]
     public async Task US3_S4_The_line_read_in_the_transcript_on_a_narrow_window_is_there_in_its_column(string engine)
     {

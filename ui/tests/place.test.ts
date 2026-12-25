@@ -5,6 +5,7 @@ import { firstBelow, Place, type View } from '../src/layout/place'
 class Column implements View<string> {
     shape: string | null = 'wide'
     scroller: unknown = 'the column'
+    height = 100
     scrolledTo = 0
     field: string | null = null
     constructor(public heights: [name: string, height: number][]) {}
@@ -18,11 +19,11 @@ class Column implements View<string> {
         }
         return null
     }
-    get height() {
+    get length() {
         return this.heights.reduce((sum, [, height]) => sum + height, 0)
     }
     scrollTo(to: number) {
-        this.scrolledTo = Math.max(0, Math.min(to, this.height - 100))
+        this.scrolledTo = Math.max(0, Math.min(to, this.length - this.height))
     }
 }
 
@@ -126,7 +127,7 @@ describe('while something is read', () => {
     })
 
     it('it stays at the end when that comes nearer', async () => {
-        await scroll(column.height) // 200 into e
+        await scroll(column.length) // 200 into e
         const { top } = column.box('e')!
 
         column.heights[1] = ['b', 20]
@@ -238,6 +239,41 @@ describe('scrolling away from the top is not undone', () => {
     })
 })
 
+describe('the field that is typed in, when the window gets lower with another shape', () => {
+    beforeEach(async () => {
+        column.heights.splice(3, 0, ['field', 20])
+        await scroll(135) // the field is 75 below the edge
+        column.field = 'field'
+        place.scrolled()
+    })
+
+    it('can still be seen', async () => {
+        await change(() => {
+            column.shape = 'narrow'
+            column.height = 60
+            column.field = null // it is below the window
+        })
+
+        expect(column.box('field')).toEqual({ top: 40, bottom: 60 })
+    })
+
+    it('stays where it was when it fits', async () => {
+        await change(() => {
+            column.shape = 'narrow'
+            column.height = 98
+        })
+
+        expect(column.box('field')!.top).toBe(75)
+    })
+
+    it('a live update does not move it, even if only a part can be seen', async () => {
+        await scroll(120) // 90 below the edge, 10 of 20 can be seen
+        await change(() => (column.heights[0] = ['a', 90]))
+
+        expect(column.box('field')!.top).toBe(90)
+    })
+})
+
 it('goes to a block, and as near as it can at the end', async () => {
     await place.goTo('d', 20)
     expect(column.box('d')!.top).toBe(20)
@@ -246,7 +282,7 @@ it('goes to a block, and as near as it can at the end', async () => {
 
     column.heights.push(['last', 30])
     await place.goTo('last', 20)
-    expect(column.scrolledTo).toBe(column.height - 100)
+    expect(column.scrolledTo).toBe(column.length - column.height)
 })
 
 it('starts at the top, wherever the browser was before', async () => {

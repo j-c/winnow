@@ -12,6 +12,8 @@ export interface View<Block> {
     readonly shape: string | null
     /** What it scrolls in at the moment, to tell one from another. */
     readonly scroller: unknown
+    /** How much of it can be seen at once. */
+    readonly height: number
     readonly scrolledTo: number
     scrollTo(position: number): void
     blocks(): ArrayLike<Block>
@@ -51,10 +53,12 @@ const settle: Settle = (step) =>
         next(0, 20)
     })
 
+type Mark<Block> = { block: Block | null; isField: boolean; offset: number; scrolledTo: number }
+
 /** Knows which block is being read, and keeps it where it is. */
 export class Place<Block> {
     /** `block` is null at the top, where one sees what comes in. */
-    #mark: { block: Block | null; offset: number; scrolledTo: number } = { block: null, offset: 0, scrolledTo: 0 }
+    #mark: Mark<Block> = { block: null, isField: false, offset: 0, scrolledTo: 0 }
     /** The shape that the mark was made in. Until the place is found again in a new one, scrolling is not the owner's. */
     #shape: string | null = null
     #scroller: unknown = null
@@ -88,7 +92,7 @@ export class Place<Block> {
 
     /** Brings a block to this distance from the edge, or as near as possible. */
     async goTo(block: Block, offset: number): Promise<void> {
-        this.#mark = { block, offset, scrolledTo: this.view.scrolledTo }
+        this.#mark = { block, isField: false, offset, scrolledTo: this.view.scrolledTo }
         this.#shape = null
         await this.#find()
     }
@@ -96,7 +100,9 @@ export class Place<Block> {
     async #find(): Promise<void> {
         const turn = ++this.#turn
         if (this.#mark.block !== null) {
-            await this.settled(() => turn !== this.#turn || this.view.shape === null || this.#putBack())
+            await this.settled(
+                () => turn !== this.#turn || this.view.shape === null || this.#putBack(this.#offsetInSight()),
+            )
             if (turn !== this.#turn) return
             if (this.view.shape !== null) this.#stay()
         } else if (this.#shape !== null && this.view.scroller === this.#scroller) {
@@ -114,7 +120,15 @@ export class Place<Block> {
     #stay(): void {
         const { block, offset } = this.#mark
         const box = block === null ? null : this.view.box(block)
-        if (box !== null) this.#mark = { block, offset: near(box.top, offset), scrolledTo: this.view.scrolledTo }
+        if (box === null) return
+        this.#mark = { ...this.#mark, offset: near(box.top, offset), scrolledTo: this.view.scrolledTo }
+    }
+
+    /** What is read is at the edge, but the field that is typed in may be further down than a lower window reaches. */
+    #offsetInSight(): number {
+        const { block, isField, offset } = this.#mark
+        const box = isField ? this.view.box(block!) : null
+        return box === null ? offset : Math.min(offset, Math.max(0, this.view.height - (box.bottom - box.top)))
     }
 
     /**
@@ -140,12 +154,12 @@ export class Place<Block> {
         const before = this.#mark
         const top = block === null ? 0 : view.box(block)!.top
         const offset = block === before.block ? near(top, before.offset - (view.scrolledTo - before.scrolledTo)) : top
-        this.#mark = { block, offset, scrolledTo: view.scrolledTo }
+        this.#mark = { block, isField: block !== null && block === view.field, offset, scrolledTo: view.scrolledTo }
     }
 
     /** Whether there was nothing to do. */
-    #putBack(): boolean {
-        const { block, offset, scrolledTo } = this.#mark
+    #putBack(offset = this.#mark.offset): boolean {
+        const { block, scrolledTo } = this.#mark
         const box = block === null ? null : this.view.box(block)
         const before = this.view.scrolledTo
         const to = box === null ? scrolledTo : before + box.top - offset
@@ -169,6 +183,11 @@ class ElementView implements View<Element> {
         const { scroller } = this
         const upper = scroller === document.scrollingElement ? document.querySelector('.bar') : null
         return upper === null ? scroller.getBoundingClientRect().top : upper.getBoundingClientRect().bottom
+    }
+    get height(): number {
+        const { scroller } = this
+        const end = scroller === document.scrollingElement ? innerHeight : scroller.getBoundingClientRect().bottom
+        return Math.min(innerHeight, end) - this.#edge
     }
     get shape(): string | null {
         const width = this.root.value?.clientWidth ?? 0
@@ -196,9 +215,7 @@ class ElementView implements View<Element> {
     }
     /** Where a block stands that is in the middle of what can be seen. */
     middleFor(block: Element): number {
-        const end = Math.min(innerHeight, this.scroller.getBoundingClientRect().bottom)
-        const height = (this.scroller === document.scrollingElement ? innerHeight : end) - this.#edge
-        return Math.max(0, (height - block.getBoundingClientRect().height) / 2)
+        return Math.max(0, (this.height - block.getBoundingClientRect().height) / 2)
     }
 }
 
@@ -222,6 +239,8 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
         // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.
         document.addEventListener('scroll', onScroll, { capture: true, passive: true })
         observer.observe(root.value!)
+        // Whoever begins or ends to type may not have scrolled.
+        for (const name of ['focusin', 'focusout']) root.value!.addEventListener(name, () => place.scrolled())
     })
     onBeforeUnmount(() => {
         document.removeEventListener('scroll', onScroll, { capture: true })
