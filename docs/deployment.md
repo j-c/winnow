@@ -196,7 +196,7 @@ At startup the log names the `yt-dlp` version and where the session key came fro
 `Llm__Tasks__gist__MaxOutputTokens`, raise it to at least `4000` or remove it. Gists you have keep their suggestion. "Suggest again" on one of
 them first reads its captions once more to see what watching adds, which takes about as long as a new gist.
 
-**From v0.2.1 to a later version:** the web interface is new, with the same functions. The database does not change, so the older image still runs
+**From v0.2.1 to v0.3.0 or later:** the web interface is new, with the same functions. The database does not change, so the older image still runs
 on it. What is different:
 
 - The browser needs JavaScript. Any current Chrome, Edge, Firefox or Safari works.
