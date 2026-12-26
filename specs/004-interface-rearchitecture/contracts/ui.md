@@ -10,7 +10,7 @@ Replaces the page contracts of [spec 001](../../001-youtube-gist/contracts/ui-ro
 | `/` | Library; from 768 px the full list and an invitation | All four |
 | `/items/{id}` | A gist, or its status or failure | All four |
 | `/items/{id}#t{seconds}` | The same, with the transcript at that line. The form is today's, so old links keep working | All four |
-| `/taste` | Description, ratings, export, resets, way to the check | One column |
+| `/settings` | Your taste: description, ratings, export, resets, way to the check. Until v0.3.1 this was `/taste` | One column |
 | `/taste/ratings/{ratingId}` | One rating | One column |
 | `/taste/check` | The check | One column |
 | anything else | "There is no such page", with a link to the library | One column |
@@ -33,7 +33,7 @@ that Winnow needs it.
 
 | Part | Phone | Tablet | Laptop and desktop | 21:9 |
 |---|---|---|---|---|
-| Bar at the top | Way back or name, Taste, Sign out | The same, and the link field | As tablet | As tablet |
+| Bar at the top | Way back or name, Settings as a gear, Sign out | Name, the link field in the middle, Settings, Sign out | As tablet | As tablet |
 | Link field | Top of the library | In the bar | In the bar | In the bar |
 | List | The library page | Strip of pictures, 72 px; opens as a dialog over the page | 320 px | 360 px |
 | Gist | One column, at most reading width | Left of two equal columns | Middle | At most 760 px |
@@ -42,6 +42,9 @@ that Winnow needs it.
 
 - Order in the document, and so for Tab and screen readers: link past the list, bar, list, gist, video's place, transcript.
 - The link field is in the bar on the library and on gists, and not on the pages with one column.
+- The link field is one field: the sign for a link, the link, and the button "Get gist" inside its edge.
+- A row of the list has the title over its whole width, the channel and length, and in its last line the verdict and the button for deleting.
+  A pill alone is the suggestion, which only screen readers are told in words; the owner's own verdict has "You:" before it.
 - The video's place has the shape 16:9 from the start. Its picture is never wider than the picture itself is.
 - Beside columns the page itself does not scroll. The columns fill what the bar, and a message at the bottom, leave of the window.
 - On a phone held sideways only the bar stays on the screen, and it takes at most a third of the height.
@@ -50,13 +53,27 @@ that Winnow needs it.
 
 1. Title; channel with its link, length; on a phone the picture with "Watch on YouTube"
 2. TL;DR
-3. Suggestion: "You: …" after a rating; "Suggestion:" with **Watch**, **Skim** or **Skip**; "Close call"; the reason; "Best for …"; the rating
+3. Suggestion: **Watch**, **Skim** or **Skip**; "Close call"; a chevron; "Best for …"; and when it is open, the reason and the rating
 4. Key points: time, text, quote, "worth jumping to", way into the transcript
 5. What watching adds: the same shape; "filler" as a word and in muted text; "Watching adds nothing beyond this gist."; left out if never made
 6. Notes on missing parts, automatic captions and another language
 7. What this suggestion was based on (closed), with "Suggest again" beside it; then model, provider and language of the gist
 8. Transcript, on a phone
 9. Delete
+
+**The suggestion is short at first:** one verdict, the owner's or else Winnow's, and "Best for …". A pill has no word before it; only screen
+readers are told whose it is. "Close call" belongs to Winnow's verdict and goes with it. A chevron ("Why, or change the verdict", or "Choose a
+verdict" when there is none) at the end of that line, or a tap anywhere on the line, opens the rest below. It is closed again on the next gist.
+
+- The reason. When the owner's verdict is another one, it begins with "Winnow suggests Skip:".
+- **Watch**, **Skim** and **Skip**. Selected is the owner's verdict, or else Winnow's. Pressing the one that Winnow has selected is to agree.
+- With a rating, the four ready-made reasons, and "Clear (back to Skip)": it removes the rating, and Winnow's verdict is selected again. The
+  watched mark belongs to the video and stays.
+- Every tap is saved at once; there is no Save. The line of the verdict says "Saving…", and "Saved" for some seconds once the server has taken it.
+- There is no field for the owner's own words, and no button for the watched mark. A tap leaves both as they are.
+
+The page of one rating (`/taste/ratings/{ratingId}`) has the same buttons, saved in the same way, with "Saved" beside its heading. Instead of
+"Clear" it has "Remove this rating", which asks first. Words that a rating already has are shown in the list of ratings.
 
 The words for a verdict are the same everywhere. "Worth watching", "Worth skimming" and "Safe to skip" are no longer used.
 
@@ -72,7 +89,8 @@ The words for a verdict are the same everywhere. "Worth watching", "Worth skimmi
 | Item | gone | "This gist was deleted", with a link to the library |
 | Suggestion | being made again | The old one, with "Making a new suggestion…" |
 | Suggestion | failed | "Winnow could not make a suggestion" or "… a new suggestion", with "Try again" |
-| Rating, watched mark | being saved, not saved | "Saving…"; "Not saved", with "Try again". The button goes back to what is saved |
+| Rating | being saved, saved, not saved | "Saving…"; "Saved" for some seconds; "Not saved", with "Try again". The button goes back to what is saved |
+| Watched mark | not saved | "Not saved", with "Try again", at the suggestion |
 | Text field | see [data model](../data-model.md#draft) | "Not saved yet", "Saving…", "Saved", "Not saved" |
 | Page | connection lost for more than 5 s | "No connection. Trying again…" in the bar |
 | Page | session ended with text that is not saved | "You have been signed out", with a link that opens the sign-in in a new tab; at the bottom, always in sight, and covering nothing for good |
@@ -99,10 +117,11 @@ All are dialogs with the focus on the choice that changes nothing. Escape is tha
 - Changes of status are polite messages: a video that is finished, with its name, a new suggestion, and the end of a check. Failures of something
   the owner just did are announced at once.
 - The open gist in the list and the line that was asked for in the transcript have a bar at their side, not only another colour.
-- Buttons for verdicts and reasons say whether they are pressed.
+- Buttons for verdicts and reasons say whether they are pressed. The buttons that open a part say whether it is open.
 - With reduced motion nothing moves by itself.
 
 ## Links to the video
 
 Ordinary links that open a new tab, or the YouTube app on a phone. Opening one with a tap, a click, the middle button or the keyboard sets the
-watched mark. Opening one from the browser's own menu does not, because the page is not told, as today.
+watched mark. Opening one from the browser's own menu does not, because the page is not told, as today. The mark is shown in
+the list of ratings, and only the HTTP API takes it back.

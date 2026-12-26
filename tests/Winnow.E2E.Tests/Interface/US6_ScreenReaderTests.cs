@@ -66,9 +66,9 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
 
         var visits = new (ILocator Way, string Heading, string Title)[]
         {
-            (Link(page, "Taste"), "Your taste", "Your taste · Winnow"),
+            (Link(page, "Settings"), "Settings", "Settings · Winnow"),
             (page.GetByText("Correct or remove").First, "Your rating", "Your rating · Winnow"),
-            (Link(page, "Back to your taste"), "Your taste", "Your taste · Winnow"),
+            (Link(page, "Back to the settings"), "Settings", "Settings · Winnow"),
             (Link(page, "Check"), "Does it help?", "Does it help? · Winnow"),
             (Link(page, "Winnow"), screen == Screens.Phone ? "Library" : "Choose a gist", "Winnow"),
         };
@@ -100,13 +100,13 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         App.Llm.Returns(GistOutput());
         var (first, _) = await SeedTwoAsync();
         var page = await OpenAsync(engine, Screens.Laptop, "/items/" + first);
-        await Button(Gist(page), "Agree").FocusAsync();
+        await SuggestionButton(page).FocusAsync();
 
         var added = await Api.SubmitLinkAsync("https://youtu.be/ccccccccccc", Ct).ItemIdAsync();
         await Expect(Rows(page)).ToHaveCountAsync(3);
         captions.Set();
         await Expect(Messages(page)).ToHaveTextAsync("The new one: Done");
-        await Expect(Button(Gist(page), "Agree")).ToBeFocusedAsync();
+        await Expect(SuggestionButton(page)).ToBeFocusedAsync();
         await Api.SubmitLinkAsync("https://youtu.be/ddddddddddd", Ct);
         await Expect(Messages(page)).ToHaveTextAsync(new Regex(": Couldn't make a gist$"));
 
@@ -121,7 +121,8 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         Expected.Add("ailed");
         Expected.Add("/api/v1/");
         await page.RouteAsync($"**/api/v1/items/{first}/**", route => route.AbortAsync());
-        await Button(Gist(page), "Agree").ClickAsync();
+        await OpenSuggestionAsync(page);
+        await Button(Gist(page), "Skim").ClickAsync();
         await Expect(Gist(page).GetByRole(AriaRole.Alert)).ToContainTextAsync("Not saved");
         await page.UnrouteAllAsync();
         await Api.DeleteGistAsync(added, Ct);
@@ -152,10 +153,11 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         await Api.RateAsync(id, "watch", Ct);
         var page = await OpenAsync(engine, Screens.Laptop, "/items/" + id + "#t100");
 
-        await Expect(Gist(page).Locator(".verdicts")).ToHaveTextAsync(new Regex("You: Watch\\s*Suggestion: Skim"));
+        await Expect(Gist(page).Locator(".suggestion-line")).ToHaveTextAsync(new Regex("^\\s*You: Watch\\s*$"));
         await Expect(Rows(page).Last).ToContainTextAsync("Close call");
         await Expect(Gist(page).Locator(".moment").Filter(new() { HasText = "Second point" })).ToContainTextAsync("worth jumping to");
         await Expect(Gist(page).Locator(".moment").Filter(new() { HasText = "sponsor" })).ToContainTextAsync("filler", new() { IgnoreCase = true });
+        await OpenSuggestionAsync(page);
         await Expect(Button(Gist(page), "Watch")).ToHaveAttributeAsync("aria-pressed", "true");
 
         // The open gist and the line that was asked for have a bar beside them, also where a system has colours of its own.
@@ -178,7 +180,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         var (first, _) = await SeedTwoAsync();
         await Api.RateAsync(first, "skip", Ct);
         var page = await OpenAsync(engine, Screens.Window(320, "phone", height: 225));
-        foreach (var path in new[] { "/", "/items/" + first, "/taste", $"/taste/ratings/{(await Api.GetItemAsync(first, Ct)).Gist!.Rating!.Id}", "/taste/check" })
+        foreach (var path in new[] { "/", "/items/" + first, "/settings", $"/taste/ratings/{(await Api.GetItemAsync(first, Ct)).Gist!.Rating!.Id}", "/taste/check" })
         {
             await page.GotoAsync(path);
             await Expect(Title(page)).ToBeAttachedAsync();

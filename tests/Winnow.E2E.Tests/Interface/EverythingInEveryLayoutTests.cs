@@ -153,6 +153,7 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await OpenAsync("How a clock keeps time");
         var gist = Gist(_page);
         await Expect(Link(gist, "The Bench")).ToHaveAttributeAsync("href", "https://www.youtube.com/@seed");
+        await OpenSuggestionAsync(_page);
         foreach (var text in new[] { "1:02:05", "TL;DR of How a clock keeps time.", "Best for: Seed readers.", "Two parts show what words cannot.", "Gist by seed-model (seed) in English.", "Missing: 8:20–10:00.", "German" })
         {
             await Expect(gist).ToContainTextAsync(text);
@@ -169,29 +170,26 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await Expect(_page.Locator(".transcript li[aria-current]")).ToBeInViewportAsync();
         await Expect(_page.Locator(".transcript li")).ToHaveCountAsync(60);
 
-        // Watched by opening it, and by hand; the rating
-        await Button(gist, "Agree").ClickAsync();
+        // The rating, and watched by opening it
+        await OpenSuggestionAsync(_page);
+        await Button(gist, "Skim").ClickAsync();
         await Expect(gist).ToContainTextAsync("You: Skim");
-        await Expect(Button(gist, "I watched it")).ToHaveAttributeAsync("aria-pressed", "false");
+        Assert.False((await Api.GetItemAsync(id, Ct)).Watched);
         await _page.RunAndWaitForPopupAsync(() => Moment("Second point").GetByRole(AriaRole.Link, new() { Name = "Open the video at 3:20" }).ClickAsync());
-        await Expect(Button(gist, "I watched it")).ToHaveAttributeAsync("aria-pressed", "true");
-        await Button(gist, "I watched it").ClickAsync();
-        await Expect(Button(gist, "I watched it")).ToHaveAttributeAsync("aria-pressed", "false");
+        await UntilAsync(async () => (await Api.GetItemAsync(id, Ct)).Watched, "the video was marked as watched");
         foreach (var reason in new[] { "The gist was enough", "Needed the detail", "Not my interest", "Entertainment only" })
         {
             await Button(gist, reason).ClickAsync();
             await Expect(Button(gist, reason)).ToHaveAttributeAsync("aria-pressed", "true");
         }
 
-        await Words(_page).FillAsync("Half of it.");
-        await Button(gist, "Save").ClickAsync();
         await Expect(gist.GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
         await Button(gist, "Skip").ClickAsync();
         await Expect(gist).ToContainTextAsync("You: Skip");
-        await UntilAsync(async () => (await Api.GetItemAsync(id, Ct)).Gist!.Rating is { Verdict: "skip", Words: "Half of it.", Reasons.Count: 4 }, "the rating was stored");
-        await Button(gist, "Remove my rating").ClickAsync();
-        await Expect(Button(gist, "Agree")).ToBeVisibleAsync();
-        await Button(gist, "Should be Skip").ClickAsync();
+        await UntilAsync(async () => (await Api.GetItemAsync(id, Ct)).Gist!.Rating is { Verdict: "skip", Reasons.Count: 4 }, "the rating was stored");
+        await Button(gist, "Clear (back to Skim)").ClickAsync();
+        await Expect(gist).Not.ToContainTextAsync("You:");
+        await Button(gist, "Skip").ClickAsync();
         await Expect(gist).ToContainTextAsync("You: Skip");
 
         // The suggestion: what it was based on, again, and another try after a failure
@@ -238,7 +236,7 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await App.Services.GetRequiredService<ITasteRepository>().SaveDescriptionAsync(TasteDescription.Create("Only proofs.", "An older default.", App.Time.GetUtcNow()), Ct);
         _page = await OpenAsync(engine, screen);
         await MarkPageAsync(_page);
-        await InBar("Taste").ClickAsync();
+        await InBar("Settings").ClickAsync();
 
         // The description
         var description = _page.GetByLabel("What is worth your time?");
@@ -266,7 +264,7 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await Expect(Main).ToContainTextAsync("Too few ratings to conclude anything.");
         await Button(_page, "Details").ClickAsync();
         await Expect(Main).ToContainTextAsync("Judged by");
-        await Link(Main, "Back to your taste").ClickAsync();
+        await Link(Main, "Back to the settings").ClickAsync();
 
         // Ratings: one of a deleted gist is corrected, another removed, all exported and all forgotten
         var ratings = _page.Locator(".rated");
@@ -274,9 +272,8 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await Expect(ratings.First).ToContainTextAsync("gist deleted");
         await ratings.First.GetByText("Correct or remove").ClickAsync();
         await Button(_page, "Skim").ClickAsync();
-        await Button(_page, "Save").ClickAsync();
         await Expect(Main.GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
-        await Link(Main, "Back to your taste").ClickAsync();
+        await Link(Main, "Back to the settings").ClickAsync();
         await Expect(ratings.First).ToContainTextAsync("You: Skim");
         var download = await _page.RunAndWaitForDownloadAsync(() => Button(_page, "Export").ClickAsync());
         Assert.Equal(2, JsonDocument.Parse(await File.ReadAllTextAsync((await download.PathAsync())!, Ct)).RootElement.GetProperty("ratings").GetArrayLength());

@@ -235,7 +235,7 @@ now have one.
   choosing the verdict it should have had (Watch, Skim or Skip).
 - **FR-002**: A rating MAY have one or more ready-made reasons, each chosen with one tap: "the gist was enough", "needed the detail", "not my
   interest" and "entertainment only". It MAY also have a reason in the owner's own words, up to 500 characters. Reasons MUST NOT be
-  required.
+  required. *After v0.3.1 only the HTTP API takes words. Those that a rating has are kept and still count.*
 - **FR-003**: An item MUST have at most one rating. The owner MUST be able to change and remove it at any time.
 - **FR-004**: A rating MUST record the owner's verdict, the ready-made reasons and the reason in the owner's words, the date, the suggestion
   shown when it was given with its reason, the kind of content, the time the content takes (for a video, its length) and, where known, who
@@ -243,7 +243,7 @@ now have one.
 - **FR-005**: Winnow MUST mark an item as watched when the owner opens its source from Winnow, for example the video on YouTube. How much of it
   they watch does not matter. The owner MUST be able to set and remove the mark by hand; it MUST NOT be required. A rating counts as marked
   when its item is, whether the source was opened before or after rating. Marked ratings MUST count for more than unmarked ones when
-  verdicts are made.
+  verdicts are made. *After v0.3.1 only the HTTP API sets and removes the mark by hand.*
 - **FR-005a**: A player inside Winnow MUST set the mark only after more than 3 seconds of playback, so that a mistaken tap does not count. The
   number of seconds MUST be configurable. This feature has no player; the rule is for the spec that adds one.
 - **FR-006**: A rated gist MUST show the owner's verdict, marked as theirs, in the gist and in the library. The gist MUST still show the
@@ -377,6 +377,7 @@ now have one.
 
 - **SC-001**: On a phone, agreeing takes one tap and correcting takes at most two, without leaving the gist. Each ready-made reason takes
   one more tap. Opening the video sets the watched mark without a tap, and changing the mark by hand takes one.
+  *After v0.3.1 agreeing takes two taps as well (004 SC-005).*
 - **SC-002**: In 100% of redone verdicts, the TL;DR, key points, quotes and audience are identical to what they were, and so is what
   watching adds when the gist already had it.
 - **SC-003**: With the default description and no ratings, verdicts match the expected verdicts of the evaluation samples at least as often

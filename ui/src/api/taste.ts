@@ -1,9 +1,10 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
 import { api } from './client'
+import { createRater, type Rater } from '../state/rating'
 import { number } from '../text/format'
 import { library, queryClient } from './queries'
-import type { CheckStatus, Description, RateRequest, Rating, RatingPage } from './types'
+import type { CheckStatus, Description, Rating, RatingPage } from './types'
 
 /* What Winnow knows about the owner's taste, and what the owner does with it. */
 
@@ -66,9 +67,18 @@ export const useRating = (id: Ref<string>) =>
         queryFn: ({ signal }) => api.call<Rating>('GET', addressOf(id.value), undefined, { signal }),
     })
 
-export async function correctRating(id: string, rating: RateRequest): Promise<void> {
-    queryClient.setQueryData(['taste', 'rating', id], await api.call<Rating>('PUT', addressOf(id), rating))
-    ratingsHaveChanged()
+/** For the page of one rating, which goes by the rating because its gist may be deleted. */
+export function correctorOf(id: string): Rater {
+    const queryKey = ['taste', 'rating', id]
+    return createRater({
+        saved: () => queryClient.getQueryData<Rating>(queryKey) ?? null,
+        put: (body) => api.call<Rating>('PUT', addressOf(id), body),
+        show: async (rating) => {
+            await queryClient.cancelQueries({ queryKey }) // a read that is on its way may be older
+            queryClient.setQueryData(queryKey, rating)
+            ratingsHaveChanged()
+        },
+    })
 }
 
 export async function removeRating(id: string): Promise<void> {

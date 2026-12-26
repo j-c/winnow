@@ -29,9 +29,7 @@ All of it is gone when the page is closed or reloaded. Nothing is written to the
 
 | Field | Rule |
 |---|---|
-| `Draft.reason` | At most 500 characters. Empty is allowed and removes the words |
 | `Draft.description` | Not blank, at most 4,000 characters |
-| `Draft.correction` | A verdict is required; the words follow `Draft.reason` |
 | `Layout.name` | `phone`, `tablet`, `desktop` or `wide` |
 | `Connection.state` | `connected`, `lost` or `signedOut` |
 | `Session.signedIn` | Required |
@@ -56,7 +54,7 @@ The server checks the first three as well.
 
 ### Draft
 
-One for each field: the reason of a gist, the description, the words of one rating, and a correction as a whole.
+Only the description has one. Until v0.3.1 there was also one for the owner's own words on a gist, and one for the correction of a rating.
 
 | State | Shown | Leads to |
 |---|---|---|
@@ -66,15 +64,14 @@ One for each field: the reason of a gist, the description, the words of one rati
 | failed | "Not saved", with the reason and Save | Save → saving |
 
 - An update from the server changes what is saved and never a draft.
-- The draft of a gist ends without a question when the owner deletes that gist here, and the description's when it is reset (FR-025b).
-- When the gist was deleted elsewhere, its draft stays in the field until the next thing done with the gist. The page then says that the gist is
-  gone, and the draft ends, because it can no longer be saved.
+- It ends without a question when the owner resets the description (FR-025b).
 
 ### Rating
 
-- A change sends the whole rating: what was last saved, plus the change. A draft is part of it only when Save was pressed.
+- A tap sends the whole rating, on a gist and on the page of the rating: what was last saved, with its words, plus the change.
 - Changes to one gist are sent one after the other.
-- The order of the buttons and their words follow spec 003: "Agree" first, then "Should be …"; after a rating the three verdicts.
+- The buttons are the three verdicts, always in the same order. Without a rating, the one that Winnow suggests is selected, and nothing is
+  stored until one is pressed. Until v0.3.1 they were "Agree" and "Should be …".
 
 ### Leaving
 

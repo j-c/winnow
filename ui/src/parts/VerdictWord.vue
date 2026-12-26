@@ -2,13 +2,16 @@
 import type { Verdict } from '../api/types'
 import { verdictWord } from '../text/format'
 
-/** A verdict with whose it is: Winnow only suggests (001 FR-012b). */
-defineProps<{ whose: 'You' | 'Suggestion'; verdict: Verdict }>()
+/**
+ * A verdict with whose it is: Winnow only suggests (001 FR-012b). Where the pill stands alone, only screen readers are told so in words.
+ */
+defineProps<{ whose: 'You' | 'Suggestion'; verdict: Verdict; pillOnly?: boolean }>()
 </script>
 
 <template>
     <span class="verdict"
-        >{{ whose }}: <strong :class="['pill', `pill-${verdict}`]">{{ verdictWord(verdict) }}</strong></span
+        ><span :class="{ 'visually-hidden': pillOnly }">{{ whose }}: </span
+        ><strong :class="['pill', `pill-${verdict}`]">{{ verdictWord(verdict) }}</strong></span
     >
 </template>
 

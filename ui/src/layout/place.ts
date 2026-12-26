@@ -1,4 +1,4 @@
-import { inject, type InjectionKey, onBeforeUnmount, onMounted, provide, type ShallowRef } from 'vue'
+import { inject, type InjectionKey, onBeforeUnmount, onMounted, provide, type ShallowRef, watch } from 'vue'
 import { layout } from './layout'
 
 /*
@@ -234,6 +234,8 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
         if (event.target === view.scroller || event.target === document) place.scrolled()
     }
     const observer = new ResizeObserver(() => place.resized())
+    // A page with one column may be as wide in the next layout, and then nothing in it is resized.
+    watch(layout, () => place.resized(), { flush: 'post' })
     onMounted(() => {
         place.resized() // before one can scroll
         // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.

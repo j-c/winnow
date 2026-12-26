@@ -85,13 +85,14 @@ public sealed class US2_ListBesideGistTests : InterfaceTest
         await Button(Gist(page), "Suggest again").ClickAsync();
         await Expect(row).ToContainTextAsync("Suggestion: Watch");
         await Expect(row).Not.ToContainTextAsync("Close call");
+        await OpenSuggestionAsync(page);
         await Expect(Gist(page)).ToContainTextAsync("The new reason.");
 
-        await Button(Gist(page), "Should be Skim").ClickAsync();
+        await Button(Gist(page), "Skim").ClickAsync();
         await Expect(Gist(page)).ToContainTextAsync("You: Skim");
         await Expect(row).ToContainTextAsync("You: Skim", new() { Timeout = 100 });
-        await Button(Gist(page), "Remove my rating").ClickAsync();
-        await Expect(Button(Gist(page), "Agree")).ToBeVisibleAsync();
+        await Button(Gist(page), "Clear (back to Watch)").ClickAsync();
+        await Expect(Gist(page)).Not.ToContainTextAsync("You:");
         await Expect(row).ToContainTextAsync("Suggestion: Watch", new() { Timeout = 100 });
     }
 

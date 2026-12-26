@@ -17,8 +17,8 @@ function skipToContent() {
         <p class="visually-hidden" role="status">{{ announcement }}</p>
         <TopBar />
         <RouterView v-slot="{ Component }">
-            <!-- Library and Taste page stay as they are while another page is open, with all that was loaded. -->
-            <KeepAlive :include="['Columns', 'TastePage']"><component :is="Component" /></KeepAlive>
+            <!-- Library and settings stay as they are while another page is open, with all that was loaded. -->
+            <KeepAlive :include="['Columns', 'SettingsPage']"><component :is="Component" /></KeepAlive>
         </RouterView>
         <SignedOutNotice />
         <Ask v-if="question" title="Leave without saving?" stay="Stay" @close="question?.(false)">

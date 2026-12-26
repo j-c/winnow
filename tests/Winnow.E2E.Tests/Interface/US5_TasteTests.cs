@@ -8,7 +8,7 @@ using Winnow.TestSupport;
 
 namespace Winnow.E2E.Tests.Interface;
 
-/// <summary>US5: the Taste page and the page of one rating.</summary>
+/// <summary>US5: the settings and the page of one rating.</summary>
 public sealed class US5_TasteTests : InterfaceTest
 {
     private static ILocator Text(IPage page) => page.GetByLabel("What is worth your time?");
@@ -27,7 +27,7 @@ public sealed class US5_TasteTests : InterfaceTest
         for (var i = 1; i <= count; i++)
         {
             ids.Add(await App.SeedGistAsync($"video{i:D6}", $"Video number {i:D2} with a rather long title that needs two lines on a phone", additions: [], cancellationToken: Ct));
-            await Api.RateAsync(ids[^1], "skip", Ct, reasons: ["gist_was_enough", "not_my_interest"], words: i % 2 == 0 ? "AWordWithoutAnySpacesThatIsWiderThanTheWholeScreenOfAPhone" : null);
+            await Api.RateAsync(ids[^1], "skip", Ct, reasons: ["gist_was_enough", "not_my_interest"], words: i % 2 == 0 ? "AWordWithoutAnySpacesThatIsWiderThanTheWholeScreenOfAPhone" : "Half of it.");
             App.Time.Advance(TimeSpan.FromSeconds(1));
         }
 
@@ -42,11 +42,12 @@ public sealed class US5_TasteTests : InterfaceTest
     {
         await SeedRatingsAsync(3);
         var page = await OpenAsync(engine, screen);
-        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Taste" }).ClickAsync();
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
 
-        await Expect(page).ToHaveTitleAsync("Your taste · Winnow");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Your taste");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync(["In your words", "Your ratings", "Does it help?", "Take it with you"]);
+        await Expect(page).ToHaveTitleAsync("Settings · Winnow");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Settings");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync("Your taste");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["In your words", "Your ratings", "Does it help?", "Take it with you"]);
         await Expect(Text(page)).ToHaveValueAsync(TasteText.Default);
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("This is the description that comes with Winnow.");
         await Expect(Button(page, "Back to the default…")).ToHaveCountAsync(0);
@@ -67,7 +68,7 @@ public sealed class US5_TasteTests : InterfaceTest
     [EveryEngine(Screens.Laptop)]
     public async Task US5_S2_The_description_is_saved_or_a_message_says_why_not(string engine, string screen)
     {
-        var page = await OpenAsync(engine, screen, "/taste");
+        var page = await OpenAsync(engine, screen, "/settings");
         await Expect(Text(page)).ToHaveValueAsync(TasteText.Default);
 
         await Text(page).FillAsync("  ");
@@ -95,7 +96,7 @@ public sealed class US5_TasteTests : InterfaceTest
     [EveryEngine]
     public async Task An_answer_that_was_on_its_way_does_not_undo_a_saved_description(string engine)
     {
-        var page = await OpenAsync(engine, Screens.Laptop, "/taste");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings");
         await Expect(Text(page)).ToHaveValueAsync(TasteText.Default);
         var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var late = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -136,7 +137,7 @@ public sealed class US5_TasteTests : InterfaceTest
         StartApp();
         var repository = App.Services.GetRequiredService<ITasteRepository>();
         await repository.SaveDescriptionAsync(TasteDescription.Create("Only proofs.", "An older default.", App.Time.GetUtcNow()), Ct);
-        var page = await OpenAsync(engine, screen, "/taste");
+        var page = await OpenAsync(engine, screen, "/settings");
         await Expect(page.GetByText("The description that comes with Winnow has changed since you wrote yours.")).ToBeVisibleAsync();
         await Button(page, "Read it").ClickAsync();
         await Expect(page.Locator(".note .as-written")).ToHaveTextAsync(TasteText.Default);
@@ -162,7 +163,8 @@ public sealed class US5_TasteTests : InterfaceTest
     public async Task US5_S4_Older_ratings_follow_and_each_leads_to_its_gist_or_video_and_to_its_correction(string engine, string screen)
     {
         var ids = await SeedRatingsAsync(45);
-        var page = await OpenAsync(engine, screen, "/taste");
+        await Api.SetWatchedAsync(ids[8], true, Ct);
+        var page = await OpenAsync(engine, screen, "/settings");
         await MarkPageAsync(page);
         await Expect(Ratings(page).First).ToContainTextAsync("Video number 45");
         await Ratings(page).Last.ScrollIntoViewIfNeededAsync();
@@ -181,18 +183,17 @@ public sealed class US5_TasteTests : InterfaceTest
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("Winnow had suggested: Watch — ");
         await AssertNoSidewaysScrollingAsync(page);
         await Button(page, "Skim").ClickAsync();
-        await Button(page, "Not my interest").ClickAsync();
-        await Button(page, "I watched it").ClickAsync();
-        await page.GetByLabel("In your own words").FillAsync("Half of it.");
-        Assert.Equal("skip", (await Api.GetItemAsync(ids[8], Ct)).OwnersVerdict); // one Save for all of it
-        await Button(page, "Save").ClickAsync();
+        await Button(page, "Not my interest").ClickAsync(); // both are saved with the tap
+        await Expect(Button(page, "Not my interest")).ToHaveAttributeAsync("aria-pressed", "false");
         await Expect(Saved(page)).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Main).Locator("textarea, input")).ToHaveCountAsync(0);
+        await Expect(Button(page, "Save")).ToHaveCountAsync(0);
         var rating = (await Api.GetItemAsync(ids[8], Ct)).Gist!.Rating!;
-        Assert.Equal(("skim", "Half of it.", true), (rating.Verdict, rating.Words, rating.Watched));
+        Assert.Equal(("skim", "Half of it.", true), (rating.Verdict, rating.Words, rating.Watched)); // what is not shown stays
         Assert.Equal(["gist_was_enough"], rating.Reasons);
 
         // Back at the same place, with the new rating
-        await page.GetByRole(AriaRole.Link, new() { Name = "Back to your taste" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Back to the settings" }).ClickAsync();
         await Expect(Ratings(page).Filter(new() { HasText = "Video number 08" })).ToBeInViewportAsync();
         await Expect(Ratings(page).First).ToContainTextAsync("Video number 09"); // a corrected rating is the newest one again
         await Expect(row).ToContainTextAsync("You: Skim");
@@ -208,7 +209,7 @@ public sealed class US5_TasteTests : InterfaceTest
     {
         Expected.Add("404");
         await SeedRatingsAsync(2);
-        var page = await OpenAsync(engine, screen, "/taste");
+        var page = await OpenAsync(engine, screen, "/settings");
         await Ratings(page).First.GetByText("Correct or remove").ClickAsync();
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("You deleted this gist and kept your rating.");
         var address = page.Url;
@@ -218,10 +219,9 @@ public sealed class US5_TasteTests : InterfaceTest
         await Button(Dialog(page), "Cancel").ClickAsync();
         Assert.Equal(2, (await Api.GetRatingsAsync(Ct)).Total);
 
-        await Button(page, "Watch").ClickAsync(); // unsaved, and nobody asks about it
         await Button(page, "Remove this rating").ClickAsync();
         await Button(Dialog(page), "Remove").ClickAsync();
-        await Expect(page).ToHaveURLAsync(Address + "/taste");
+        await Expect(page).ToHaveURLAsync(Address + "/settings");
         await Expect(Dialog(page)).ToHaveCountAsync(0);
         await Expect(Ratings(page)).ToHaveCountAsync(1);
         Assert.Equal(1, (await Api.GetRatingsAsync(Ct)).Total);
@@ -238,7 +238,7 @@ public sealed class US5_TasteTests : InterfaceTest
         var ids = await SeedRatingsAsync(25);
         var page = await OpenAsync(engine, screen);
         await Expect(Rows(page).First).ToContainTextAsync("You: Skip");
-        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Taste" }).ClickAsync();
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
         await page.Locator(".library-end:visible").ScrollIntoViewIfNeededAsync();
         await Expect(page.Locator(".rated")).ToHaveCountAsync(25); // while older ones come, the button below them still moves
 
@@ -264,7 +264,7 @@ public sealed class US5_TasteTests : InterfaceTest
     public async Task US5_S7_The_export_is_the_file_of_the_api(string engine, string screen)
     {
         await SeedRatingsAsync(3);
-        var page = await OpenAsync(engine, screen, "/taste");
+        var page = await OpenAsync(engine, screen, "/settings");
 
         var download = await page.RunAndWaitForDownloadAsync(() => Button(page, "Export").ClickAsync());
 
@@ -272,7 +272,7 @@ public sealed class US5_TasteTests : InterfaceTest
         var file = await File.ReadAllTextAsync((await download.PathAsync())!, Ct);
         Assert.Equal(await Api.GetStringAsync("/api/v1/taste/export", Ct), file);
         Assert.Equal(3, JsonDocument.Parse(file).RootElement.GetProperty("ratings").GetArrayLength());
-        await Expect(page).ToHaveURLAsync(Address + "/taste");
+        await Expect(page).ToHaveURLAsync(Address + "/settings");
     }
 
     [Theory]
@@ -291,7 +291,7 @@ public sealed class US5_TasteTests : InterfaceTest
             isConnected |= response.Url.EndsWith("/api/v1/events", StringComparison.Ordinal);
             hasReadAgain |= response.Request == again;
         };
-        await page.GotoAsync("/taste");
+        await page.GotoAsync("/settings");
         await page.GetByLabel("Username").FillAsync(FormsCopy.Username);
         await page.GetByLabel("Password").FillAsync(FormsCopy.Password);
         await Button(page, "Sign in").ClickAsync();
@@ -306,10 +306,10 @@ public sealed class US5_TasteTests : InterfaceTest
 
     [Theory]
     [EveryEngine]
-    public async Task FR025b_Text_that_is_not_saved_is_asked_about_on_both_pages(string engine)
+    public async Task FR025b_Text_that_is_not_saved_is_asked_about(string engine)
     {
-        await SeedRatingsAsync(2);
-        var page = await OpenAsync(engine, Screens.Laptop, "/taste");
+        StartApp();
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings");
         var home = page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Winnow" });
 
         await Text(page).ClickAsync();
@@ -322,15 +322,45 @@ public sealed class US5_TasteTests : InterfaceTest
         await Expect(page).ToHaveURLAsync(Address + "/");
         await page.EvaluateAsync("history.back()");
         await Expect(Text(page)).ToHaveValueAsync(TasteText.Default);
-
-        await Ratings(page).Last.GetByText("Correct or remove").ClickAsync();
-        await Button(page, "Watch").ClickAsync();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Back to your taste" }).ClickAsync();
-        await Button(LeaveQuestion(page), "Stay").ClickAsync();
-        await Expect(Button(page, "Watch")).ToHaveAttributeAsync("aria-pressed", "true");
-        await Button(page, "Skip").ClickAsync(); // back to what is saved
-        await page.GetByRole(AriaRole.Link, new() { Name = "Back to your taste" }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(Address + "/taste");
         Assert.True((await Api.GetDescriptionAsync(Ct)).IsDefault);
+    }
+
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task A_correction_says_that_it_is_saved_or_why_not_also_when_the_gist_is_deleted(string engine, string screen)
+    {
+        Expected.AddRange(["Failed to load resource", "due to access control checks", "ERR_FAILED"]);
+        await SeedRatingsAsync(2);
+        var page = await OpenAsync(engine, screen, "/settings");
+        await Ratings(page).First.GetByText("Correct or remove").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("You deleted this gist and kept your rating.");
+        await Expect(Button(page, "Skip")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Clear") })).ToHaveCountAsync(0); // removing asks first
+
+        // Two taps in quick succession: both have to arrive.
+        await Button(page, "Watch").ClickAsync();
+        await Button(page, "Needed the detail").ClickAsync();
+        await Expect(Saved(page)).ToBeVisibleAsync();
+        var rating = (await Api.GetRatingsAsync(Ct)).Ratings[0];
+        Assert.Equal("watch", rating.Verdict);
+        Assert.Equal(["gist_was_enough", "needed_the_detail", "not_my_interest"], rating.Reasons.Order());
+
+        await page.RouteAsync("**/api/v1/taste/ratings/*", route => route.Request.Method == "GET" ? route.ContinueAsync() : route.AbortAsync());
+        await Button(page, "Skim").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Not saved. Winnow cannot be reached.");
+        await Expect(Saved(page)).ToHaveCountAsync(0);
+        await Expect(Button(page, "Watch")).ToHaveAttributeAsync("aria-pressed", "true");
+
+        await page.UnrouteAllAsync();
+        await Button(page, "Try again").ClickAsync();
+        await Expect(Saved(page)).ToBeVisibleAsync();
+        await Expect(Button(page, "Skim")).ToHaveAttributeAsync("aria-pressed", "true");
+        Assert.Equal("skim", (await Api.GetRatingsAsync(Ct)).Ratings[0].Verdict);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Back to the settings" }).ClickAsync(); // nothing is asked, for nothing is unsaved
+        await Expect(page).ToHaveURLAsync(Address + "/settings");
+        await Expect(Ratings(page).First).ToContainTextAsync("You: Skim");
+        await AssertNoSidewaysScrollingAsync(page);
     }
 }

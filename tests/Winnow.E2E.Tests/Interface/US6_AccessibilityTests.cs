@@ -44,7 +44,7 @@ public sealed class US6_AccessibilityTests : EveryStateTest
     [EveryEngine]
     public async Task The_check_would_find_a_mistake(string engine)
     {
-        var page = await OpenAsync(engine, Screens.Laptop, "/taste");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings");
         await page.EvaluateAsync("document.querySelector('main p').append(Object.assign(document.createElement('button'), { id: 'nameless' })); document.querySelector('main p').style.color = '#999'");
 
         await CheckAsync(page, "a broken page");

@@ -60,7 +60,7 @@ public sealed class US3_ConnectionTests : InterfaceTest
     {
         await Expect(Rows(page).First).ToContainTextAsync("The new one", new() { Timeout = AfterReturning });
         await Expect(Rows(page).First).ToContainTextAsync("Suggestion: ", new() { Timeout = AfterReturning });
-        await Expect(Gist(page)).ToContainTextAsync("The new reason.", new() { Timeout = AfterReturning });
+        await Expect(Gist(page)).ToContainTextAsync("Suggestion: Skip", new() { Timeout = AfterReturning });
         await Expect(Row(page, "The open one")).ToContainTextAsync("Suggestion: Skip");
         await Expect(Row(page, "Deleted meanwhile")).ToHaveCountAsync(0);
     }
@@ -234,45 +234,44 @@ public sealed class US3_ConnectionTests : InterfaceTest
 
     [Theory]
     [EveryEngine]
-    public async Task A_gist_deleted_elsewhere_stays_with_the_words_until_the_owner_does_something_with_it(string engine)
+    public async Task A_gist_deleted_elsewhere_stays_readable_until_the_owner_does_something_with_it(string engine)
     {
         Expected.Add("404");
         var id = await SeedAsync("The open one");
         await Api.RateAsync(id, "skim", Ct);
         var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
-        await Words(page).ClickAsync();
-        await Words(page).PressSequentiallyAsync("Half a thought");
+        await OpenSuggestionAsync(page);
 
         await Api.DeleteGistAsync(id, Ct);
         await Expect(Rows(page)).ToHaveCountAsync(0);
-        await Expect(Words(page)).ToHaveValueAsync("Half a thought");
-        await Expect(Words(page)).ToBeFocusedAsync();
+        await Expect(Gist(page)).ToContainTextAsync("TL;DR of The open one.");
+        await Expect(SuggestionButton(page)).ToBeFocusedAsync();
 
-        await Button(Gist(page), "Save").ClickAsync();
+        await Button(Gist(page), "Watch").ClickAsync();
         await Expect(Title(page)).ToHaveTextAsync("This gist was deleted");
-        await Gist(page).GetByRole(AriaRole.Link, new() { Name = "library" }).ClickAsync(); // and nobody asks about the words
+        await Gist(page).GetByRole(AriaRole.Link, new() { Name = "library" }).ClickAsync();
         await Expect(page).ToHaveURLAsync(Address + "/");
-        await Expect(LeaveQuestion(page)).ToHaveCountAsync(0);
     }
 
     [Theory]
     [EveryEngine]
-    public async Task A_tap_in_a_second_window_does_not_overwrite_newer_words(string engine)
+    public async Task A_tap_in_a_second_window_overwrites_nothing_newer(string engine)
     {
         var id = await SeedAsync("The open one");
         await Api.RateAsync(id, "skim", Ct);
         var first = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
         var second = await OpenAsync(first.Context, $"/items/{id}");
-        await Expect(Words(second)).ToBeVisibleAsync();
+        await OpenSuggestionAsync(first);
+        await OpenSuggestionAsync(second);
 
-        await Words(first).FillAsync("What the first window says");
-        await Button(Gist(first), "Save").ClickAsync();
-        await Expect(Words(second)).ToHaveValueAsync("What the first window says", new() { Timeout = Soon });
+        await Button(Gist(first), "Not my interest").ClickAsync();
+        await Expect(Button(Gist(second), "Not my interest")).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = Soon });
         await Button(Gist(second), "Watch").ClickAsync();
 
         await Expect(Gist(first)).ToContainTextAsync("You: Watch", new() { Timeout = Soon });
         var rating = (await Api.GetRatingsAsync(Ct)).Ratings.Single();
-        Assert.Equal(("watch", "What the first window says"), (rating.Verdict, rating.Words));
+        Assert.Equal("watch", rating.Verdict);
+        Assert.Equal(["not_my_interest"], rating.Reasons);
     }
 
     [Theory]
@@ -285,8 +284,7 @@ public sealed class US3_ConnectionTests : InterfaceTest
         await Api.RateAsync(id, "skim", Ct);
         var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
         await MarkPageAsync(page);
-        await Words(page).ClickAsync();
-        await Words(page).PressSequentiallyAsync("Half a thought");
+        await OpenSuggestionAsync(page);
         var told = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await page.RouteAsync("**/api/v1/events", async route =>
         {
@@ -296,11 +294,10 @@ public sealed class US3_ConnectionTests : InterfaceTest
         TheLine.Cut();
         TheLine.Mend();
         await told.Task;
-        await Expect(Words(page)).ToHaveValueAsync("Half a thought"); // it waits
-        await AssertNotReloadedAsync(page);
+        await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
+        await AssertNotReloadedAsync(page); // it waits
 
         await Row(page, "The other one").GetByRole(AriaRole.Link).ClickAsync();
-        await Button(LeaveQuestion(page), "Leave without saving").ClickAsync();
 
         await Expect(Title(page)).ToHaveTextAsync("The other one");
         await UntilAsync(async () => !await page.EvaluateAsync<bool>("window.notReloaded === true"), "the page was loaded again");
@@ -316,6 +313,16 @@ public sealed class US3_ConnectionTests : InterfaceTest
         await Button(page, "Sign in").ClickAsync();
     }
 
+    /// <summary>The settings with words that are not saved, on a copy with a username and password.</summary>
+    private async Task<IPage> TypeSignedInAsync(string engine, string screen = Screens.Laptop)
+    {
+        var (_, page) = await OpenSignedInAsync(engine, screen);
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await Description(page).FillAsync("Half a thought");
+        await MarkPageAsync(page);
+        return page;
+    }
+
     /// <summary>A gist that is rated and open, on a copy with a username and password.</summary>
     private async Task<(string Id, IPage Page)> OpenSignedInAsync(string engine, string screen = Screens.Laptop)
     {
@@ -328,7 +335,8 @@ public sealed class US3_ConnectionTests : InterfaceTest
         await page.GotoAsync($"/items/{id}");
         await SignInAsync(page);
         await Expect(page).ToHaveURLAsync($"{Address}/items/{id}");
-        await Button(Gist(page), "Agree").ClickAsync();
+        await OpenSuggestionAsync(page);
+        await Button(Gist(page), "Watch").ClickAsync();
         await Expect(Gist(page)).ToContainTextAsync("You: Watch");
         return (id, page);
     }
@@ -337,33 +345,30 @@ public sealed class US3_ConnectionTests : InterfaceTest
     [EveryEngine]
     public async Task US3_S9_Without_a_session_the_page_with_words_stays_until_the_owner_signs_in_and_then_goes_on(string engine)
     {
-        var (id, page) = await OpenSignedInAsync(engine);
-        await MarkPageAsync(page);
-        await Words(page).ClickAsync();
-        await Words(page).PressSequentiallyAsync("Half a thought");
+        var page = await TypeSignedInAsync(engine);
 
         await page.Context.ClearCookiesAsync();
         TheLine.Cut(); // a stream is not asked for its session again while it lasts
         TheLine.Mend();
         await Expect(SignedOut(page)).ToBeVisibleAsync(new() { Timeout = 10_000 });
-        await Expect(page).ToHaveURLAsync($"{Address}/items/{id}");
-        await Expect(Words(page)).ToHaveValueAsync("Half a thought");
-        await Button(Gist(page), "Save").ClickAsync();
-        await Expect(Gist(page).Locator(".draft")).ToContainTextAsync("Not saved.");
+        await Expect(page).ToHaveURLAsync(Address + "/settings");
+        await Expect(Description(page)).ToHaveValueAsync("Half a thought");
+        await Button(page, "Save").ClickAsync();
+        await Expect(page.Locator(".draft")).ToContainTextAsync("Not saved.");
 
         var tab = await page.RunAndWaitForPopupAsync(() => SignedOut(page).GetByRole(AriaRole.Link, new() { Name = "Sign in" }).ClickAsync());
         await SignInAsync(tab);
-        await Expect(tab).ToHaveURLAsync($"{Address}/items/{id}");
+        await Expect(tab).ToHaveURLAsync(Address + "/settings");
         await tab.CloseAsync();
         await page.EvaluateAsync("dispatchEvent(new Event('focus'))"); // Playwright's pages always have the focus
 
         await Expect(SignedOut(page)).ToHaveCountAsync(0);
-        await Expect(Words(page)).ToHaveValueAsync("Half a thought");
-        await Button(Gist(page), "Save").ClickAsync();
-        await Expect(Gist(page).Locator(".draft").GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(Description(page)).ToHaveValueAsync("Half a thought");
+        await Button(page, "Save").ClickAsync();
+        await Expect(page.Locator(".draft").GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
         await AssertNotReloadedAsync(page);
         await page.ReloadAsync();
-        await Expect(Words(page)).ToHaveValueAsync("Half a thought");
+        await Expect(Description(page)).ToHaveValueAsync("Half a thought");
     }
 
     /// <summary>The notice stays in sight, and what stands under it can be scrolled out from there.</summary>
@@ -372,22 +377,17 @@ public sealed class US3_ConnectionTests : InterfaceTest
     [EveryEngine(Screens.Laptop)]
     public async Task The_notice_of_an_ended_session_hides_nothing_for_good(string engine, string screen)
     {
-        var (_, page) = await OpenSignedInAsync(engine, screen);
-        await Words(page).FillAsync("Half a thought");
+        var page = await TypeSignedInAsync(engine, screen);
         await page.Context.ClearCookiesAsync();
-        await Button(Gist(page), "Save").ClickAsync();
+        await Button(page, "Save").ClickAsync();
         await Expect(SignedOut(page)).ToBeInViewportAsync(new() { Ratio = 1 });
 
-        await page.EvaluateAsync("document.querySelectorAll('.gist-column').forEach(e => e.scrollTo(0, 1e6)); document.scrollingElement.scrollTo(0, 1e6)");
+        await page.EvaluateAsync("document.scrollingElement.scrollTo(0, 1e6)");
 
         await Expect(SignedOut(page)).ToBeInViewportAsync(new() { Ratio = 1 });
-        var delete = await Button(Gist(page), "Delete").BoundingBoxAsync();
+        var last = await Button(page, "Export").BoundingBoxAsync();
         var notice = await SignedOut(page).BoundingBoxAsync();
-        Assert.True(delete!.Y + delete.Height <= notice!.Y, $"Delete ends at {delete.Y + delete.Height}, the notice begins at {notice.Y}.");
-        if (screen != Screens.Phone)
-        {
-            Assert.Equal(0, await page.EvaluateAsync<int>(ScrollsBehind)); // the columns make room for it
-        }
+        Assert.True(last!.Y + last.Height <= notice!.Y, $"The last button ends at {last.Y + last.Height}, the notice begins at {notice.Y}.");
     }
 
     [Theory]

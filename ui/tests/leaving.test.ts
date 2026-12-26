@@ -22,14 +22,14 @@ beforeEach(async () => {
     question.value?.(false)
     router = createRouter({
         history: createMemoryHistory(),
-        routes: ['/', '/items/:id', '/taste'].map((path) => ({ path, component: page })),
+        routes: ['/', '/items/:id', '/settings'].map((path) => ({ path, component: page })),
     })
     askBeforeLeaving(router)
     await router.push('/items/a')
 })
 
 describe('with text that is not saved', () => {
-    it.each(['/', '/items/b', '/taste'])('going to %s asks', async (to) => {
+    it.each(['/', '/items/b', '/settings'])('going to %s asks', async (to) => {
         type()
         await go(to)
 
@@ -39,7 +39,7 @@ describe('with text that is not saved', () => {
 
     it('staying changes nothing', async () => {
         const draft = type()
-        const { going } = await go('/taste')
+        const { going } = await go('/settings')
         question.value!(false)
         await going
 
@@ -51,11 +51,11 @@ describe('with text that is not saved', () => {
 
     it('leaving gives the text up and goes there', async () => {
         const draft = type()
-        const { going } = await go('/taste')
+        const { going } = await go('/settings')
         question.value!(true)
         await going
 
-        expect(router.currentRoute.value.fullPath).toBe('/taste')
+        expect(router.currentRoute.value.fullPath).toBe('/settings')
         expect(draft.value).toBe('')
         expect(drafts.size).toBe(0)
         expect(question.value).toBeNull()
@@ -72,7 +72,7 @@ describe('with text that is not saved', () => {
 
     it('there is one question at a time, about where one wanted to go last', async () => {
         type()
-        const { going: first } = await go('/taste')
+        const { going: first } = await go('/settings')
         const { going: second } = await go('/items/b')
         question.value!(true)
         await Promise.all([first, second])
@@ -93,9 +93,9 @@ describe('without it', () => {
     it('nothing asks', async () => {
         const draft = type()
         draft.value = ''
-        await router.push('/taste')
+        await router.push('/settings')
 
-        expect(router.currentRoute.value.fullPath).toBe('/taste')
+        expect(router.currentRoute.value.fullPath).toBe('/settings')
         expect(await mayLeave()).toBe(true)
     })
 
@@ -104,8 +104,8 @@ describe('without it', () => {
         const draft = createDraft({ saved: () => saved, send: async (text: string) => void (saved = text) })
         draft.value = 'words'
         await draft.save()
-        await router.push('/taste')
+        await router.push('/settings')
 
-        expect(router.currentRoute.value.fullPath).toBe('/taste')
+        expect(router.currentRoute.value.fullPath).toBe('/settings')
     })
 })

@@ -107,7 +107,7 @@ async function goToTranscript(seconds: number) {
             <p v-else-if="item.status !== 'done'" class="note">{{ statusWords(item.status) }}</p>
             <template v-else-if="gist">
                 <section class="tldr">
-                    <h2 class="small muted">TL;DR</h2>
+                    <h2>TL;DR</h2>
                     <p>{{ gist.tldr }}</p>
                 </section>
                 <Suggestion :item-id="id" :gist="gist" />
@@ -148,6 +148,10 @@ async function goToTranscript(seconds: number) {
     max-width: var(--reading);
     margin: 0 auto;
     padding: 1.25rem 1rem 3rem;
+}
+.tldr {
+    display: grid;
+    gap: 0.25rem;
 }
 .tldr p {
     font-size: 1.0625rem;

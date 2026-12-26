@@ -1,4 +1,3 @@
-import { discardDraftsOf } from '../state/drafts'
 import { createRater, type Rater } from '../state/rating'
 import { api, Problem } from './client'
 import { library, queryClient } from './queries'
@@ -34,7 +33,6 @@ export async function deleteItem(id: string, forgetRating: boolean): Promise<voi
     } catch (reason) {
         if (!isMissing(reason)) throw reason // gone already is as good
     }
-    discardDraftsOf(id)
     library.deleted(id)
 }
 
@@ -47,19 +45,23 @@ export function raterOf(id: string): Rater {
         rater = createRater({
             saved: () => queryClient.getQueryData<ItemDetail>(['item', id])?.gist?.rating ?? null,
             put: (body) => call<Rating>(id, 'PUT', '/rating', body),
-            remove: () => call(id, 'DELETE', '/rating'),
             show: (rating) =>
-                library.edit(
-                    id,
-                    { ownersVerdict: rating?.verdict ?? null, ...(rating && { watched: rating.watched }) },
-                    () => rating,
-                ),
-            setWatched: async (watched) => {
-                await call(id, watched ? 'PUT' : 'DELETE', '/watched', undefined, { keepalive: true })
-                await library.edit(id, { watched }, (rating) => rating && { ...rating, watched })
-            },
+                library.edit(id, { ownersVerdict: rating.verdict, watched: rating.watched }, () => rating),
         })
         raters.set(id, rater)
     }
     return rater
 }
+
+export const clearRating = (id: string) =>
+    raterOf(id).save(async () => {
+        await call(id, 'DELETE', '/rating')
+        await library.edit(id, { ownersVerdict: null }, () => null)
+    })
+
+/** At once, whatever is being saved: opening the video on a phone puts this page to sleep. */
+export const markWatched = (id: string) =>
+    raterOf(id).quietly(async () => {
+        await call(id, 'PUT', '/watched', undefined, { keepalive: true })
+        await library.edit(id, { watched: true }, (rating) => rating && { ...rating, watched: true })
+    })

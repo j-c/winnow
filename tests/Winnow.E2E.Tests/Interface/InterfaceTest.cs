@@ -186,8 +186,22 @@ public abstract class InterfaceTest : IAsyncDisposable
     /// <summary>How far the page itself can be scrolled. Beside columns, which scroll by themselves, that is not at all.</summary>
     protected const string ScrollsBehind = "document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight";
 
-    /// <summary>The field for the owner's words about the open gist.</summary>
-    protected static ILocator Words(IPage page) => Gist(page).GetByLabel("In your own words");
+    /// <summary>The field on the settings for what is worth the owner's time. What is typed there is saved with its button.</summary>
+    protected static ILocator Description(IPage page) => page.GetByLabel("What is worth your time?");
+
+    /// <summary>The button of the open gist that shows and hides the reason and the choice of a verdict.</summary>
+    protected static ILocator SuggestionButton(IPage page) => Gist(page).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Why, or change the|Choose a) verdict$") });
+
+    /// <summary>Shows them, unless they are shown already.</summary>
+    protected static async Task OpenSuggestionAsync(IPage page)
+    {
+        if (await SuggestionButton(page).GetAttributeAsync("aria-expanded") == "false")
+        {
+            await SuggestionButton(page).ClickAsync();
+        }
+
+        await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
+    }
 
     /// <summary>The question before leaving something that is not saved.</summary>
     protected static ILocator LeaveQuestion(IPage page) => page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" });
