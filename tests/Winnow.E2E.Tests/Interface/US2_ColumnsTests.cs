@@ -110,6 +110,7 @@ public sealed class US2_ColumnsTests : InterfaceTest
         var transcript = (await Transcript(page).BoundingBoxAsync())!;
         Assert.True(transcript.X >= video.X + video.Width - 1, "The transcript is not beside the video.");
         Assert.Equal(video.Y, transcript.Y, 1.0);
+        await OpenSuggestionAsync(page);
         var wide = await LineAsync(page);
 
         await page.SetViewportSizeAsync(1440, 900);
@@ -120,7 +121,7 @@ public sealed class US2_ColumnsTests : InterfaceTest
         Assert.InRange(wide, 300, 760);
         Assert.InRange(laptop, 300, 760);
 
-        static async Task<double> LineAsync(IPage page) => (await Gist(page).Locator(".suggestion > p").Nth(1).BoundingBoxAsync())!.Width;
+        static async Task<double> LineAsync(IPage page) => (await Gist(page).GetByText("There is more to see than to say").BoundingBoxAsync())!.Width;
     }
 
     [Theory]
@@ -233,7 +234,7 @@ public sealed class US2_ColumnsTests : InterfaceTest
         var page = await OpenAsync(engine, screen, $"/items/{id}");
         await Expect(Gist(page)).ToContainTextAsync("Key points");
 
-        var missing = new Regex(@"\b(play|pause|search|archive|export|copy|share|next|previous|settings|resume|soon)\b", RegexOptions.IgnoreCase);
+        var missing = new Regex(@"\b(play|pause|search|archive|export|copy|share|next|previous|resume|soon)\b", RegexOptions.IgnoreCase);
         foreach (var role in new[] { AriaRole.Button, AriaRole.Link, AriaRole.Searchbox, AriaRole.Tab, AriaRole.Menuitem })
         {
             await Expect(page.GetByRole(role, new() { NameRegex = missing })).ToHaveCountAsync(0);

@@ -27,20 +27,23 @@ defineProps<{ item: ItemSummary; open: boolean }>()
                 {{ item.video.channelName
                 }}{{ item.video.durationSeconds ? ` · ${clock(item.video.durationSeconds)}` : '' }}
             </p>
-            <template v-if="item.status === 'failed'">
-                <p class="small">{{ statusWords(item.status) }}</p>
-                <Failure :item="item" />
-            </template>
-            <p v-else-if="item.status !== 'done'" class="small">{{ statusWords(item.status) }}</p>
-            <p v-else-if="item.ownersVerdict" class="small">
-                <VerdictWord whose="You" :verdict="item.ownersVerdict" />
-            </p>
-            <p v-else-if="item.verdict" class="row-verdict small">
-                <VerdictWord whose="Suggestion" :verdict="item.verdict" />
-                <span v-if="item.closeCall" class="muted">Close call</span>
-            </p>
+            <!-- Deleting stands in the last line, so that the title has the whole width. -->
+            <div class="row-end">
+                <div v-if="item.status === 'failed'" class="row-state">
+                    <p class="small">{{ statusWords(item.status) }}</p>
+                    <Failure :item="item" />
+                </div>
+                <p v-else-if="item.status !== 'done'" class="row-state small">{{ statusWords(item.status) }}</p>
+                <p v-else-if="item.ownersVerdict" class="row-state small">
+                    <VerdictWord whose="You" :verdict="item.ownersVerdict" />
+                </p>
+                <p v-else-if="item.verdict" class="row-state row-verdict small">
+                    <VerdictWord whose="Suggestion" :verdict="item.verdict" pill-only />
+                    <span v-if="item.closeCall" class="muted">Close call</span>
+                </p>
+                <DeleteGist :item="item" compact />
+            </div>
         </div>
-        <DeleteGist :item="item" compact />
     </li>
 </template>
 
@@ -48,10 +51,10 @@ defineProps<{ item: ItemSummary; open: boolean }>()
 .row {
     position: relative;
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr) auto;
+    grid-template-columns: 96px minmax(0, 1fr);
     gap: 0.75rem;
     align-items: start;
-    padding: 0.75rem 0.25rem 0.75rem 1rem;
+    padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--wn-line);
     content-visibility: auto;
     contain-intrinsic-height: auto 6rem;
@@ -97,8 +100,28 @@ defineProps<{ item: ItemSummary; open: boolean }>()
 .row button {
     position: relative; /* above the area of the link */
 }
+.row-end {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+    min-height: 1.5rem;
+}
+.row-state {
+    display: grid;
+    flex: 1;
+    gap: 0.25rem;
+    min-width: 0;
+}
+/* The button is larger than its line. It reaches into the space around it, with the bin where the text ends. */
+.row-end > button {
+    margin: -0.625rem -0.8125rem -0.625rem auto;
+}
+.row-end:has(.actions) > button {
+    margin-block: 0;
+}
 .row-verdict {
     display: flex;
+    align-items: baseline;
     flex-wrap: wrap;
     gap: 0 0.625rem;
 }

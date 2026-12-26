@@ -74,16 +74,46 @@ public sealed class FrameTests : InterfaceTest
     [EveryEngine(Screens.Tablet)]
     [EveryEngine(Screens.Laptop)]
     [EveryEngine(Screens.Wide)]
-    public async Task The_bar_leads_to_the_library_and_the_taste_page_and_offers_no_sign_out_without_protection(string engine, string screen)
+    public async Task The_bar_leads_to_the_library_and_the_settings_and_offers_no_sign_out_without_protection(string engine, string screen)
     {
         var page = await OpenAsync(engine, screen);
         var bar = page.GetByRole(AriaRole.Banner);
 
-        await bar.GetByRole(AriaRole.Link, new() { Name = "Taste" }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(Address + "/taste");
+        await bar.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(Address + "/settings");
         await Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToHaveCountAsync(0);
         await bar.GetByRole(AriaRole.Link, new() { Name = "Winnow" }).ClickAsync();
         await Expect(page).ToHaveURLAsync(Address + "/");
+    }
+
+    /// <summary>Signed in, because the right side of the bar is at its widest then.</summary>
+    [Theory]
+    [EveryEngine(768, "tablet")]
+    [EveryEngine(1280, "desktop")]
+    [EveryEngine(2400, "wide")]
+    public async Task The_link_field_stands_in_the_middle_of_the_bar_with_its_button_in_it(string engine, int width, string layout)
+    {
+        Expected.AddRange(["400", "401"]); // the link that is none, and the first visit
+        App.WithFormsSignIn();
+        await SeedAsync();
+        var page = await (await NewContextAsync(engine, Screens.Window(width, layout).Options(engine))).NewPageAsync();
+        await page.GotoAsync("/");
+        await page.GetByLabel("Username").FillAsync(FormsCopy.Username);
+        await page.GetByLabel("Password").FillAsync(FormsCopy.Password);
+        await Button(page, "Sign in").ClickAsync();
+        await Expect(Button(page, "Sign out")).ToBeVisibleAsync();
+
+        var bar = page.GetByRole(AriaRole.Banner);
+        var field = (await bar.GetByLabel("Paste a YouTube link").BoundingBoxAsync())!;
+        var button = (await Button(bar, "Get gist").BoundingBoxAsync())!;
+        Assert.Equal(width / 2.0, field.X + (field.Width / 2), 1.0);
+        Assert.True(field.Width >= 300, $"The field is only {field.Width} px wide.");
+        Assert.InRange(button.X, field.X + (field.Width / 2), field.X + field.Width - button.Width);
+        Assert.InRange(button.Y, field.Y, field.Y + field.Height - button.Height);
+
+        await bar.GetByLabel("Paste a YouTube link").FillAsync("not a link");
+        await Button(bar, "Get gist").ClickAsync();
+        await Expect(bar.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
     }
 
     [Theory]

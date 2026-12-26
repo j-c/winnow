@@ -165,16 +165,15 @@ public sealed class US4_GetInTests : InterfaceTest, IAsyncLifetime
     public async Task Signing_out_with_words_that_are_not_saved_asks_first(string engine)
     {
         App.WithFormsSignIn();
-        var (page, address) = await VisitAsync(engine);
+        var (page, _) = await VisitAsync(engine);
         await SignInAsync(page);
-        await Button(Gist(page), "Agree").ClickAsync();
-        await Words(page).ClickAsync();
-        await Words(page).PressSequentiallyAsync("Half a thought");
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await Description(page).FillAsync("Half a thought");
 
         await SignOut(page).ClickAsync();
         await Button(LeaveQuestion(page), "Stay").ClickAsync();
-        await Expect(page).ToHaveURLAsync(address);
-        await Expect(Words(page)).ToHaveValueAsync("Half a thought");
+        await Expect(page).ToHaveURLAsync(Address + "/settings");
+        await Expect(Description(page)).ToHaveValueAsync("Half a thought");
 
         await SignOut(page).ClickAsync();
         await Button(LeaveQuestion(page), "Leave without saving").ClickAsync();
@@ -194,7 +193,7 @@ public sealed class US4_GetInTests : InterfaceTest, IAsyncLifetime
         List<Task<string>> received = [];
         page.Response += (_, response) => received.Add(ReadAsync(response));
 
-        foreach (var address in new[] { "/", $"/items/{id}", "/taste", "/taste/check", "/nothing/here", "/api/v1/items", $"/api/v1/items/{id}", $"/api/v1/items/{id}/transcript", "/api/v1/events", "/api/v1/taste/export", "/openapi/v1.json" })
+        foreach (var address in new[] { "/", $"/items/{id}", "/settings", "/taste/check", "/nothing/here", "/api/v1/items", $"/api/v1/items/{id}", $"/api/v1/items/{id}/transcript", "/api/v1/events", "/api/v1/taste/export", "/openapi/v1.json" })
         {
             if (address.StartsWith("/api/", StringComparison.Ordinal))
             {

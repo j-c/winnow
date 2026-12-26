@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ref } from 'vue'
-import { createDraft, discardDraftsOf, drafts, type Draft } from '../src/state/drafts'
+import { createDraft, drafts, type Draft } from '../src/state/drafts'
 
 /** What the server has, and what was sent to it. Each save waits until the test answers. */
 let saved = ref('')
@@ -112,27 +112,4 @@ describe('a draft', () => {
         await turn()
         expect([draft.state, drafts.size]).toEqual(['none', 0])
     })
-})
-
-it('a draft of several fields compares them as the owner sees them', () => {
-    const correction = createDraft({
-        saved: () => ({ verdict: 'skip', words: '' }),
-        send: () => Promise.resolve(),
-        same: (a, b) => a.verdict === b.verdict && a.words === b.words,
-    })
-
-    correction.value = { ...correction.value, words: 'why' }
-    expect(correction.state).toBe('unsaved')
-    correction.value = { verdict: 'skip', words: '' }
-    expect(correction.state).toBe('none')
-})
-
-it('the drafts of a deleted gist end, and no others', () => {
-    const [one, other] = ['1', '2'].map((of) => createDraft({ of, saved: () => '', send: () => Promise.resolve() }))
-    one!.value = 'words'
-    other!.value = 'words'
-
-    discardDraftsOf('1')
-
-    expect([one!.state, other!.state, drafts.size]).toEqual(['none', 'unsaved', 1])
 })

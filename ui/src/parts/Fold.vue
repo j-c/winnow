@@ -2,7 +2,7 @@
 import { useId } from 'vue'
 
 /** A part that is closed at first. What is in it is only drawn while it is open. */
-withDefaults(defineProps<{ title: string; level?: 2 | 3 }>(), { level: 2 })
+withDefaults(defineProps<{ title: string; level?: 2 | 3 | 4 }>(), { level: 2 })
 const open = defineModel<boolean>('open', { default: false })
 const content = useId()
 </script>

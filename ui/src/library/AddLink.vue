@@ -22,7 +22,7 @@ const adding = useTask(async (url: string, router: Router) => {
 import { useId, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-/** Submits a video. What was typed stays until Winnow has taken it. */
+/** Submits a video, in one field with its button. What was typed stays until Winnow has taken it. */
 defineProps<{ inBar?: boolean }>()
 const router = useRouter()
 const id = useId()
@@ -32,20 +32,37 @@ watch(link, () => (adding.problem = null))
 <template>
     <form class="add" :class="{ 'in-bar': inBar }" @submit.prevent="adding.run(link, router)">
         <label :for="id" :class="{ 'visually-hidden': inBar }">Paste a YouTube link</label>
-        <input
-            :id="id"
-            v-model="link"
-            type="text"
-            inputmode="url"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            :placeholder="inBar ? 'Paste a YouTube link' : 'www.youtube.com/watch?v=…'"
-            required
-            :aria-invalid="adding.problem !== null"
-            :aria-describedby="adding.problem ? `${id}-problem` : undefined"
-        />
-        <button class="primary" type="submit" :aria-disabled="adding.busy">Add</button>
+        <div class="add-field">
+            <input
+                :id="id"
+                v-model="link"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                :placeholder="inBar ? 'Paste a YouTube link' : 'youtu.be/…'"
+                required
+                :aria-invalid="adding.problem !== null"
+                :aria-describedby="adding.problem ? `${id}-problem` : undefined"
+            />
+            <!-- A link of any kind goes in at the left, and the few lines of its gist come out at the right. -->
+            <svg class="add-icon" aria-hidden="true" viewBox="0 0 16 16" width="20" height="20">
+                <path
+                    transform="rotate(-45 8 8)"
+                    d="M6.75 5H4.5a3 3 0 0 0 0 6h2.25M9.25 5h2.25a3 3 0 0 1 0 6H9.25M5.5 8h5"
+                />
+            </svg>
+            <button class="primary" type="submit" :aria-disabled="adding.busy">
+                <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+                    <path class="lines" d="M2 4.25h5M2 8.25h7M2 12.25h11" />
+                    <path
+                        d="M12 .75c.4 2.3 1.2 3.1 3.5 3.5-2.3.4-3.1 1.2-3.5 3.5-.4-2.3-1.2-3.1-3.5-3.5 2.3-.4 3.1-1.2 3.5-3.5z"
+                    />
+                </svg>
+                Get gist
+            </button>
+        </div>
         <p v-if="adding.problem" :id="`${id}-problem`" class="add-problem error" role="alert">
             {{ adding.problem.message }}
         </p>
@@ -55,16 +72,52 @@ watch(link, () => (adding.problem = null))
 <style>
 .add {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
-}
-.add:not(.in-bar) > :is(label, .add-problem) {
-    grid-column: 1 / -1;
 }
 .add.in-bar {
     position: relative;
-    flex: 1;
-    max-width: 40rem;
+}
+
+/* The input is the whole field, and the picture and the button lie in it. So its edge and its ring are those of all three. */
+.add-field {
+    --button: 6.75rem;
+    position: relative;
+}
+.add-field input {
+    padding-inline: 2.625rem calc(var(--button) + 0.25rem);
+    text-overflow: ellipsis;
+}
+.add-icon {
+    position: absolute;
+    top: calc(50% - 10px);
+    left: 0.75rem;
+    fill: none;
+    stroke: var(--wn-text-muted);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+.add-field button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--button);
+    height: 100%;
+    padding: 0;
+    border: 5px solid transparent; /* belongs to the button, so that it is large enough to be touched */
+    background-clip: padding-box;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.add-field button svg {
+    fill: currentColor;
+}
+.add-field .lines {
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
 }
 .in-bar .add-problem {
     position: absolute;

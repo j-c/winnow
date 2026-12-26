@@ -43,7 +43,7 @@ export class Library {
         void this.#readAnew({ queryKey: ['item', item.id] })
     }
 
-    /** The open gist stays on the screen: with words that are not saved in it, it must not disappear by itself. */
+    /** The open gist stays on the screen: somebody may be reading it, so it must not disappear by itself. */
     deleted(id: string): void {
         this.#tell({ id, item: null })
         this.#gone.add(id)

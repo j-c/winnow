@@ -15,7 +15,7 @@ public sealed class ShellTests(ShellTests.Apps apps) : IClassFixture<ShellTests.
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public static TheoryData<string> Pages => ["/", "/items/some-id", "/taste", "/taste/ratings/some-id", "/taste/check"];
+    public static TheoryData<string> Pages => ["/", "/items/some-id", "/settings", "/taste/ratings/some-id", "/taste/check"];
 
     [Theory]
     [MemberData(nameof(Pages))]
@@ -40,6 +40,7 @@ public sealed class ShellTests(ShellTests.Apps apps) : IClassFixture<ShellTests.
 
     [Theory]
     [InlineData("GET", "/events")]
+    [InlineData("GET", "/taste")]
     [InlineData("GET", "/taste/export")]
     [InlineData("GET", "/items")]
     [InlineData("GET", "/items/some-id/status")]
@@ -103,7 +104,7 @@ public sealed class ShellTests(ShellTests.Apps apps) : IClassFixture<ShellTests.
     {
         var browser = _app.CreateBrowser();
         using var first = await browser.GetAsync("/", Ct);
-        using var again = new HttpRequestMessage(HttpMethod.Get, "/taste");
+        using var again = new HttpRequestMessage(HttpMethod.Get, "/settings");
         again.Headers.IfNoneMatch.Add(first.Headers.ETag!);
 
         using var second = await browser.SendAsync(again, Ct);

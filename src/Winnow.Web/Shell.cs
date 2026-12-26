@@ -20,7 +20,7 @@ public static class Shell
         "default-src 'self'; img-src 'self' https://*.ytimg.com; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 
     /// <summary>The addresses of contracts/ui.md. Others get the page as well, which says that there is no such page.</summary>
-    private static readonly string[] Pages = ["/", "/items/{id}", "/taste", "/taste/ratings/{ratingId}", "/taste/check"];
+    private static readonly string[] Pages = ["/", "/items/{id}", "/settings", "/taste/ratings/{ratingId}", "/taste/check"];
 
     public static IApplicationBuilder UseSecurityPolicy(this IApplicationBuilder app) =>
         app.Use((context, next) =>

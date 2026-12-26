@@ -143,8 +143,8 @@ your rating, and what was left of the old one is deleted.
 
 ## Your taste: read, export and reset
 
-The page **Taste** (link at the top) has the description that suggestions are made with, all your ratings, and the export. A change counts from
-the next suggestion on, without a restart.
+The page **Settings** (the gear at the top) has, under **Your taste**, the description that suggestions are made with, all your ratings, and the
+export. A change counts from the next suggestion on, without a restart.
 
 - **Export** is one JSON file with the description and every rating, with the gist and the suggestions it was given on. For
   deleted gists it has the captions too, so the file can be large. Winnow cannot import it.
@@ -155,7 +155,7 @@ the next suggestion on, without a restart.
 
 ### Does it help?
 
-**Taste → Check** judges every gist you rated twice: with the default description and no ratings, and with your description and your other
+**Settings → Check** judges every gist you rated twice: with the default description and no ratings, and with your description and your other
 ratings (never the rating of the gist itself). It shows how often each agrees with you, and where yours still differs. With fewer than 10 ratings the
 numbers say nothing yet.
 
@@ -203,9 +203,13 @@ on it. What is different:
 - **Check your proxy.** Live changes come from `/api/v1/events`; the address `/events` is gone. If your proxy has a rule for `/events`, such as no
   buffering or a longer timeout, change the address in it.
 - The export is at `/api/v1/taste/export`; the address `/taste/export` is gone.
-- A tap on a verdict or a ready-made reason is saved at once, as before. What you type as your own words is saved only with **Save**, and Winnow
-  asks before you leave words that are not saved.
+- A tap on a verdict or a ready-made reason is saved at once, as before. What you type is saved only with **Save**, and Winnow asks before you
+  leave text that is not saved.
 - Bookmarks of gists, also of a moment in a transcript, still work. If a page looks wrong right after the update, load it again.
+
+**From v0.3.1 to a later version:** the page **Taste** is now **Settings**, at `/settings`; the address `/taste` is gone. A rating has the verdict and
+the ready-made reasons, and no field for your own words or button for "I watched it". Words that you saved stay with their rating and still count.
+Opening a video from Winnow still marks it as watched.
 
 A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
 

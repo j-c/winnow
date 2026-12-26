@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { RateRequest, Rating } from '../src/api/client'
 import { createRater, type Rater } from '../src/state/rating'
@@ -10,7 +10,6 @@ const rating = (more: Partial<Rating> = {}) =>
 let saved = ref<Rating | null>(null)
 let asked: { body: RateRequest | null; answer: () => void; refuse: () => void }[]
 let rater: Rater
-let marks: boolean[]
 
 const turn = () => new Promise((resolve) => setTimeout(resolve))
 const ask = (body: RateRequest | null, value: Rating | null) =>
@@ -25,13 +24,10 @@ const ask = (body: RateRequest | null, value: Rating | null) =>
 beforeEach(() => {
     saved = ref(null)
     asked = []
-    marks = []
     rater = createRater({
         saved: () => saved.value,
         put: (body) => ask(body, rating(body as Partial<Rating>)) as Promise<Rating>,
-        remove: () => ask(null, null).then(() => {}),
         show: (now) => void (saved.value = now),
-        setWatched: async (watched) => void marks.push(watched),
     })
 })
 
@@ -54,7 +50,7 @@ describe('the rating that is sent', () => {
 
     it('never says anything about the watched mark, which has its own request', async () => {
         saved.value = rating({ watched: true })
-        void rater.change({ words: 'new' })
+        void rater.change({ verdict: 'skim' })
         await turn()
 
         expect(asked[0]!.body).not.toHaveProperty('watched')
@@ -123,43 +119,88 @@ describe('a change that failed', () => {
         await turn()
         expect(saved.value!.verdict).toBe('watch')
     })
+})
 
-    it('is told to words, which show it at their field and not at the buttons', async () => {
-        saved.value = rating()
-        const saving = rater.saveWords('why')
+describe('that it is saved', () => {
+    it('is said only when the server has taken it, and not for good', async () => {
+        vi.useFakeTimers()
+        try {
+            void rater.change({ verdict: 'watch' })
+            await vi.advanceTimersByTimeAsync(10_000)
+            expect([rater.saving, rater.justSaved]).toEqual([true, false])
+
+            asked[0]!.answer()
+            await vi.advanceTimersByTimeAsync(1000)
+            expect([rater.saving, rater.justSaved]).toEqual([false, true])
+            await vi.advanceTimersByTimeAsync(5000)
+            expect(rater.justSaved).toBe(false)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('is said after the last of several taps', async () => {
+        void rater.change({ verdict: 'watch' })
+        void rater.reason('needed_the_detail', true)
         await turn()
-        asked[0]!.refuse()
+        asked[0]!.answer()
+        await turn()
+        expect(rater.justSaved).toBe(false)
+        asked[1]!.answer()
+        await turn()
 
-        await expect(saving).rejects.toThrow('Winnow cannot be reached.')
-        expect(rater.failed).toBeNull()
+        expect(rater.justSaved).toBe(true)
+    })
+
+    it('is not said when one of them failed, but after it was tried again', async () => {
+        void rater.change({ verdict: 'watch' })
+        void rater.reason('needed_the_detail', true)
+        await turn()
+        asked[0]!.answer()
+        await turn()
+        asked[1]!.refuse()
+        await turn()
+        expect([rater.saving, rater.justSaved]).toEqual([false, false])
+
+        void rater.again()
+        await turn()
+        asked[2]!.answer()
+        await turn()
+        expect(rater.justSaved).toBe(true)
+    })
+
+    it('is not said about what is no change of the rating', async () => {
+        await rater.quietly(() => Promise.resolve())
+
+        expect([rater.failed, rater.justSaved]).toEqual([null, false])
     })
 })
 
-it('words are saved with the verdict and the reasons that are saved, and none means that there are none', async () => {
-    saved.value = rating({ verdict: 'skim', reasons: ['entertainment_only'], words: 'old' })
-    void rater.saveWords('')
-    await turn()
+it('a reason is not taken for saved when the rating was removed in another window', async () => {
+    await rater.reason('gist_was_enough', true)
 
-    expect(asked[0]!.body).toEqual({ verdict: 'skim', reasons: ['entertainment_only'], words: null })
-})
-
-it('words are not taken for saved when the rating was removed in another window', async () => {
-    await expect(rater.saveWords('why')).rejects.toThrow('This gist has no rating any more. Choose a verdict first.')
+    expect(rater.failed?.message).toBe('This gist has no rating any more. Choose a verdict first.')
     expect(asked).toEqual([])
 })
 
-it('the watched mark does not wait for a rating that is being saved', async () => {
+it('the watched mark does not wait for a rating that is being saved, and says when it failed', async () => {
+    let tries = 0
+    const mark = async () => {
+        if (++tries === 1) throw new Error('Winnow cannot be reached.')
+    }
     void rater.change({ verdict: 'watch' })
-    await rater.watched(true)
-
-    expect(marks).toEqual([true])
+    await rater.quietly(mark)
     expect(asked).toHaveLength(1)
+    expect(rater.failed?.message).toBe('Winnow cannot be reached.')
+
+    await rater.again()
+    expect([tries, rater.failed]).toEqual([2, null])
 })
 
 it('removing waits its turn too', async () => {
     saved.value = rating()
     void rater.change({ verdict: 'watch' })
-    void rater.remove()
+    void rater.save(() => ask(null, null).then(() => void (saved.value = null)))
     await turn()
     asked[0]!.answer()
     await turn()

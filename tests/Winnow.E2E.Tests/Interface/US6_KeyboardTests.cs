@@ -86,20 +86,20 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await Expect(page).ToHaveTitleAsync("The new one · Winnow");
         await Expect(Gist(page)).ToContainTextAsync("What it is about.");
 
-        await TabToAsync(page, Button(Gist(page), "Agree"));
+        await TabToAsync(page, SuggestionButton(page));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(SuggestionButton(page)).ToBeFocusedAsync();
+        await TabToAsync(page, Button(Gist(page), "Watch"));
         await page.Keyboard.PressAsync("Space");
-        await Expect(Button(Gist(page), "Watch")).ToHaveAttributeAsync("aria-pressed", "true");
-        await Expect(Button(Gist(page), "Watch")).ToBeFocusedAsync(); // the same button under its new name
+        await Expect(Gist(page)).ToContainTextAsync("You: Watch");
+        await Expect(Button(Gist(page), "Watch")).ToBeFocusedAsync();
         await TabToAsync(page, Button(Gist(page), "Needed the detail"));
         await page.Keyboard.PressAsync("Enter");
         await Expect(Button(Gist(page), "Needed the detail")).ToHaveAttributeAsync("aria-pressed", "true");
-        await TabToAsync(page, Words(page));
-        await page.Keyboard.TypeAsync("The proof is the point.");
-        await TabToAsync(page, Button(Gist(page), "Save"));
-        await page.Keyboard.PressAsync("Enter");
         await Expect(Gist(page).GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
         var rating = (await Api.GetItemAsync((await Api.GetLibraryAsync(Ct))[0].Id, Ct)).Gist!.Rating!;
-        Assert.Equal(("watch", "The proof is the point."), (rating.Verdict, rating.Words));
+        Assert.Equal("watch", rating.Verdict);
+        Assert.Equal(["needed_the_detail"], rating.Reasons);
 
         await TabToAsync(page, Button(Gist(page), "Delete"));
         await page.Keyboard.PressAsync("Enter");
@@ -123,12 +123,17 @@ public sealed class US6_KeyboardTests : InterfaceTest
         var id = await App.SeedGistAsync("aaaaaaaaaaa", "A gist", additions: [], captionLines: 5, cancellationToken: Ct);
         await Api.RateAsync(id, "skip", Ct);
         var page = await OpenAsync(engine, screen);
-        foreach (var path in new[] { "/", "/items/" + id, "/taste", $"/taste/ratings/{(await Api.GetItemAsync(id, Ct)).Gist!.Rating!.Id}", "/taste/check" })
+        foreach (var path in new[] { "/", "/items/" + id, "/settings", $"/taste/ratings/{(await Api.GetItemAsync(id, Ct)).Gist!.Rating!.Id}", "/taste/check" })
         {
             await page.GotoAsync(path);
             await Expect(page.Locator("#content h1")).ToBeAttachedAsync();
             await Expect(page.Locator(".loading")).ToHaveCountAsync(0); // its word comes only when it takes a moment
             await Expect(page.Locator(".transcript li")).ToHaveCountAsync(path.Contains("/items/", StringComparison.Ordinal) && screen != Screens.Phone ? 5 : 0);
+            if (path.Contains("/items/", StringComparison.Ordinal))
+            {
+                await OpenSuggestionAsync(page);
+            }
+
             var controls = await page.EvaluateAsync<int>(
                 """
                 () => {
@@ -137,9 +142,13 @@ public sealed class US6_KeyboardTests : InterfaceTest
                 }
                 """);
             Assert.True(controls > 4, $"{path} has only {controls} controls.");
+            if (path.Contains("/items/", StringComparison.Ordinal))
+            {
+                await page.EvaluateAsync("window.controls[0].focus()"); // opening the parts has moved the focus
+            }
 
             // The order in the document is the order of reading, and no control has an order of its own.
-            for (var n = 0; n < controls; n++)
+            for (var n = path.Contains("/items/", StringComparison.Ordinal) ? 1 : 0; n < controls; n++)
             {
                 await page.Keyboard.PressAsync("Tab");
                 await AssertFocusIsSeenAsync(page);
@@ -150,7 +159,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
 
         // Link past the list, bar, list, gist, the video's place, transcript (ui.md, "Frame")
         await page.GotoAsync("/items/" + id);
-        await Expect(Button(Gist(page), "Skim")).ToBeVisibleAsync();
+        await Expect(SuggestionButton(page)).ToBeVisibleAsync();
         var parts = await page.EvaluateAsync<string[]>(
             """
             () => [...document.querySelectorAll('.skip-link, .bar, .list-column, .gist-column, .video-column, .transcript-column')]
@@ -165,7 +174,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
     [EveryEngine("/", Screens.Phone)]
     [EveryEngine("/", Screens.Laptop)]
     [EveryEngine("a gist", Screens.Laptop)]
-    [EveryEngine("/taste", Screens.Laptop)]
+    [EveryEngine("/settings", Screens.Laptop)]
     public async Task US6_S1_The_first_link_leads_past_the_list(string engine, string place, string screen)
     {
         StartApp();
@@ -209,9 +218,9 @@ public sealed class US6_KeyboardTests : InterfaceTest
             "delete in the list" => ("/", "Delete “A gist”"),
             "delete a gist" => ("/items/" + id, "Delete"),
             "strip" => ("/items/" + id, "Show the list"),
-            "leave" => ("/items/" + id, ""),
-            "default" => ("/taste", "Back to the default…"),
-            "forget" => ("/taste", "Forget all ratings…"),
+            "leave" => ("/settings", ""),
+            "default" => ("/settings", "Back to the default…"),
+            "forget" => ("/settings", "Forget all ratings…"),
             _ => ($"/taste/ratings/{(await Api.GetItemAsync(id, Ct)).Gist!.Rating!.Id}", "Remove this rating"),
         };
         var page = await OpenAsync(engine, screen, path);
@@ -219,10 +228,8 @@ public sealed class US6_KeyboardTests : InterfaceTest
         ILocator opener;
         if (question == "leave")
         {
-            await Words(page).FocusAsync();
-            await page.Keyboard.TypeAsync("Half a thought");
-            await page.Keyboard.PressAsync("Shift+Tab");
-            opener = page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Taste" });
+            await Description(page).FillAsync("Half a thought");
+            opener = page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Winnow" });
             await opener.FocusAsync();
         }
         else
@@ -250,7 +257,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
         Assert.Equal("Only proofs.", (await Api.GetDescriptionAsync(Ct)).Text);
         if (question == "leave")
         {
-            await Expect(Words(page)).ToHaveValueAsync("Half a thought");
+            await Expect(Description(page)).ToHaveValueAsync("Half a thought");
         }
     }
 

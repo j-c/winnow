@@ -119,6 +119,7 @@ function ask() {
 .rated-title {
     display: inline-flex;
     align-items: center;
+    min-width: var(--target); /* a title may be one short word */
     min-height: var(--target);
     font-weight: 600;
     line-height: 1.35;

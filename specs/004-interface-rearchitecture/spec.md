@@ -65,7 +65,7 @@ delete it again, without reloading a page or scrolling sideways.
    list was never made, **Then** the part is left out.
 5. **Given** a finished gist, **When** I agree or say what it should have been, **Then** one tap records it, and I can then add ready-made
    reasons and the watched mark with one tap each, write my own words and save them with a button, or remove the rating, without leaving the
-   gist.
+   gist. *After v0.3.1 there are no words and no watched mark to set by hand (FR-019).*
 6. **Given** a rated or unrated gist, **When** I ask for a new suggestion, **Then** the old one stays readable with a note that a new one is
    being made, and the new one takes its place by itself.
 7. **Given** a link that is not a YouTube video, **When** I submit it, **Then** I am told so at the field and my text is still in it; **Given** a
@@ -340,6 +340,7 @@ is in the answer.
   question MUST stay.
 - **FR-015**: The field for a new link MUST be at the top of the library on a phone and in the bar at the top in the other layouts, on the
   library and on every gist, but not on the pages of FR-016. The bar has the way to the library, the Taste page and, with a session, signing out.
+  *After v0.3.1 the Taste page is called Settings, at `/settings`, and the address `/taste` is gone ([contracts/ui.md](contracts/ui.md)).*
 - **FR-016**: The Taste page, the check, a single rating, and the sign-in pages have one column at reading width in every layout, without the list
   of gists.
 
@@ -352,6 +353,10 @@ is in the answer.
   point; filler steps back in muted text and carries the word "filler". "Worth jumping to" looks the same in both lists.
 - **FR-019**: The rating MUST stand in the same block as the suggestion, after its reason and who the video is for, with the choices and wording of
   spec 003. The buttons and reasons that the mockups draw in the rating slot are older than that spec and do not apply.
+  *After v0.3.1 the block shows one verdict, the owner's or else Winnow's. The reason and the rating open on request, and the rating has only the
+  verdicts and the ready-made reasons, saved with each tap, here and on the page of the rating. The owner's own words can no longer be typed, nor
+  the watched mark set or removed by hand ([contracts/ui.md](contracts/ui.md)); the HTTP API still does both. What User Story 3 asks for typed
+  words holds for the description.*
 - **FR-020**: Every time in a gist MUST be an ordinary link to that moment on YouTube, so that a phone can open it in its YouTube app and a browser
   in a new tab. Opening it with a tap, a click, the middle button or the keyboard sets the watched mark at once, and a rating that shows the mark
   changes without reloading. Browsers do not tell a page when a link is opened from their own menu; the mark can then be set by hand, as today.
@@ -429,6 +434,7 @@ suggestion, rating, what watching adds, taste description and check.
   of the cases after pressing Save, and in none before.
 - **SC-005**: Agreeing takes one tap and correcting at most two; a video that is already there is open within 2 seconds of submitting its link; as
   in 003 SC-001 and 001 SC-006.
+  *After v0.3.1 agreeing takes two taps as well: one opens the choice, one makes it.*
 - **SC-006**: A change of status is on the screen within 2 seconds, and within 5 seconds of returning to a page that was in the background.
 - **SC-007**: Opened on a phone for the first time, over a connection of 10 Mbit/s, the library can be read and used within 2 seconds.
 - **SC-008**: An automated accessibility check finds no violation of WCAG 2.2 A or AA on any page, in any state of FR-002, in light or dark, and

@@ -4,7 +4,7 @@ import type { Draft } from '../state/drafts'
 import SaveButton from './SaveButton.vue'
 
 /** Text that is saved only with its button (FR-025). */
-defineProps<{ label: string; draft: Draft<string>; maxLength?: number; rows: number }>()
+defineProps<{ label: string; draft: Draft<string>; rows: number }>()
 const id = useId()
 </script>
 
@@ -15,7 +15,6 @@ const id = useId()
             :id="id"
             v-model="draft.value"
             :rows="rows"
-            :maxlength="maxLength"
             :aria-describedby="$slots['help'] ? `${id}-help` : undefined"
         ></textarea>
         <p v-if="$slots['help']" :id="`${id}-help`" class="muted small"><slot name="help" /></p>

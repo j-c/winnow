@@ -90,24 +90,23 @@ public sealed class US3_PlaceTests : InterfaceTest
 
     [Theory]
     [EveryEngine]
-    public async Task US3_S4_Words_an_unfolded_part_and_an_open_question_stay_through_all_layouts(string engine)
+    public async Task US3_S4_Unfolded_parts_and_an_open_question_stay_through_all_layouts(string engine)
     {
         var id = await SeedLongGistAsync();
         await Api.RateAsync(id, "watch", Ct);
         var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
         await MarkPageAsync(page);
         await Button(Gist(page), "What this suggestion was based on").ClickAsync();
-        await Words(page).ClickAsync();
-        await Words(page).PressSequentiallyAsync("Half a thought");
+        await OpenSuggestionAsync(page);
+        await Button(Gist(page), "Skim").FocusAsync();
         var basis = Gist(page).Locator(".basis .fold-content");
 
         foreach (var (width, layout) in ThroughAllLayouts)
         {
             await ToWidthAsync(page, width, layout);
-            await Expect(Words(page)).ToHaveValueAsync("Half a thought");
-            await Expect(Words(page)).ToBeFocusedAsync();
-            await Expect(Words(page)).ToBeInViewportAsync();
+            await Expect(Button(Gist(page), "Skim")).ToBeFocusedAsync();
             await Expect(basis).ToBeVisibleAsync();
+            await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
         }
 
         await Button(Gist(page), "Delete").ClickAsync();
@@ -121,40 +120,39 @@ public sealed class US3_PlaceTests : InterfaceTest
         }
 
         await Button(question, "Cancel").ClickAsync();
-        await Expect(Words(page)).ToHaveValueAsync("Half a thought");
+        await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
         await AssertNotReloadedAsync(page);
     }
 
     [Theory]
     [EveryEngine(true)]
     [EveryEngine(false)]
-    public async Task US3_S4_The_field_that_is_typed_in_can_be_seen_in_a_lower_window_too(string engine, bool hasScrolled)
+    public async Task US3_S4_Words_and_the_field_that_they_are_typed_in_stay_in_sight_in_a_lower_window_too(string engine, bool hasScrolled)
     {
         const int Lower = 600; // anything lower would be a phone
-        var id = await SeedLongGistAsync();
-        await Api.RateAsync(id, "watch", Ct);
-        var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
-        await Expect(Words(page)).ToBeVisibleAsync();
+        StartApp();
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings");
+        var words = Description(page);
+        await Expect(words).ToBeVisibleAsync();
         if (hasScrolled)
         {
             await page.SetViewportSizeAsync(700, Lower + 50); // narrower, so that the field is further down
             await page.WaitForFunctionAsync("() => document.documentElement.dataset.layout === 'phone'");
-            await Words(page).EvaluateAsync("e => e.scrollIntoView({ block: 'end' })");
-            Assert.True(await page.EvaluateAsync<bool>("() => document.scrollingElement.scrollTop > 0"), "The gist was not scrolled.");
+            await words.EvaluateAsync("e => e.scrollIntoView({ block: 'end' })");
+            Assert.True(await page.EvaluateAsync<bool>("() => document.scrollingElement.scrollTop > 0"), "The page was not scrolled.");
         }
 
-        await Words(page).ClickAsync();
-        await Words(page).PressSequentiallyAsync("Half a thought");
-        var end = await Words(page).EvaluateAsync<double>("e => e.getBoundingClientRect().bottom");
+        await words.FillAsync("Half a thought");
+        var end = await words.EvaluateAsync<double>("e => e.getBoundingClientRect().bottom");
         Assert.True(end > Lower, $"The field ends at {end} px and would be seen anyway.");
 
         foreach (var (width, layout) in ThroughAllLayouts)
         {
             await page.SetViewportSizeAsync(width, Lower);
             await page.WaitForFunctionAsync("layout => document.documentElement.dataset.layout === layout", layout);
-            await Expect(Words(page)).ToBeInViewportAsync(new() { Ratio = 0.9f });
-            await Expect(Words(page)).ToBeFocusedAsync();
-            await Expect(Words(page)).ToHaveValueAsync("Half a thought");
+            await Expect(words).ToBeInViewportAsync(new() { Ratio = 0.9f });
+            await Expect(words).ToBeFocusedAsync();
+            await Expect(words).ToHaveValueAsync("Half a thought");
         }
     }
 
@@ -183,6 +181,7 @@ public sealed class US3_PlaceTests : InterfaceTest
     {
         var id = await SeedLongGistAsync();
         var page = await OpenAsync(engine, screen, $"/items/{id}");
+        await OpenSuggestionAsync(page); // it is the reason that grows
         var block = Point(page, "Something to see, number 2");
         await ReadAsync(block, -10);
         App.Llm.ReturnsVerdict("watch", string.Join(' ', Enumerable.Repeat("There is far more to see here than anybody could say.", 5)));
@@ -263,8 +262,8 @@ public sealed class US3_PlaceTests : InterfaceTest
         {
             all.Add(engine, Screens.Phone, "Back");
             all.Add(engine, Screens.Phone, "the bar");
-            all.Add(engine, Screens.Phone, "over the Taste page");
-            all.Add(engine, Screens.Laptop, "over the Taste page");
+            all.Add(engine, Screens.Phone, "over the settings");
+            all.Add(engine, Screens.Laptop, "over the settings");
         }
 
         return all;
@@ -305,8 +304,8 @@ public sealed class US3_PlaceTests : InterfaceTest
                 await bar.GetByRole(AriaRole.Link, new() { Name = "Library" }).ClickAsync();
                 break;
             default:
-                await bar.GetByRole(AriaRole.Link, new() { Name = "Taste" }).ClickAsync();
-                await Expect(page).ToHaveURLAsync(Address + "/taste");
+                await bar.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+                await Expect(page).ToHaveURLAsync(Address + "/settings");
                 await bar.GetByRole(AriaRole.Link, new() { Name = "Winnow" }).ClickAsync();
                 break;
         }
@@ -377,12 +376,12 @@ public sealed class US3_PlaceTests : InterfaceTest
         }
 
         await Row(page, "The second gist").GetByRole(AriaRole.Link).ClickAsync();
-        await bar.GetByRole(AriaRole.Link, new() { Name = "Taste" }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(Address + "/taste");
+        await bar.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(Address + "/settings");
 
         string[] visited = screen == Screens.Phone
-            ? ["/", $"/items/{first}", "/", $"/items/{second}", "/taste"]
-            : ["/", $"/items/{first}", $"/items/{second}", "/taste"];
+            ? ["/", $"/items/{first}", "/", $"/items/{second}", "/settings"]
+            : ["/", $"/items/{first}", $"/items/{second}", "/settings"];
         foreach (var (address, step) in visited.Reverse().Skip(1).Select(a => (a, "back")).Concat(visited.Skip(1).Select(a => (a, "forward"))))
         {
             await page.EvaluateAsync($"history.{step}()");

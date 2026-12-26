@@ -74,6 +74,30 @@ public sealed class US1_LibraryTests : InterfaceTest
     }
 
     [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task The_pill_alone_is_the_suggestion_and_deleting_stands_beside_it_under_the_title(string engine, string screen)
+    {
+        StartApp();
+        var rated = await App.SeedGistAsync("aaaaaaaaaaa", "Rated", verdict: "watch", cancellationToken: Ct);
+        await App.SeedGistAsync("bbbbbbbbbbb", string.Join(' ', Enumerable.Repeat("title", 30)), verdict: "skip", closeCall: true, cancellationToken: Ct);
+        await Api.RateAsync(rated, "skip", Ct);
+        var page = await OpenAsync(engine, screen);
+        var row = Row(page, "title title");
+
+        // Whose verdict it is stays in words for screen readers, and on the screen for the owner's own.
+        Assert.InRange((await row.GetByText("Suggestion:").BoundingBoxAsync())!.Width, 0, 1);
+        Assert.InRange((await Row(page, "Rated").GetByText("You:").BoundingBoxAsync())!.Width, 15, 60);
+
+        var pill = (await row.GetByText("Skip", new() { Exact = true }).BoundingBoxAsync())!;
+        var bin = (await row.GetByRole(AriaRole.Button, new() { Name = "Delete" }).BoundingBoxAsync())!;
+        var title = (await row.GetByRole(AriaRole.Link).BoundingBoxAsync())!;
+        Assert.Equal(pill.Y + (pill.Height / 2), bin.Y + (bin.Height / 2), 3.0);
+        Assert.True(bin.Y >= title.Y + title.Height, "Deleting stands beside the title.");
+        Assert.True(title.X + title.Width > bin.X, "The title leaves room for deleting.");
+    }
+
+    [Theory]
     [EveryEngine(true)]
     [EveryEngine(false)]
     public async Task US1_S9_Deleting_asks_first_and_names_the_gist_and_cancelling_changes_nothing(string engine, bool inTheLibrary)

@@ -35,24 +35,63 @@ public sealed class US1_RateTests : InterfaceTest
 
     private static ILocator Suggestion(IPage page) => Gist(page).GetByRole(AriaRole.Region, new() { Name = "Suggestion" });
 
+    private static ILocator Verdicts(IPage page) => Gist(page).GetByRole(AriaRole.Group, new() { Name = "Verdict", Exact = true }).GetByRole(AriaRole.Button);
+
     private static Task PressedAsync(IPage page, string name, bool pressed = true) =>
         Expect(Button(Gist(page), name)).ToHaveAttributeAsync("aria-pressed", pressed ? "true" : "false");
 
+    /// <summary>What the panel says about saving. It stands in the line of the verdict, where it moves nothing.</summary>
+    private static ILocator Saving(IPage page) => Suggestion(page).GetByRole(AriaRole.Status);
+
     [Theory]
     [EveryEngine]
-    public async Task US1_S5_One_tap_agrees_and_one_corrects_and_reasons_and_the_watched_mark_take_one_each(string engine)
+    public async Task The_suggestion_is_one_verdict_until_its_reason_and_the_others_are_asked_for(string engine)
     {
         var page = await OpenGistAsync(engine);
-        await Expect(Gist(page).GetByRole(AriaRole.Group, new() { Name = "Your verdict" }).GetByRole(AriaRole.Button)).ToHaveTextAsync(["Agree", "Should be Watch", "Should be Skim"]);
+        await Expect(Suggestion(page)).ToHaveTextAsync(new Regex("^\\s*Suggestion: Skip\\s*Best for: Seed readers.\\s*$"));
+        Assert.InRange((await Suggestion(page).GetByText("Suggestion:").BoundingBoxAsync())!.Width, 0, 1); // only for screen readers
 
-        await Button(Gist(page), "Agree").ClickAsync();
+        await SuggestionButton(page).ClickAsync();
+        await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(Suggestion(page)).ToContainTextAsync("The old reason.");
+        await Expect(Suggestion(page)).Not.ToContainTextAsync("Winnow suggests"); // the verdict above is Winnow's already
+        await Expect(Verdicts(page)).ToHaveCountAsync(3);
+        await Expect(Gist(page).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Clear") })).ToHaveCountAsync(0); // nothing to clear yet
+        await Expect(Suggestion(page).Locator("textarea, input")).ToHaveCountAsync(0);
+
+        // The owner's verdict takes the place of Winnow's, whose reason then says what it is for.
+        await Button(Gist(page), "Watch").ClickAsync();
+        await Expect(Suggestion(page)).ToContainTextAsync("You: Watch");
+        Assert.InRange((await Suggestion(page).GetByText("You:").BoundingBoxAsync())!.Width, 0, 1);
+        await Expect(Suggestion(page)).Not.ToContainTextAsync("Suggestion:");
+        await Expect(Suggestion(page)).ToContainTextAsync("Winnow suggests Skip: The old reason.");
+
+        // The whole line closes it, not only the chevron.
+        await Suggestion(page).Locator(".pill").ClickAsync(new() { Force = true }); // the area of the button lies over it
+        await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(Verdicts(page)).ToHaveCountAsync(0);
+        await Expect(Saving(page)).ToBeEmptyAsync(new() { Timeout = 10_000 });
+        await Expect(Suggestion(page)).ToHaveTextAsync(new Regex("^\\s*You: Watch\\s*Best for: Seed readers.\\s*$"));
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task US1_S5_One_tap_agrees_and_one_corrects_and_reasons_take_one_each(string engine)
+    {
+        var page = await OpenGistAsync(engine);
+        await OpenSuggestionAsync(page);
+        await Expect(Verdicts(page)).ToHaveTextAsync(["Watch", "Skim", "Skip"]);
+        await PressedAsync(page, "Skip"); // what Winnow suggests
+        await PressedAsync(page, "Watch", pressed: false);
+        Assert.Null(await RatingAsync());
+
+        await Button(Gist(page), "Skip").ClickAsync();
         await Expect(Suggestion(page)).ToContainTextAsync("You: Skip");
         await PressedAsync(page, "Skip");
         Assert.Equal("skip", (await RatingAsync())!.Verdict);
 
         await Button(Gist(page), "Watch").ClickAsync();
         await Expect(Suggestion(page)).ToContainTextAsync("You: Watch");
-        await Expect(Suggestion(page)).ToContainTextAsync("Suggestion: Skip"); // what Winnow had said stays readable
         await PressedAsync(page, "Skip", pressed: false);
 
         // Two reasons in quick succession: both have to arrive.
@@ -60,17 +99,13 @@ public sealed class US1_RateTests : InterfaceTest
         await Button(Gist(page), "The gist was enough").ClickAsync();
         await PressedAsync(page, "Needed the detail");
         await PressedAsync(page, "The gist was enough");
-        await Button(Gist(page), "I watched it").ClickAsync();
-        await PressedAsync(page, "I watched it");
 
         var rating = (await RatingAsync())!;
-        Assert.Equal(("watch", true), (rating.Verdict, rating.Watched));
+        Assert.Equal("watch", rating.Verdict);
         Assert.Equal(["gist_was_enough", "needed_the_detail"], rating.Reasons.Order());
         await Button(Gist(page), "Needed the detail").ClickAsync();
         await PressedAsync(page, "Needed the detail", pressed: false);
-        await Button(Gist(page), "I watched it").ClickAsync();
-        await PressedAsync(page, "I watched it", pressed: false);
-        Assert.Equal((1, false), ((await RatingAsync())!.Reasons.Count, (await RatingAsync())!.Watched));
+        Assert.Equal(["gist_was_enough"], (await RatingAsync())!.Reasons);
 
         await AssertNotReloadedAsync(page);
         await AssertNoSidewaysScrollingAsync(page);
@@ -79,30 +114,86 @@ public sealed class US1_RateTests : InterfaceTest
 
     [Theory]
     [EveryEngine]
-    public async Task US1_S5_Words_are_saved_with_a_button_and_removing_the_rating_takes_all_of_it_back(string engine)
+    public async Task A_tap_says_that_it_is_saved_only_when_the_server_has_taken_it(string engine)
+    {
+        Expected.AddRange(["Failed to load resource", "due to access control checks", "ERR_FAILED"]);
+        var page = await OpenGistAsync(engine);
+        await OpenSuggestionAsync(page);
+        await Expect(Saving(page)).ToBeEmptyAsync();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/api/v1/items/*/rating", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+        var height = (await Suggestion(page).Locator(".suggestion-line").BoundingBoxAsync())!.Height;
+
+        await Button(Gist(page), "Watch").ClickAsync();
+        await Expect(Saving(page)).ToHaveTextAsync("Saving…");
+        Assert.Null(await RatingAsync());
+        held.SetResult();
+        await Expect(Saving(page)).ToHaveTextAsync("Saved");
+        Assert.Equal("watch", (await RatingAsync())!.Verdict);
+        Assert.Equal(height, (await Suggestion(page).Locator(".suggestion-line").BoundingBoxAsync())!.Height);
+        await Expect(Saving(page)).ToBeEmptyAsync(new() { Timeout = 10_000 }); // it is news only for a moment
+
+        await Button(Gist(page), "Needed the detail").ClickAsync();
+        await Expect(Saving(page)).ToHaveTextAsync("Saved");
+        Assert.Equal(["needed_the_detail"], (await RatingAsync())!.Reasons);
+
+        await page.UnrouteAllAsync();
+        await page.RouteAsync("**/api/v1/items/*/rating", route => route.AbortAsync());
+        await Button(Gist(page), "Skim").ClickAsync();
+        await Expect(Suggestion(page).GetByRole(AriaRole.Alert)).ToContainTextAsync("Not saved.");
+        await Expect(Saving(page)).ToBeEmptyAsync();
+        await PressedAsync(page, "Watch");
+
+        await page.UnrouteAllAsync();
+        await Button(Suggestion(page), "Try again").ClickAsync();
+        await Expect(Saving(page)).ToHaveTextAsync("Saved");
+        await Expect(Suggestion(page).GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        Assert.Equal("skim", (await RatingAsync())!.Verdict);
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task US1_S5_Clearing_takes_all_of_the_rating_back(string engine)
     {
         var page = await OpenGistAsync(engine);
-        await Expect(Gist(page).GetByLabel("In your own words")).ToHaveCountAsync(0); // it comes with a verdict
-        await Button(Gist(page), "Should be Skim").ClickAsync();
-        var words = Gist(page).GetByLabel("In your own words");
-        await Expect(words).ToHaveAttributeAsync("maxlength", "500");
-
-        await words.PressSequentiallyAsync("One part is good.");
-        await Expect(Gist(page)).ToContainTextAsync("Not saved yet");
-        Assert.Null((await RatingAsync())!.Words);
-        await Button(Gist(page), "Save").ClickAsync();
-        await Expect(Gist(page).GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
-        Assert.Equal(("skim", "One part is good."), ((await RatingAsync())!.Verdict, (await RatingAsync())!.Words));
-
+        await OpenSuggestionAsync(page);
+        await Button(Gist(page), "Skim").ClickAsync();
+        await Button(Gist(page), "Not my interest").ClickAsync();
+        await PressedAsync(page, "Not my interest");
         await page.ReloadAsync();
-        await Expect(words).ToHaveValueAsync("One part is good.");
+        await OpenSuggestionAsync(page);
         await PressedAsync(page, "Skim");
+        await PressedAsync(page, "Not my interest");
 
-        await Button(Gist(page), "Remove my rating").ClickAsync();
-        await Expect(Button(Gist(page), "Agree")).ToBeVisibleAsync();
-        await Expect(words).ToHaveCountAsync(0);
+        await Button(Gist(page), "Clear (back to Skip)").ClickAsync();
+        await PressedAsync(page, "Skip");
+        await PressedAsync(page, "Skim", pressed: false);
+        await Expect(Button(Gist(page), "Skip")).ToBeFocusedAsync(); // the button that was pressed is gone
+        await Expect(Button(Gist(page), "Not my interest")).ToHaveCountAsync(0);
         await Expect(Suggestion(page)).Not.ToContainTextAsync("You:");
+        await Expect(Suggestion(page)).ToContainTextAsync("Suggestion: Skip");
+        await Expect(Saving(page)).ToHaveTextAsync("Saved");
         Assert.Null(await RatingAsync());
+    }
+
+    /// <summary>They can only be written on the page of the rating, and nobody sees them here.</summary>
+    [Theory]
+    [EveryEngine]
+    public async Task A_tap_leaves_the_words_that_were_saved_with_the_rating(string engine)
+    {
+        var page = await OpenGistAsync(engine);
+        await Api.RateAsync(_id, "skim", Ct, words: "One part is good.");
+        await Expect(Suggestion(page)).ToContainTextAsync("You: Skim");
+
+        await OpenSuggestionAsync(page);
+        await Button(Gist(page), "Watch").ClickAsync();
+        await Expect(Suggestion(page)).ToContainTextAsync("You: Watch");
+
+        Assert.Equal(("watch", "One part is good."), ((await RatingAsync())!.Verdict, (await RatingAsync())!.Words));
     }
 
     [Theory]
@@ -112,7 +203,8 @@ public sealed class US1_RateTests : InterfaceTest
         var page = await OpenGistAsync(engine, closeCall: true);
         await Expect(Suggestion(page)).ToContainTextAsync("Close call");
 
-        await Button(Gist(page), "Should be Watch").ClickAsync();
+        await OpenSuggestionAsync(page);
+        await Button(Gist(page), "Watch").ClickAsync();
         await Expect(Suggestion(page)).ToContainTextAsync("You: Watch");
         await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Library" }).ClickAsync();
 
@@ -127,13 +219,16 @@ public sealed class US1_RateTests : InterfaceTest
     {
         var page = await OpenGistAsync(engine, verdict: null);
         await Expect(Suggestion(page)).ToContainTextAsync("Winnow could not make a suggestion.");
-        await Expect(Gist(page).GetByRole(AriaRole.Group, new() { Name = "Your verdict" }).GetByRole(AriaRole.Button)).ToHaveTextAsync(["Watch", "Skim", "Skip"]);
+        await OpenSuggestionAsync(page);
+        await Expect(Verdicts(page)).ToHaveTextAsync(["Watch", "Skim", "Skip"]);
+        await Expect(Gist(page).Locator(".rating [aria-pressed=true]")).ToHaveCountAsync(0);
 
         await Button(Gist(page), "Skim").ClickAsync();
         await Expect(Suggestion(page)).ToContainTextAsync("You: Skim");
         App.Llm.ReturnsVerdict("watch", "The new reason.");
         await Button(Gist(page), "Try again").ClickAsync();
 
+        await OpenSuggestionAsync(page);
         await Expect(Suggestion(page)).ToContainTextAsync("The new reason.");
         await Expect(Suggestion(page)).ToContainTextAsync("You: Skim");
     }
@@ -146,10 +241,12 @@ public sealed class US1_RateTests : InterfaceTest
         var page = await OpenGistAsync(engine);
         if (rated)
         {
-            await Button(Gist(page), "Agree").ClickAsync();
+            await OpenSuggestionAsync(page);
+            await Button(Gist(page), "Skip").ClickAsync();
             await Expect(Suggestion(page)).ToContainTextAsync("You: Skip");
         }
 
+        await OpenSuggestionAsync(page);
         App.Llm.ReturnsVerdictAfter(_gate, "watch", "The new reason.");
         await Button(Gist(page), "Suggest again").ClickAsync();
         await Expect(Suggestion(page)).ToContainTextAsync("Making a new suggestion…");
@@ -158,7 +255,7 @@ public sealed class US1_RateTests : InterfaceTest
 
         _gate.Set();
         await Expect(Suggestion(page)).ToContainTextAsync("The new reason.");
-        await Expect(Suggestion(page)).ToContainTextAsync("Suggestion: Watch");
+        await Expect(Suggestion(page)).ToContainTextAsync(rated ? "Winnow suggests Watch: The new reason." : "Suggestion: Watch");
         await Expect(Suggestion(page)).Not.ToContainTextAsync("Making a new suggestion…");
         await Expect(Button(Gist(page), "Suggest again")).ToHaveAttributeAsync("aria-disabled", "false");
         await AssertNotReloadedAsync(page);
@@ -169,6 +266,7 @@ public sealed class US1_RateTests : InterfaceTest
     public async Task A_new_suggestion_that_fails_leaves_the_old_one_and_offers_another_try(string engine)
     {
         var page = await OpenGistAsync(engine);
+        await OpenSuggestionAsync(page);
         App.Llm.FailsVerdict(LlmErrorKind.InvalidOutput, times: 1);
 
         await Button(Gist(page), "Suggest again").ClickAsync();
@@ -196,15 +294,15 @@ public sealed class US1_RateTests : InterfaceTest
     public async Task US1_S3_A_time_opens_the_video_there_beside_Winnow_and_marks_it_as_watched(string engine, string place, string moment)
     {
         var page = await OpenGistAsync(engine);
-        await Button(Gist(page), "Agree").ClickAsync();
-        await PressedAsync(page, "I watched it", pressed: false);
+        await Api.RateAsync(_id, "skip", Ct);
+        await Expect(Suggestion(page)).ToContainTextAsync("You: Skip");
+        Assert.False((await RatingAsync())!.Watched);
 
         var video = await page.Context.RunAndWaitForPageAsync(() => TimeAsync(page, place, link => link.ClickAsync()));
 
         await video.WaitForURLAsync($"https://www.youtube.com/watch?v={Video}{moment}");
         Assert.True(await video.EvaluateAsync<bool>("window.opener === null"), "YouTube's page has a hold on Winnow's.");
-        await PressedAsync(page, "I watched it");
-        Assert.True((await RatingAsync())!.Watched);
+        await UntilAsync(async () => (await RatingAsync())!.Watched, "the video was marked as watched");
         await Expect(page).ToHaveURLAsync($"{Address}/items/{_id}");
         await AssertNotReloadedAsync(page);
     }

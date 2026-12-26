@@ -44,7 +44,7 @@ function ask() {
         </p>
         <div v-if="description.defaultChanged" class="note">
             <p>The description that comes with Winnow has changed since you wrote yours.</p>
-            <Fold title="Read it" :level="3"
+            <Fold title="Read it" :level="4"
                 ><p class="as-written">{{ description.defaultText }}</p></Fold
             >
         </div>

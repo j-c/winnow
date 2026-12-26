@@ -54,9 +54,9 @@ public abstract class EveryStateTest : InterfaceTest
         // Without anything in it
         await Expect(page.GetByText("Nothing here yet.")).ToBeVisibleAsync();
         await look(page, "an empty library");
-        await OpenAsync2("/taste");
+        await OpenAsync2("/settings");
         await Expect(Text(page, "None yet.")).ToBeVisibleAsync();
-        await look(page, "the Taste page without ratings");
+        await look(page, "the settings without ratings");
         await OpenAsync2("/taste/check");
         await Expect(Text(page, "You have not rated anything yet")).ToBeVisibleAsync();
         await look(page, "a check with nothing rated");
@@ -97,8 +97,10 @@ public abstract class EveryStateTest : InterfaceTest
 
         // A gist with everything
         await OpenAsync2("/items/" + full);
-        await Expect(Button(Gist(page), "Agree")).ToBeVisibleAsync();
+        await Expect(SuggestionButton(page)).ToBeVisibleAsync();
         await look(page, "a gist");
+        await OpenSuggestionAsync(page);
+        await look(page, "a gist with the reason of its suggestion and the choice of a verdict");
         await Button(Gist(page), "What this suggestion was based on").ClickAsync();
         if (await page.Locator(".gist-column .fold-button").CountAsync() > 1)
         {
@@ -106,24 +108,18 @@ public abstract class EveryStateTest : InterfaceTest
         }
 
         await Expect(page.Locator(".transcript li").First).ToBeVisibleAsync();
-        await Button(Gist(page), "Should be Skip").ClickAsync();
+        await Button(Gist(page), "Skip").ClickAsync();
         await Button(Gist(page), "Not my interest").ClickAsync();
-        await Words(page).FillAsync("Half a thought");
-        await Expect(Gist(page).GetByText("Not saved yet")).ToBeVisibleAsync();
-        await look(page, "a gist with everything open, rated, with words that are not saved");
-
-        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Taste" }).ClickAsync();
-        await Expect(LeaveQuestion(page)).ToBeVisibleAsync();
-        await look(page, "the question before leaving");
-        await Button(LeaveQuestion(page), "Stay").ClickAsync();
+        await Expect(Gist(page).GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
+        await look(page, "a gist with everything open, rated");
 
         Func<IRoute, Task> cut = route => route.Request.Method == "GET" ? route.ContinueAsync() : route.AbortAsync();
         await page.RouteAsync("**/api/v1/items/**", cut);
         await Button(Gist(page), "Skim").ClickAsync();
-        await Expect(Gist(page).Locator(".rating").GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        await Expect(Gist(page).Locator(".suggestion").GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
         await look(page, "a rating that is not saved");
         await page.UnrouteAsync("**/api/v1/items/**", cut);
-        await Button(Gist(page), "Save").ClickAsync();
+        await Button(Gist(page), "Try again").ClickAsync();
         await Expect(Gist(page).GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
 
         await Button(Gist(page), "Delete").ClickAsync();
@@ -161,9 +157,9 @@ public abstract class EveryStateTest : InterfaceTest
         // Items without a gist
         var gone = await App.SeedGistAsync("ggggggggggg", "Deleted elsewhere", additions: [], cancellationToken: Ct);
         await OpenAsync2("/items/" + gone);
-        await Expect(Button(Gist(page), "Agree")).ToBeVisibleAsync();
+        await OpenSuggestionAsync(page);
         await Api.DeleteGistAsync(gone, Ct);
-        await Button(Gist(page), "Agree").ClickAsync();
+        await Button(Gist(page), "Watch").ClickAsync();
         await Expect(Text(page, "This gist was deleted")).ToBeVisibleAsync();
         await look(page, "a gist that was deleted elsewhere");
         await OpenAsync2("/items/" + gone);
@@ -178,16 +174,21 @@ public abstract class EveryStateTest : InterfaceTest
 
         // Taste
         await Api.RateAsync(full, "skip", Ct, reasons: ["gist_was_enough", "not_my_interest"], words: LongWord);
-        await OpenAsync2("/taste");
+        await OpenAsync2("/settings");
         await Expect(page.Locator(".rated").First).ToBeVisibleAsync();
         await page.GetByLabel("What is worth your time?").FillAsync(" ");
         await Button(page, "Save").ClickAsync();
         await Expect(Text(page, "Not saved. An empty description")).ToBeVisibleAsync();
-        await look(page, "the Taste page with an empty description");
+        await look(page, "the settings with an empty description");
+        await page.GetByText("Correct or remove").First.ClickAsync();
+        await Expect(LeaveQuestion(page)).ToBeVisibleAsync();
+        await look(page, "the question before leaving");
+        await Button(LeaveQuestion(page), "Leave without saving").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Your rating");
         await App.Services.GetRequiredService<ITasteRepository>().SaveDescriptionAsync(TasteDescription.Create("Only proofs. " + LongWord, "An older default.", App.Time.GetUtcNow()), Ct);
-        await OpenAsync2("/taste");
+        await OpenAsync2("/settings");
         await Button(page, "Read it").ClickAsync();
-        await look(page, "the Taste page with a changed default");
+        await look(page, "the settings with a changed default");
         await Button(page, "Back to the default…").ClickAsync();
         await Expect(Dialog(page)).ToBeVisibleAsync();
         await look(page, "the question before going back to the default");
@@ -276,9 +277,10 @@ public abstract class EveryStateTest : InterfaceTest
         await Expect(Button(page, "Sign out")).ToBeVisibleAsync();
         await look(page, "a gist on a protected copy");
 
-        await Words(page).FillAsync("Half a thought");
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await Description(page).FillAsync("Half a thought");
         await context.ClearCookiesAsync();
-        await Button(Gist(page), "Save").ClickAsync();
+        await Button(page, "Save").ClickAsync();
         await Expect(page.GetByText("You have been signed out.")).ToBeVisibleAsync();
         await page.EvaluateAsync("document.scrollingElement.scrollTo(0, 1e6)"); // to the end, where the notice covers nothing
         await look(page, "an ended session with words that are not saved");

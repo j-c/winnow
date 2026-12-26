@@ -19,6 +19,8 @@ public sealed class US1_ReadTests : InterfaceTest
         _gate.Dispose();
     }
 
+    private const string Look = "e => { const s = getComputedStyle(e); return [s.fontWeight, s.fontSize, s.color].join(' ') }";
+
     private static readonly Addition[] TwoAdditions =
         [new(100, "The demonstration of the machine", AdditionKind.Substance), new(300, "A word from the sponsor", AdditionKind.Filler)];
 
@@ -41,11 +43,15 @@ public sealed class US1_ReadTests : InterfaceTest
         await Api.RateAsync(id, "watch", Ct);
         var page = await OpenGistAsync(engine, id, screen);
         await Expect(Gist(page)).ToContainTextAsync("You: Watch");
+        Assert.Equal(
+            await Gist(page).GetByRole(AriaRole.Heading, new() { Name = "Key points" }).EvaluateAsync<string>(Look),
+            await Gist(page).GetByRole(AriaRole.Heading, new() { Name = "TL;DR" }).EvaluateAsync<string>(Look));
+        await OpenSuggestionAsync(page);
 
         List<string> parts =
         [
-            "How the machine works", "The workshop · 1:02:05", "TL;DR of How the machine works.", "You: Watch", "Suggestion: Skim", "Two parts are worth it.",
-            "Best for: Seed readers.", "In your own words", "Key points", "First point", "seeded sentence number 0", "Second point", "worth jumping to", "Third point",
+            "How the machine works", "The workshop · 1:02:05", "TL;DR of How the machine works.", "You:", "Watch", "Best for: Seed readers.",
+            "Winnow suggests Skim: Two parts are worth it.", "Why? (if you like)", "Key points", "First point", "seeded sentence number 0", "Second point", "worth jumping to", "Third point",
             "What watching adds", "The demonstration of the machine", "A word from the sponsor", "filler",
             "This gist does not cover the whole video. Missing: 8:20–10:00.", "generated automatically by YouTube", "captions are in German",
             "What this suggestion was based on", "Gist by seed-model (seed) in English.", .. screen == Screens.Phone ? ["Transcript (German, auto-generated)"] : Array.Empty<string>(), "Delete",
@@ -216,7 +222,7 @@ public sealed class US1_ReadTests : InterfaceTest
         });
         var page = await context.NewPageAsync();
         await page.GotoAsync($"/items/{id}", new() { WaitUntil = WaitUntilState.DOMContentLoaded });
-        var suggestion = Gist(page).GetByText("Suggestion:");
+        var suggestion = Gist(page).GetByText("Best for:");
         await Expect(suggestion).ToBeVisibleAsync();
         var before = await suggestion.BoundingBoxAsync();
 
@@ -224,6 +230,7 @@ public sealed class US1_ReadTests : InterfaceTest
         await UntilAsync(() => page.EvaluateAsync<bool>("[...document.images].filter(i => i.offsetParent).every(i => i.complete && i.naturalWidth === 120)"), "the pictures were there");
 
         Assert.Equal(before!.Y, (await suggestion.BoundingBoxAsync())!.Y);
+        await OpenSuggestionAsync(page);
         await AssertNoSidewaysScrollingAsync(page);
     }
 

@@ -18,7 +18,7 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
 - **Any model.** OpenAI-compatible endpoints (hosted, Azure / Microsoft Foundry, a proxy like LiteLLM or OpenRouter, or a local
   server) and Anthropic (direct or Claude on Foundry or Amazon Bedrock), chosen in configuration. Only captions and public video details are sent
   to the model.
-- **You have the last word.** Agree with a suggestion in one tap, or say what it should have been and why. Your verdict is what you see from
+- **You have the last word.** Agree with a suggestion, or say what it should have been and why. Your verdict is what you see from
   then on. Opening a video from Winnow marks it as watched. Ratings are kept to learn from, also when you delete the gist, unless you say
   otherwise.
 - **Suggestions follow your taste.** Each one takes your earlier ratings into account and says which. Nothing is trained, so it works with every
