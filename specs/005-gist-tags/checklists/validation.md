@@ -63,6 +63,9 @@ The prompt is the same as in T043, so its figures still hold. The ten pairs of e
 After this change all code tests ran again: Core 640, Infrastructure 390 and one skipped, Web 479, interface 134, none failed, and every line of
 `src/` is covered. In the browsers the tests of this feature ran again in all three engines; the interface itself did not change.
 
+On GitHub two of the browser tests then failed in every engine. The page was right: the font of the system is wider there, and the tests expected
+one row on a phone and a title of exactly three lines. They now check what the spec promises, and pass with both fonts.
+
 ## T070: from v0.4.0 to the new image (2026-12-27)
 
 The published image of v0.4.0 was filled with an invented library: a full, a partial and a failed gist, a rated and a deleted one, a description of

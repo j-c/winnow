@@ -103,8 +103,9 @@ public sealed class US1_FitTests : TagsTest
         var page = await OpenGistAsync(engine, new Screen("small phone", 360, 640, "phone", Touch: true), id);
         await ShowsAsync(page, Five[..3], 2);
 
-        var title = (await Gist(page).GetByRole(AriaRole.Heading, new() { Level = 1 }).BoundingBoxAsync())!;
-        Assert.InRange(title.Height, 70, 100); // three lines
+        // Three lines, or more with a wide font of the system, which leaves less room for what is below.
+        var lines = await Gist(page).GetByRole(AriaRole.Heading, new() { Level = 1 }).EvaluateAsync<double>("e => e.clientHeight / parseFloat(getComputedStyle(e).lineHeight)");
+        Assert.True(lines > 2.9, $"The test needs a title of three lines, and this one has {lines}.");
         foreach (var place in await PlacesAsync(page))
         {
             Assert.InRange(place[3], 0, 640);

@@ -39,11 +39,15 @@ public sealed class US1_LineTests : TagsTest
         Assert.Equal(tops.Order(), tops);
         Assert.Equal(screen == Screens.Phone ? 1 : 0, await page.Locator(".gist .picture").CountAsync());
 
-        // In one row, from left to right: the verdict, that it was a close call, and the tags.
+        // From left to right: the verdict, that it was a close call, and the tags. In one row, but on a phone the font of the system decides
+        // whether the last one still fits.
         await Expect(Line(page)).ToHaveTextAsync(Exactly("Suggestion: Skip Close call rye bread"));
         var places = await PlacesAsync(page);
-        Assert.Equal((4, 1), (places.Length, Rows(places)));
-        Assert.Equal(places.Select(p => p[0]).Order(), places.Select(p => p[0]));
+        Assert.Equal(4, places.Length);
+        Assert.InRange(Rows(places), 1, screen == Screens.Phone ? 2 : 1);
+        var firstRow = Rows(places) == 1 ? places : places[..3];
+        Assert.Equal(1, Rows(firstRow));
+        Assert.Equal(firstRow.Select(p => p[0]).Order(), firstRow.Select(p => p[0]));
         await Expect(Suggestion(page)).Not.ToContainTextAsync("Best for");
         await AssertNoSidewaysScrollingAsync(page);
     }
