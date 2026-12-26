@@ -101,9 +101,12 @@ public class PostgresMigrationTests : MigrationTests
     }
 }
 
-/// <summary>Spec 004 SC-009: the new interface needs nothing from the database that v0.2.1 does not have, and keeps everything.</summary>
+/// <summary>
+/// Spec 004 SC-009, spec 005 FR-022b: an upgrade from v0.2.1 up to v0.4.0, which store the same, adds what tags need and keeps everything.
+/// </summary>
 public abstract class UpgradeFromV021Tests : IAsyncLifetime
 {
+    private readonly Dictionary<string, string[]> _columns = [];
     private List<string> _before = [];
     private IEnumerable<string> _pending = [];
 
@@ -120,16 +123,30 @@ public abstract class UpgradeFromV021Tests : IAsyncLifetime
         await V021Seed.CreateAsync(factory);
         await using var db = await factory.CreateDbContextAsync();
         _pending = await db.Database.GetPendingMigrationsAsync();
-        _before = await V021Seed.ReadEverythingAsync(factory);
+        _before = await V021Seed.ReadEverythingAsync(factory, _columns);
     }
 
     [Fact]
-    public async Task SC009_No_migration_is_needed_and_every_row_is_as_it_was()
+    public async Task SC009_One_migration_is_needed_and_every_row_keeps_every_value()
     {
-        Assert.Empty(_pending);
+        var migration = Assert.Single(_pending);
+        Assert.EndsWith("_Tags", migration);
         Assert.All(V021Seed.Tables, table => Assert.Contains(_before, row => row.StartsWith(table + ": ", StringComparison.Ordinal)));
 
-        Assert.Equal(_before, await V021Seed.ReadEverythingAsync(H.Factory));
+        Assert.Equal(_before, (await V021Seed.ReadEverythingAsync(H.Factory, _columns)).Where(row => !row.Contains(migration, StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task Older_gists_have_no_tags_and_nothing_is_reprocessed_unasked()
+    {
+        await using var db = await H.Factory.CreateDbContextAsync();
+
+        Assert.Empty(await db.GistTags.ToListAsync());
+        Assert.Empty((await H.Repository.GetGistAsync(V021Seed.Full, default))!.Tags);
+        var items = await db.Items.IgnoreQueryFilters().AsNoTracking().ToListAsync();
+        Assert.Equal(3, items.Count);
+        Assert.All(items, i => Assert.Equal((ReprocessState.None, null, 0, null), (i.ReprocessState, i.ReprocessFailure, i.ReprocessAttempts, i.ReprocessAfter)));
+        Assert.Null(await H.Queue.GetNextDueAtAsync(H.Clock.GetUtcNow(), default));
     }
 
     [Fact]

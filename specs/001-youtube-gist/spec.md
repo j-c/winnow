@@ -292,6 +292,7 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   before the key points, so the user can filter quickly before reading on. The gist MUST contain enough information for the user to decide
   without relying on the verdict. The system MUST NOT hide, filter, sort, archive or
   otherwise act on items based on the verdict.
+  *Changed by [spec 005](../005-gist-tags/spec.md): the verdict stands with the tags directly under the title, before the TL;DR.*
 - **FR-012c**: The gist language MUST be a single deployer setting, defaulting to
   English. Quotations MUST remain verbatim in the caption language (per FR-014), and the
   gist MUST state the caption language when it differs from the gist language.
@@ -462,7 +463,7 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
 - Non-browser API access (API tokens) is deferred to the first non-browser client
   feature; until then the API is used with a browser session or with auth disabled.
 - No prompt/model regeneration of an existing gist in this feature: delete and
-  resubmit is the way to reprocess.
+  resubmit is the way to reprocess. *Since [spec 005](../005-gist-tags/spec.md) a gist can be reprocessed where it is.*
 - Optionally keeping the video file itself is a planned follow-up, deferred to the audio
   transcription feature, which introduces media download and storage.
 - Out of scope: audio transcription for videos without captions, saving individual

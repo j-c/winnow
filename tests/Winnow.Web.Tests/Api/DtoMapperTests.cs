@@ -54,4 +54,16 @@ public sealed class DtoMapperTests
         Assert.Equal("human", dto.Captions.Kind); // no transcript on hand: assumed human, in the gist's language
         Assert.Equal("en", dto.Captions.Language);
     }
+
+    [Fact]
+    public void Tags_are_in_their_order_and_an_empty_list_when_there_are_none()
+    {
+        var item = Item.Create("item-1", YouTubeVideoId.FromValue("dQw4w9WgXcQ"), "https://youtu.be/dQw4w9WgXcQ", Now);
+        var gist = Gist.Create("item-1", "en", "A summary.", "Audience.", [new KeyPointDraft("one", 0, null)], [], null, "main", "model", Now, 60);
+
+        Assert.Empty(gist.ToDto(item, null, null).Tags);
+
+        gist.SetTags(["rye bread", "baking", "a craft"]);
+        Assert.Equal(["rye bread", "baking", "a craft"], gist.ToDto(item, null, null).Tags);
+    }
 }

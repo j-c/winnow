@@ -67,6 +67,13 @@ public static class ItemsEndpoints
             .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson)
             .Produces<Problem>(StatusCodes.Status409Conflict, ProblemJson);
 
+        items.MapPost("/{id}/reprocess", ReprocessAsync)
+            .WithName("reprocessItem")
+            .Produces<ItemDetail>(StatusCodes.Status202Accepted)
+            .Produces<Problem>(StatusCodes.Status401Unauthorized, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status404NotFound, ProblemJson)
+            .Produces<Problem>(StatusCodes.Status409Conflict, ProblemJson);
+
         items.MapPut("/{id}/rating", RateAsync)
             .WithName("rateItem")
             .Accepts<RateRequest>("application/json")
@@ -191,6 +198,19 @@ public static class ItemsEndpoints
             case SuggestAgainOutcome.NotFound:
                 return Problems.NotFound();
             case SuggestAgainOutcome.NotFinished:
+                return Problems.NotFinished();
+        }
+
+        return await loader.LoadAsync(id, ct) is { } view ? Results.Accepted($"/api/v1/items/{id}", await ToDetailAsync(view, taste, ct)) : Problems.NotFound();
+    }
+
+    private static async Task<IResult> ReprocessAsync(string id, ReprocessService gists, ItemViewLoader loader, ITasteRepository taste, CancellationToken ct)
+    {
+        switch (await gists.RequestAsync(id, ct))
+        {
+            case ReprocessOutcome.NotFound:
+                return Problems.NotFound();
+            case ReprocessOutcome.NotFinished:
                 return Problems.NotFinished();
         }
 

@@ -8,8 +8,12 @@ import Saving from '../parts/Saving.vue'
 import VerdictWord from '../parts/VerdictWord.vue'
 import { useTask } from '../state/task'
 import { verdictWord } from '../text/format'
+import Tags from './Tags.vue'
 
-/** The verdict that counts, the owner's or else Winnow's, and whom the video is for. Why, and another verdict, open on request. */
+/**
+ * The verdict that counts, the owner's or else Winnow's, and the tags, in one line under the title. Whom the video is for, why, and another
+ * verdict open on request (specs/005-gist-tags/contracts/ui.md).
+ */
 const props = defineProps<{ itemId: string; gist: Gist }>()
 const asking = useTask(() => suggestAgain(props.itemId))
 const rater = raterOf(props.itemId)
@@ -20,15 +24,15 @@ const isOpen = ref(false)
 <template>
     <section class="suggestion" aria-label="Suggestion">
         <div class="suggestion-line">
-            <p>
+            <div class="suggestion-words">
                 <VerdictWord v-if="gist.rating" whose="You" :verdict="gist.rating.verdict" pill-only />
                 <template v-else-if="gist.suggestion">
                     <VerdictWord whose="Suggestion" :verdict="gist.suggestion.verdict" pill-only />
                     <span v-if="gist.suggestion.closeCall" class="muted">Close call</span>
                 </template>
                 <span v-else class="muted">No verdict yet</span>
-            </p>
-            <Saving :rater="rater" />
+                <Tags v-if="gist.tags.length > 0" :tags="gist.tags" :all="isOpen" />
+            </div>
             <button
                 class="quiet suggestion-toggle"
                 type="button"
@@ -42,17 +46,27 @@ const isOpen = ref(false)
         <p v-if="gist.suggestionState === 'pending'" class="note">Making a new suggestion…</p>
         <div v-else-if="gist.suggestionState === 'failed'" class="note failed stack">
             <p>Winnow could not make a {{ gist.suggestion ? 'new suggestion' : 'suggestion' }}.</p>
-            <button type="button" :aria-disabled="asking.busy" @click="asking.run()">Try again</button>
+            <button
+                type="button"
+                :aria-disabled="asking.busy || gist.reprocessState === 'pending'"
+                @click="gist.reprocessState !== 'pending' && asking.run()"
+            >
+                Try again
+            </button>
             <p v-if="asking.problem" class="error" role="alert">{{ asking.problem.message }}</p>
         </div>
-        <p class="muted">Best for: {{ gist.audience }}</p>
         <template v-if="isOpen">
+            <p class="muted">Best for: {{ gist.audience }}</p>
             <p v-if="gist.suggestion">
                 <!-- The reason is Winnow's, and the pill above it may say something else. -->
                 <template v-if="gist.rating && gist.rating.verdict !== gist.suggestion.verdict"
                     >Winnow suggests {{ verdictWord(gist.suggestion.verdict) }}: </template
                 >{{ gist.suggestion.reason }}
             </p>
+            <div class="your-verdict">
+                <h2 class="small">Your verdict</h2>
+                <Saving :rater="rater" />
+            </div>
             <RatingButtons
                 :rater="rater"
                 :rating="gist.rating ?? null"
@@ -68,29 +82,55 @@ const isOpen = ref(false)
 <style>
 .suggestion {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* a long tag is cut, and does not make the page wider */
     gap: 0.5rem;
-    padding: 0.375rem 1rem 0.75rem;
+    padding: 0.375rem 1rem;
     border: 1px solid var(--wn-line);
     border-radius: 1rem;
     background: var(--wn-surface);
 }
+.suggestion > :last-child:not(.suggestion-line) {
+    margin-bottom: 0.625rem;
+}
 .suggestion-line {
     position: relative;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
 }
-.suggestion-line > p {
+/* The first row is as high as the chevron. */
+.suggestion-words {
     display: flex;
     flex: 1;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 0.75rem;
+    gap: 0.375rem;
+    min-width: 0;
+    padding: 0.5625rem 0;
+}
+.suggestion-words .verdict,
+.suggestion-words .muted:not(li) {
+    margin-right: 0.25rem;
+}
+/* Not a line of text, which would hold the pill higher than the tags beside it. */
+.suggestion-words .verdict {
+    display: flex;
+}
+/* Every verdict is as wide as the widest, so that another one moves no tag. */
+.suggestion-words .pill {
+    text-align: center;
+}
+.suggestion-words .pill::after {
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    content: 'Watch';
 }
 .suggestion-toggle {
     flex: none;
     margin-right: -0.8125rem; /* the chevron stands where the text ends */
 }
-/* The whole line opens it, and what it says about saving moves nothing. */
+/* The whole line opens it, also a tag. */
 .suggestion-toggle::after {
     position: absolute;
     inset: 0;
@@ -104,5 +144,12 @@ const isOpen = ref(false)
 }
 .suggestion-toggle[aria-expanded='true'] svg {
     transform: rotate(180deg);
+}
+/* What it says about saving stands beside the heading, and moves nothing. */
+.your-verdict {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 1.5rem;
 }
 </style>

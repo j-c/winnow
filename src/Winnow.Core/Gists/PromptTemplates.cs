@@ -14,6 +14,8 @@ public static partial class PromptTemplates
     public const string AdditionsSchema = "additions-output.schema.json";
     public const string VerdictSystem = "verdict.system.txt";
     public const string VerdictSchema = "verdict-output.schema.json";
+    public const string TagsSystem = "tags.system.txt";
+    public const string TagsSchema = "tags-output.schema.json";
     public const string DefaultTaste = "taste-default.txt";
 
     public static string Load(string name)

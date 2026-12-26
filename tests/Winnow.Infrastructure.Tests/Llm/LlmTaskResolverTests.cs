@@ -23,7 +23,8 @@ public sealed class LlmTaskResolverTests
     [Theory]
     [InlineData("verdict")]
     [InlineData("additions")]
-    public void The_steps_of_spec_003_use_their_own_settings_or_those_of_the_gist(string task)
+    [InlineData("tags")]
+    public void The_steps_after_the_gist_use_their_own_settings_or_those_of_the_gist(string task)
     {
         Assert.Equal("big", Resolver(withSectionTask: false).Get(task).Model);
 

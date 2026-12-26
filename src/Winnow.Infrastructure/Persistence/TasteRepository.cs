@@ -90,6 +90,10 @@ public sealed class TasteRepository(IDbContextFactory<WinnowDbContext> factory) 
                     .SetProperty(i => i.ThumbnailUrl, (string?)null)
                     .SetProperty(i => i.PublishedAt, (DateOnly?)null)
                     .SetProperty(i => i.SuggestionState, SuggestionState.Ready)
+                    .SetProperty(i => i.ReprocessState, ReprocessState.None)
+                    .SetProperty(i => i.ReprocessFailure, (FailureCode?)null)
+                    .SetProperty(i => i.ReprocessAttempts, 0)
+                    .SetProperty(i => i.ReprocessAfter, (DateTimeOffset?)null)
                     .SetProperty(i => i.LeaseOwner, (string?)null)
                     .SetProperty(i => i.LeaseExpiresAt, (DateTimeOffset?)null),
                 cancellationToken);
@@ -99,6 +103,7 @@ public sealed class TasteRepository(IDbContextFactory<WinnowDbContext> factory) 
         }
 
         await db.LlmCalls.Where(c => c.ItemId == itemId).ExecuteUpdateAsync(set => set.SetProperty(c => c.ItemId, (string?)null), cancellationToken);
+        await db.GistTags.Where(t => t.GistItemId == itemId).ExecuteDeleteAsync(cancellationToken); // the library forgets them (005 FR-010)
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
@@ -234,7 +239,7 @@ public sealed class TasteRepository(IDbContextFactory<WinnowDbContext> factory) 
     /// Keeps each text once. Two workers may store the same one at the same moment; then the other one has done the work. A text of the owner's
     /// that they reset while the verdict was being made must not come back (SC-009).
     /// </summary>
-    private async Task KeepTasteTextAsync(TasteText taste, CancellationToken cancellationToken)
+    public async Task KeepTasteTextAsync(TasteText taste, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         if (await db.TasteTexts.AnyAsync(t => t.Hash == taste.Hash, cancellationToken)

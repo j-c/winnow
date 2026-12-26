@@ -66,4 +66,31 @@ public sealed class RetryPolicyTests
         Assert.False(item.Retryable);
         Assert.Null(item.NextAttemptAt);
     }
+
+    [Theory]
+    [InlineData(FailureCode.ProviderUnavailable, true)]
+    [InlineData(FailureCode.ProviderInvalidResponse, true)]
+    [InlineData(FailureCode.InternalError, true)]
+    [InlineData(FailureCode.NoCaptions, false)]
+    public void Reprocessing_follows_the_same_rule_and_counts_its_own_tries(FailureCode code, bool again)
+    {
+        var item = InProgress();
+        item.ScheduleAutomaticRetry(Now, Now);
+        item.Claim("worker-1", Now, Now);
+        item.ScheduleAutomaticRetry(Now, Now);
+        item.Claim("worker-1", Now, Now);
+        item.BeginSummarising(Now);
+        item.Complete(Now);
+        item.RequestReprocessing(Now);
+
+        for (var tries = 1; tries < Item.MaxAutomaticAttempts; tries++)
+        {
+            item.ClaimReprocessing("worker-1", Now, Now);
+            Assert.Equal(again, RetryPolicy.ShouldReprocessAgain(item, code));
+            item.ReprocessLater(Now, Now);
+        }
+
+        Assert.False(RetryPolicy.ShouldReprocessAgain(item, code));
+        Assert.Equal((2, 2), (item.Attempts, item.ReprocessAttempts));
+    }
 }

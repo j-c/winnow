@@ -101,6 +101,14 @@ public sealed class US6_KeyboardTests : InterfaceTest
         Assert.Equal("watch", rating.Verdict);
         Assert.Equal(["needed_the_detail"], rating.Reasons);
 
+        App.Llm.Returns(GistOutput("What it says the second time.")).ReturnsTags("clocks");
+        await TabToAsync(page, Button(Gist(page), "Reprocess"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Gist(page)).ToContainTextAsync("What it says the second time.");
+        await Expect(Gist(page).GetByRole(AriaRole.List, new() { Name = "Tags" })).ToHaveTextAsync("clocks");
+        await Expect(Button(Gist(page), "Reprocess")).ToBeFocusedAsync();
+        await Expect(Gist(page)).ToContainTextAsync("You: Watch");
+
         await TabToAsync(page, Button(Gist(page), "Delete"));
         await page.Keyboard.PressAsync("Enter");
         await Expect(Button(Dialog(page), "Cancel")).ToBeFocusedAsync();

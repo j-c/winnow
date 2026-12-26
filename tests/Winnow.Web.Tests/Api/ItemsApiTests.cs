@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
+using Winnow.Core.Llm;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 using Winnow.TestSupport;
 
@@ -259,6 +261,116 @@ public sealed class ItemsApiTests : IDisposable
     }
 
     [Fact]
+    public async Task A_gist_can_be_made_again_through_the_api_and_the_old_one_is_there_until_then()
+    {
+        var id = await _app.SeedGistAsync("ccccccccccc", additions: [], tags: ["old tag"], cancellationToken: Ct);
+        Assert.Equal(("none", JsonValueKind.Null), Reprocess(await GetAsync(id)));
+        using var making = new ManualResetEventSlim(false);
+        _app.Llm.Returns(Gist()).ReturnsTagsAfter(making, "new tag");
+
+        var response = await _client.PostAsync($"/api/v1/items/{id}/reprocess", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Equal($"/api/v1/items/{id}", response.Headers.Location!.OriginalString);
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
+        Assert.Equal(("pending", JsonValueKind.Null), Reprocess(body));
+        Assert.Equal("done", body.GetProperty("status").GetString());
+        Assert.Equal("TL;DR of A seeded talk.", body.GetProperty("gist").GetProperty("tldr").GetString());
+
+        // The same answer again, and to "Suggest again", which starts nothing meanwhile.
+        foreach (var path in new[] { "reprocess", "suggestion" })
+        {
+            var again = await _client.PostAsync($"/api/v1/items/{id}/{path}", null, Ct);
+            Assert.Equal(HttpStatusCode.Accepted, again.StatusCode);
+            var gist = JsonDocument.Parse(await again.Content.ReadAsStringAsync(Ct)).RootElement.GetProperty("gist");
+            Assert.Equal(("pending", "ready"), (gist.GetProperty("reprocessState").GetString(), gist.GetProperty("suggestionState").GetString()));
+        }
+
+        making.Set();
+        await _app.WaitForItemAsync(id, i => i.ReprocessState == ReprocessState.None, Ct);
+        var after = await GetAsync(id);
+        Assert.Equal(("none", JsonValueKind.Null), Reprocess(after));
+        Assert.Equal(("A summary.", "new tag"), (after.GetProperty("gist").GetProperty("tldr").GetString(), after.GetProperty("gist").GetProperty("tags")[0].GetString()));
+        Assert.Equal(["gist", "verdict", "tags"], _app.Llm.Requests.Select(r => r.Task));
+    }
+
+    [Fact]
+    public async Task A_gist_that_could_not_be_made_again_says_why_in_plain_words()
+    {
+        var id = await _app.SeedGistAsync("ccccccccccc", additions: [], cancellationToken: Ct);
+        _app.Llm.Fails(LlmErrorKind.Unavailable).Fails(LlmErrorKind.Unavailable).Fails(LlmErrorKind.Unavailable);
+
+        await _client.PostAsync($"/api/v1/items/{id}/reprocess", null, Ct);
+        await _app.WaitForFailedReprocessingAsync(id, Ct);
+
+        var item = await GetAsync(id);
+        Assert.Equal(("done", JsonValueKind.Null), (item.GetProperty("status").GetString(), item.GetProperty("failure").ValueKind));
+        Assert.Equal(("failed", JsonValueKind.Object), Reprocess(item));
+        var failure = item.GetProperty("gist").GetProperty("reprocessFailure");
+        Assert.Equal(("provider_unavailable", true), (failure.GetProperty("code").GetString(), failure.GetProperty("retryable").GetBoolean()));
+        Assert.Equal(FailureMessages.For(FailureCode.ProviderUnavailable), failure.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Making_an_unfinished_or_unknown_gist_again_is_refused()
+    {
+        _app.Captions.For("fffffffffff", CaptionResult.Failed(FailureCode.NoCaptions, "none"));
+        var id = (await PostSubmitAsync("https://youtu.be/fffffffffff", HttpStatusCode.Accepted)).GetProperty("item").GetProperty("id").GetString()!;
+        await WaitAsync(id, ItemStatus.Failed);
+
+        var unfinished = await _client.PostAsync($"/api/v1/items/{id}/reprocess", null, Ct);
+        var unknown = await _client.PostAsync("/api/v1/items/01JD0000000000000000000000/reprocess", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, unfinished.StatusCode);
+        Assert.Equal("not_finished", Code(JsonDocument.Parse(await unfinished.Content.ReadAsStringAsync(Ct)).RootElement));
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    /// <summary>Runs something once, between two reads of the loader.</summary>
+    public class Interrupting : System.Reflection.DispatchProxy
+    {
+        public ITasteRepository Inner { get; set; } = null!;
+
+        public Func<Task>? Between { get; set; }
+
+        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
+        {
+            if (method!.Name == nameof(ITasteRepository.GetSuggestionAsync) && Between is { } once)
+            {
+                Between = null;
+                Task.Run(once).Wait();
+            }
+
+            return method.Invoke(Inner, args);
+        }
+    }
+
+    [Fact]
+    public async Task A_gist_that_is_replaced_while_it_is_read_is_the_old_one_or_the_new_one_and_never_parts_of_both()
+    {
+        var id = await _app.SeedGistAsync("ccccccccccc", additions: [], reason: "The old reason.", tags: ["old tag"], cancellationToken: Ct);
+        var (items, taste) = (_app.Services.GetRequiredService<IItemRepository>(), System.Reflection.DispatchProxy.Create<ITasteRepository, Interrupting>());
+        var interrupting = (Interrupting)(object)taste;
+        interrupting.Inner = _app.Services.GetRequiredService<ITasteRepository>();
+        interrupting.Between = async () =>
+        {
+            _app.Time.Advance(TimeSpan.FromSeconds(1));
+            _app.Llm.Returns(Gist()).ReturnsVerdict("skip", "The new reason.").ReturnsTags("new tag");
+            await _client.PostAsync($"/api/v1/items/{id}/reprocess", null, Ct);
+            await _app.WaitForItemAsync(id, i => i.ReprocessState == ReprocessState.None, Ct);
+        };
+
+        var view = (await new Winnow.Web.Api.ItemViewLoader(items, taste, _app.Services.GetRequiredService<TasteDescriptionService>()).LoadAsync(id, Ct))!;
+
+        Assert.Equal(("A summary.", "new tag", "The new reason."), (view.Gist!.Tldr, view.Gist.Tags[0].Name, view.Suggestion!.Reason));
+    }
+
+    private async Task<JsonElement> GetAsync(string id) => await _client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{id}", Ct);
+
+    private static (string?, JsonValueKind) Reprocess(JsonElement item) =>
+        (item.GetProperty("gist").GetProperty("reprocessState").GetString(), item.GetProperty("gist").GetProperty("reprocessFailure").ValueKind);
+
+    [Fact]
     public async Task An_item_that_is_not_done_has_no_gist_and_a_failed_one_has_its_failure()
     {
         _app.Captions.For("bbbbbbbbbbb", CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language."));
@@ -442,5 +554,20 @@ public sealed class ItemsApiTests : IDisposable
         _app.Llm.Returns(Gist());
         var again = await PostSubmitAsync("https://youtu.be/aaaaaaaaaaa", HttpStatusCode.Accepted);
         Assert.NotEqual(id, again.GetProperty("item").GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public async Task A_gist_has_its_tags_and_nothing_else_has_any()
+    {
+        _app.Llm.ReturnsTags("Rye Bread", "baking");
+        var tagged = await SubmitDoneAsync("aaaaaaaaaaa");
+        var plain = await SubmitDoneAsync("bbbbbbbbbbb");
+
+        using var detail = JsonDocument.Parse(await _client.GetStringAsync($"/api/v1/items/{tagged}", Ct));
+        Assert.Equal(["rye bread", "baking"], detail.RootElement.GetProperty("gist").GetProperty("tags").EnumerateArray().Select(t => t.GetString()));
+        using var other = JsonDocument.Parse(await _client.GetStringAsync($"/api/v1/items/{plain}", Ct));
+        Assert.Equal(0, other.RootElement.GetProperty("gist").GetProperty("tags").GetArrayLength());
+        Assert.DoesNotContain("rye bread", await _client.GetStringAsync("/api/v1/items", Ct));
+        Assert.DoesNotContain("tags", await _client.GetStringAsync("/api/v1/items", Ct));
     }
 }

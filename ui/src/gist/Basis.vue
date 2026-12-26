@@ -5,8 +5,13 @@ import Fold from '../parts/Fold.vue'
 import { useTask } from '../state/task'
 import { count, verdictWord } from '../text/format'
 
-/** What the suggestion was based on (003 FR-021), with another try beside it. */
-const props = defineProps<{ itemId: string; suggestion: Suggestion; state: Gist['suggestionState'] }>()
+/** What the suggestion was based on (003 FR-021), with another try beside it. A gist that is reprocessed gets a new one anyway. */
+const props = defineProps<{
+    itemId: string
+    suggestion: Suggestion
+    state: Gist['suggestionState']
+    isReprocessing: boolean
+}>()
 const asking = useTask(() => suggestAgain(props.itemId))
 </script>
 
@@ -44,8 +49,8 @@ const asking = useTask(() => suggestAgain(props.itemId))
         <div v-if="state !== 'failed'" class="actions">
             <button
                 type="button"
-                :aria-disabled="asking.busy || state === 'pending'"
-                @click="state === 'ready' && asking.run()"
+                :aria-disabled="asking.busy || state === 'pending' || isReprocessing"
+                @click="state === 'ready' && !isReprocessing && asking.run()"
             >
                 Suggest again
             </button>

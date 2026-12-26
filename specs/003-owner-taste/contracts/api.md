@@ -37,7 +37,7 @@ Removing the two fields breaks clients of v0.1.0. That is allowed before 1.0 and
 | `PUT /api/v1/items/{id}/rating` with `verdict`, `reasons?`, `words?`, `watched?`, `suggestionId?` | 200 `Rating`. 409 `not_finished` when the item is not done |
 | `DELETE /api/v1/items/{id}/rating` | 204 |
 | `PUT`, `DELETE /api/v1/items/{id}/watched` | 204. Sets or removes the watched mark, rated or not |
-| `POST /api/v1/items/{id}/suggestion` | 202 `ItemDetail` with `suggestionState: pending`. 409 `not_finished` |
+| `POST /api/v1/items/{id}/suggestion` | 202 `ItemDetail` with `suggestionState: pending`. 409 `not_finished`. *Since [spec 005](../../005-gist-tags/contracts/api.md): starts nothing while the whole gist is being made again* |
 | `DELETE /api/v1/items/{id}?forgetRating=true` | 204. Without the parameter a rating is kept |
 | `GET /api/v1/taste/description` | 200 `text`, `isDefault`, `defaultText`, `defaultChanged`, `updatedAt` |
 | `PUT /api/v1/taste/description` with `text` | 200. 400 when blank or over 4,000 characters |

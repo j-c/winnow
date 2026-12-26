@@ -7,7 +7,7 @@ using Winnow.Infrastructure.Configuration;
 namespace Winnow.Infrastructure.Processing;
 
 /// <summary>
-/// Claims due items and processes them, and first the suggestions somebody asked to have made again. Idle, it sleeps until a submission raises the signal or the earliest
+/// Claims due items and processes them; first the suggestions somebody asked to have made again, and last the gists. Idle, it sleeps until a submission raises the signal or the earliest
 /// backoff or lease expires, whichever is first: no fixed-interval polling (research R6).
 /// </summary>
 public sealed class ProcessingWorker(
@@ -33,6 +33,8 @@ public sealed class ProcessingWorker(
             {
                 // Read the version first: a signal raised while we look at the queue is then never missed.
                 var seen = signal.Version;
+                // The time too: what becomes due while we look is then not missed either.
+                var began = time.GetUtcNow();
                 if (await queue.ClaimNextSuggestionAsync(workerId, lease, stoppingToken) is { } finished)
                 {
                     await WithHeartbeatAsync(finished, lease, processor.SuggestAgainAsync, stoppingToken);
@@ -46,7 +48,13 @@ public sealed class ProcessingWorker(
                     continue;
                 }
 
-                var nextDue = await queue.GetNextDueAtAsync(stoppingToken);
+                if (await queue.ClaimNextReprocessingAsync(workerId, lease, stoppingToken) is { } older)
+                {
+                    await WithHeartbeatAsync(older, lease, processor.ReprocessAsync, stoppingToken);
+                    continue;
+                }
+
+                var nextDue = await queue.GetNextDueAtAsync(began, stoppingToken);
                 TimeSpan? wait = nextDue is { } due ? TimeSpanMax(due - time.GetUtcNow(), TimeSpan.Zero) : null;
                 await signal.WaitAsync(seen, wait, stoppingToken);
             }
@@ -108,7 +116,7 @@ public sealed class ProcessingWorker(
                     return;
                 }
 
-                if (item.IsInProgress || item.IsMakingSuggestion)
+                if (item.IsInProgress || item.IsMakingSuggestion || item.IsReprocessing)
                 {
                     item.RenewLease(expiresAt);
                 }

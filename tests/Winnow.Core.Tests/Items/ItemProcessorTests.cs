@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Ids;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Tags;
 using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 using Winnow.TestSupport;
@@ -60,7 +62,8 @@ public sealed class ItemProcessorTests
             }
         }
 
-        public static async Task<Harness> CreateAsync(int minimumSpokenWords = 20)
+        /// <param name="tagClock">Makes the tag step wait and give up as in the app, on this clock.</param>
+        public static async Task<Harness> CreateAsync(int minimumSpokenWords = 20, TimeProvider? tagClock = null)
         {
             var h = new Harness();
             h.Item = Item.Create("item-1", YouTubeVideoId.FromValue(VideoId), "https://youtu.be/" + VideoId + "?si=secret", Now);
@@ -73,7 +76,11 @@ public sealed class ItemProcessorTests
                 new VerdictMaker(h.Llm, new Catalog()), new TasteDescriptionService(h.Taste, new FixedTime()), new UlidGenerator(new FixedTime()), h.Signal, events,
                 new SuggestionSettings([TimeSpan.Zero, TimeSpan.Zero]), new FixedTime(), NullLogger<SuggestionService>.Instance);
             h.Suggestions = suggestions;
-            h.Processor = new ItemProcessor(h.Items, h.Captions, pipeline, suggestions, h.Taste, events, new ItemProcessorSettings(minimumSpokenWords), new FixedTime(), NullLogger<ItemProcessor>.Instance);
+            var tags = new TagService(
+                h.Items, new TagMaker(h.Llm, new Catalog()), new TagSettings(tagClock is null ? [TimeSpan.Zero, TimeSpan.Zero] : ProviderRetry.DefaultDelays),
+                tagClock ?? new FixedTime(), NullLogger<TagService>.Instance);
+            var reprocessor = new Reprocessor(h.Items, h.Taste, pipeline, suggestions, tags, events, new FixedTime(), NullLogger<Reprocessor>.Instance);
+            h.Processor = new ItemProcessor(h.Items, h.Captions, pipeline, suggestions, tags, reprocessor, h.Taste, events, new ItemProcessorSettings(minimumSpokenWords), new FixedTime(), NullLogger<ItemProcessor>.Instance);
             return h;
         }
     }
@@ -319,9 +326,9 @@ public sealed class ItemProcessorTests
 
     // The suggestion, a step of its own after the gist (spec 003).
 
-    private static async Task<Harness> ReadyToProcessAsync()
+    private static async Task<Harness> ReadyToProcessAsync(TimeProvider? tagClock = null)
     {
-        var h = await Harness.CreateAsync();
+        var h = await Harness.CreateAsync(tagClock: tagClock);
         h.Captions.For(VideoId, CaptionResult.Success(Content()));
         h.Llm.Returns(GoodGist());
         return h;
@@ -360,7 +367,7 @@ public sealed class ItemProcessorTests
         var suggestion = Assert.Single(h.Taste.Suggestions);
         Assert.Equal(("item-1", Verdict.Skip, "Little to gain.", true), (suggestion.ItemId, suggestion.Verdict, suggestion.Reason, suggestion.CloseCall));
         Assert.Equal(TasteText.Default, (await h.Taste.GetTasteTextAsync(suggestion.TasteHash!, Ct))!.Text);
-        Assert.Equal(["gist", "verdict"], h.Llm.Requests.Select(r => r.Task));
+        Assert.Equal(["gist", "verdict", "tags"], h.Llm.Requests.Select(r => r.Task));
     }
 
     [Fact]
@@ -445,7 +452,7 @@ public sealed class ItemProcessorTests
         await h.Processor.ProcessAsync(h.Item, Ct);
 
         Assert.Equal((ItemStatus.Done, SuggestionState.Ready), (h.Item.Status, h.Item.SuggestionState));
-        Assert.Equal(["verdict"], h.Llm.Requests.Select(r => r.Task));
+        Assert.Equal(["verdict", "tags"], h.Llm.Requests.Select(r => r.Task));
         Assert.Equal([ItemStatus.FetchingCaptions, ItemStatus.Summarising, ItemStatus.Done], h.Published.Select(p => p.Status));
     }
 
@@ -539,5 +546,156 @@ public sealed class ItemProcessorTests
         Assert.Contains("Only proofs.", request.SystemPrompt);
         Assert.DoesNotContain(TasteText.Default[..60], request.SystemPrompt);
         Assert.Equal(2, request.UserContent.Split("\n- skip").Length - 1);
+    }
+
+    private static async Task<IEnumerable<string>> TagsAsync(Harness h) => (await h.Items.GetGistAsync("item-1", Ct))!.Tags.Select(t => t.Name);
+
+    private static int TagCalls(Harness h) => h.Llm.Requests.Count(r => r.Task == "tags");
+
+    [Fact]
+    public async Task The_tags_are_made_last_from_the_title_and_the_gist_and_stored_before_the_item_is_finished()
+    {
+        var h = await ReadyToProcessAsync();
+        ItemStatus? during = null;
+        h.Llm.ComputesTags((_, _) =>
+        {
+            during = h.Item.Status;
+            return ["Rye Bread", "video", "baking"];
+        });
+
+        await h.Processor.ProcessAsync(h.Item, Ct);
+
+        Assert.Equal(["gist", "verdict", "tags"], h.Llm.Requests.Select(r => r.Task));
+        Assert.Equal(ItemStatus.Summarising, during);
+        Assert.Equal((ItemStatus.Done, SuggestionState.Ready), (h.Item.Status, h.Item.SuggestionState));
+        Assert.Equal(["rye bread", "baking"], await TagsAsync(h));
+        Assert.Contains("Title: A Talk\nTL;DR: Summary.\n", h.Llm.Requests[^1].UserContent);
+    }
+
+    [Theory]
+    [InlineData("error", 1)]
+    [InlineData("away", 3)]
+    [InlineData("empty", 1)]
+    [InlineData("unusable", 1)]
+    [InlineData("exception", 1)]
+    public async Task Without_tags_the_item_is_finished_with_its_gist_and_its_verdict(string problem, int calls)
+    {
+        var h = await ReadyToProcessAsync();
+        _ = problem switch
+        {
+            "error" => h.Llm.FailsTags(LlmErrorKind.InvalidOutput),
+            "away" => h.Llm.FailsTags(LlmErrorKind.Unavailable, times: 3),
+            "empty" => h.Llm.ReturnsTags(),
+            "unusable" => h.Llm.ReturnsTags("video", "", "one two three four"),
+            _ => h.Llm.ComputesTags((_, _) => throw new InvalidOperationException("unexpected")),
+        };
+
+        await h.Processor.ProcessAsync(h.Item, Ct);
+
+        Assert.Equal((ItemStatus.Done, SuggestionState.Ready, null), (h.Item.Status, h.Item.SuggestionState, h.Item.FailureCode));
+        Assert.Empty(await TagsAsync(h));
+        Assert.Equal(calls, TagCalls(h));
+    }
+
+    [Fact]
+    public async Task A_temporary_error_of_the_tag_step_is_tried_again_and_a_missing_verdict_costs_no_tags()
+    {
+        var h = await ReadyToProcessAsync();
+        h.Llm.FailsVerdict(LlmErrorKind.InvalidOutput).FailsTags(LlmErrorKind.Unavailable, times: 2).ReturnsTags("baking");
+
+        await h.Processor.ProcessAsync(h.Item, Ct);
+
+        Assert.Equal((ItemStatus.Done, SuggestionState.Failed), (h.Item.Status, h.Item.SuggestionState));
+        Assert.Equal(["baking"], await TagsAsync(h));
+    }
+
+    [Fact]
+    public async Task A_provider_that_does_not_answer_ends_the_tag_step_after_thirty_seconds_with_all_tries()
+    {
+        var clock = new FakeTimeProvider(Now);
+        var h = await ReadyToProcessAsync(clock);
+        using var never = new ManualResetEventSlim();
+        h.Llm.FailsTags(LlmErrorKind.Unavailable).ReturnsTagsAfter(never, "too late");
+
+        var running = Task.Run(() => h.Processor.ProcessAsync(h.Item, Ct), Ct);
+        await UntilAsync(() => TagCalls(h) == 1);
+        for (var second = 1; second < 30; second++)
+        {
+            await Task.Delay(5, Ct);
+            clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        await UntilAsync(() => TagCalls(h) == 2);
+        Assert.False(running.IsCompleted);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await running.WaitAsync(TimeSpan.FromSeconds(20), Ct);
+
+        // The limit of the step is neither a deleted item nor a restart.
+        Assert.Equal((ItemStatus.Done, SuggestionState.Ready, null), (h.Item.Status, h.Item.SuggestionState, h.Item.LeaseOwner));
+        Assert.Empty(await TagsAsync(h));
+    }
+
+    [Fact]
+    public async Task A_restart_during_the_tag_step_stops_the_item_and_does_not_finish_it()
+    {
+        var h = await ReadyToProcessAsync();
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        h.Llm.ComputesTags((_, ct) =>
+        {
+            stopping.Cancel();
+            ct.ThrowIfCancellationRequested();
+            return ["baking"];
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => h.Processor.ProcessAsync(h.Item, stopping.Token));
+
+        Assert.Equal(ItemStatus.Summarising, h.Item.Status);
+        Assert.Empty(await TagsAsync(h));
+    }
+
+    [Theory]
+    [InlineData(false, new[] { "tags" })]
+    [InlineData(true, new string[0])]
+    public async Task After_a_restart_only_what_is_missing_is_made(bool withTags, string[] calls)
+    {
+        var h = await Harness.CreateAsync();
+        var gist = Gist.Create("item-1", "en", "Stored.", "Everyone.", [new("a", 0, null), new("b", 200, null), new("c", 400, null)], [], [], "p", "m", Now, 600);
+        gist.SetTags(withTags ? ["stored"] : []);
+        await h.Items.SaveGistAsync(gist, Ct);
+        var taste = TasteText.Create("text", false, Now);
+        await h.Taste.AddSuggestionAsync(Suggestion.Create("s1", "item-1", new VerdictDraft(Verdict.Skip, "Stored too.", false, [], "p", "m"), taste.Hash, [], Now), taste, Ct);
+        h.Llm.ReturnsTags("baking");
+
+        await h.Processor.ProcessAsync(h.Item, Ct);
+
+        Assert.Equal((ItemStatus.Done, SuggestionState.Ready), (h.Item.Status, h.Item.SuggestionState));
+        Assert.Equal(calls, h.Llm.Requests.Select(r => r.Task));
+        Assert.Equal([withTags ? "stored" : "baking"], await TagsAsync(h));
+        Assert.Equal("Stored too.", Assert.Single(h.Taste.Suggestions).Reason);
+    }
+
+    [Fact]
+    public async Task An_item_that_is_deleted_during_the_tag_step_leaves_nothing()
+    {
+        var h = await ReadyToProcessAsync();
+        h.Llm.ComputesTags((_, _) =>
+        {
+            h.Items.DeleteAsync("item-1", Ct).Wait(Ct);
+            return ["baking"];
+        });
+
+        await h.Processor.ProcessAsync(h.Item, Ct);
+
+        Assert.Null(await h.Items.GetAsync("item-1", Ct));
+        Assert.Null(await h.Items.GetGistAsync("item-1", Ct));
+    }
+
+    private static async Task UntilAsync(Func<bool> condition)
+    {
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        while (!condition())
+        {
+            await Task.Delay(5, patience.Token);
+        }
     }
 }

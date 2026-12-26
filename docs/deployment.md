@@ -126,19 +126,21 @@ environment:
 
 `InputTokenLimit` decides when a long transcript is split into sections. An optional `section-summary` task can use a smaller
 model for the sections. An optional `verdict` task can use another model for the suggestion, which is made from the finished gist and never
-from the captions. Models judge differently: read a few suggestions after a change.
+from the captions. Models judge differently: read a few suggestions after a change. An optional `tags` task can use another model for the tags.
+It has 30 seconds for each gist; a gist that gets none in that time is finished without tags.
 
 **What is sent to the model:** the captions and the video's public details for the gist. For a suggestion, the finished gist, the description of
 what is worth your time, and a short line about each of your ratings that is used: your verdict and reasons, up to 100 characters of your own
 words, whether you watched it, what had been suggested, the channel, the length, the share of filler, and the start of the TL;DR. This goes only to
-the provider of the `verdict` task. None of it is written to the log. Winnow shows no cost estimates;
-if your provider or proxy reports a cost, it is stored with the usage record.
+the provider of the `verdict` task. For the tags, the title, the TL;DR and the key points of the gist, and up to 300 tags of your other gists, so
+that one subject gets one tag. Together these tags show what you are interested in. They go only to the provider of the `tags` task. None of it is
+written to the log. Winnow shows no cost estimates; if your provider or proxy reports a cost, it is stored with the usage record.
 
 ## What is kept when you delete a gist
 
 A gist that you have not rated is deleted with its captions. A gist that you have rated disappears from the library too, but your rating is kept
-with everything it was given on: title and link, channel, length, the gist, its captions and the suggestions. The question before deleting says so
-and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes over
+with everything it was given on: title and link, channel, length, the gist, its captions and the suggestions. Its tags are deleted. The question
+before deleting says so and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes over
 your rating, and what was left of the old one is deleted.
 
 ## Your taste: read, export and reset
@@ -210,6 +212,12 @@ on it. What is different:
 **From v0.3.1 to a later version:** the page **Taste** is now **Settings**, at `/settings`; the address `/taste` is gone. A rating has the verdict and
 the ready-made reasons, and no field for your own words or button for "I watched it". Words that you saved stay with their rating and still count.
 Opening a video from Winnow still marks it as watched.
+
+**From v0.4.0 to a later version:** make the backup, because the database changes. New gists have tags, beside the verdict under the title. Older ones
+get them with **Reprocess** at the end of a gist, which makes the whole gist again with the model you use now, from the captions that Winnow kept. It
+uses the model like a new submission and does not contact YouTube. The old gist stays until the new one is there, and your rating stays in any
+case. Nothing is made again by itself. Tags are in English, also when `Winnow__GistLanguage` is another language. "Best for" is in the part that
+opens with the verdict.
 
 A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
 

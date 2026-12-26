@@ -152,6 +152,25 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                     b.Property<DateTimeOffset?>("RemovedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("ReprocessAfter")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ReprocessAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("ReprocessFailure")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("ReprocessState")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("None");
+
                     b.Property<bool>("Retryable")
                         .HasColumnType("boolean");
 
@@ -274,6 +293,36 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                     b.HasIndex("ItemId");
 
                     b.ToTable("LlmCalls", (string)null);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Tags.GistTag", b =>
+                {
+                    b.Property<string>("GistItemId")
+                        .HasMaxLength(26)
+                        .HasColumnType("character(26)")
+                        .IsFixedLength();
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("GistItemId", "Ordinal");
+
+                    b.HasIndex("Key");
+
+                    b.HasIndex("GistItemId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("GistTags", (string)null);
                 });
 
             modelBuilder.Entity("Winnow.Core.Taste.CheckResult", b =>
@@ -580,6 +629,15 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("Winnow.Core.Tags.GistTag", b =>
+                {
+                    b.HasOne("Winnow.Core.Gists.Gist", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("GistItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Winnow.Core.Taste.CheckResult", b =>
                 {
                     b.HasOne("Winnow.Core.Taste.TasteCheck", null)
@@ -630,6 +688,8 @@ namespace Winnow.Infrastructure.Persistence.Postgres.Migrations
             modelBuilder.Entity("Winnow.Core.Gists.Gist", b =>
                 {
                     b.Navigation("KeyPoints");
+
+                    b.Navigation("Tags");
                 });
 #pragma warning restore 612, 618
         }

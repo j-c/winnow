@@ -26,6 +26,12 @@ public sealed class InMemoryTasteRepository : ITasteRepository
         return Task.CompletedTask;
     }
 
+    public Task KeepTasteTextAsync(TasteText taste, CancellationToken cancellationToken)
+    {
+        _texts.TryAdd(taste.Hash, taste);
+        return Task.CompletedTask;
+    }
+
     public Task<Suggestion?> GetSuggestionAsync(string itemId, CancellationToken cancellationToken) =>
         Task.FromResult(Suggestion.Current(_suggestions.Where(s => s.ItemId == itemId)));
 

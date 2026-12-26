@@ -42,6 +42,7 @@ public static class SeedExtensions
     /// </summary>
     /// <param name="additions">Null makes a gist from before spec 003.</param>
     /// <param name="fromBeforeTaste">The suggestion is one from before spec 003, which was made without what watching adds.</param>
+    /// <param name="tags">None by default, like a gist from before spec 005.</param>
     /// <param name="marks">Labels as the model gives them: K1 is the first key point, A1 the first addition.</param>
     public static async Task<string> SeedGistAsync(
         this WinnowAppFactory app,
@@ -60,6 +61,8 @@ public static class SeedExtensions
         TranscriptKind captionKind = TranscriptKind.Human,
         int captionLines = 60,
         bool fromBeforeTaste = false,
+        string[]? tags = null,
+        string audience = "Seed readers.",
         CancellationToken cancellationToken = default)
     {
         var items = app.Services.GetRequiredService<IItemRepository>();
@@ -74,11 +77,11 @@ public static class SeedExtensions
         await items.AddAsync(item, cancellationToken);
         await items.SaveTranscriptAsync(
             Transcript.Create(item.Id, captionLanguage, captionKind, Enumerable.Range(0, captionLines).Select(i => new TranscriptSegment(i * 10, 10, $"seeded sentence number {i}"))), cancellationToken);
-        await items.SaveGistAsync(
-            Gist.Create(
-                item.Id, "en", $"TL;DR of {title}.", "Seed readers.", [new("First point", 0, quote), new("Second point", 200, null), new("Third point", 400, null)],
-                missing ?? [], additions, "seed", "seed-model", now, 600),
-            cancellationToken);
+        var gist = Gist.Create(
+            item.Id, "en", $"TL;DR of {title}.", audience, [new("First point", 0, quote), new("Second point", 200, null), new("Third point", 400, null)],
+            missing ?? [], additions, "seed", "seed-model", now, 600);
+        gist.SetTags(tags ?? []);
+        await items.SaveGistAsync(gist, cancellationToken);
         if (verdict is not null)
         {
             var draft = new VerdictDraft(
@@ -99,6 +102,21 @@ public static class SeedExtensions
         }
 
         return item.Id;
+    }
+
+    /// <summary>Lets the waits between the tries of a reprocessing pass, until it has failed for good.</summary>
+    public static async Task<Item> WaitForFailedReprocessingAsync(this WinnowAppFactory app, string id, CancellationToken cancellationToken = default)
+    {
+        for (var tries = 1; ; tries++)
+        {
+            var item = await app.WaitForItemAsync(id, i => i.ReprocessState == ReprocessState.Failed || i.ReprocessAttempts == tries, cancellationToken);
+            if (item.ReprocessState == ReprocessState.Failed)
+            {
+                return item;
+            }
+
+            app.Time.Advance(TimeSpan.FromMinutes(1));
+        }
     }
 
     /// <summary>Waits until the condition holds for the stored item, and returns it.</summary>

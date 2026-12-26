@@ -9,4 +9,7 @@ public interface IItemProcessor
 
     /// <summary>Makes the suggestion of a finished item again (003 FR-017).</summary>
     Task SuggestAgainAsync(Item item, CancellationToken cancellationToken);
+
+    /// <summary>Makes the whole gist of a finished item again (005 FR-019).</summary>
+    Task ReprocessAsync(Item item, CancellationToken cancellationToken);
 }

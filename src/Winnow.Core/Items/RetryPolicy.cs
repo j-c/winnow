@@ -11,4 +11,7 @@ public static class RetryPolicy
 
     /// <summary>A temporary failure on an item that still has automatic attempts left.</summary>
     public static bool ShouldRetryAutomatically(Item item, FailureCode code) => code.IsRetryable() && item.CanRetryAutomatically;
+
+    /// <summary>The same rule for a finished item that is reprocessed, whose tries are counted apart (005 research R6).</summary>
+    public static bool ShouldReprocessAgain(Item item, FailureCode code) => code.IsRetryable() && item.CanReprocessAgain;
 }

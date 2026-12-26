@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://winnow.example.com/schemas/tags-output.json",
+  "title": "Tags model output",
+  "description": "Structured output requested from the LLM for the tags of a finished gist (contracts/prompts.md). Limits are checked in code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tags"],
+  "properties": {
+    "tags": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -6,6 +6,7 @@
     <EmbeddedResource Include="..\..\specs\001-youtube-gist\contracts\gist-output.schema.json" LogicalName="Winnow.Core.Gists.Prompts.gist-output.schema.json" />
     <EmbeddedResource Include="..\..\specs\003-owner-taste\contracts\verdict-output.schema.json" LogicalName="Winnow.Core.Gists.Prompts.verdict-output.schema.json" />
     <EmbeddedResource Include="..\..\specs\003-owner-taste\contracts\additions-output.schema.json" LogicalName="Winnow.Core.Gists.Prompts.additions-output.schema.json" />
+    <EmbeddedResource Include="..\..\specs\005-gist-tags\contracts\tags-output.schema.json" LogicalName="Winnow.Core.Gists.Prompts.tags-output.schema.json" />
     <InternalsVisibleTo Include="Winnow.Core.Tests" />
   </ItemGroup>
 </Project>

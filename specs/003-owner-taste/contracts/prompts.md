@@ -3,6 +3,8 @@
 The texts that were tested (research R1 to R6). They ship as embedded resources in `Winnow.Core`. A change to one of them has to be checked
 with the evaluation program before it is merged (Principle V).
 
+**Since [spec 005](../../005-gist-tags/contracts/prompts.md)** a step for tags follows the verdict. The steps described here are told nothing of it.
+
 ## Gist step
 
 Task `gist`. The prompt of spec 001 with these changes:

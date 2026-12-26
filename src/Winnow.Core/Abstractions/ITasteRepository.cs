@@ -8,6 +8,9 @@ public interface ITasteRepository
     /// <summary>Stores a suggestion together with the description it was made with, which is kept once for each text.</summary>
     Task AddSuggestionAsync(Suggestion suggestion, TasteText taste, CancellationToken cancellationToken);
 
+    /// <summary>Keeps a description that a suggestion was made with, once for each text. One that the owner has given up meanwhile is not kept.</summary>
+    Task KeepTasteTextAsync(TasteText taste, CancellationToken cancellationToken);
+
     /// <summary>The suggestion to show for an item; null when it has none.</summary>
     Task<Suggestion?> GetSuggestionAsync(string itemId, CancellationToken cancellationToken);
 

@@ -194,6 +194,22 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
         '409':
           $ref: '#/components/responses/Problem'
+  /api/v1/items/{id}/reprocess:
+    parameters:
+      - { $ref: '#/components/parameters/ItemId' }
+    post:
+      operationId: reprocessItem
+      summary: Have a finished gist made again as a whole, from the stored captions (005 FR-019). The current one stays until the new one is there
+      responses:
+        '202':
+          description: Requested, or already being made
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemDetail' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409':
+          $ref: '#/components/responses/Problem'
   /api/v1/items/{id}/rating:
     parameters:
       - { $ref: '#/components/parameters/ItemId' }
@@ -702,7 +718,7 @@ components:
         ratedAt: { type: string, format: date-time }
     Gist:
       type: object
-      required: [language, tldr, keyPoints, suggestionState, audience, completeness, captions, provider, model]
+      required: [language, tldr, keyPoints, suggestionState, audience, tags, reprocessState, completeness, captions, provider, model]
       properties:
         language: { type: string }
         tldr: { type: string }
@@ -720,6 +736,16 @@ components:
         suggestionState: { type: string, enum: [ready, pending, failed] }
         rating: { oneOf: [ { $ref: '#/components/schemas/Rating' }, { type: 'null' } ] }
         audience: { type: string }
+        tags:
+          description: Subjects of the video, from the particular to the general, in English and in lower case. Empty when the gist has none
+          type: array
+          maxItems: 5
+          items: { type: string }
+        reprocessState:
+          description: Whether the whole gist is being made again
+          type: string
+          enum: [none, pending, failed]
+        reprocessFailure: { oneOf: [ { $ref: '#/components/schemas/Failure' }, { type: 'null' } ] }
         completeness: { type: string, enum: [full, partial] }
         uncoveredRanges:
           type: array

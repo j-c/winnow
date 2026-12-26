@@ -40,7 +40,7 @@ public sealed class US1_RateTests : InterfaceTest
     private static Task PressedAsync(IPage page, string name, bool pressed = true) =>
         Expect(Button(Gist(page), name)).ToHaveAttributeAsync("aria-pressed", pressed ? "true" : "false");
 
-    /// <summary>What the panel says about saving. It stands in the line of the verdict, where it moves nothing.</summary>
+    /// <summary>What the panel says about saving. It stands beside the heading of the buttons, where it moves nothing.</summary>
     private static ILocator Saving(IPage page) => Suggestion(page).GetByRole(AriaRole.Status);
 
     [Theory]
@@ -48,11 +48,12 @@ public sealed class US1_RateTests : InterfaceTest
     public async Task The_suggestion_is_one_verdict_until_its_reason_and_the_others_are_asked_for(string engine)
     {
         var page = await OpenGistAsync(engine);
-        await Expect(Suggestion(page)).ToHaveTextAsync(new Regex("^\\s*Suggestion: Skip\\s*Best for: Seed readers.\\s*$"));
+        await Expect(Suggestion(page)).ToHaveTextAsync(new Regex("^\\s*Suggestion: Skip\\s*$"));
         Assert.InRange((await Suggestion(page).GetByText("Suggestion:").BoundingBoxAsync())!.Width, 0, 1); // only for screen readers
 
         await SuggestionButton(page).ClickAsync();
         await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(Suggestion(page)).ToContainTextAsync("Best for: Seed readers.");
         await Expect(Suggestion(page)).ToContainTextAsync("The old reason.");
         await Expect(Suggestion(page)).Not.ToContainTextAsync("Winnow suggests"); // the verdict above is Winnow's already
         await Expect(Verdicts(page)).ToHaveCountAsync(3);
@@ -70,8 +71,7 @@ public sealed class US1_RateTests : InterfaceTest
         await Suggestion(page).Locator(".pill").ClickAsync(new() { Force = true }); // the area of the button lies over it
         await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "false");
         await Expect(Verdicts(page)).ToHaveCountAsync(0);
-        await Expect(Saving(page)).ToBeEmptyAsync(new() { Timeout = 10_000 });
-        await Expect(Suggestion(page)).ToHaveTextAsync(new Regex("^\\s*You: Watch\\s*Best for: Seed readers.\\s*$"));
+        await Expect(Suggestion(page)).ToHaveTextAsync(new Regex("^\\s*You: Watch\\s*$"));
     }
 
     [Theory]

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Winnow.Core.Llm;
 using Winnow.Infrastructure.Configuration;
 using Winnow.Infrastructure.Persistence;
 using Winnow.TestSupport;
@@ -114,6 +115,22 @@ public sealed class ConfigurationTests : IDisposable
         var ex = Assert.ThrowsAny<Exception>(() => app.CreateClient());
 
         Assert.Contains("Llm:Tasks:gist", Flatten(ex));
+    }
+
+    [Fact]
+    public void Tags_are_made_by_the_task_of_the_gist_unless_they_have_one_of_their_own()
+    {
+        using var app = new WinnowAppFactory();
+        using var own = new WinnowAppFactory()
+            .WithSetting("Llm:Tasks:tags:Provider", "main")
+            .WithSetting("Llm:Tasks:tags:Model", "small-model")
+            .WithSetting("Llm:Tasks:tags:InputTokenLimit", "9000");
+
+        Assert.Equal(TaskOf(app, "gist"), TaskOf(app, "tags"));
+        Assert.Equal(("small-model", 9000), (TaskOf(own, "tags").Model, TaskOf(own, "tags").InputTokenLimit));
+        Assert.NotEqual("small-model", TaskOf(own, "gist").Model);
+
+        static LlmTaskInfo TaskOf(WinnowAppFactory app, string task) => app.Services.GetRequiredService<ILlmTaskCatalog>().Get(task);
     }
 
     [Fact]

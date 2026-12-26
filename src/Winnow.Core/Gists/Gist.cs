@@ -1,8 +1,11 @@
+using Winnow.Core.Tags;
+
 namespace Winnow.Core.Gists;
 
 /// <summary>
 /// What a source says (FR-012 – FR-019), never what somebody should think of it: the verdict is a <c>Suggestion</c> (003 FR-013).
-/// Invariants are enforced on creation, and nothing changes afterwards, except that an older gist can get its additions once.
+/// Invariants are enforced on creation, and nothing changes afterwards, except that an older gist can get its additions once and that
+/// the tags are given when the text is finished.
 /// </summary>
 public sealed class Gist
 {
@@ -11,6 +14,7 @@ public sealed class Gist
     public const int ShortVideoSeconds = 180;
 
     private readonly List<KeyPoint> _keyPoints = [];
+    private readonly List<GistTag> _tags = [];
 
     private Gist()
     {
@@ -41,6 +45,9 @@ public sealed class Gist
     /// Empty: made, and watching adds nothing (003 FR-012).
     /// </summary>
     public IReadOnlyList<Addition>? Additions { get; private set; }
+
+    /// <summary>Its subjects, from the particular to the general. A gist without any is complete all the same (005 FR-008).</summary>
+    public IReadOnlyList<GistTag> Tags => _tags;
 
     public static Gist Create(
         string itemId,
@@ -101,6 +108,14 @@ public sealed class Gist
         }
 
         Additions = InOrder(additions);
+    }
+
+    /// <summary>Gives the gist these tags in place of the ones it has.</summary>
+    public void SetTags(IReadOnlyList<string> names)
+    {
+        var tags = GistTag.For(ItemId, names);
+        _tags.Clear();
+        _tags.AddRange(tags);
     }
 
     /// <summary>Short (or unknown-length) videos need one key point; longer ones need <see cref="MinKeyPoints"/>.</summary>

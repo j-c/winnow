@@ -70,12 +70,33 @@ public sealed class Item
     /// <summary>Only meaningful for a finished item (003 FR-016).</summary>
     public SuggestionState SuggestionState { get; private set; }
 
+    /// <summary>
+    /// Whether the whole gist is being made again (005 FR-019). Like the next three, written by the methods of the repository and the queue for
+    /// this alone, so that no other update can undo it.
+    /// </summary>
+    public ReprocessState ReprocessState { get; private set; }
+
+    /// <summary>Why the latest reprocessing failed. Set only with <see cref="ReprocessState.Failed"/>.</summary>
+    public FailureCode? ReprocessFailure { get; private set; }
+
+    /// <summary>Automatic tries of this reprocessing that failed.</summary>
+    public int ReprocessAttempts { get; private set; }
+
+    /// <summary>A pending reprocessing is not tried again before this time.</summary>
+    public DateTimeOffset? ReprocessAfter { get; private set; }
+
     /// <summary>A worker holds the item to make its suggestion again.</summary>
     public bool IsMakingSuggestion => Status == ItemStatus.Done && SuggestionState == SuggestionState.Pending && LeaseOwner is not null;
+
+    /// <summary>A worker holds the item to make its whole gist again. A suggestion that was asked for before goes first.</summary>
+    public bool IsReprocessing =>
+        Status == ItemStatus.Done && ReprocessState == ReprocessState.Pending && SuggestionState != SuggestionState.Pending && LeaseOwner is not null;
 
     public bool IsInProgress => Status is ItemStatus.FetchingCaptions or ItemStatus.Summarising;
 
     public bool CanRetryAutomatically => Attempts + 1 < MaxAutomaticAttempts;
+
+    public bool CanReprocessAgain => ReprocessAttempts + 1 < MaxAutomaticAttempts;
 
     public static Item Create(string id, YouTubeVideoId videoId, string submittedUrl, DateTimeOffset now)
     {
@@ -125,7 +146,7 @@ public sealed class Item
     /// <summary>The owner is still working: push the lease out. Does not count as a change to the item.</summary>
     public void RenewLease(DateTimeOffset leaseExpiresAt)
     {
-        if (!IsInProgress && !IsMakingSuggestion)
+        if (!IsInProgress && !IsMakingSuggestion && !IsReprocessing)
         {
             throw Invalid("given a longer lease");
         }
@@ -203,6 +224,72 @@ public sealed class Item
         Touch(now);
     }
 
+    /// <summary>The owner wants the whole gist made again. Asking once more while it is being made changes nothing.</summary>
+    public void RequestReprocessing(DateTimeOffset now)
+    {
+        RequireStatus(ItemStatus.Done, "reprocessed");
+        if (ReprocessState == ReprocessState.Pending)
+        {
+            return;
+        }
+
+        // The lease stays: it can belong to a suggestion that is being made, which is finished first.
+        SetReprocessing(ReprocessState.Pending, null, 0, null, now);
+    }
+
+    /// <summary>A worker starts the pending reprocessing, or takes over from one whose lease expired.</summary>
+    public void ClaimReprocessing(string owner, DateTimeOffset leaseExpiresAt, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        if (Status != ItemStatus.Done || ReprocessState != ReprocessState.Pending || SuggestionState == SuggestionState.Pending || LeaseExpiresAt > now || ReprocessAfter > now)
+        {
+            throw Invalid("claimed for reprocessing");
+        }
+
+        LeaseOwner = owner;
+        LeaseExpiresAt = leaseExpiresAt;
+        Touch(now);
+    }
+
+    /// <summary>A temporary failure: it stays pending and waits, counting one try.</summary>
+    public void ReprocessLater(DateTimeOffset after, DateTimeOffset now)
+    {
+        RequireReprocessing("reprocessed later");
+        if (!CanReprocessAgain)
+        {
+            throw Invalid("reprocessed later (attempts exhausted)");
+        }
+
+        ReleaseLease();
+        SetReprocessing(ReprocessState.Pending, null, ReprocessAttempts + 1, after, now);
+    }
+
+    /// <summary>There is no new gist, and the old one stays as it is.</summary>
+    public void FailReprocessing(FailureCode code, DateTimeOffset now)
+    {
+        RequireReprocessing("reprocessed without success");
+        ReleaseLease();
+        SetReprocessing(ReprocessState.Failed, code, ReprocessAttempts, null, now);
+    }
+
+    /// <summary>The new gist, its tags and its suggestion are there. The times of the item stay, and with them its place in the list (005 FR-021).</summary>
+    public void FinishReprocessing(DateTimeOffset now)
+    {
+        RequireReprocessing("reprocessed");
+        SuggestionState = SuggestionState.Ready;
+        ReleaseLease();
+        SetReprocessing(ReprocessState.None, null, 0, null, now);
+    }
+
+    private void SetReprocessing(ReprocessState state, FailureCode? failure, int attempts, DateTimeOffset? after, DateTimeOffset now)
+    {
+        ReprocessState = state;
+        ReprocessFailure = failure;
+        ReprocessAttempts = attempts;
+        ReprocessAfter = after;
+        Touch(now);
+    }
+
     public void Fail(FailureCode code, string message, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -253,6 +340,14 @@ public sealed class Item
     private void RequireStatus(ItemStatus expected, string action)
     {
         if (Status != expected)
+        {
+            throw Invalid(action);
+        }
+    }
+
+    private void RequireReprocessing(string action)
+    {
+        if (!IsReprocessing)
         {
             throw Invalid(action);
         }

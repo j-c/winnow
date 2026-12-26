@@ -24,6 +24,13 @@ public static class DtoMapper
         _ => "failed",
     };
 
+    public static string Wire(this ReprocessState state) => state switch
+    {
+        ReprocessState.None => "none",
+        ReprocessState.Pending => "pending",
+        _ => "failed",
+    };
+
     public static string Wire(this Core.Transcripts.TranscriptKind kind) => kind == Core.Transcripts.TranscriptKind.Human ? "human" : "auto_generated";
 
     public static string Wire(this Core.Taste.RatingReason reason) => Core.Taste.WireNames.ToWireName(reason);
@@ -149,6 +156,9 @@ public static class DtoMapper
             item.SuggestionState.Wire(),
             rating,
             gist.Audience,
+            [.. gist.Tags.Select(t => t.Name)],
+            item.ReprocessState.Wire(),
+            item.ReprocessFailure is { } code ? new Failure(code.ToWireName(), FailureMessages.For(code), code.IsRetryable()) : null,
             gist.Completeness == Core.Gists.Completeness.Full ? "full" : "partial",
             [.. gist.UncoveredRanges.Select(r => new UncoveredRange(r.StartSeconds, r.EndSeconds))],
             new Captions(transcript?.Language ?? gist.Language, (transcript?.Kind ?? Core.Transcripts.TranscriptKind.Human).Wire()),

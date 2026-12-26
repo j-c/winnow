@@ -12,8 +12,12 @@ public sealed record SuggestionSettings(IReadOnlyList<TimeSpan> RetryDelays, int
 {
     public const int DefaultRatingLimit = 30;
 
-    public static IReadOnlyList<TimeSpan> DefaultRetryDelays { get; } = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(8)];
+    public static IReadOnlyList<TimeSpan> DefaultRetryDelays => ProviderRetry.DefaultDelays;
 }
+
+/// <summary>A suggestion that is not stored yet, with the description it was made with.</summary>
+/// <param name="Suggestion">Null when there is none; then <paramref name="Error"/> says why.</param>
+public sealed record ProposedSuggestion(Suggestion? Suggestion, TasteText? Taste, LlmError? Error);
 
 public enum SuggestAgainOutcome
 {
@@ -39,6 +43,8 @@ public sealed class SuggestionService(
     TimeProvider time,
     ILogger<SuggestionService> logger)
 {
+    private readonly ProviderRetry _retry = new(settings.RetryDelays, time, logger);
+
     /// <summary>The owner asks for a new suggestion. A worker makes it; the current one stays until then.</summary>
     public async Task<SuggestAgainOutcome> RequestAsync(string itemId, CancellationToken cancellationToken)
     {
@@ -52,7 +58,8 @@ public sealed class SuggestionService(
             return SuggestAgainOutcome.NotFinished;
         }
 
-        if (item.SuggestionState != SuggestionState.Pending)
+        // A gist that is being reprocessed gets a new suggestion with it.
+        if (item.SuggestionState != SuggestionState.Pending && item.ReprocessState != ReprocessState.Pending)
         {
             item.RequestSuggestion(time.GetUtcNow());
             await items.UpdateAsync(item, cancellationToken);
@@ -92,17 +99,30 @@ public sealed class SuggestionService(
             return false;
         }
 
-        var current = await description.GetAsync(ct);
-        var ratings = RatingSelector.Select(item, await taste.ListRatedAsync(null, ct), settings.RatingLimit);
-        if (await JudgeAsync(item, gist, current.Text, ratings, null, ct) is not { } verdict)
+        var proposed = await ProposeAsync(item, gist, ct);
+        if (proposed.Suggestion is null)
         {
             return false;
         }
 
-        var now = time.GetUtcNow();
-        var suggestion = Suggestion.Create(ids.NewId(), item.Id, verdict, current.Hash, [.. ratings.Select(r => r.Rating.Id)], now);
-        await taste.AddSuggestionAsync(suggestion, TasteText.Create(current.Text, !current.IsDefault, now), ct);
+        await taste.AddSuggestionAsync(proposed.Suggestion, proposed.Taste!, ct);
         return true;
+    }
+
+    /// <summary>Makes the suggestion for a gist, which does not have to be stored, and stores nothing.</summary>
+    public async Task<ProposedSuggestion> ProposeAsync(Item item, Gist gist, CancellationToken cancellationToken)
+    {
+        var current = await description.GetAsync(cancellationToken);
+        var ratings = RatingSelector.Select(item, await taste.ListRatedAsync(null, cancellationToken), settings.RatingLimit);
+        var judged = await JudgeAsync(item, gist, current.Text, ratings, null, cancellationToken);
+        if (judged.Verdict is not { } verdict)
+        {
+            return new ProposedSuggestion(null, null, judged.Error);
+        }
+
+        var now = time.GetUtcNow();
+        return new ProposedSuggestion(
+            Suggestion.Create(ids.NewId(), item.Id, verdict, current.Hash, [.. ratings.Select(r => r.Rating.Id)], now), TasteText.Create(current.Text, !current.IsDefault, now), null);
     }
 
     /// <summary>
@@ -116,18 +136,14 @@ public sealed class SuggestionService(
         var item = rated.Item;
         var used = RatingSelector.Select(item, ratings, settings.RatingLimit);
         return await WithAdditionsAsync(item, checkId, cancellationToken) is { } gist
-            && await JudgeAsync(item, gist, current.DefaultText, [], checkId, cancellationToken) is { } byDefault
-            && await JudgeAsync(item, gist, current.Text, used, checkId, cancellationToken) is { } byCurrent
+            && await JudgeAsync(item, gist, current.DefaultText, [], checkId, cancellationToken) is { Verdict: { } byDefault }
+            && await JudgeAsync(item, gist, current.Text, used, checkId, cancellationToken) is { Verdict: { } byCurrent }
             ? new Judgement(byDefault, byCurrent)
             : null;
     }
 
-    private async Task<VerdictDraft?> JudgeAsync(Item item, Gist gist, string text, IReadOnlyList<RatedItem> ratings, string? checkId, CancellationToken ct)
-    {
-        var result = await RetryAsync(
-            item.Id, VerdictMaker.TaskName, () => maker.MakeAsync(gist, item.DurationSeconds, text, ratings, ct, checkId), r => r.Error, ct);
-        return result.Verdict;
-    }
+    private Task<VerdictResult> JudgeAsync(Item item, Gist gist, string text, IReadOnlyList<RatedItem> ratings, string? checkId, CancellationToken ct) => _retry.RunAsync(
+        item.Id, VerdictMaker.TaskName, () => maker.MakeAsync(gist, item.DurationSeconds, text, ratings, ct, checkId), r => r.Error, ct);
 
     /// <summary>The item's gist, with its additions written now if it is an older one without them.</summary>
     private async Task<Gist?> WithAdditionsAsync(Item item, string? checkId, CancellationToken ct)
@@ -147,7 +163,7 @@ public sealed class SuggestionService(
             return null;
         }
 
-        var result = await RetryAsync(
+        var result = await _retry.RunAsync(
             item.Id, AdditionsWriter.TaskName, () => writer.WriteAsync(gist, transcript, item.DurationSeconds, ct, checkId), r => r.Error, ct);
         if (result.Additions is not { } additions)
         {
@@ -157,26 +173,5 @@ public sealed class SuggestionService(
         gist.AddAdditions(additions);
         await items.SaveAdditionsAsync(gist, ct);
         return gist;
-    }
-
-    /// <summary>A temporary provider error is tried again after a short wait; any other error is final.</summary>
-    private async Task<T> RetryAsync<T>(string itemId, string task, Func<Task<T>> call, Func<T, LlmError?> error, CancellationToken ct)
-    {
-        for (var attempt = 0; ; attempt++)
-        {
-            var result = await call();
-            if (error(result) is not { } problem)
-            {
-                return result;
-            }
-
-            if (problem.Kind != LlmErrorKind.Unavailable || attempt >= settings.RetryDelays.Count)
-            {
-                logger.LogWarning("Task {Task} for item {ItemId} failed: {Kind}", task, itemId, problem.Kind);
-                return result;
-            }
-
-            await Task.Delay(settings.RetryDelays[attempt], time, ct);
-        }
     }
 }

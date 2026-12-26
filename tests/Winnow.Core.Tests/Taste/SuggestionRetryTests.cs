@@ -66,9 +66,10 @@ public class SuggestionRetryTests
         // The second wait has to have begun before the clock moves on.
         async Task UntilAsync(int calls)
         {
-            while (llm.Requests.Count < calls)
+            for (var tries = 0; llm.Requests.Count < calls; tries++)
             {
-                await Task.Yield();
+                Assert.True(tries < 1000, $"Only {llm.Requests.Count} of {calls} calls were made.");
+                await Task.Delay(5, TestContext.Current.CancellationToken);
             }
 
             await Task.Delay(50, TestContext.Current.CancellationToken);

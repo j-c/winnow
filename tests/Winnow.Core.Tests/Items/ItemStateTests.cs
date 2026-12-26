@@ -447,4 +447,155 @@ public class ItemStateTests
         Assert.Throws<InvalidItemTransitionException>(() => WithSuggestion(SuggestionState.Pending).FinishSuggestion(true, T0));
         Assert.Throws<InvalidItemTransitionException>(() => WithSuggestion(SuggestionState.Pending).RenewLease(T0.AddMinutes(5)));
     }
+
+    // The whole gist of a finished item, made again (specs/005-gist-tags/data-model.md, "Item").
+
+    private static Item Reprocessing(DateTimeOffset? expires = null)
+    {
+        var item = InState(ItemStatus.Done);
+        item.RequestReprocessing(T0);
+        item.ClaimReprocessing("w1", expires ?? T0.AddMinutes(5), T0);
+        return item;
+    }
+
+    private static (ReprocessState, FailureCode?, int, DateTimeOffset?) ReprocessFields(Item item) =>
+        (item.ReprocessState, item.ReprocessFailure, item.ReprocessAttempts, item.ReprocessAfter);
+
+    [Fact]
+    public void An_item_is_not_reprocessed_until_somebody_asks()
+    {
+        Assert.Equal((ReprocessState.None, null, 0, null), ReprocessFields(InState(ItemStatus.Done)));
+        Assert.False(InState(ItemStatus.Done).IsReprocessing);
+    }
+
+    [Theory]
+    [InlineData(SuggestionState.Ready)]
+    [InlineData(SuggestionState.Failed)]
+    public void Reprocessing_is_asked_for_claimed_and_finished_with_a_suggestion_and_without_changing_the_times_of_the_item(SuggestionState before)
+    {
+        var item = WithSuggestion(before);
+
+        item.RequestReprocessing(T0.AddMinutes(1));
+        Assert.Equal((ReprocessState.Pending, null, 0, null), ReprocessFields(item));
+        Assert.Equal((ItemStatus.Done, T0.AddMinutes(1)), (item.Status, item.UpdatedAt));
+        Assert.False(item.IsReprocessing);
+
+        item.ClaimReprocessing("w2", T0.AddMinutes(10), T0.AddMinutes(2));
+        Assert.True(item.IsReprocessing);
+        Assert.False(item.IsInProgress || item.IsMakingSuggestion);
+        item.RenewLease(T0.AddMinutes(12));
+        Assert.Equal(("w2", T0.AddMinutes(12), T0.AddMinutes(2)), (item.LeaseOwner, item.LeaseExpiresAt, item.UpdatedAt));
+
+        item.FinishReprocessing(T0.AddMinutes(3));
+        Assert.Equal((ReprocessState.None, null, 0, null), ReprocessFields(item));
+        Assert.Equal((ItemStatus.Done, SuggestionState.Ready), (item.Status, item.SuggestionState));
+        Assert.Equal((T0, T0, T0.AddMinutes(3)), (item.CreatedAt, item.CompletedAt, item.UpdatedAt));
+        AssertLeaseClear(item);
+    }
+
+    [Fact]
+    public void A_temporary_failure_waits_and_counts_and_the_third_is_the_last()
+    {
+        var item = Reprocessing();
+
+        item.ReprocessLater(T0.AddSeconds(30), T0);
+        Assert.Equal((ReprocessState.Pending, null, 1, T0.AddSeconds(30)), ReprocessFields(item));
+        AssertLeaseClear(item);
+        Assert.Throws<InvalidItemTransitionException>(() => item.ClaimReprocessing("w1", T0.AddMinutes(5), T0.AddSeconds(29)));
+
+        item.ClaimReprocessing("w1", T0.AddMinutes(5), T0.AddSeconds(30));
+        item.ReprocessLater(T0.AddSeconds(90), T0.AddSeconds(30));
+        item.ClaimReprocessing("w1", T0.AddMinutes(5), T0.AddSeconds(90));
+
+        Assert.False(item.CanReprocessAgain);
+        Assert.Throws<InvalidItemTransitionException>(() => item.ReprocessLater(T0.AddMinutes(5), T0));
+        Assert.True(item.IsReprocessing);
+    }
+
+    [Fact]
+    public void A_failure_is_kept_with_its_code_until_somebody_asks_again()
+    {
+        var item = Reprocessing();
+        item.ReprocessLater(T0.AddSeconds(30), T0);
+        item.ClaimReprocessing("w1", T0.AddMinutes(5), T0.AddSeconds(30));
+
+        item.FailReprocessing(FailureCode.ProviderInvalidResponse, T0.AddMinutes(1));
+
+        Assert.Equal((ReprocessState.Failed, FailureCode.ProviderInvalidResponse, 1, null), ReprocessFields(item));
+        Assert.Equal((ItemStatus.Done, SuggestionState.Ready, T0.AddMinutes(1)), (item.Status, item.SuggestionState, item.UpdatedAt));
+        AssertFailureFieldsClear(item);
+        AssertLeaseClear(item);
+        Assert.Throws<InvalidItemTransitionException>(() => item.ClaimReprocessing("w1", T0.AddMinutes(9), T0.AddMinutes(2)));
+
+        item.RequestReprocessing(T0.AddMinutes(2));
+        Assert.Equal((ReprocessState.Pending, null, 0, null), ReprocessFields(item));
+    }
+
+    [Fact]
+    public void Asking_again_while_it_is_being_reprocessed_changes_nothing()
+    {
+        var item = Reprocessing();
+        item.ReprocessLater(T0.AddSeconds(30), T0);
+
+        item.RequestReprocessing(T0.AddMinutes(1));
+
+        Assert.Equal((ReprocessState.Pending, null, 1, T0.AddSeconds(30)), ReprocessFields(item));
+        Assert.Equal(T0, item.UpdatedAt);
+    }
+
+    [Fact]
+    public void A_reprocessing_can_be_taken_over_only_after_its_lease_expired()
+    {
+        var item = Reprocessing(T0.AddMinutes(5));
+
+        Assert.Throws<InvalidItemTransitionException>(() => item.ClaimReprocessing("w2", T0.AddMinutes(9), T0.AddMinutes(4)));
+        item.ClaimReprocessing("w2", T0.AddMinutes(10), T0.AddMinutes(5));
+
+        Assert.Equal("w2", item.LeaseOwner);
+    }
+
+    [Fact]
+    public void A_suggestion_that_is_being_made_keeps_its_worker_and_is_finished_first()
+    {
+        var item = WithSuggestion(SuggestionState.Pending);
+        item.ClaimSuggestion("w1", T0.AddMinutes(5), T0);
+
+        item.RequestReprocessing(T0);
+
+        Assert.Equal(("w1", true, false), (item.LeaseOwner, item.IsMakingSuggestion, item.IsReprocessing));
+        Assert.Throws<InvalidItemTransitionException>(() => item.ClaimReprocessing("w2", T0.AddMinutes(9), T0.AddMinutes(6)));
+        Assert.Throws<InvalidItemTransitionException>(() => item.FinishReprocessing(T0));
+
+        item.FinishSuggestion(made: true, T0);
+        item.ClaimReprocessing("w2", T0.AddMinutes(9), T0);
+        Assert.True(item.IsReprocessing);
+    }
+
+    [Theory]
+    [InlineData(ItemStatus.Queued)]
+    [InlineData(ItemStatus.FetchingCaptions)]
+    [InlineData(ItemStatus.Summarising)]
+    [InlineData(ItemStatus.Failed)]
+    public void Only_a_finished_item_has_a_gist_to_make_again(ItemStatus status)
+    {
+        Assert.Throws<InvalidItemTransitionException>(() => InState(status).RequestReprocessing(T0));
+        Assert.Throws<InvalidItemTransitionException>(() => InState(status).ClaimReprocessing("w1", T0.AddMinutes(9), T0));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void No_reprocessing_ends_that_nobody_works_on(bool askedFor)
+    {
+        var item = InState(ItemStatus.Done);
+        if (askedFor)
+        {
+            item.RequestReprocessing(T0);
+        }
+
+        Assert.Throws<InvalidItemTransitionException>(() => item.FinishReprocessing(T0));
+        Assert.Throws<InvalidItemTransitionException>(() => item.FailReprocessing(FailureCode.InternalError, T0));
+        Assert.Throws<InvalidItemTransitionException>(() => item.ReprocessLater(T0, T0));
+        Assert.Throws<InvalidItemTransitionException>(() => item.RenewLease(T0));
+    }
 }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Tags;
 using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
@@ -24,6 +25,8 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
 
     public DbSet<KeyPoint> KeyPoints => Set<KeyPoint>();
 
+    public DbSet<GistTag> GistTags => Set<GistTag>();
+
     public DbSet<Suggestion> Suggestions => Set<Suggestion>();
 
     public DbSet<Rating> Ratings => Set<Rating>();
@@ -45,6 +48,7 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
         configurationBuilder.Properties<TranscriptKind>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<Verdict>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<SuggestionState>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<ReprocessState>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<TasteCheckState>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<Completeness>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<LlmCallOutcome>().HaveConversion<string>().HaveMaxLength(32);
@@ -71,6 +75,8 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(i => i.ThumbnailUrl).HasMaxLength(1000);
             e.HasIndex(i => new { i.Status, i.NextAttemptAt });
             e.Property(i => i.SuggestionState).HasDefaultValue(SuggestionState.Ready);
+            e.Property(i => i.ReprocessState).HasDefaultValue(ReprocessState.None);
+            e.Property(i => i.ReprocessAttempts).HasDefaultValue(0);
         });
 
         modelBuilder.Entity<Transcript>(e =>
@@ -99,6 +105,8 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(g => g.Additions!).HasConversion(JsonColumn.Converter<Addition>(), JsonColumn.Comparer<Addition>());
             e.HasMany(g => g.KeyPoints).WithOne().HasForeignKey(k => k.GistItemId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(g => g.KeyPoints).UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.HasMany(g => g.Tags).WithOne().HasForeignKey(t => t.GistItemId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(g => g.Tags).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
 
         modelBuilder.Entity<KeyPoint>(e =>
@@ -108,6 +116,17 @@ public abstract class WinnowDbContext(DbContextOptions options) : DbContext(opti
             e.Property(k => k.GistItemId).HasMaxLength(IdLength).IsFixedLength();
             e.Property(k => k.Text).HasMaxLength(1000);
             e.Property(k => k.Quote).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<GistTag>(e =>
+        {
+            e.ToTable("GistTags");
+            e.HasKey(t => new { t.GistItemId, t.Ordinal });
+            e.Property(t => t.GistItemId).HasMaxLength(IdLength).IsFixedLength();
+            e.Property(t => t.Name).HasMaxLength(TagRules.MaxLength);
+            e.Property(t => t.Key).HasMaxLength(TagRules.MaxLength);
+            e.HasIndex(t => new { t.GistItemId, t.Key }).IsUnique();
+            e.HasIndex(t => t.Key);
         });
 
         modelBuilder.Entity<Suggestion>(e =>
