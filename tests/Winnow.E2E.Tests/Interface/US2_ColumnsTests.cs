@@ -46,6 +46,7 @@ public sealed class US2_ColumnsTests : InterfaceTest
         Assert.Equal(0, await page.EvaluateAsync<int>(ScrollsBehind));
 
         await page.GotoAsync("/items/" + id);
+        await OpenAboutAsync(page);
         await Expect(Gist(page).Locator(".moment").Filter(new() { HasText = "Something to see, number 12" })).ToHaveCountAsync(1);
         await Expect(page.Locator(".transcript li")).ToHaveCountAsync(200);
 

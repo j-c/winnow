@@ -153,6 +153,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         await Expect(Gist(page).Locator(".suggestion-line")).ToHaveTextAsync(new Regex("^\\s*You: Watch\\s*$"));
         await Expect(Rows(page).Last).ToContainTextAsync("Close call");
         await Expect(Gist(page).Locator(".moment").Filter(new() { HasText = "Second point" })).ToContainTextAsync("worth jumping to");
+        await OpenAboutAsync(page);
         await Expect(Gist(page).Locator(".moment").Filter(new() { HasText = "sponsor" })).ToContainTextAsync("filler", new() { IgnoreCase = true });
         await OpenSuggestionAsync(page);
         await Expect(Button(Gist(page), "Watch")).ToHaveAttributeAsync("aria-pressed", "true");
@@ -195,7 +196,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
     {
         var (first, _) = await SeedTwoAsync();
         var page = await OpenAsync(engine, Screens.Named(Screens.Laptop), "/items/" + first, motion: ReducedMotion.Reduce);
-        await Button(Gist(page), "What this suggestion was based on").ClickAsync();
+        await OpenAboutAsync(page);
         await Button(Gist(page), "Delete").ClickAsync();
         await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
 

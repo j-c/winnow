@@ -347,10 +347,13 @@ is in the answer.
 **The gist**
 
 - **FR-017**: The parts of a gist MUST have the order of User Story 1, scenario 2, in every layout. From 768 px on, the transcript stands in its
-  column and not at the end. *Since [spec 005](../005-gist-tags/spec.md) the suggestion comes before the TL;DR.*
+  column and not at the end. *Since [spec 005](../005-gist-tags/spec.md) the suggestion comes before the TL;DR. After v0.5.0 what the suggestion was
+  based on is in the closed panel "About this gist", with the dates, the models and what watching adds; on a phone it follows the transcript.*
 - **FR-018**: **What watching adds** MUST follow the key points directly, in the gist column in every layout, under a heading of its own. An entry
   looks like a key point, with its time in the same place, so that both read as places in the video. Substance has the same weight as a key
   point; filler steps back in muted text and carries the word "filler". "Worth jumping to" looks the same in both lists.
+  *After v0.5.0 the list is in the panel "About this gist". Entries that the suggestion marks also stand among the key points, in the order of the
+  video ([contracts/ui.md](contracts/ui.md)).*
 - **FR-019**: The rating MUST stand in the same block as the suggestion, after its reason and who the video is for, with the choices and wording of
   spec 003. The buttons and reasons that the mockups draw in the rating slot are older than that spec and do not apply.
   *After v0.3.1 the block shows one verdict, the owner's or else Winnow's. The reason and the rating open on request, and the rating has only the

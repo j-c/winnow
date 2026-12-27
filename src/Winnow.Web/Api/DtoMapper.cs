@@ -163,7 +163,8 @@ public static class DtoMapper
             [.. gist.UncoveredRanges.Select(r => new UncoveredRange(r.StartSeconds, r.EndSeconds))],
             new Captions(transcript?.Language ?? gist.Language, (transcript?.Kind ?? Core.Transcripts.TranscriptKind.Human).Wire()),
             gist.Provider,
-            gist.Model);
+            gist.Model,
+            gist.CreatedAt);
     }
 
     public static Contracts.Transcript ToDto(this Core.Transcripts.Transcript transcript) => new(

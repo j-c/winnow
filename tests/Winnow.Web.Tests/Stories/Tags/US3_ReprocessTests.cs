@@ -81,6 +81,7 @@ public sealed class US3_ReprocessTests : IDisposable
         await _browser.RateAsync(id, "watch", Ct, ["needed_the_detail"]);
         await _browser.SetWatchedAsync(id, true, Ct);
         var (rating, rows) = ((await GistAsync(id)).Rating, (await _browser.GetLibraryAsync(Ct)).Select(i => i.Id).ToArray());
+        var before = await _browser.GetItemAsync(id, Ct);
         _app.Time.Advance(TimeSpan.FromDays(3));
         _app.Llm.Returns(TagStories.Gist("How rye dough behaves."));
 
@@ -92,6 +93,10 @@ public sealed class US3_ReprocessTests : IDisposable
         var library = await _browser.GetLibraryAsync(Ct);
         Assert.Equal(rows, library.Select(i => i.Id));
         Assert.Equal((true, "watch"), (library[1].Watched, library[1].OwnersVerdict));
+
+        // Only the gist itself has a new date.
+        Assert.Equal((before.CreatedAt, before.CompletedAt), (library[1].CreatedAt, library[1].CompletedAt));
+        Assert.Equal(before.Gist!.CreatedAt.AddDays(3), (await GistAsync(id)).CreatedAt, TimeSpan.FromMinutes(1));
     }
 
     [Theory]

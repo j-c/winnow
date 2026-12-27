@@ -204,6 +204,21 @@ public abstract class InterfaceTest : IAsyncDisposable
         await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
     }
 
+    /// <summary>The panel near the end of a gist with how it was made, which is closed at first.</summary>
+    protected static ILocator About(IPage page) => Gist(page).Locator(".about");
+
+    /// <summary>Opens that panel, unless it is open already.</summary>
+    protected static async Task OpenAboutAsync(IPage page)
+    {
+        var button = Button(About(page), "About this gist");
+        if (await button.GetAttributeAsync("aria-expanded") == "false")
+        {
+            await button.ClickAsync();
+        }
+
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+    }
+
     /// <summary>The question before leaving something that is not saved.</summary>
     protected static ILocator LeaveQuestion(IPage page) => page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" });
 

@@ -10,15 +10,16 @@ import Failed from '../parts/Failed.vue'
 import Fold from '../parts/Fold.vue'
 import Loading from '../parts/Loading.vue'
 import Failure from '../library/Failure.vue'
-import { languageName, nameOf, statusWords, transcriptTitle } from '../text/format'
+import { nameOf, statusWords, transcriptTitle } from '../text/format'
 import { useTitle } from '../title'
-import Basis from './Basis.vue'
+import AboutGist from './AboutGist.vue'
 import DeleteGist from './DeleteGist.vue'
 import GistHead from './GistHead.vue'
-import { momentOf, wantedMoment } from './moment'
+import { momentOf, toRead, wantedMoment } from './moment'
 import Moments from './Moments.vue'
 import Notes from './Notes.vue'
 import ReprocessGist from './ReprocessGist.vue'
+import SuggestAgain from './SuggestAgain.vue'
 import Suggestion from './Suggestion.vue'
 import Transcript from './Transcript.vue'
 import VideoPicture from './VideoPicture.vue'
@@ -65,8 +66,8 @@ watch(
 
 keepPlace(
     useTemplateRef('root'),
-    '.gist > :not(.suggestion, .moments, .basis, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
-        '.fold > h2, .fold-content > :not(ol), .transcript li, .basis > .actions',
+    '.gist > :not(.suggestion, .moments, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
+        '.fold > h2, .fold-content > :not(ol, .basis, .moments), .basis > *, .transcript li',
 )
 
 // On a phone the transcript is closed until a key point or an address leads into it.
@@ -114,28 +115,18 @@ async function goToTranscript(seconds: number) {
                     <h2>TL;DR</h2>
                     <p>{{ gist.tldr }}</p>
                 </section>
-                <Moments title="Key points" :entries="gist.keyPoints" :item-id="id" @transcript="goToTranscript" />
-                <Moments
-                    v-if="gist.additions"
-                    title="What watching adds"
-                    :entries="gist.additions"
-                    :item-id="id"
-                    nothing="Watching adds nothing beyond this gist."
-                />
+                <Moments title="Key points" :entries="toRead(gist)" :item-id="id" @transcript="goToTranscript" />
                 <Notes :gist="gist" />
-                <Basis
-                    v-if="gist.suggestion"
-                    :item-id="id"
-                    :suggestion="gist.suggestion"
-                    :state="gist.suggestionState"
-                    :is-reprocessing="gist.reprocessState === 'pending'"
-                />
-                <p class="muted small">
-                    Gist by {{ gist.model }} ({{ gist.provider }}) in {{ languageName(gist.language) }}.
-                </p>
                 <Fold v-if="layout === 'phone'" v-model:open="isOpen" :title="transcriptTitle(gist.captions)">
                     <Transcript :item="item" />
                 </Fold>
+                <AboutGist :item="item" :gist="gist" />
+                <SuggestAgain
+                    v-if="gist.suggestion && gist.suggestionState !== 'failed'"
+                    :item-id="id"
+                    :state="gist.suggestionState"
+                    :is-reprocessing="gist.reprocessState === 'pending'"
+                />
             </template>
             <Failed v-else-if="error" what="This gist could not be loaded." :problem="error" @again="refetch()" />
             <Loading v-else />

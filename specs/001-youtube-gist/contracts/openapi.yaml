@@ -718,7 +718,7 @@ components:
         ratedAt: { type: string, format: date-time }
     Gist:
       type: object
-      required: [language, tldr, keyPoints, suggestionState, audience, tags, reprocessState, completeness, captions, provider, model]
+      required: [language, tldr, keyPoints, suggestionState, audience, tags, reprocessState, completeness, captions, provider, model, createdAt]
       properties:
         language: { type: string }
         tldr: { type: string }
@@ -763,6 +763,7 @@ components:
             kind: { type: string, enum: [human, auto_generated] }
         provider: { type: string }
         model: { type: string }
+        createdAt: { type: string, format: date-time, description: 'When this gist was made. Reprocessing makes a new one, and leaves the dates of the item' }
     ItemDetail:
       allOf:
         - $ref: '#/components/schemas/ItemSummary'

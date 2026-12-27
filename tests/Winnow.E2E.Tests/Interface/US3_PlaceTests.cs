@@ -15,13 +15,16 @@ public sealed class US3_PlaceTests : InterfaceTest
 
     private static ILocator Row(IPage page, string title) => Rows(page).Filter(new() { HasText = title });
 
+    /// <summary>All that watching adds is marked, and so stands among the key points.</summary>
+    private static readonly string[] All = [.. Enumerable.Range(1, 12).Select(i => $"A{i}")];
+
     private async Task<string> SeedLongGistAsync()
     {
         StartApp();
         return await App.SeedGistAsync(
             "aaaaaaaaaaa", "How the machine works",
             additions: [.. Enumerable.Range(1, 12).Select(i => new Addition(i * 40, $"Something to see, number {i}", AdditionKind.Substance))],
-            captionLines: 300, cancellationToken: Ct);
+            verdict: "skim", marks: All, captionLines: 300, cancellationToken: Ct);
     }
 
     private static async Task ToWidthAsync(IPage page, int width, string layout)
@@ -57,16 +60,16 @@ public sealed class US3_PlaceTests : InterfaceTest
         await Api.RateAsync(id, "watch", Ct);
         var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
         await MarkPageAsync(page);
-        await Button(Gist(page), "What this suggestion was based on").ClickAsync();
+        await OpenAboutAsync(page);
         await OpenSuggestionAsync(page);
         await Button(Gist(page), "Skim").FocusAsync();
-        var basis = Gist(page).Locator(".basis .fold-content");
+        var about = About(page).Locator(".fold-content");
 
         foreach (var (width, layout) in ThroughAllLayouts)
         {
             await ToWidthAsync(page, width, layout);
             await Expect(Button(Gist(page), "Skim")).ToBeFocusedAsync();
-            await Expect(basis).ToBeVisibleAsync();
+            await Expect(about).ToBeVisibleAsync();
             await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
         }
 
@@ -143,9 +146,9 @@ public sealed class US3_PlaceTests : InterfaceTest
         var id = await SeedLongGistAsync();
         var page = await OpenAsync(engine, screen, $"/items/{id}");
         await OpenSuggestionAsync(page); // it is the reason that grows
-        var block = Point(page, "Something to see, number 2");
+        var block = Point(page, "Second point");
         await ReadAsync(block, -10);
-        App.Llm.ReturnsVerdict("watch", string.Join(' ', Enumerable.Repeat("There is far more to see here than anybody could say.", 5)));
+        App.Llm.ReturnsVerdict("skim", string.Join(' ', Enumerable.Repeat("There is far more to see here than anybody could say.", 5)), false, All);
 
         await Api.SuggestAgainAsync(id, Ct);
 

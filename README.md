@@ -10,8 +10,8 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
 
 - **Faithful gists.** Key points are checked against the captions: timestamps are snapped to real captions, quotes are verbatim
   or removed, and a gist that could not cover the whole video says which parts it missed. The transcript is kept so you can check.
-- **What watching adds.** Below the key points, the parts of the video that the gist does not carry, each with its time, and whether it
-  teaches something or is filler. So you see what you would miss by skipping it.
+- **How it was made.** "About this gist", closed at first, has the dates, the models, what the suggestion was based on, and what watching adds: the
+  parts of the video that the gist does not carry, and whether each teaches something or is filler. Those worth jumping to stand among the key points.
 - **Tags.** Each gist gets up to five for its subjects, from the particular to the general. A subject that your library already knows keeps its
   tag.
 - **Make a gist again.** After a change of model, or for a gist from before there were tags: "Reprocess" makes it again from the captions that were
