@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Winnow.Core.Gists;
@@ -15,44 +14,6 @@ public sealed class US3_PlaceTests : InterfaceTest
     private static ILocator Point(IPage page, string text) => Gist(page).Locator(".moment").Filter(new() { HasText = text });
 
     private static ILocator Row(IPage page, string title) => Rows(page).Filter(new() { HasText = title });
-
-    /// <summary>How far something is below the edge of what it scrolls in.</summary>
-    private static Task<double> OffsetAsync(ILocator block) => block.EvaluateAsync<double>(
-        """
-        block => {
-          const isPage = document.documentElement.dataset.layout === 'phone'
-          const edge = isPage ? document.querySelector('.bar').getBoundingClientRect().bottom : block.closest('[data-scrolls]').getBoundingClientRect().top
-          return block.getBoundingClientRect().top - edge
-        }
-        """);
-
-    /// <summary>
-    /// Scrolls as the owner would, so that something is this far below the edge, and rests there. A row gets its real height some frames after
-    /// it came near the screen, and what is below it moves then. So one look at the place is not enough.
-    /// </summary>
-    private static async Task ReadAsync(ILocator block, double offset)
-    {
-        await Expect(block).ToBeAttachedAsync();
-        await UntilAsync(
-            async () =>
-            {
-                await block.EvaluateAsync(
-                    "(block, by) => (document.documentElement.dataset.layout === 'phone' ? document.scrollingElement : block.closest('[data-scrolls]')).scrollBy(0, by)",
-                    await OffsetAsync(block) - offset);
-                await block.EvaluateAsync(
-                    "async () => { for (let i = 0; i < 10; i++) await new Promise(done => requestAnimationFrame(done)) }");
-                return Math.Abs(await OffsetAsync(block) - offset) < 1;
-            },
-            "the block rested at its place");
-    }
-
-    private static async Task StaysAsync(ILocator block, double offset)
-    {
-        var now = double.NaN;
-        await UntilAsync(
-            async () => Math.Abs((now = await OffsetAsync(block)) - offset) < 2,
-            () => string.Create(CultureInfo.InvariantCulture, $"it was {offset} px below the edge again, instead of {now:F1} px"));
-    }
 
     private async Task<string> SeedLongGistAsync()
     {

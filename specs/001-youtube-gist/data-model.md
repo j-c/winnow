@@ -3,7 +3,8 @@
 **Feature**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
 
 **Changed by** [spec 003](../003-owner-taste/data-model.md): `Gist.Verdict`, `Gist.VerdictReason` and `KeyPoint.WorthJumpingTo` moved to `Suggestion`; `Gist`
-has `Additions`, and `Item` has `SuggestionState`.
+has `Additions`, and `Item` has `SuggestionState`. **And by** [spec 005](../005-gist-tags/data-model.md): `Gist` has `Tags`, and `Item` has the state of
+its reprocessing.
 
 All entities are stored in one database: SQLite by default, or PostgreSQL (research
 R7). The model is identical on both; only column types for JSON differ. Times are UTC.

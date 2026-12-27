@@ -21,6 +21,9 @@ public static class TasteBrowser
     public static Task<HttpResponseMessage> SuggestAgainAsync(this HttpClient browser, string id, CancellationToken cancellationToken) =>
         browser.CallAsync(HttpMethod.Post, $"/items/{id}/suggestion", cancellationToken: cancellationToken);
 
+    public static Task<HttpResponseMessage> ReprocessAsync(this HttpClient browser, string id, CancellationToken cancellationToken) =>
+        browser.CallAsync(HttpMethod.Post, $"/items/{id}/reprocess", cancellationToken: cancellationToken);
+
     public static Task<HttpResponseMessage> DeleteGistAsync(this HttpClient browser, string id, CancellationToken cancellationToken, bool forgetRating = false) =>
         browser.CallAsync(HttpMethod.Delete, $"/items/{id}?forgetRating={(forgetRating ? "true" : "false")}", cancellationToken: cancellationToken);
 

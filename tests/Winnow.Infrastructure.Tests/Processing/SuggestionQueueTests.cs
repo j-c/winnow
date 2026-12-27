@@ -78,7 +78,7 @@ public sealed class SuggestionQueueTests : IAsyncLifetime
     {
         var item = await AddAsync(SuggestionState.Pending);
         await _db.Queue.ClaimNextSuggestionAsync("w1", Lease, Ct);
-        Assert.Equal(Now + Lease, await _db.Queue.GetNextDueAtAsync(Ct));
+        Assert.Equal(Now + Lease, await _db.Queue.GetNextDueAtAsync(Now, Ct));
 
         Assert.True(await _db.Queue.RenewLeaseAsync(item.Id, "w1", Now.AddMinutes(9), Ct));
         Assert.False(await _db.Queue.RenewLeaseAsync(item.Id, "w2", Now.AddMinutes(9), Ct));
@@ -121,6 +121,8 @@ public sealed class SuggestionQueueTests : IAsyncLifetime
             item.Complete(clock.GetUtcNow());
             await repository.UpdateAsync(item, cancellationToken);
         }
+
+        public Task ReprocessAsync(Item item, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public async Task SuggestAgainAsync(Item item, CancellationToken cancellationToken)
         {

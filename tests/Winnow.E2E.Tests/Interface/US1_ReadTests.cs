@@ -50,8 +50,8 @@ public sealed class US1_ReadTests : InterfaceTest
 
         List<string> parts =
         [
-            "How the machine works", "The workshop · 1:02:05", "TL;DR of How the machine works.", "You:", "Watch", "Best for: Seed readers.",
-            "Winnow suggests Skim: Two parts are worth it.", "Why? (if you like)", "Key points", "First point", "seeded sentence number 0", "Second point", "worth jumping to", "Third point",
+            "How the machine works", "The workshop · 1:02:05", "You:", "Watch", "Best for: Seed readers.",
+            "Winnow suggests Skim: Two parts are worth it.", "Your verdict", "Why? (if you like)", "TL;DR of How the machine works.", "Key points", "First point", "seeded sentence number 0", "Second point", "worth jumping to", "Third point",
             "What watching adds", "The demonstration of the machine", "A word from the sponsor", "filler",
             "This gist does not cover the whole video. Missing: 8:20–10:00.", "generated automatically by YouTube", "captions are in German",
             "What this suggestion was based on", "Gist by seed-model (seed) in English.", .. screen == Screens.Phone ? ["Transcript (German, auto-generated)"] : Array.Empty<string>(), "Delete",
@@ -222,7 +222,7 @@ public sealed class US1_ReadTests : InterfaceTest
         });
         var page = await context.NewPageAsync();
         await page.GotoAsync($"/items/{id}", new() { WaitUntil = WaitUntilState.DOMContentLoaded });
-        var suggestion = Gist(page).GetByText("Best for:");
+        var suggestion = Gist(page).GetByRole(AriaRole.Heading, new() { Name = "TL;DR" });
         await Expect(suggestion).ToBeVisibleAsync();
         var before = await suggestion.BoundingBoxAsync();
 

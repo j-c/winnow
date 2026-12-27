@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { ItemSummary } from '../api/types'
-import { layout } from '../layout/layout'
 import { clock, nameOf } from '../text/format'
-import VideoPicture from './VideoPicture.vue'
 
 /** What it is: title, who made it, how long it is. */
 defineProps<{ item: ItemSummary }>()
@@ -17,7 +15,6 @@ defineProps<{ item: ItemSummary }>()
             }}</a><template v-else>{{ item.video.channelName }}</template
             >{{ item.video.durationSeconds ? ` · ${clock(item.video.durationSeconds)}` : '' }}
         </p>
-        <VideoPicture v-if="layout === 'phone'" :item="item" />
     </header>
 </template>
 
@@ -25,8 +22,5 @@ defineProps<{ item: ItemSummary }>()
 .gist-head {
     display: grid;
     gap: 0.5rem;
-}
-.gist-head .picture {
-    margin-top: 0.5rem;
 }
 </style>

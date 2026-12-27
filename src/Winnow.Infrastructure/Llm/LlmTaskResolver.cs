@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Winnow.Core.Gists;
 using Winnow.Core.Llm;
+using Winnow.Core.Tags;
 using Winnow.Core.Taste;
 using Winnow.Infrastructure.Configuration;
 
@@ -12,7 +13,7 @@ public sealed class LlmTaskResolver(IOptions<LlmOptions> options) : ILlmTaskCata
     private const string Gist = "gist";
 
     /// <summary>Tasks that use the settings of <c>gist</c> when they have none of their own.</summary>
-    private static readonly string[] Optional = ["section-summary", VerdictMaker.TaskName, AdditionsWriter.TaskName];
+    private static readonly string[] Optional = ["section-summary", VerdictMaker.TaskName, AdditionsWriter.TaskName, TagMaker.TaskName];
 
     /// <summary>The configured task, or <c>gist</c> for an optional one that is not set.</summary>
     public LlmTaskInfo Get(string task)

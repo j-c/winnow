@@ -10,9 +10,6 @@ namespace Winnow.E2E.Tests.Interface;
 /// <summary>US6: what a screen reader is told, and what somebody sees who changes the display.</summary>
 public sealed class US6_ScreenReaderTests : InterfaceTest
 {
-    /// <summary>The place for polite messages. It is there from the start, or else screen readers would not follow it.</summary>
-    private static ILocator Messages(IPage page) => page.Locator("[role=status].visually-hidden");
-
     private static ILocator Title(IPage page) => page.Locator("#content h1");
 
     private static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });

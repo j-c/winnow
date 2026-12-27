@@ -63,6 +63,8 @@ public sealed class US6_AccessibilityTests : EveryStateTest
             await page.EvaluateAsync(Axe);
         }
 
+        // Further down, a link can be half under the bar, which stays in its place. axe takes that for a link that is too small.
+        await page.EvaluateAsync("() => scrollTo(0, 0)");
         foreach (var scheme in new[] { ColorScheme.Light, ColorScheme.Dark })
         {
             await page.EmulateMediaAsync(new() { ColorScheme = scheme, ReducedMotion = ReducedMotion.Reduce });

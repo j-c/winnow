@@ -1,5 +1,7 @@
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
+using Winnow.Core.Tags;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
 namespace Winnow.Core.Abstractions;
@@ -13,8 +15,8 @@ public interface IItemRepository
     Task<Item?> GetByVideoIdAsync(string videoId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Saves the item's current state, apart from its watched mark and removal, which have methods of their own: a worker that holds an
-    /// older copy must not undo them. Throws if the item no longer exists.
+    /// Saves the item's current state, apart from its watched mark, its removal and its reprocessing, which have methods of their own: a
+    /// worker that holds an older copy must not undo them. Throws if the item no longer exists.
     /// </summary>
     Task UpdateAsync(Item item, CancellationToken cancellationToken);
 
@@ -33,8 +35,14 @@ public interface IItemRepository
 
     Task<Transcript?> GetTranscriptAsync(string itemId, CancellationToken cancellationToken);
 
-    /// <summary>Saves or replaces the gist (and its key points) for its item.</summary>
+    /// <summary>Saves or replaces the gist (with its key points and tags) for its item.</summary>
     Task SaveGistAsync(Gist gist, CancellationToken cancellationToken);
+
+    /// <summary>Stores the tags of a gist that is stored already, in place of the ones it has. Changes nothing else.</summary>
+    Task SaveTagsAsync(Gist gist, CancellationToken cancellationToken);
+
+    /// <summary>The tags of all gists but that of <paramref name="exceptItemId"/>, each spelling with the number of gists that have it.</summary>
+    Task<LibraryTags> GetLibraryTagsAsync(string exceptItemId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Stores the additions that <see cref="Gist.AddAdditions"/> gave to an older gist. Changes nothing else, and nothing at all when the
@@ -43,4 +51,22 @@ public interface IItemRepository
     Task SaveAdditionsAsync(Gist gist, CancellationToken cancellationToken);
 
     Task<Gist?> GetGistAsync(string itemId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stores that the gist of a finished item is to be made again (<see cref="Item.RequestReprocessing"/>). Changes nothing else, so a worker
+    /// that makes a suggestion for it goes on. Returns false when the item is gone or it was asked for already.
+    /// </summary>
+    Task<bool> RequestReprocessingAsync(Item item, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stores that a reprocessing failed or waits for its next try, and ends the lease. Returns false, and changes nothing, when
+    /// <paramref name="worker"/> does not hold it any more or the item is gone.
+    /// </summary>
+    Task<bool> SaveReprocessingAsync(Item item, string worker, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Puts a new gist with its key points and tags, and a new suggestion, in place of the old ones, and ends the reprocessing: all of it or
+    /// nothing. Earlier suggestions stay for the ratings that answer them. Returns false as <see cref="SaveReprocessingAsync"/> does.
+    /// </summary>
+    Task<bool> ReplaceGistAsync(Item item, string worker, Gist gist, Suggestion suggestion, CancellationToken cancellationToken);
 }

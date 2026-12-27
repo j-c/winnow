@@ -325,12 +325,15 @@ public sealed class GistPipeline(
         return ranges;
     }
 
-    private static GistPipelineResult FromError(LlmError error) => error.Kind switch
+    private static GistPipelineResult FromError(LlmError error) => GistPipelineResult.Failed(
+        CodeOf(error), error.Kind == LlmErrorKind.ContextTooLong ? "The captions are too long for the configured model: " + error.Message : error.Message);
+
+    /// <summary>What an error of the model means for an item.</summary>
+    internal static FailureCode CodeOf(LlmError error) => error.Kind switch
     {
-        LlmErrorKind.Unavailable => GistPipelineResult.Failed(FailureCode.ProviderUnavailable, error.Message),
-        LlmErrorKind.InvalidOutput => GistPipelineResult.Failed(FailureCode.ProviderInvalidResponse, error.Message),
-        LlmErrorKind.ContextTooLong => GistPipelineResult.Failed(FailureCode.ProviderInvalidResponse, "The captions are too long for the configured model: " + error.Message),
-        _ => GistPipelineResult.Failed(FailureCode.InternalError, error.Message),
+        LlmErrorKind.Unavailable => FailureCode.ProviderUnavailable,
+        LlmErrorKind.InvalidOutput or LlmErrorKind.ContextTooLong => FailureCode.ProviderInvalidResponse,
+        _ => FailureCode.InternalError,
     };
 
     private static void ThrowIfCancelled(LlmError? error, CancellationToken ct)

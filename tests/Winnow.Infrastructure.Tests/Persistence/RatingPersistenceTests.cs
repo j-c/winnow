@@ -50,7 +50,9 @@ public abstract class RatingPersistenceTests : IAsyncLifetime
         var item = NewItem(video);
         await H.Repository.AddAsync(item, default);
         await H.Repository.SaveTranscriptAsync(Transcript.Create(item.Id, "en", TranscriptKind.Human, [new(0, 5, "words")]), default);
-        await H.Repository.SaveGistAsync(Gist.Create(item.Id, "en", "tldr", "who", [new("a", 0, null), new("b", 100, null), new("c", 200, null)], [], [], "p", "m", Now, 600), default);
+        var gist = Gist.Create(item.Id, "en", "tldr", "who", [new("a", 0, null), new("b", 100, null), new("c", 200, null)], [], [], "p", "m", Now, 600);
+        gist.SetTags(["rye bread", "baking"]);
+        await H.Repository.SaveGistAsync(gist, default);
         var answered = await SuggestAsync(item.Id, "answered");
         await SuggestAsync(item.Id, "later");
         await H.Recorder.RecordAsync(new LlmCallRecord { Id = H.Ids.NewId(), ItemId = item.Id, Task = "gist", Provider = "p", Model = "m", LatencyMs = 1, Outcome = LlmCallOutcome.Success, CreatedAt = Now }, default);
@@ -121,6 +123,8 @@ public abstract class RatingPersistenceTests : IAsyncLifetime
         var pending = (await H.Repository.GetAsync(item.Id, default))!;
         pending.RequestSuggestion(Now);
         await H.Repository.UpdateAsync(pending, default);
+        pending.RequestReprocessing(Now);
+        Assert.True(await H.Repository.RequestReprocessingAsync(pending, default));
 
         Assert.True(await H.Taste.RemoveKeepingRatingAsync(item.Id, Now, default));
 
@@ -131,7 +135,13 @@ public abstract class RatingPersistenceTests : IAsyncLifetime
         Assert.False(await H.Repository.DeleteAsync(item.Id, default));
         Assert.Null(await H.Queue.ClaimNextAsync("w", TimeSpan.FromMinutes(1), default));
         Assert.Null(await H.Queue.ClaimNextSuggestionAsync("w", TimeSpan.FromMinutes(1), default));
-        Assert.Null(await H.Queue.GetNextDueAtAsync(default));
+        Assert.Null(await H.Queue.ClaimNextReprocessingAsync("w", TimeSpan.FromMinutes(1), default));
+        await using (var db = await H.Factory.CreateDbContextAsync())
+        {
+            Assert.Equal(ReprocessState.None, (await db.Items.IgnoreQueryFilters().AsNoTracking().SingleAsync()).ReprocessState);
+        }
+
+        Assert.Null(await H.Queue.GetNextDueAtAsync(H.Clock.GetUtcNow(), default));
         Assert.False(await H.Taste.RemoveKeepingRatingAsync(item.Id, Now, default));
     }
 
@@ -154,6 +164,18 @@ public abstract class RatingPersistenceTests : IAsyncLifetime
         Assert.NotNull(await H.Taste.GetRatingAsync(item.Id, default));
         Assert.NotNull(await H.Taste.GetSuggestionByIdAsync(answered.Id, default));
         Assert.Null((await db.LlmCalls.AsNoTracking().SingleAsync()).ItemId);
+    }
+
+    [Fact]
+    public async Task The_tags_go_although_the_gist_stays_for_the_rating()
+    {
+        var (item, _, _) = await RatedAsync("aaaaaaaaaaa");
+        var (other, _, _) = await RatedAsync("bbbbbbbbbbb");
+
+        await H.Taste.RemoveKeepingRatingAsync(item.Id, Now, default);
+
+        Assert.Empty((await H.Repository.GetGistAsync(item.Id, default))!.Tags);
+        Assert.Equal(["rye bread", "baking"], (await H.Repository.GetGistAsync(other.Id, default))!.Tags.Select(t => t.Name));
     }
 
     [Fact]

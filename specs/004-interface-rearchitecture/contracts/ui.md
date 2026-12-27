@@ -51,6 +51,9 @@ that Winnow needs it.
 
 ## The gist, in order
 
+*Changed by [spec 005](../../005-gist-tags/contracts/ui.md): the suggestion stands with the tags directly under the title, "Best for …" is in the part
+that opens, and "Reprocess" stands beside "Delete".*
+
 1. Title; channel with its link, length; on a phone the picture with "Watch on YouTube"
 2. TL;DR
 3. Suggestion: **Watch**, **Skim** or **Skip**; "Close call"; a chevron; "Best for …"; and when it is open, the reason and the rating

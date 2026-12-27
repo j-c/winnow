@@ -58,6 +58,22 @@ public static class EvalChecks
         return findings;
     }
 
+    /// <summary>Kinds of video, and whom one is for: a tag names a subject (005 FR-002). Only whole tags count, "review" but not "literature review".</summary>
+    private static readonly string[] NoSubjects =
+        ["tutorial", "review", "comedy", "interview", "podcast", "documentary", "entertainment", "beginners", "beginner", "advanced", "education", "educational", "how to", "guide", "tips", "lecture", "keynote", "presentation"];
+
+    /// <summary>What code can see of whether tags follow 005 FR-001 to FR-004. Whether they fit the gist is for a person (SC-005).</summary>
+    public static IReadOnlyList<EvalFinding> RunTags(IReadOnlyList<string> tags, IReadOnlyList<string> dropped)
+    {
+        var kinds = tags.Where(NoSubjects.Contains).ToList();
+        return
+        [
+            new("3 to 5 tags", tags.Count is >= 3 and <= 5, $"{tags.Count} tags"),
+            new("every tag could be used", dropped.Count == 0, dropped.Count == 0 ? "none dropped" : "dropped: " + string.Join(", ", dropped)),
+            new("tags name subjects", kinds.Count == 0, kinds.Count == 0 ? "no kind of video and no audience" : string.Join(", ", kinds)),
+        ];
+    }
+
     /// <summary>Lower case, letters and digits only, single spaces: captions and model quotes differ in punctuation and spacing.</summary>
     public static string Normalise(string text)
     {

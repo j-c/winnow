@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
+using Winnow.Core.Llm;
 using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 using Winnow.TestSupport;
@@ -163,6 +164,34 @@ public sealed class US7_ApiTests : IDisposable
         Assert.Equal(("not_yet_available", "This video has not started yet.", true), ((string?)failure["code"], (string?)failure["message"], (bool)failure["retryable"]!));
         Assert.Equal(202, retried);
         Assert.Null((await GetAsync($"/items/{id}"))["failure"]);
+    }
+
+    [Fact]
+    public async Task US7_S1_Making_a_whole_gist_again_with_its_tags()
+    {
+        var id = await SeedAsync();
+        Assert.Equal((0, "none", null), Reprocessing(await GetAsync($"/items/{id}")));
+        using var events = await FollowAsync();
+        _app.Llm.Returns(GistOutput()).ReturnsTagsAfter(_gate, "clocks", "timekeeping");
+
+        var (asked, waiting) = await SendAsync(HttpMethod.Post, $"/items/{id}/reprocess");
+        Assert.Equal((202, "TL;DR of A gist."), (asked, (string?)waiting!["gist"]!["tldr"]));
+        Assert.Equal((0, "pending", null), Reprocessing(waiting));
+        _gate.Set();
+        await NextAsync(events, "item", i => (string?)i["verdict"] == "watch");
+
+        var item = await GetAsync($"/items/{id}");
+        Assert.Equal((2, "none", null), Reprocessing(item));
+        Assert.Equal(("What it is about.", "clocks"), ((string?)item["gist"]!["tldr"], (string?)item["gist"]!["tags"]![0]));
+
+        _app.Llm.Fails(LlmErrorKind.Unavailable).Fails(LlmErrorKind.Unavailable).Fails(LlmErrorKind.Unavailable);
+        await SendAsync(HttpMethod.Post, $"/items/{id}/reprocess");
+        await _app.WaitForFailedReprocessingAsync(id, Ct);
+        Assert.Equal((2, "failed", "provider_unavailable"), Reprocessing(await GetAsync($"/items/{id}")));
+        Assert.Equal(404, (await SendAsync(HttpMethod.Post, "/items/01JD0000000000000000000000/reprocess")).Status);
+
+        static (int, string?, string?) Reprocessing(JsonNode item) =>
+            (item["gist"]!["tags"]!.AsArray().Count, (string?)item["gist"]!["reprocessState"], (string?)item["gist"]!["reprocessFailure"]?["code"]);
     }
 
     [Fact]

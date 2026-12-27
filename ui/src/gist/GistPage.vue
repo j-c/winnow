@@ -18,8 +18,10 @@ import GistHead from './GistHead.vue'
 import { momentOf, wantedMoment } from './moment'
 import Moments from './Moments.vue'
 import Notes from './Notes.vue'
+import ReprocessGist from './ReprocessGist.vue'
 import Suggestion from './Suggestion.vue'
 import Transcript from './Transcript.vue'
+import VideoPicture from './VideoPicture.vue'
 
 /** One gist, or what became of it. Its parts stand in the order of contracts/ui.md. */
 const props = defineProps<{ id: string }>()
@@ -48,12 +50,12 @@ watch(
         if (now && before) announce(statusWords(now))
     },
 )
-watch(
-    () => gist.value?.suggestion?.id,
-    (now, before) => {
-        if (now && before) announce('The new suggestion is there.')
-    },
-)
+// One message for a new gist, which always has a new suggestion with it.
+watch([() => gist.value?.reprocessState, () => gist.value?.suggestion?.id], ([state, id], [stateBefore, idBefore]) => {
+    if (stateBefore === 'pending' && state === 'none') announce('The new gist is there.')
+    else if (stateBefore === 'pending' && state === 'failed') announce('The gist could not be made again.')
+    else if (id && idBefore && id !== idBefore) announce('The new suggestion is there.')
+})
 watch(
     () => gist.value?.suggestionState,
     (now, before) => {
@@ -98,6 +100,8 @@ async function goToTranscript(seconds: number) {
         </template>
         <template v-else>
             <GistHead :item="item" />
+            <Suggestion v-if="item.status === 'done' && gist" :item-id="id" :gist="gist" />
+            <VideoPicture v-if="layout === 'phone'" :item="item" />
             <template v-if="item.status === 'failed'">
                 <section class="note failed stack">
                     <h2>{{ statusWords(item.status) }}</h2>
@@ -110,7 +114,6 @@ async function goToTranscript(seconds: number) {
                     <h2>TL;DR</h2>
                     <p>{{ gist.tldr }}</p>
                 </section>
-                <Suggestion :item-id="id" :gist="gist" />
                 <Moments title="Key points" :entries="gist.keyPoints" :item-id="id" @transcript="goToTranscript" />
                 <Moments
                     v-if="gist.additions"
@@ -125,6 +128,7 @@ async function goToTranscript(seconds: number) {
                     :item-id="id"
                     :suggestion="gist.suggestion"
                     :state="gist.suggestionState"
+                    :is-reprocessing="gist.reprocessState === 'pending'"
                 />
                 <p class="muted small">
                     Gist by {{ gist.model }} ({{ gist.provider }}) in {{ languageName(gist.language) }}.
@@ -135,7 +139,10 @@ async function goToTranscript(seconds: number) {
             </template>
             <Failed v-else-if="error" what="This gist could not be loaded." :problem="error" @again="refetch()" />
             <Loading v-else />
-            <div class="gist-end"><DeleteGist :item="item" /></div>
+            <div class="gist-end">
+                <ReprocessGist v-if="item.status === 'done' && gist" :item-id="id" :gist="gist" />
+                <DeleteGist :item="item" />
+            </div>
         </template>
     </article>
 </template>
@@ -157,6 +164,10 @@ async function goToTranscript(seconds: number) {
     font-size: 1.0625rem;
 }
 .gist-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
     padding-top: 1rem;
     border-top: 1px solid var(--wn-line);
 }

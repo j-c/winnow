@@ -147,6 +147,25 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                     b.Property<long?>("RemovedAt")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("ReprocessAfter")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ReprocessAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("ReprocessFailure")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReprocessState")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("None");
+
                     b.Property<bool>("Retryable")
                         .HasColumnType("INTEGER");
 
@@ -269,6 +288,36 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                     b.HasIndex("ItemId");
 
                     b.ToTable("LlmCalls", (string)null);
+                });
+
+            modelBuilder.Entity("Winnow.Core.Tags.GistTag", b =>
+                {
+                    b.Property<string>("GistItemId")
+                        .HasMaxLength(26)
+                        .HasColumnType("TEXT")
+                        .IsFixedLength();
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("GistItemId", "Ordinal");
+
+                    b.HasIndex("Key");
+
+                    b.HasIndex("GistItemId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("GistTags", (string)null);
                 });
 
             modelBuilder.Entity("Winnow.Core.Taste.CheckResult", b =>
@@ -575,6 +624,15 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("Winnow.Core.Tags.GistTag", b =>
+                {
+                    b.HasOne("Winnow.Core.Gists.Gist", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("GistItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Winnow.Core.Taste.CheckResult", b =>
                 {
                     b.HasOne("Winnow.Core.Taste.TasteCheck", null)
@@ -625,6 +683,8 @@ namespace Winnow.Infrastructure.Persistence.Sqlite.Migrations
             modelBuilder.Entity("Winnow.Core.Gists.Gist", b =>
                 {
                     b.Navigation("KeyPoints");
+
+                    b.Navigation("Tags");
                 });
 #pragma warning restore 612, 618
         }

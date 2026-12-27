@@ -27,6 +27,9 @@ export const retry = (id: string) => library.change(() => call<ItemSummary>(id, 
 
 export const suggestAgain = (id: string) => library.change(() => call<ItemDetail>(id, 'POST', '/suggestion'))
 
+/** The whole gist. The one that is shown stays until the new one is there. */
+export const reprocess = (id: string) => library.change(() => call<ItemDetail>(id, 'POST', '/reprocess'))
+
 export async function deleteItem(id: string, forgetRating: boolean): Promise<void> {
     try {
         await api.call('DELETE', `${addressOf(id)}?forgetRating=${forgetRating}`)

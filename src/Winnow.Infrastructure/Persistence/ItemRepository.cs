@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
+using Winnow.Core.Tags;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
 namespace Winnow.Infrastructure.Persistence;
@@ -52,6 +54,10 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
         var entry = db.Items.Update(item);
         entry.Property(i => i.WatchedAt).IsModified = false;
         entry.Property(i => i.RemovedAt).IsModified = false;
+        entry.Property(i => i.ReprocessState).IsModified = false;
+        entry.Property(i => i.ReprocessFailure).IsModified = false;
+        entry.Property(i => i.ReprocessAttempts).IsModified = false;
+        entry.Property(i => i.ReprocessAfter).IsModified = false;
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -113,6 +119,26 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task SaveTagsAsync(Gist gist, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.GistTags.Where(t => t.GistItemId == gist.ItemId).ExecuteDeleteAsync(cancellationToken);
+        db.GistTags.AddRange(gist.Tags);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<LibraryTags> GetLibraryTagsAsync(string exceptItemId, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return new LibraryTags(await db.GistTags
+            .Where(t => t.GistItemId != exceptItemId)
+            .GroupBy(t => new { t.Key, t.Name })
+            .Select(g => new TagCount(g.Key.Name, g.Key.Key, g.Count()))
+            .ToListAsync(cancellationToken));
+    }
+
     public async Task SaveAdditionsAsync(Gist gist, CancellationToken cancellationToken)
     {
         var additions = gist.Additions;
@@ -126,6 +152,65 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         return await db.Gists.AsNoTracking()
             .Include(g => g.KeyPoints.OrderBy(k => k.Ordinal))
+            .Include(g => g.Tags.OrderBy(t => t.Ordinal))
+            .AsSplitQuery()
             .SingleOrDefaultAsync(g => g.ItemId == itemId, cancellationToken);
     }
+
+    public async Task<bool> RequestReprocessingAsync(Item item, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.Items
+            .Where(i => i.Id == item.Id && i.Status == ItemStatus.Done && i.ReprocessState != ReprocessState.Pending)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(i => i.ReprocessState, item.ReprocessState)
+                    .SetProperty(i => i.ReprocessFailure, item.ReprocessFailure)
+                    .SetProperty(i => i.ReprocessAttempts, item.ReprocessAttempts)
+                    .SetProperty(i => i.ReprocessAfter, item.ReprocessAfter)
+                    .SetProperty(i => i.UpdatedAt, item.UpdatedAt),
+                cancellationToken) > 0;
+    }
+
+    public async Task<bool> SaveReprocessingAsync(Item item, string worker, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await EndReprocessingAsync(db, item, worker, cancellationToken);
+    }
+
+    public async Task<bool> ReplaceGistAsync(Item item, string worker, Gist gist, Suggestion suggestion, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // First, because it locks the item: nobody else can change it any more, and a deleted one is found out here.
+        if (!await EndReprocessingAsync(db, item, worker, cancellationToken))
+        {
+            return false;
+        }
+
+        await db.Gists.Where(g => g.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
+        await db.Suggestions.Where(s => s.ItemId == item.Id).ExecuteUpdateAsync(set => set.SetProperty(s => s.OfEarlierGist, true), cancellationToken);
+        db.Gists.Add(gist);
+        db.Suggestions.Add(suggestion);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    /// <summary>Stores the state after a try, if the worker still holds the item for it.</summary>
+    private static async Task<bool> EndReprocessingAsync(WinnowDbContext db, Item item, string worker, CancellationToken cancellationToken) => await db.Items
+        .Where(i => i.Id == item.Id && i.Status == ItemStatus.Done && i.LeaseOwner == worker
+            && i.ReprocessState == ReprocessState.Pending && i.SuggestionState != SuggestionState.Pending)
+        .ExecuteUpdateAsync(
+            set => set
+                .SetProperty(i => i.ReprocessState, item.ReprocessState)
+                .SetProperty(i => i.ReprocessFailure, item.ReprocessFailure)
+                .SetProperty(i => i.ReprocessAttempts, item.ReprocessAttempts)
+                .SetProperty(i => i.ReprocessAfter, item.ReprocessAfter)
+                .SetProperty(i => i.SuggestionState, item.SuggestionState)
+                .SetProperty(i => i.LeaseOwner, (string?)null)
+                .SetProperty(i => i.LeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(i => i.UpdatedAt, item.UpdatedAt),
+            cancellationToken) > 0;
 }

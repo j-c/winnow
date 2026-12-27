@@ -156,6 +156,28 @@ public sealed class LiveEventsTests : IDisposable
     }
 
     [Fact]
+    public async Task Making_a_gist_again_is_told_when_it_is_asked_for_and_when_it_is_done_or_has_failed()
+    {
+        var id = await _app.SeedGistAsync(Video, additions: [], verdict: "watch", cancellationToken: Ct);
+        using var events = await OpenAsync();
+        ScriptProcessing(gated: false);
+        _app.Llm.ReturnsVerdict("skip").ReturnsTagsAfter(_gate, "baking");
+
+        await _client.PostAsync($"/api/v1/items/{id}/reprocess", null, Ct);
+        var row = Data(await events.ReadAsync(Wait, Ct));
+        Assert.Equal((id, "done", "watch"), (row.GetProperty("id").GetString(), row.GetProperty("status").GetString(), row.GetProperty("verdict").GetString()));
+        _gate.Set();
+        Assert.Equal("skip", Data(await events.ReadAsync(Wait, Ct)).GetProperty("verdict").GetString());
+
+        _app.Llm.Fails(Winnow.Core.Llm.LlmErrorKind.InvalidOutput).Fails(Winnow.Core.Llm.LlmErrorKind.InvalidOutput).Fails(Winnow.Core.Llm.LlmErrorKind.InvalidOutput);
+        await _client.PostAsync($"/api/v1/items/{id}/reprocess", null, Ct);
+        Assert.Equal("item", (await events.ReadAsync(Wait, Ct)).Name);
+        await _app.WaitForFailedReprocessingAsync(id, Ct);
+        await events.ReadUntilAsync(m => m.Name == "item", Wait, Ct);
+        Assert.Equal("failed", (await _client.GetFromJsonAsync<JsonElement>($"/api/v1/items/{id}", Ct)).GetProperty("gist").GetProperty("reprocessState").GetString());
+    }
+
+    [Fact]
     public async Task Ratings_and_the_watched_mark_arrive_and_so_does_deleting()
     {
         var id = await _app.SeedGistAsync(Video, additions: [], cancellationToken: Ct);

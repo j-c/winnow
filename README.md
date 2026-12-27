@@ -1,8 +1,8 @@
 # Winnow
 
 Winnow reads a YouTube video's existing captions and tells you what it says, so you can decide whether to watch. Paste a
-link and get a short gist: a TL;DR, timestamped key points that link into the video, who it is for, and a suggested verdict
-(watch, skim or skip), which you can have made again. Everything is kept in a library you can come back to.
+link and get a short gist: a suggested verdict (watch, skim or skip), tags for its subjects, a TL;DR, and timestamped key points
+that link into the video. Everything is kept in a library you can come back to.
 
 It is built for one person: no accounts, no sharing, your data and your keys on your own server.
 
@@ -12,6 +12,10 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
   or removed, and a gist that could not cover the whole video says which parts it missed. The transcript is kept so you can check.
 - **What watching adds.** Below the key points, the parts of the video that the gist does not carry, each with its time, and whether it
   teaches something or is filler. So you see what you would miss by skipping it.
+- **Tags.** Each gist gets up to five for its subjects, from the particular to the general. A subject that your library already knows keeps its
+  tag.
+- **Make a gist again.** After a change of model, or for a gist from before there were tags: "Reprocess" makes it again from the captions that were
+  kept. The old one stays until then, and so does your rating.
 - **Long videos.** A transcript too long for one model call is split into sections, summarised, and combined.
 - **Works while you do something else.** Submit several links; each shows live status. Work survives restarts, temporary
   failures are retried, and a failure says why in plain language.

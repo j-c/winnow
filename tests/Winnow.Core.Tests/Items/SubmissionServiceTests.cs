@@ -117,9 +117,20 @@ public sealed class SubmissionServiceTests
 
         public Task SaveGistAsync(Winnow.Core.Gists.Gist gist, CancellationToken cancellationToken) => inner.SaveGistAsync(gist, cancellationToken);
 
+        public Task SaveTagsAsync(Winnow.Core.Gists.Gist gist, CancellationToken cancellationToken) => inner.SaveTagsAsync(gist, cancellationToken);
+
+        public Task<Winnow.Core.Tags.LibraryTags> GetLibraryTagsAsync(string exceptItemId, CancellationToken cancellationToken) => inner.GetLibraryTagsAsync(exceptItemId, cancellationToken);
+
         public Task SaveAdditionsAsync(Winnow.Core.Gists.Gist gist, CancellationToken cancellationToken) => inner.SaveAdditionsAsync(gist, cancellationToken);
 
         public Task<Winnow.Core.Gists.Gist?> GetGistAsync(string itemId, CancellationToken cancellationToken) => inner.GetGistAsync(itemId, cancellationToken);
+
+        public Task<bool> RequestReprocessingAsync(Item item, CancellationToken cancellationToken) => inner.RequestReprocessingAsync(item, cancellationToken);
+
+        public Task<bool> SaveReprocessingAsync(Item item, string worker, CancellationToken cancellationToken) => inner.SaveReprocessingAsync(item, worker, cancellationToken);
+
+        public Task<bool> ReplaceGistAsync(Item item, string worker, Winnow.Core.Gists.Gist gist, Winnow.Core.Taste.Suggestion suggestion, CancellationToken cancellationToken) =>
+            inner.ReplaceGistAsync(item, worker, gist, suggestion, cancellationToken);
     }
 
     [Fact]

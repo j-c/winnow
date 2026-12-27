@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
+using Winnow.Core.Tags;
 using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
@@ -11,7 +12,7 @@ public sealed record ItemProcessorSettings(int MinimumSpokenWords);
 
 /// <summary>
 /// Runs one claimed item to its end: fetch captions, check there is something to summarise, make the gist, store it, and then make the
-/// suggestion. Without a suggestion the item is finished all the same (003 FR-016).
+/// suggestion and the tags. Without one of these the item is finished all the same (003 FR-016, 005 FR-008).
 /// Each committed state change is published so open pages update (research R6). Only captions and video details
 /// ever reach the model (FR-020).
 /// </summary>
@@ -20,6 +21,8 @@ public sealed class ItemProcessor(
     ICaptionSource captions,
     GistPipeline pipeline,
     SuggestionService suggestions,
+    TagService tags,
+    Reprocessor reprocessor,
     ITasteRepository taste,
     IItemEvents events,
     ItemProcessorSettings settings,
@@ -64,16 +67,19 @@ public sealed class ItemProcessor(
         await SaveAndPublishAsync(item, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public Task ReprocessAsync(Item item, CancellationToken cancellationToken) => reprocessor.RunAsync(item, cancellationToken);
+
     private async Task RunAsync(Item item, CancellationToken ct)
     {
         Publish(item);
 
         if (await items.GetGistAsync(item.Id, ct) is not null)
         {
-            // Interrupted after its gist was stored: only the suggestion is missing (003 research R10).
+            // Interrupted after its gist was stored: only the suggestion or the tags are missing (003 research R10).
             item.BeginSummarising(time.GetUtcNow());
             await SaveAndPublishAsync(item, ct);
-            await SuggestAndCompleteAsync(item, ct);
+            await FinishAsync(item, ct);
             return;
         }
 
@@ -111,16 +117,18 @@ public sealed class ItemProcessor(
         }
 
         await items.SaveGistAsync(gist, ct);
-        await SuggestAndCompleteAsync(item, ct);
+        await FinishAsync(item, ct);
     }
 
-    private async Task SuggestAndCompleteAsync(Item item, CancellationToken ct)
+    private async Task FinishAsync(Item item, CancellationToken ct)
     {
-        var made = await suggestions.MakeAsync(item, ct);
+        // After an interruption one or both may be there already, and only what is missing is made.
+        var suggested = await taste.GetSuggestionAsync(item.Id, ct) is not null || await suggestions.MakeAsync(item, ct);
+        await tags.MakeAsync(item, ct);
 
         // Only now: had this attempt failed, the kept rating would still have the gist it was given on (003 research R9).
         await taste.AdoptKeptRatingAsync(item.Id, item.VideoId, ct);
-        item.Complete(time.GetUtcNow(), made);
+        item.Complete(time.GetUtcNow(), suggested);
         await SaveAndPublishAsync(item, ct);
     }
 

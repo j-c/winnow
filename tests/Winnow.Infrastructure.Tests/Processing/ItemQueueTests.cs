@@ -119,7 +119,7 @@ public abstract class ItemQueueTests : IAsyncLifetime
         await H.Repository.UpdateAsync(claimed, Ct);
 
         Assert.Null(await H.Queue.ClaimNextAsync("worker-1", Lease, Ct));
-        Assert.Equal(retryAt, await H.Queue.GetNextDueAtAsync(Ct));
+        Assert.Equal(retryAt, await H.Queue.GetNextDueAtAsync(H.Clock.GetUtcNow(), Ct));
 
         H.Clock.Advance(TimeSpan.FromSeconds(31));
         var again = await H.Queue.ClaimNextAsync("worker-1", Lease, Ct);
@@ -131,7 +131,7 @@ public abstract class ItemQueueTests : IAsyncLifetime
     [Fact]
     public async Task The_next_due_time_is_the_earlier_of_a_backoff_and_a_lease_expiry()
     {
-        Assert.Null(await H.Queue.GetNextDueAtAsync(Ct));
+        Assert.Null(await H.Queue.GetNextDueAtAsync(H.Clock.GetUtcNow(), Ct));
         await QueueItemAsync();
         await QueueItemAsync();
         var retrying = (await H.Queue.ClaimNextAsync("worker-1", TimeSpan.FromMinutes(20), Ct))!;
@@ -140,11 +140,11 @@ public abstract class ItemQueueTests : IAsyncLifetime
         await H.Repository.UpdateAsync(retrying, Ct);
         var leased = (await H.Queue.ClaimNextAsync("worker-2", TimeSpan.FromMinutes(5), Ct))!;
 
-        Assert.Equal(leased.LeaseExpiresAt, await H.Queue.GetNextDueAtAsync(Ct));
+        Assert.Equal(leased.LeaseExpiresAt, await H.Queue.GetNextDueAtAsync(H.Clock.GetUtcNow(), Ct));
 
         H.Clock.Advance(TimeSpan.FromMinutes(6));
         await H.Queue.ClaimNextAsync("worker-3", TimeSpan.FromMinutes(60), Ct); // takes over the expired lease
-        Assert.Equal(backoffEnds, await H.Queue.GetNextDueAtAsync(Ct));
+        Assert.Equal(backoffEnds, await H.Queue.GetNextDueAtAsync(H.Clock.GetUtcNow(), Ct));
     }
 
     [Fact]

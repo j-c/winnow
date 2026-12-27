@@ -28,6 +28,18 @@ Has a spec: [003](../specs/003-owner-taste/spec.md). Left for later:
   something better.
 - **Bringing an export back in.** The export can be read without Winnow, but Winnow cannot import it.
 
+## Tags
+
+Gists have tags since [005](../specs/005-gist-tags/spec.md), made by the model and kept in one spelling. Left for later:
+
+- **Searching and grouping** by tag. Tags are kept in a table of their own for it.
+- **Tags of the owner's own**, and joining or renaming tags.
+- **Different tags from gists made at the same time.** Two gists on one subject do not see each other's tags while both are being made.
+- **Other languages.** Tags are in English only.
+- **Reprocessing many gists at once**, for example all without tags.
+- **"Best for"**: remove it, if the tags turn out to be enough.
+- **"Suggest again" beside "Reprocess"**: two buttons that both ask the model again. Whether one is enough shows with use.
+
 ## More kinds of content
 
 Web pages first, then academic papers (PDF). Videos stay the main use, because they take the most time. Later: podcasts and videos without captions,

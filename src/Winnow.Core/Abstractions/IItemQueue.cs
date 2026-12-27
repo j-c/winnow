@@ -18,10 +18,18 @@ public interface IItemQueue
     Task<Item?> ClaimNextSuggestionAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken);
 
     /// <summary>
-    /// When the next not-yet-due item becomes due (a backoff ends or a lease expires), or null if
+    /// The same for a finished item whose whole gist is to be made again. It goes last: the old gist can be read meanwhile (005 FR-022a). One
+    /// that has a suggestion to be made is left out until that is there.
+    /// </summary>
+    Task<Item?> ClaimNextReprocessingAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// When the first item becomes due (a backoff ends or a lease expires) that was not due yet at <paramref name="after"/>, or null if
     /// nothing is waiting. Lets idle workers sleep until then instead of polling.
     /// </summary>
-    Task<DateTimeOffset?> GetNextDueAtAsync(CancellationToken cancellationToken);
+    /// <param name="after">When the caller began to look for work. What became due since then may be missing from what it found, so it is
+    /// part of the answer, which then lies in the past.</param>
+    Task<DateTimeOffset?> GetNextDueAtAsync(DateTimeOffset after, CancellationToken cancellationToken);
 
     /// <summary>
     /// Extends the lease of an item <paramref name="workerId"/> still owns. False when it no longer does (deleted,
@@ -31,7 +39,8 @@ public interface IItemQueue
 
     /// <summary>
     /// At startup: puts every item left in progress by a previous run back in the queue, without counting an attempt.
-    /// Suggestions that were being made are pending again. Returns the IDs of the items that were put back. Winnow runs one instance, so nothing in progress at startup is still being worked on.
+    /// Suggestions and gists that were being made again are pending again. Returns the IDs of the items that were put back. Winnow runs one
+    /// instance, so nothing in progress at startup is still being worked on.
     /// </summary>
     Task<IReadOnlyList<string>> RecoverInterruptedAsync(CancellationToken cancellationToken);
 }

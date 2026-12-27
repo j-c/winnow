@@ -1,6 +1,8 @@
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
+using Winnow.Core.Tags;
+using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 
 namespace Winnow.TestSupport;
@@ -121,6 +123,24 @@ public sealed class InMemoryItemRepository : IItemRepository
         return Task.CompletedTask;
     }
 
+    public Task SaveTagsAsync(Gist gist, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            // As for the additions: the stored gist is the same object.
+            return _gists.ContainsKey(gist.ItemId) ? Task.CompletedTask : throw new InvalidOperationException($"No gist for item {gist.ItemId}.");
+        }
+    }
+
+    public Task<LibraryTags> GetLibraryTagsAsync(string exceptItemId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var tags = _gists.Values.Where(g => g.ItemId != exceptItemId).SelectMany(g => g.Tags);
+            return Task.FromResult(new LibraryTags(tags.GroupBy(t => (t.Name, t.Key)).Select(g => new TagCount(g.Key.Name, g.Key.Key, g.Count()))));
+        }
+    }
+
     public Task SaveAdditionsAsync(Gist gist, CancellationToken cancellationToken)
     {
         lock (_gate)
@@ -135,6 +155,39 @@ public sealed class InMemoryItemRepository : IItemRepository
         lock (_gate)
         {
             return Task.FromResult(_gists.GetValueOrDefault(itemId));
+        }
+    }
+
+    /// <summary>
+    /// What was put in place of an old gist. Items here are the objects themselves, so who holds the lease cannot be checked any more when the
+    /// result arrives: that is tested against real databases (ReplaceGistTests).
+    /// </summary>
+    public List<(Gist Gist, Suggestion Suggestion)> Replaced { get; } = [];
+
+    public Task<bool> RequestReprocessingAsync(Item item, CancellationToken cancellationToken) => IsThereAsync(item.Id);
+
+    public Task<bool> SaveReprocessingAsync(Item item, string worker, CancellationToken cancellationToken) => IsThereAsync(item.Id);
+
+    public Task<bool> ReplaceGistAsync(Item item, string worker, Gist gist, Suggestion suggestion, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (!_items.ContainsKey(item.Id))
+            {
+                return Task.FromResult(false);
+            }
+
+            _gists[item.Id] = gist;
+            Replaced.Add((gist, suggestion));
+            return Task.FromResult(true);
+        }
+    }
+
+    private Task<bool> IsThereAsync(string id)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(_items.ContainsKey(id));
         }
     }
 }

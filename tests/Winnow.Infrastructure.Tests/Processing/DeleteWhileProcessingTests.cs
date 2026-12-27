@@ -4,6 +4,7 @@ using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Tags;
 using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
 using Winnow.Infrastructure.Configuration;
@@ -48,11 +49,17 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         "audience",
         []);
 
+    private GistPipeline Pipeline() => new(_llm, new Catalog(), new GistPipelineSettings("en", 15, 3.0), _db.Clock, NullLogger<GistPipeline>.Instance);
+
+    private TagService Tags() => new(_db.Repository, new TagMaker(_llm, new Catalog()), new TagSettings([]), _db.Clock, NullLogger<TagService>.Instance);
+
     private ItemProcessor Processor() => new(
         _db.Repository,
         _captions,
-        new GistPipeline(_llm, new Catalog(), new GistPipelineSettings("en", 15, 3.0), _db.Clock, NullLogger<GistPipeline>.Instance),
+        Pipeline(),
         Suggestions(),
+        Tags(),
+        new Reprocessor(_db.Repository, _db.Taste, Pipeline(), Suggestions(), Tags(), _events, _db.Clock, NullLogger<Reprocessor>.Instance),
         _db.Taste,
         _events,
         new ItemProcessorSettings(20),
@@ -151,6 +158,46 @@ public sealed class DeleteWhileProcessingTests : IAsyncLifetime
         var again = await SubmitAsync();
         Assert.NotEqual(item.Id, again.Id);
         Assert.Equal(ItemStatus.Queued, (await _db.Repository.GetAsync(again.Id, Ct))!.Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Deleting_a_gist_stops_the_work_on_a_new_one_and_nothing_comes_back(bool rated)
+    {
+        var item = await SubmitAsync();
+        _captions.For(Video, CaptionResult.Success(Content()));
+        _llm.Returns(Gist());
+        await Processor().ProcessAsync((await _db.Queue.ClaimNextAsync("w", TimeSpan.FromMinutes(5), Ct))!, Ct);
+        if (rated)
+        {
+            await _db.Taste.SaveRatingAsync(Rating.Create(_db.Ids.NewId(), item.Id, Verdict.Skip, null, _db.Clock.GetUtcNow()), isNew: true, Ct);
+        }
+
+        var finished = (await _db.Repository.GetAsync(item.Id, Ct))!;
+        finished.RequestReprocessing(_db.Clock.GetUtcNow());
+        await _db.Repository.RequestReprocessingAsync(finished, Ct);
+        using var inTags = new ManualResetEventSlim(false);
+        using var stopped = new ManualResetEventSlim(false);
+        _llm.Returns(new GistOutput("The late one.", Gist().KeyPoints, "audience", [])).ComputesTags((_, ct) =>
+        {
+            inTags.Set();
+            Assert.True(ct.WaitHandle.WaitOne(Wait));
+            stopped.Set();
+            throw new OperationCanceledException(ct);
+        });
+        using var worker = Worker();
+        await worker.StartAsync(Ct);
+        Assert.True(inTags.Wait(Wait), "The worker never reached the tags.");
+
+        await Deletes().DeleteAsync(item.Id, false, Ct);
+
+        Assert.True(stopped.Wait(Wait), "The work went on.");
+        await worker.StopAsync(Ct);
+        Assert.Null(await _db.Repository.GetAsync(item.Id, Ct));
+        Assert.Equal(rated ? "Summary." : null, (await _db.Repository.GetGistAsync(item.Id, Ct))?.Tldr);
+        Assert.Null(await _db.Queue.ClaimNextReprocessingAsync("w", TimeSpan.FromMinutes(5), Ct));
+        Assert.Null(await _db.Queue.GetNextDueAtAsync(_db.Clock.GetUtcNow(), Ct));
     }
 
     [Fact]

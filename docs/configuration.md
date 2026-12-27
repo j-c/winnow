@@ -80,6 +80,7 @@ Providers are named (any name). Tasks refer to providers by name.
 | `Llm:Tasks:gist:StructuredOutput` | no | `native` (default) or `prompt` |
 | `Llm:Tasks:section-summary:*` | no | Same keys as above; falls back to `gist` |
 | `Llm:Tasks:verdict:*` | no | The suggestion (watch, skim or skip), made from the finished gist, the taste description and the ratings. Same keys; falls back to `gist` |
+| `Llm:Tasks:tags:*` | no | The tags of a gist, made from the finished gist and the tags that the library has. Always English, whatever `Winnow:GistLanguage` is. Same keys; falls back to `gist`. A model that needs more than 30 seconds gives none, and the gist is there all the same |
 | `Llm:Tasks:additions:*` | no | What watching adds, for gists made with v0.1.0, when a new suggestion is asked for. Same keys; falls back to `gist` |
 | `Llm:CharsPerToken` | no | Default `3.0`; conservative estimate used only for sectioning |
 

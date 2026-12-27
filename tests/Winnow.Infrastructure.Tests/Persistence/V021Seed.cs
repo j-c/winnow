@@ -8,7 +8,8 @@ using Winnow.Infrastructure.Persistence;
 namespace Winnow.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// A database as v0.2.1 leaves it: its last migration, and rows written with SQL, so that a later change of the classes cannot change them.
+/// A database as v0.2.1 leaves it, and v0.3.0 to v0.4.0 as well, which have the same last migration: rows written with SQL, so that a
+/// later change of the classes cannot change them.
 /// One gist with everything that can be stored, one that was deleted while its rating was kept, one failed item, the owner's description
 /// and a finished check.
 /// </summary>
@@ -108,7 +109,8 @@ internal static class V021Seed
     }
 
     /// <summary>Every row of every table, as text.</summary>
-    public static async Task<List<string>> ReadEverythingAsync(IDbContextFactory<WinnowDbContext> factory)
+    /// <param name="columns">Filled with the columns of each table when it is empty; otherwise only these are read.</param>
+    public static async Task<List<string>> ReadEverythingAsync(IDbContextFactory<WinnowDbContext> factory, Dictionary<string, string[]> columns)
     {
         await using var db = await factory.CreateDbContextAsync();
         await db.Database.OpenConnectionAsync();
@@ -120,9 +122,10 @@ internal static class V021Seed
             command.CommandText = $"SELECT * FROM \"{table}\"";
 #pragma warning restore CA2100
             await using DbDataReader reader = await command.ExecuteReaderAsync();
+            columns.TryAdd(table, [.. Enumerable.Range(0, reader.FieldCount).Select(reader.GetName)]);
             while (await reader.ReadAsync())
             {
-                rows.Add(table + ": " + string.Join(" | ", Enumerable.Range(0, reader.FieldCount).Select(i => $"{reader.GetName(i)}={Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture)}")));
+                rows.Add(table + ": " + string.Join(" | ", columns[table].Select(c => $"{c}={Convert.ToString(reader[c], CultureInfo.InvariantCulture)}")));
             }
         }
 

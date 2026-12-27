@@ -57,7 +57,7 @@ delete it again, without reloading a page or scrolling sideways.
    empty for the next link, and the status changes by itself until the gist and its suggestion are there.
 2. **Given** a finished gist, **When** I open it, **Then** I see, in this order: title and source line, TL;DR, the suggestion with its reason and
    who the video is for, my rating, the key points, what watching adds, the notes on missing parts and captions, what the suggestion was based
-   on, and the transcript.
+   on, and the transcript. *Since [spec 005](../005-gist-tags/spec.md) the suggestion stands with the tags before the TL;DR.*
 3. **Given** a finished gist, **When** I tap a time in the key points, in what watching adds or in the transcript, **Then** the video opens on
    YouTube at that moment, the gist stays open in Winnow, and the video is marked as watched.
 4. **Given** a gist with what watching adds, **When** I read that part, **Then** each entry has its time and its text, filler is named as such in
@@ -347,7 +347,7 @@ is in the answer.
 **The gist**
 
 - **FR-017**: The parts of a gist MUST have the order of User Story 1, scenario 2, in every layout. From 768 px on, the transcript stands in its
-  column and not at the end.
+  column and not at the end. *Since [spec 005](../005-gist-tags/spec.md) the suggestion comes before the TL;DR.*
 - **FR-018**: **What watching adds** MUST follow the key points directly, in the gist column in every layout, under a heading of its own. An entry
   looks like a key point, with its time in the same place, so that both read as places in the video. Substance has the same weight as a key
   point; filler steps back in muted text and carries the word "filler". "Worth jumping to" looks the same in both lists.
@@ -356,7 +356,7 @@ is in the answer.
   *After v0.3.1 the block shows one verdict, the owner's or else Winnow's. The reason and the rating open on request, and the rating has only the
   verdicts and the ready-made reasons, saved with each tap, here and on the page of the rating. The owner's own words can no longer be typed, nor
   the watched mark set or removed by hand ([contracts/ui.md](contracts/ui.md)); the HTTP API still does both. What User Story 3 asks for typed
-  words holds for the description.*
+  words holds for the description. Since [spec 005](../005-gist-tags/spec.md) who the video is for is in the part that opens, too.*
 - **FR-020**: Every time in a gist MUST be an ordinary link to that moment on YouTube, so that a phone can open it in its YouTube app and a browser
   in a new tab. Opening it with a tap, a click, the middle button or the keyboard sets the watched mark at once, and a rating that shows the mark
   changes without reloading. Browsers do not tell a page when a link is opened from their own menu; the mark can then be set by hand, as today.

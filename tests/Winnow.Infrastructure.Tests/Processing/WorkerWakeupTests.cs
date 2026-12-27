@@ -57,9 +57,20 @@ public sealed class WorkerWakeupTests : IAsyncLifetime
                 _processed.Add("again " + item.Id);
             }
         }
+
+        public async Task ReprocessAsync(Item item, CancellationToken cancellationToken)
+        {
+            item.FailReprocessing(FailureCode.InternalError, clock.GetUtcNow());
+            await repository.SaveReprocessingAsync(item, "worker-test", cancellationToken);
+            lock (_processed)
+            {
+                _processed.Add("whole " + item.Id);
+            }
+        }
     }
 
-    private sealed class FlakyQueue(IItemQueue inner, int failures) : IItemQueue
+    /// <param name="passes">Happens once, after the worker found nothing to do and before it asks how long it can sleep.</param>
+    private sealed class FlakyQueue(IItemQueue inner, int failures, Action? passes = null) : IItemQueue
     {
         private int _remaining = failures;
 
@@ -69,7 +80,14 @@ public sealed class WorkerWakeupTests : IAsyncLifetime
         public Task<Item?> ClaimNextSuggestionAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken) =>
             inner.ClaimNextSuggestionAsync(workerId, leaseDuration, cancellationToken);
 
-        public Task<DateTimeOffset?> GetNextDueAtAsync(CancellationToken cancellationToken) => inner.GetNextDueAtAsync(cancellationToken);
+        public Task<Item?> ClaimNextReprocessingAsync(string workerId, TimeSpan leaseDuration, CancellationToken cancellationToken) =>
+            inner.ClaimNextReprocessingAsync(workerId, leaseDuration, cancellationToken);
+
+        public Task<DateTimeOffset?> GetNextDueAtAsync(DateTimeOffset after, CancellationToken cancellationToken)
+        {
+            Interlocked.Exchange(ref passes, null)?.Invoke();
+            return inner.GetNextDueAtAsync(after, cancellationToken);
+        }
 
         public Task<bool> RenewLeaseAsync(string itemId, string workerId, DateTimeOffset leaseExpiresAt, CancellationToken cancellationToken) =>
             inner.RenewLeaseAsync(itemId, workerId, leaseExpiresAt, cancellationToken);
@@ -170,6 +188,41 @@ public sealed class WorkerWakeupTests : IAsyncLifetime
         await worker.StopAsync(TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Between the look for work and the question how long to sleep, time goes on. What becomes due just then must not wait for a signal.</summary>
+    [Theory]
+    [InlineData("a submission")]
+    [InlineData("a whole gist")]
+    [InlineData("a lease")]
+    public async Task What_becomes_due_while_the_worker_looks_is_not_missed(string what)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var now = _db.Clock.GetUtcNow();
+        var due = TimeSpan.FromSeconds(30);
+        if (what == "a whole gist")
+        {
+            await AddFinishedAsync(i => i.RequestReprocessing(now));
+            var claimed = (await _db.Queue.ClaimNextReprocessingAsync("other", TimeSpan.FromMinutes(15), ct))!;
+            claimed.ReprocessLater(now + due, now);
+            await _db.Repository.SaveReprocessingAsync(claimed, "other", ct);
+        }
+        else
+        {
+            await AddQueuedAsync();
+            var claimed = (await _db.Queue.ClaimNextAsync("other", what == "a lease" ? due : TimeSpan.FromMinutes(15), ct))!;
+            if (what == "a submission")
+            {
+                claimed.ScheduleAutomaticRetry(now + due, now);
+                await _db.Repository.UpdateAsync(claimed, ct);
+            }
+        }
+
+        using var worker = Worker(new FlakyQueue(_db.Queue, failures: 0, passes: () => _db.Clock.Advance(due)));
+        await worker.StartAsync(ct);
+
+        await WaitUntilProcessedAsync(1); // the clock stands still from here on, and nobody raises the signal
+        await worker.StopAsync(ct);
+    }
+
     [Fact]
     public async Task An_expired_lease_is_taken_over_when_it_runs_out()
     {
@@ -197,6 +250,36 @@ public sealed class WorkerWakeupTests : IAsyncLifetime
 
         await WaitUntilProcessedAsync(2);
         Assert.Equal([first.Id, second.Id], _processor.Processed);
+        await worker.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<Item> AddFinishedAsync(Action<Item> asked)
+    {
+        var item = await AddQueuedAsync();
+        var now = _db.Clock.GetUtcNow();
+        item.Claim("w", now, now);
+        item.BeginSummarising(now);
+        item.Complete(now);
+        await _db.Repository.UpdateAsync(item, TestContext.Current.CancellationToken);
+        asked(item);
+        await (item.ReprocessState == ReprocessState.Pending
+            ? _db.Repository.RequestReprocessingAsync(item, TestContext.Current.CancellationToken)
+            : _db.Repository.UpdateAsync(item, TestContext.Current.CancellationToken));
+        return item;
+    }
+
+    [Fact]
+    public async Task Suggestions_go_first_then_submissions_and_whole_gists_last()
+    {
+        var whole = await AddFinishedAsync(i => i.RequestReprocessing(_db.Clock.GetUtcNow()));
+        var submitted = await AddQueuedAsync();
+        var suggestion = await AddFinishedAsync(i => i.RequestSuggestion(_db.Clock.GetUtcNow()));
+        using var worker = Worker();
+
+        await worker.StartAsync(TestContext.Current.CancellationToken);
+
+        await WaitUntilProcessedAsync(3);
+        Assert.Equal(["again " + suggestion.Id, submitted.Id, "whole " + whole.Id], _processor.Processed);
         await worker.StopAsync(TestContext.Current.CancellationToken);
     }
 
