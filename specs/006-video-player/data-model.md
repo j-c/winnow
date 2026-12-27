@@ -17,12 +17,13 @@ There is at most one.
 | `askedFor` | The moment of the last press | Where "Watch on YouTube" leads while `time` is null |
 | `playedSeconds` | Added up while the player is open | Starts at 0 with every opening |
 | `hint` | Whether a press in the player is needed | Goes when the video plays |
+| `refusedItemId` | The item whose video YouTube has refused | Stays when the message is closed. Null again when the gist is left |
 
 ### Phases
 
 | Phase | Shown |
 |---|---|
-| `closed` | The picture with "Play video" |
+| `closed` | The picture with "Play video", or without it when this item is `refusedItemId` |
 | `starting` | The player, which loads. Nothing is "Now playing" |
 | `playing` | The player. The current entry says "Now playing" |
 | `paused` | The player. The current entry says "Paused" |
@@ -31,17 +32,25 @@ There is at most one.
 
 | From | To | When |
 |---|---|---|
-| any but `refused` | `starting` | Another item or a closed player: a time or "Play video" is pressed |
+| `closed` | `starting` | A time or "Play video" is pressed, and this item is not `refusedItemId` |
+| `starting` | the same | Another time is pressed: it takes the place of the one asked for. The limits below go on |
 | `starting`, `paused` | `playing` | The player says that it plays (state 1) and has named this video |
 | `playing` | `paused` | State 2 |
 | `playing`, `paused` | the same | A time is pressed: jump and play, without `starting`. State 3 (loading) |
 | `starting`, `playing`, `paused` | `refused` | Error 100, 101 or 150 |
-| `starting`, `playing`, `paused` | `failed` | Another error; no answer for 10 seconds |
-| `failed` | `starting` | "Try again", with a new frame |
+| `starting`, `playing`, `paused` | `failed` | Another error |
+| `starting` | `failed` | Not one message for 10 seconds after the press |
+| `failed` | `starting` | "Try again", or a time is pressed. With a new frame |
 | `playing`, `paused` | `closed` | State 0 (ended) |
-| any | `closed` | "Close player", another gist, another page |
+| any | `closed` | "Close player", another gist, the list on a phone, another page |
 
-`refused` stays for the item until its gist is left (FR-025). In it, times and the button lead to YouTube.
+While the open gist is `refusedItemId`, its times lead to YouTube, also after the message was closed (FR-025).
+
+**Limits**, only in `starting`, and the same for a new player and for one that is kept:
+- 10 seconds from the press that opened it to the first message after it, or it is `failed`
+- 4 seconds from that message to playing or loading, or the `hint` appears
+
+A player that is paused sends nothing, so silence means nothing in any other phase.
 
 ### What counts as playback
 
@@ -67,7 +76,7 @@ When `playedSeconds` is **more than** the configured number, the mark is request
 | The owner scrolls | Does not move; following is asked anew. Not while the window changes its size ([research R5](./research.md#r5-keeping-the-place)) |
 | "Back to now" | Shows the current entry; follows |
 | Another layout, while following | Shows the current entry |
-| A time is pressed and the player stands above the text | Shows the player; "Back to now" leads to the entry |
+| A time or "Play video" is pressed and the player stands above the text | Shows the player; "Back to now" leads to the entry |
 | A new gist after reprocessing | Current is found among the new entries, by the time |
 
 ## Setting

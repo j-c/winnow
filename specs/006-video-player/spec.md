@@ -34,6 +34,11 @@ keyboard shortcuts, settings screen, archived copies, key point pictures, the ph
 - Q: May a time take longer than 1 second in an open player when YouTube has to load that part first? → A: Yes, 3 seconds. That is not in Winnow's
   hands.
 
+### Session 2026-12-28
+
+- Q: YouTube has refused a video here, and I close that message. What does the picture offer then? → A: Only "Watch on YouTube". "Play video" would
+  be refused again.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The stories can be built and tested one at a time. They are released together, because a player without the way to YouTube or without the watched
@@ -236,17 +241,16 @@ ratings of an already rated video.
 
 **The player's place**
 
-- **FR-011**: From 768 px on, the player MUST stand in the video's place that spec 004 reserved (004 FR-013). Starting, ending and changing the video
-  MUST NOT move the gist, the list or the transcript.
+- **FR-011**: In the tablet layout and up, the player MUST stand in the video's place that spec 004 reserved (004 FR-013). A phone on its side is
+  still a phone there (004 FR-010). Starting, ending and changing the video MUST NOT move the gist, the list or the transcript.
 - **FR-012**: On a phone, an open player MUST be docked: under the bar, over the whole width, or as wide as leaves a third of the height for the text,
   and in sight while the gist is scrolled, playing or paused, until the owner closes it, leaves the gist, or the video has ended. "Close player" MUST
   be at least 44 × 44 px.
-- **FR-013**: Opening and closing the docked player MUST NOT lose the owner's place: the line that was read stays in sight, and a key point whose time
-  was pressed can be read as a whole below the player, if it fits.
+- **FR-013**: When the docked player opens, is closed, or goes away at the end of the video, the owner's place MUST NOT be lost: the line that was
+  read stays in sight, and a key point whose time was pressed can be read as a whole below the player, if it fits.
 - **FR-014**: On a phone on its side, the player MUST stand beside the text, both in sight. Where a window is too narrow for that, and too low for a
-  docked player with a third of the height left for text, the player MUST stand at the top of the gist and scroll with the
-  text. There, pressing a time MUST first bring the player into sight, because YouTube allows a start only when more than half of the player can be
-  seen.
+  docked player with a third of the height left for text, the player MUST stand at the top of the gist and scroll with the text. There, pressing a
+  time or "Play video" MUST first bring the player into sight, because YouTube allows a start only when more than half of the player can be seen.
 - **FR-015**: Nothing MUST cover any part of the player, except a question or the opened list of the tablet layout for as long as the owner has it
   open. The player MUST NOT be smaller than 200 × 200 px in any layout. Both come from YouTube's rules, which the design research lists.
 - **FR-016**: A change of the layout, turning the device and changing the size of the window MUST NOT load the video again, start it, stop it or move
@@ -255,13 +259,15 @@ ratings of an already rated video.
 **Following along**
 
 - **FR-017**: While a video is open, the current key point MUST be highlighted. It is the last entry of the key points, marked parts of what watching
-  adds included, whose time has passed. Before the first one there is none.
+  adds included, whose time has passed. Before the first one there is none. An entry may become current up to half a second early, because a
+  player can stop just before the time that was asked for.
 - **FR-018**: The highlight MUST use the colours that the Highlighter scheme has for "now", and MUST NOT rely on colour alone: the entry says "Now
   playing", or "Paused" while the video is paused. It MUST be right within a second, also after the owner has moved the video with the player's own
   controls.
 - **FR-019**: The page follows as long as at least a part of the current key point is in sight. When another one then becomes current, Winnow MUST
-  move the page so that the whole of it is in sight, or its beginning if it does not fit. It MUST NOT move the page at any other time. When the
-  first one becomes current out of sight, the page does not follow yet.
+  move the page so that the whole of it is in sight, or its beginning if it does not fit. When the first one becomes current out of sight, the page
+  does not follow yet. The video MUST NOT move the page in any other way. What the owner does may: opening and closing the player (FR-013, FR-014),
+  "Back to now" (FR-020), and a change of the layout, after which a page that follows shows the current key point.
 - **FR-020**: When the owner scrolls the current key point out of sight, the page MUST stop following, and "Back to now" MUST appear with the time of
   the current key point. Pressing it, or scrolling back, MUST make the page follow again. The page MUST NOT move by itself while it does not follow.
 - **FR-021**: "Back to now" MUST be in sight wherever the owner is in the gist. It MUST NOT cover the player, and MUST be there only while there is a
@@ -275,7 +281,8 @@ ratings of an already rated video.
   again". It MUST NOT claim to know whether a refused video is blocked by its maker or gone, because YouTube's answer does not tell reliably.
 - **FR-024**: Winnow MUST NOT wait longer than 10 seconds for the player before it says so. When the player is there but does not start, a hint MUST
   say that it needs a press in the player.
-- **FR-025**: Once YouTube has refused a video in Winnow, the times of its gist MUST lead to YouTube directly until the gist is left.
+- **FR-025**: Once YouTube has refused a video in Winnow, the times of its gist MUST lead to YouTube directly until the gist is left. When the message
+  is closed, the picture MUST come back with "Watch on YouTube" and without "Play video".
 - **FR-026**: A video that cannot be played MUST NOT change anything about its gist, its rating or its place in the library.
 
 **The watched mark**

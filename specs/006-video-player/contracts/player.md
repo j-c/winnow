@@ -19,7 +19,7 @@ JSON as text, to the origin `https://www.youtube-nocookie.com` and never to `*`.
 |---|---|
 | `{"event":"listening"}` | Every 250 ms until the first answer |
 | `{"event":"command","func":"addEventListener","args":["onStateChange"]}` | After the first answer. The same for `onError` and `onAutoplayBlocked` |
-| `… "func":"seekTo","args":[seconds,true]`, then `"playVideo"` | A time is pressed while the video is open |
+| `… "func":"seekTo","args":[seconds,true]`, then `"playVideo"` | A time is pressed while the video is open. Before the first answer: right after it |
 | `… "func":"loadVideoById","args":[{"videoId":…,"startSeconds":…}]` | Something is played in a player that was closed |
 | `… "func":"pauseVideo"` | YouTube is opened |
 | `… "func":"stopVideo"` | Closed, ended, or another gist |
@@ -47,6 +47,9 @@ Every message with `playerState` also names the video; the short ones with the t
 
 ## The stand-in for tests
 
-A page of the test project, given for every address under `/embed/`. It answers as above, runs in real time from the moment asked for, and can be told
-by the test to: refuse with a number, fail, block the start until it is pressed, never answer, jump, pause, change the speed, stand still while it
-says that it plays (as an advertisement might), and end. It records each time it is loaded and each command.
+A page of the test project, given for every address under `/embed/`, but only to a test that asks for it. In every other test, a request to the
+player's address is a fault, so that a player that loads unasked is noticed anywhere.
+
+It answers as above, runs in real time from the moment asked for, and sends nothing while it is paused. The test can tell it to: refuse with a number,
+fail, block the start until it is pressed, never answer, jump, pause, change the speed, stand still while it says that it plays (as an advertisement
+might), and end. It records each time it is loaded and each command.

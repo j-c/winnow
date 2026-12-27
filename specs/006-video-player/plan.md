@@ -79,11 +79,13 @@ player, its limits of 10 and 4 seconds, and sets the watched mark.
 
 **Following**: `following.ts` says which entry is current. `GistPage` asks `place.ts` whether it is in sight and lets it show the next one.
 
-**Place in the document**: `.video-column` always exists while a gist is open, in every layout, and is no longer made anew for each gist. `Player.vue`
-in it draws picture or player and the row. On a phone it is hidden until something is played, and the gist has its own picture as today.
+**Place in the document**: `.video-column` is there as long as the library is, in every layout, and is not made anew for each gist. `Player.vue` in it
+draws picture or player and the row. Without an open gist it is hidden. That matters on a phone, where the way from one gist to the next leads through
+the list: if the column went away there, every gist would get a new player, and Safari would ask for a press each time. On a phone it is also hidden
+until something is played, and the gist has its own picture as today.
 
-**Leaving**: another gist stops and hides the player. Settings, Rating and Check take the columns out of the document; before that, the player is
-removed.
+**Leaving**: another gist, and on a phone the list, stops and hides the player. Settings, Rating, Check and the sign-in take the columns out of the
+document; before that, the player is removed.
 
 ### One place for each rule
 
@@ -126,17 +128,18 @@ src/Winnow.Web/
 ├── Shell.cs                       # frame-src
 ├── Api/Contracts/Dtos.cs          # Ready
 └── Events/LiveEventsEndpoint.cs
-ui/src/player/                     # new: youtube.ts, playback.ts, player.ts, Player.vue
+ui/src/player/                     # new: youtube.ts, playback.ts, player.ts, Player.vue (takes the place of gist/VideoPlace.vue)
 ui/src/gist/
 ├── following.ts, BackToNow.vue    # new
 ├── TimeLink.vue                   # new: a time that plays
 ├── VideoLink.vue, opened.ts       # "Watch on YouTube": pauses, too
-├── VideoPicture.vue               # With the row; replaces VideoPlace.vue
+├── VideoPicture.vue               # With the row
 ├── Moments.vue, Transcript.vue    # Times; the current entry; colour of the marked line
 └── GistPage.vue                   # Following, the phone's picture
 ui/src/layout/                     # place.ts, layout.ts, Columns.vue
 ui/src/api/live.ts                 # Keeps the number of seconds
-tests/Winnow.E2E.Tests/Interface/  # The stand-in; a file for each story; new states in EveryStateTest
+tests/Winnow.E2E.Tests/Player/     # new: the stand-in; tests of each story
+tests/Winnow.E2E.Tests/Interface/  # New states in EveryStateTest; what today's tests expect of times and of the picture
 tests/                             # The rest in the projects that exist
 ```
 
@@ -155,8 +158,7 @@ speaks to a server other than Winnow's.
 | 6. US5, US6 | Messages, hint, "Try again", times after a refusal; watched mark | Their scenarios, SC-007 and SC-008 pass |
 | 7. Finish | Accessibility in every state, documents, notes in earlier specs, real devices | [Quickstart](./quickstart.md) passes as a whole |
 
-After steps 2 and 3 the real player is tried on real devices again, because a surprise there would change most.
-
+The real player is tried again after step 2 on a desktop, and after step 3 on a phone and an iPad, because a surprise there would change most.
 
 **Documents to change**: `README.md`; `docs/configuration.md`, `docs/deployment.md`, `deploy/examples/traefik/README.md`; `openapi.yaml` in 001; notes
 in 003 (FR-005a) and 004 (FR-007, FR-013, FR-020, User Story 2 scenario 9, research R8 and R14, `contracts/ui.md`); `docs/backlog.md`.

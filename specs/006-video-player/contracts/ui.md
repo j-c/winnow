@@ -8,7 +8,7 @@ Everything that is not named here stays, the buttons "Suggest again", "Reprocess
 | | Tablet and up | Phone, upright | Phone, on its side | Low and narrow, such as at 400% zoom |
 |---|---|---|---|---|
 | Nothing played yet | Picture and row at the top of its column | Picture and row in the gist, after the line with the verdict | The same | The same |
-| Open | Player and row in the same place | Docked under the bar; the picture in the gist is away | Right half; the text scrolls in the left | At the top of the gist, scrolls with it. Pressing a time first brings the player into sight |
+| Open | Player and row in the same place | Docked under the bar; the picture in the gist is away | Right half; the text scrolls in the left | At the top of the gist, scrolls with it. Pressing a time or "Play video" first brings the player into sight |
 
 - The exact limits are in [research R4](../research.md#r4-where-the-player-stands).
 - Shape 16:9, never less than 200 × 200 px. Docked, it is as wide as the window, or as wide as leaves a third of the height for the text.
@@ -22,6 +22,7 @@ Everything that is not named here stays, the buttons "Suggest again", "Reprocess
 | State | Left | Right |
 |---|---|---|
 | Closed | | "Play video", "Watch on YouTube" |
+| Closed after a refusal | | "Watch on YouTube" |
 | Open | The hint, if there is one | "Watch on YouTube", "Close player" (×, 44 × 44 px) |
 | Refused | | "Watch on YouTube", "Close player" |
 | Failed | | "Try again", "Watch on YouTube", "Close player" |
@@ -36,7 +37,7 @@ In the key points, in "What watching adds" and in the transcript. Links to that 
 
 | | Ordinary press, tap, Enter | Middle button, Ctrl, Cmd, Shift, Alt | The browser's own menu |
 |---|---|---|---|
-| Normal | Plays from there in Winnow | YouTube; marked as watched | YouTube; Winnow is not told |
+| Normal | Plays from there in Winnow | YouTube; marked as watched, and the player in Winnow pauses | YouTube; Winnow is not told |
 | After a refusal | YouTube; marked as watched | The same | The same |
 
 Name: "Play from 1:00", or "Open on YouTube at 1:00" after a refusal.
@@ -52,7 +53,10 @@ Name: "Play from 1:00", or "Open on YouTube at 1:00" after a refusal.
 ## Focus and screen readers
 
 - Pressing a time leaves the focus on it. "Play video" goes away when it is pressed, so the focus goes to the player.
-- "Close player", and the end of a video with the focus in the player, put it on "Play video", without scrolling.
+- "Close player", and the end of a video with the focus in the player, put it on "Play video", without scrolling. After a refusal, on "Watch on
+  YouTube".
+- When a message takes the place of a player that has the focus, the focus goes to the first button under the message. "Try again" goes away when it is
+  pressed, so the focus goes to the player. A focus anywhere else stays where it is.
 - The player's frame is named "Video player". Tab leads into it and out of it.
 - The current entry has `aria-current`. That it changed is not announced.
 - The hint is a polite message. "Refused" and "failed" are announced at once.

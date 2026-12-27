@@ -31,13 +31,15 @@ Every acceptance scenario has a test named after its story and number. YouTube's
 | The transcript, list and gist stand at the same pixel before and after starting, in the layouts with columns | FR-011 |
 | The player is at least 200 × 200 px and nothing lies on it, in each layout, at 320 × 180 too | FR-015 |
 | Beside at 308 px of height: player and row are whole | FR-014 |
-| Above at 320 × 180: pressing a time far down brings the player into sight before it is told to play | FR-014 |
+| Above at 320 × 180: a time far down, and "Play video", bring the player into sight before it is told to play | FR-014 |
 | Following: five changes in sight, then scrolled away with not a pixel moved, "Back to now", and following again | FR-019, FR-020 |
 | Turning a phone does not count as scrolling away | FR-020, US4 |
 | One single long scroll directly after the player was docked does | FR-020 |
 | Another gist chosen before the player has answered: nothing plays | Edge case |
 | A second gist plays in the same player, and an old message of the first one changes nothing | FR-007 |
 | "Back" of the browser after playing in three gists leads through the gists only | FR-007 |
+| On a phone, from gist to list to gist: the same player, loaded once | FR-007, R3 |
+| Paused for longer than 10 seconds: still paused, no message | US2, FR-024 |
 | 3 seconds or less: no mark. More: one request. Loading, pause, jump, and a video that stands still do not count | FR-027, SC-008 |
 | Double speed: 4 seconds of video in 2 seconds are 2 | FR-027 |
 | No number of seconds yet: the mark is set when it arrives | R10 |
@@ -54,7 +56,7 @@ On a desktop, an iPad or iPhone with Safari, and an Android phone if there is on
 |---|---|---|
 | 1 | Open a gist, press the time of a key point | It plays from there within 5 seconds. In Safari a hint, and one press in the player |
 | 2 | Press another time, also while it is paused | Within a second it plays from there, or within 3 when YouTube has to load that part |
-| 3 | Close, choose a second gist, press a time | It plays, in Safari too without another press in the player |
+| 3 | Close, choose a second gist (on a phone through the list), press a time | It plays, in Safari too without another press in the player |
 | 4 | Let it run over three key points; scroll away; "Back to now" | The highlight is right, the page follows, stops, and follows again |
 | 5 | Phone: scroll while it plays, turn it, turn it back | The player stays in sight, and the video goes on |
 | 6 | Phone: full screen with the player's own button, and back | The gist is where it was |
@@ -64,3 +66,4 @@ On a desktop, an iPad or iPhone with Safari, and an Android phone if there is on
 | 10 | Through the real proxy, signed in | As in 1 |
 | 11 | If an advertisement comes | Nothing says "Now playing" while it runs; write down what happened |
 | 12 | Look whether YouTube's rules are newer than those of [research R12](./research.md#r12-youtubes-rules) | Nothing contradicts [contracts/ui.md](./contracts/ui.md) |
+| 13 | Phone: go to another app or lock it while a video plays, and come back after the next key point | The highlight is right at once. Whether the sound went on is up to the browser |
