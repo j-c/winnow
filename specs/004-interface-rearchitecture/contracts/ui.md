@@ -57,12 +57,21 @@ that opens, and "Reprocess" stands beside "Delete".*
 1. Title; channel with its link, length; on a phone the picture with "Watch on YouTube"
 2. TL;DR
 3. Suggestion: **Watch**, **Skim** or **Skip**; "Close call"; a chevron; "Best for …"; and when it is open, the reason and the rating
-4. Key points: time, text, quote, "worth jumping to", way into the transcript
-5. What watching adds: the same shape; "filler" as a word and in muted text; "Watching adds nothing beyond this gist."; left out if never made
-6. Notes on missing parts, automatic captions and another language
-7. What this suggestion was based on (closed), with "Suggest again" beside it; then model, provider and language of the gist
-8. Transcript, on a phone
-9. Delete
+4. Key points: time, text, quote, "worth jumping to", way into the transcript. Between them, in the order of the video, the parts of what watching
+   adds that the suggestion marks
+5. Notes on missing parts, automatic captions and another language
+6. Transcript, on a phone
+7. **About this gist** (closed), then "Suggest again"
+8. Delete
+
+**About this gist** has everything about how the gist was made, and nothing that one has to read to use it (until v0.5.0 its parts stood open, or
+folded one by one):
+
+- **Added**: when the link was submitted. **Processed**: when this gist was made, which reprocessing changes. Both in the time of the reader's device.
+- **Gist by**: model, provider and language. **Suggestion by**: model and provider; left out without a suggestion.
+- **What this suggestion was based on**, with the ratings that were considered.
+- **What watching adds**: all of it, in the shape of the key points; "filler" as a word and in muted text; "Watching adds nothing beyond this gist.";
+  left out if never made.
 
 **The suggestion is short at first:** one verdict, the owner's or else Winnow's, and "Best for …". A pill has no word before it; only screen
 readers are told whose it is. "Close call" belongs to Winnow's verdict and goes with it. A chevron ("Why, or change the verdict", or "Choose a

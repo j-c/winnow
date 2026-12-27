@@ -104,10 +104,10 @@ public abstract class EveryStateTest : InterfaceTest
         await look(page, "a gist");
         await OpenSuggestionAsync(page);
         await look(page, "a gist with the reason of its suggestion and the choice of a verdict");
-        await Button(Gist(page), "What this suggestion was based on").ClickAsync();
+        await OpenAboutAsync(page);
         if (await page.Locator(".gist-column .fold-button").CountAsync() > 1)
         {
-            await page.Locator(".gist-column .fold-button").Last.ClickAsync(); // on a phone the transcript is closed
+            await page.Locator(".gist-column .fold-button").First.ClickAsync(); // on a phone the transcript is closed
         }
 
         await Expect(page.Locator(".transcript li").First).ToBeVisibleAsync();

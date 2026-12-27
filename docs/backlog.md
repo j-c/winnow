@@ -65,7 +65,8 @@ transcript in paragraphs, previous and next gist, resume positions, search, sett
 
 From spec 003, for the player:
 
-- **What watching adds** has its place in the gist column since 004. The phone's watch view needs one too.
+- **What watching adds** is in the closed panel "About this gist" since v0.5.0; only the marked parts stand among the key points. The phone's watch
+  view has to show those too.
 - A Skim can now mark parts of what watching adds as well as key points, so "play the marked points" and the marker strip have to include both.
 - **Watched**: a player in Winnow sets the mark only after more than 3 seconds of playback, with the number of seconds as a setting (003 FR-005a).
   Opening the video on YouTube sets it at once, as today.

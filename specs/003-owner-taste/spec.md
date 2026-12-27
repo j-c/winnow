@@ -272,6 +272,8 @@ now have one.
 - **FR-012**: The gist MUST show what watching adds after the key points, with substance and filler told apart and each part linked to its
   place in the source. When it is empty, the gist MUST say that watching adds nothing beyond it. A gist made before this feature has none
   until one is written for it (FR-017, FR-030), and MUST NOT show an empty one meanwhile.
+  *After v0.5.0 the list is in the closed panel "About this gist" near the end. The parts that a Skim marks also stand among the key points
+  ([004 contracts/ui.md](../004-interface-rearchitecture/contracts/ui.md)).*
 
 **Making the verdict**
 

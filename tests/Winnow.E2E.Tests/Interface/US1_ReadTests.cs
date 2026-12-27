@@ -47,14 +47,17 @@ public sealed class US1_ReadTests : InterfaceTest
             await Gist(page).GetByRole(AriaRole.Heading, new() { Name = "Key points" }).EvaluateAsync<string>(Look),
             await Gist(page).GetByRole(AriaRole.Heading, new() { Name = "TL;DR" }).EvaluateAsync<string>(Look));
         await OpenSuggestionAsync(page);
+        await OpenAboutAsync(page);
 
         List<string> parts =
         [
             "How the machine works", "The workshop · 1:02:05", "You:", "Watch", "Best for: Seed readers.",
-            "Winnow suggests Skim: Two parts are worth it.", "Your verdict", "Why? (if you like)", "TL;DR of How the machine works.", "Key points", "First point", "seeded sentence number 0", "Second point", "worth jumping to", "Third point",
-            "What watching adds", "The demonstration of the machine", "A word from the sponsor", "filler",
+            "Winnow suggests Skim: Two parts are worth it.", "Your verdict", "Why? (if you like)", "TL;DR of How the machine works.", "Key points", "First point", "seeded sentence number 0",
+            "The demonstration of the machine", "worth jumping to", "Second point", "worth jumping to", "Third point",
             "This gist does not cover the whole video. Missing: 8:20–10:00.", "generated automatically by YouTube", "captions are in German",
-            "What this suggestion was based on", "Gist by seed-model (seed) in English.", .. screen == Screens.Phone ? ["Transcript (German, auto-generated)"] : Array.Empty<string>(), "Delete",
+            .. screen == Screens.Phone ? ["Transcript (German, auto-generated)"] : Array.Empty<string>(),
+            "About this gist", "Added", "Processed", "Gist by", "seed-model (seed), in English", "Suggestion by", "seed-model (seed)", "What this suggestion was based on",
+            "What watching adds", "The demonstration of the machine", "worth jumping to", "A word from the sponsor", "filler", "Suggest again", "Reprocess", "Delete",
         ];
         var text = Regex.Replace(await Gist(page).InnerTextAsync(), @"\s+", " ");
         var at = 0;
@@ -88,12 +91,58 @@ public sealed class US1_ReadTests : InterfaceTest
 
     [Theory]
     [EveryEngine]
+    public async Task How_a_gist_was_made_is_in_one_closed_panel_with_the_dates_in_the_reader_s_time(string engine)
+    {
+        StartApp();
+        var id = await App.SeedGistAsync(Video, additions: TwoAdditions, verdict: "skip", cancellationToken: Ct);
+        var added = App.Time.GetUtcNow();
+        App.Time.Advance(TimeSpan.FromDays(3));
+        App.Llm.Returns(new GistOutput("A new summary.", [new("one", 0, null), new("two", 200, null), new("three", 400, null)], "Readers.", []));
+        await Api.ReprocessAsync(id, Ct);
+        await App.WaitForItemAsync(id, i => i.ReprocessState == Core.Items.ReprocessState.None, Ct);
+        var page = await OpenGistAsync(engine, id);
+        await Expect(Gist(page)).ToContainTextAsync("A new summary.");
+
+        foreach (var closed in new[] { "Added", "Processed", "fake-model", "What this suggestion was based on", "atching adds" })
+        {
+            await Expect(Gist(page)).Not.ToContainTextAsync(closed);
+        }
+
+        await OpenAboutAsync(page);
+
+        await Expect(About(page).GetByRole(AriaRole.Definition)).ToHaveTextAsync(
+            [Shown(added), Shown(App.Time.GetUtcNow()), "fake-model (fake), in English", "fake-model (fake)"]);
+        await AssertNoSidewaysScrollingAsync(page);
+
+        static string Shown(DateTimeOffset time) => time.ToLocalTime().ToString("d MMMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task Of_what_watching_adds_only_what_is_worth_jumping_to_stands_among_the_key_points_in_the_order_of_the_video(string engine)
+    {
+        StartApp();
+        var marked = await App.SeedGistAsync("aaaaaaaaaaa", additions: TwoAdditions, verdict: "skim", marks: ["A1", "K3"], cancellationToken: Ct);
+        var unmarked = await App.SeedGistAsync("bbbbbbbbbbb", additions: TwoAdditions, verdict: "skip", cancellationToken: Ct);
+
+        var points = KeyPoints(await OpenGistAsync(engine, marked));
+        await Expect(points).ToContainTextAsync(["First point", "The demonstration of the machine", "Second point", "Third point"]);
+        await Expect(points.Filter(new() { HasText = "worth jumping to" })).ToContainTextAsync(["The demonstration of the machine", "Third point"]);
+
+        await Expect(KeyPoints(await OpenGistAsync(engine, unmarked))).ToContainTextAsync(["First point", "Second point", "Third point"]);
+    }
+
+    private static ILocator KeyPoints(IPage page) => Gist(page).GetByRole(AriaRole.Region, new() { Name = "Key points" }).GetByRole(AriaRole.Listitem);
+
+    [Theory]
+    [EveryEngine]
     public async Task US1_S4_What_watching_adds_looks_like_the_key_points_and_filler_is_named(string engine)
     {
         StartApp();
         var id = await App.SeedGistAsync(Video, additions: TwoAdditions, verdict: "skim", marks: ["A1"], cancellationToken: Ct);
         var page = await OpenGistAsync(engine, id);
-        var adds = Gist(page).GetByRole(AriaRole.Region, new() { Name = "What watching adds" }).GetByRole(AriaRole.Listitem);
+        await OpenAboutAsync(page);
+        var adds = About(page).GetByRole(AriaRole.Region, new() { Name = "What watching adds" }).GetByRole(AriaRole.Listitem);
 
         await Expect(adds).ToHaveCountAsync(2);
         await Expect(adds.Nth(0)).ToContainTextAsync("worth jumping to");
@@ -102,7 +151,7 @@ public sealed class US1_ReadTests : InterfaceTest
         await Expect(adds.Nth(0).GetByRole(AriaRole.Link, new() { Name = "Open the video at 1:40" })).ToHaveAttributeAsync("href", $"https://www.youtube.com/watch?v={Video}&t=100s");
 
         // The time stands where a key point has it, and filler steps back in colour as well as in words.
-        var point = Gist(page).GetByRole(AriaRole.Region, new() { Name = "Key points" }).GetByRole(AriaRole.Listitem).First;
+        var point = KeyPoints(page).First;
         Assert.Equal((await point.GetByRole(AriaRole.Link).First.BoundingBoxAsync())!.X, (await adds.Nth(0).GetByRole(AriaRole.Link).First.BoundingBoxAsync())!.X);
         Assert.NotEqual(await ColourAsync(adds.Nth(0)), await ColourAsync(adds.Nth(1)));
         Assert.Equal(await ColourAsync(point), await ColourAsync(adds.Nth(0)));
@@ -118,10 +167,13 @@ public sealed class US1_ReadTests : InterfaceTest
         var none = await App.SeedGistAsync("aaaaaaaaaaa", additions: [], cancellationToken: Ct);
         var never = await App.SeedGistAsync("bbbbbbbbbbb", additions: null, cancellationToken: Ct);
 
-        await Expect(Gist(await OpenGistAsync(engine, none))).ToContainTextAsync("Watching adds nothing beyond this gist.");
-        var old = Gist(await OpenGistAsync(engine, never));
-        await Expect(old).ToContainTextAsync("Third point");
-        await Expect(old).Not.ToContainTextAsync("atching adds");
+        var page = await OpenGistAsync(engine, none);
+        await OpenAboutAsync(page);
+        await Expect(About(page)).ToContainTextAsync("Watching adds nothing beyond this gist.");
+        page = await OpenGistAsync(engine, never);
+        await OpenAboutAsync(page);
+        await Expect(About(page)).ToContainTextAsync("Gist by");
+        await Expect(About(page).GetByRole(AriaRole.Heading, new() { Name = "What watching adds" })).ToHaveCountAsync(0);
     }
 
     [Theory]
@@ -181,12 +233,12 @@ public sealed class US1_ReadTests : InterfaceTest
         var page = await OpenGistAsync(engine, id);
 
         await Expect(Gist(page)).Not.ToContainTextAsync("Your ratings that were considered");
-        await Button(Gist(page), "What this suggestion was based on").ClickAsync();
+        await OpenAboutAsync(page);
 
         await Expect(Gist(page)).ToContainTextAsync("The gist, what watching adds, and the description of what is worth your time.");
         await Expect(Gist(page)).ToContainTextAsync("Your ratings that were considered:");
         await Expect(Gist(page).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Deleted since" })).ToHaveTextAsync(new Regex(@"^\s*Skip: Deleted since \(deleted\)\s*$"));
-        await Expect(Gist(page)).ToContainTextAsync("Suggested by fake-model (fake).");
+        await Expect(About(page).GetByRole(AriaRole.Definition).Last).ToHaveTextAsync("fake-model (fake)");
         await Gist(page).GetByRole(AriaRole.Link, new() { Name = "Still there" }).ClickAsync();
         await Expect(Gist(page).GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Still there");
     }
@@ -200,9 +252,9 @@ public sealed class US1_ReadTests : InterfaceTest
         var id = await App.SeedGistAsync(Video, additions: [], fromBeforeTaste: fromBeforeTaste, cancellationToken: Ct);
         var page = await OpenGistAsync(engine, id);
 
-        await Button(Gist(page), "What this suggestion was based on").ClickAsync();
+        await OpenAboutAsync(page);
 
-        await Expect(Gist(page)).ToContainTextAsync(sentence);
+        await Expect(About(page)).ToContainTextAsync(sentence);
     }
 
     [Theory]

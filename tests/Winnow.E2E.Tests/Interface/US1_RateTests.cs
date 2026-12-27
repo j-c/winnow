@@ -334,6 +334,10 @@ public sealed class US1_RateTests : InterfaceTest
         {
             await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Transcript") }).ClickAsync();
         }
+        else if (place == "The demonstration")
+        {
+            await OpenAboutAsync(page); // what watching adds is in there
+        }
 
         await act(page.GetByRole(AriaRole.Listitem).Filter(new() { HasTextRegex = new Regex(Regex.Escape(place) + @"(?!\d)") }).GetByRole(AriaRole.Link).First);
     }

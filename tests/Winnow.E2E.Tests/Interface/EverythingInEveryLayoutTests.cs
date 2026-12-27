@@ -144,8 +144,10 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
 
         // What a gist from an older version says, and one without additions
         await OpenAsync("From an older version");
-        await Expect(Gist(_page)).Not.ToContainTextAsync("What watching adds");
+        await OpenAboutAsync(_page);
+        await Expect(About(_page).GetByRole(AriaRole.Heading, new() { Name = "What watching adds" })).ToHaveCountAsync(0);
         await OpenAsync("Nearly a watch");
+        await OpenAboutAsync(_page);
         await Expect(Gist(_page)).ToContainTextAsync("Watching adds nothing beyond this gist.");
         await Expect(Gist(_page)).ToContainTextAsync("Close call");
 
@@ -154,14 +156,16 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         var gist = Gist(_page);
         await Expect(Link(gist, "The Bench")).ToHaveAttributeAsync("href", "https://www.youtube.com/@seed");
         await OpenSuggestionAsync(_page);
-        foreach (var text in new[] { "1:02:05", "TL;DR of How a clock keeps time.", "Best for: Seed readers.", "Two parts show what words cannot.", "Gist by seed-model (seed) in English.", "Missing: 8:20–10:00.", "German" })
+        await OpenAboutAsync(_page);
+        foreach (var text in new[] { "1:02:05", "TL;DR of How a clock keeps time.", "Best for: Seed readers.", "Two parts show what words cannot.", "Added", "Processed", "seed-model (seed), in English", "Missing: 8:20–10:00.", "German" })
         {
             await Expect(gist).ToContainTextAsync(text);
         }
 
         await Expect(Moment("Second point")).ToContainTextAsync("worth jumping to");
         await Expect(Moment("First point")).ToContainTextAsync("seeded sentence number 0");
-        await Expect(Moment("The escapement")).ToContainTextAsync("worth jumping to");
+        await Expect(Moment("The escapement")).ToHaveCountAsync(2); // among the key points, and in the whole list
+        await Expect(Moment("The escapement").First).ToContainTextAsync("worth jumping to");
         await Expect(Moment("sponsor")).ToContainTextAsync("filler");
         await Expect(_page.GetByRole(AriaRole.Link, new() { Name = "Watch on YouTube" })).ToHaveAttributeAsync("href", "https://www.youtube.com/watch?v=fullfullful");
 
@@ -195,7 +199,7 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await Expect(gist).ToContainTextAsync("You: Skip");
 
         // The suggestion: what it was based on, again, and another try after a failure
-        await Button(gist, "What this suggestion was based on").ClickAsync();
+        await OpenAboutAsync(_page);
         await Expect(gist).ToContainTextAsync("There were no ratings of yours yet.");
         App.Llm.ReturnsVerdict("watch", "The new reason.").FailsVerdict(LlmErrorKind.InvalidOutput).ReturnsVerdict("watch", "The last reason.");
         await Button(gist, "Suggest again").ClickAsync();

@@ -160,7 +160,8 @@ public sealed record Gist(
     IReadOnlyList<UncoveredRange> UncoveredRanges,
     Captions Captions,
     string Provider,
-    string Model);
+    string Model,
+    DateTimeOffset CreatedAt);
 
 public sealed record TranscriptSegment(double StartSeconds, double DurationSeconds, string Text);
 

@@ -72,7 +72,7 @@ public sealed class US3_ReprocessTests : TagsTest
     {
         var page = await OpenGistAsync(engine, screen, await SeedAsync([]));
         await OpenSuggestionAsync(page);
-        await Button(Gist(page), "What this suggestion was based on").ClickAsync();
+        await OpenAboutAsync(page);
         await CollectMessagesAsync(page);
         ScriptNew();
 
@@ -101,7 +101,7 @@ public sealed class US3_ReprocessTests : TagsTest
         await Expect(Line(page)).ToContainTextAsync("Suggestion: Watch");
         await Expect(Suggestion(page)).ToContainTextAsync("Best for: People with an oven.");
         await Expect(Suggestion(page)).ToContainTextAsync("The new reason.");
-        await Expect(Gist(page).Locator(".basis .fold-content")).ToBeVisibleAsync();
+        await Expect(About(page).Locator(".fold-content")).ToBeVisibleAsync();
         await Expect(End(page)).ToHaveTextAsync(new Regex(@"^\s*Reprocess\s*Delete\s*$"));
         await Expect(Button(End(page), "Reprocess")).ToHaveAttributeAsync("aria-disabled", "false");
         await Expect(Button(End(page), "Reprocess")).ToBeFocusedAsync();
@@ -218,9 +218,12 @@ public sealed class US3_ReprocessTests : TagsTest
     [EveryEngine(Screens.Wide)]
     public async Task What_is_being_read_stays_in_its_place_when_a_longer_gist_comes(string engine, string screen)
     {
+        // What is worth jumping to stands below the key point that is read, and makes the page long enough.
+        string[] marks = [.. Enumerable.Range(1, 12).Select(i => $"A{i}")];
         StartApp();
         var id = await App.SeedGistAsync(
-            Video, "Rye at home", additions: [.. Enumerable.Range(1, 12).Select(i => new Addition(i * 40, $"Something to see, number {i}", AdditionKind.Substance))], captionLines: 300, cancellationToken: Ct);
+            Video, "Rye at home", additions: [.. Enumerable.Range(1, 12).Select(i => new Addition(400 + (i * 15), $"Something to see, number {i}", AdditionKind.Substance))],
+            verdict: "skim", marks: marks, captionLines: 300, cancellationToken: Ct);
         var page = await OpenGistAsync(engine, screen, id);
         await page.SetViewportSizeAsync(page.ViewportSize!.Width, 600);
         var point = Gist(page).Locator(".moments").First.Locator(".moment").Nth(2);
@@ -229,7 +232,8 @@ public sealed class US3_ReprocessTests : TagsTest
             string.Join(' ', Enumerable.Repeat("How rye dough behaves when it is left alone for a night.", 12)),
             [new("Point one", 0, null), new(string.Join(' ', Enumerable.Repeat("Point two is longer now.", 30)), 200, null), new("Point three", 400, null)],
             "People with an oven.",
-            [.. Enumerable.Range(1, 12).Select(i => new AdditionOutput(i * 40, $"Another thing to see, number {i}", "substance"))]));
+            [.. Enumerable.Range(1, 12).Select(i => new AdditionOutput(400 + (i * 15), $"Another thing to see, number {i}", "substance"))]))
+            .ReturnsVerdict("skim", "Another reason.", false, marks);
 
         await Api.ReprocessAsync(id, Ct);
 

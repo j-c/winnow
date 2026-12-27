@@ -5,7 +5,10 @@ import { clock } from '../text/format'
 import VideoLink from './VideoLink.vue'
 
 /** Moments of the video with what is said there: the key points, and in the same shape what watching adds (FR-018). */
-defineProps<{ title: string; entries: (KeyPoint | Addition)[]; itemId: string; nothing?: string }>()
+withDefaults(
+    defineProps<{ title: string; level?: 2 | 3; entries: (KeyPoint | Addition)[]; itemId: string; nothing?: string }>(),
+    { level: 2, nothing: undefined },
+)
 const emit = defineEmits<{ transcript: [seconds: number] }>()
 const heading = useId()
 
@@ -15,7 +18,7 @@ const isFiller = (entry: KeyPoint | Addition) => !isKeyPoint(entry) && entry.kin
 
 <template>
     <section class="moments" :aria-labelledby="heading">
-        <h2 :id="heading">{{ title }}</h2>
+        <component :is="`h${level}`" :id="heading">{{ title }}</component>
         <p v-if="entries.length === 0">{{ nothing }}</p>
         <ol v-else>
             <li v-for="(entry, n) in entries" :key="n" class="moment" :class="{ filler: isFiller(entry) }">
