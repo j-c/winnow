@@ -451,10 +451,15 @@ components:
         csrfToken: { type: [string, 'null'], description: The value for the `RequestVerificationToken` header. Null without a session }
     Ready:
       type: object
-      required: [heartbeatSeconds, interfaceVersion]
+      required: [heartbeatSeconds, interfaceVersion, watchedAfterSeconds]
       properties:
         heartbeatSeconds: { type: integer, minimum: 1 }
         interfaceVersion: { type: string, description: Changes when the web interface was updated. Only to be compared; other clients can ignore it }
+        watchedAfterSeconds:
+          type: integer
+          minimum: 0
+          maximum: 3600
+          description: The web interface marks a video as watched when it has played for more than this many seconds
     DeletedItem:
       type: object
       required: [id]

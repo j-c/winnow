@@ -43,7 +43,18 @@ Every message with `playerState` also names the video; the short ones with the t
 
 **Seen after another video in the same player**: state −1 with 0.00, state 3 with 0.00, state −1 and 3 with the moment asked for, state 1.
 
+**On the way there** state 2 with 0.00 can come as well, and the messages with these states already name the new video. So in `starting` a pause means
+nothing.
+
 **Seen after `stopVideo`**: state −1 with 0.00, then state 5.
+
+**Seen for a video that is not there** (2026-12-28): `initialDelivery` that names it, `onReady`, then `onError` with 150 after 1.6 seconds. The same
+player afterwards plays another video.
+
+**Seen after a jump that was sent right after the first answer** (2026-12-28): state −1 with the moment of the jump and not the one in the address.
+
+**The first answer** comes 0.8 to 1.4 seconds before the frame tells that it has loaded, so the greeting begins at once. Until the player is there, the
+greeting meets an empty frame, and WebKit writes that into its console as an error. It is none.
 
 ## The stand-in for tests
 

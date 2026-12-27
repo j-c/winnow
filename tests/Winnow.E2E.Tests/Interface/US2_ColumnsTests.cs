@@ -209,19 +209,19 @@ public sealed class US2_ColumnsTests : InterfaceTest
         });
         var page = await context.NewPageAsync();
         await page.GotoAsync($"/items/{id}", new() { WaitUntil = WaitUntilState.DOMContentLoaded });
-        var place = page.Locator(".video-place");
-        var link = place.GetByRole(AriaRole.Link, new() { Name = "Watch on YouTube" });
+        var place = page.Locator(".video-column .video-screen:visible");
+        var link = page.Locator(".video-column").GetByRole(AriaRole.Link, new() { Name = "Watch on YouTube" });
         await Expect(link).ToBeVisibleAsync();
         var (placeBefore, linkBefore) = ((await place.BoundingBoxAsync())!, (await link.BoundingBoxAsync())!);
         Assert.Equal(16.0 / 9, placeBefore.Width / placeBefore.Height, 0.02);
 
         picture.SetResult();
-        await UntilAsync(() => link.Locator("img").EvaluateAsync<bool>("i => i.complete && i.naturalWidth === 120"), "the picture was there");
+        await UntilAsync(() => place.Locator("img").EvaluateAsync<bool>("i => i.complete && i.naturalWidth === 120"), "the picture was there");
 
         var (placeAfter, linkAfter) = ((await place.BoundingBoxAsync())!, (await link.BoundingBoxAsync())!);
         Assert.Equal((placeBefore.Y, placeBefore.Width, placeBefore.Height), (placeAfter.Y, placeAfter.Width, placeAfter.Height));
         Assert.Equal((linkBefore.Y, linkBefore.Width, linkBefore.Height), (linkAfter.Y, linkAfter.Width, linkAfter.Height));
-        Assert.InRange(linkAfter.Width, 200, 480); // no larger than it stays sharp
+        Assert.True(placeAfter.Width >= 200 && placeAfter.Height >= 200, "The player that takes this place is too small for YouTube (006 FR-015).");
     }
 
     [Theory]
@@ -235,7 +235,7 @@ public sealed class US2_ColumnsTests : InterfaceTest
         var page = await OpenAsync(engine, screen, $"/items/{id}");
         await Expect(Gist(page)).ToContainTextAsync("Key points");
 
-        var missing = new Regex(@"\b(play|pause|search|archive|export|copy|share|next|previous|resume|soon)\b", RegexOptions.IgnoreCase);
+        var missing = new Regex(@"\b(pause|search|archive|export|copy|share|next|previous|resume|soon)\b", RegexOptions.IgnoreCase);
         foreach (var role in new[] { AriaRole.Button, AriaRole.Link, AriaRole.Searchbox, AriaRole.Tab, AriaRole.Menuitem })
         {
             await Expect(page.GetByRole(role, new() { NameRegex = missing })).ToHaveCountAsync(0);

@@ -161,7 +161,11 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         // The open gist and the line that was asked for have a bar beside them, also where a system has colours of its own.
         await Expect(await CurrentLineAsync(page)).ToBeVisibleAsync();
         Assert.Equal("4px 0px", await page.EvaluateAsync<string>("[...document.querySelectorAll('.list-column .row')].map(r => getComputedStyle(r).borderLeftWidth).join(' ')"));
-        Assert.NotEqual("none", await page.Locator(".transcript li[aria-current]").EvaluateAsync<string>("e => getComputedStyle(e).boxShadow"));
+        Assert.Equal("4px solid", await page.Locator(".transcript li[aria-current]").EvaluateAsync<string>("e => { const bar = getComputedStyle(e, '::before'); return `${bar.borderLeftWidth} ${bar.borderLeftStyle}` }"));
+
+        // In the colour of the text: yellow means "now", and this line may be another one than the one that is playing (006 research R8).
+        Assert.True(await page.Locator(".transcript li[aria-current]").EvaluateAsync<bool>(
+            "e => getComputedStyle(e, '::before').borderLeftColor === getComputedStyle(e).color && getComputedStyle(e).backgroundColor === getComputedStyle(e.previousElementSibling).backgroundColor"));
         if (engine == Browsers.Chromium)
         {
             await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });

@@ -145,7 +145,7 @@ public sealed class FrameTests : InterfaceTest
         await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/items/"));
 
         var isPhone = layout == "phone";
-        await Expect(page.Locator(".video-column, .transcript-column")).ToHaveCountAsync(isPhone ? 0 : 2);
+        await Expect(page.Locator(":is(.video-column, .transcript-column):visible")).ToHaveCountAsync(isPhone ? 0 : 2);
         var list = await page.Locator(".list-column").BoundingBoxAsync();
         var gist = (await page.Locator(".gist-column").BoundingBoxAsync())!;
         var video = isPhone ? null : await page.Locator(".video-column").BoundingBoxAsync();

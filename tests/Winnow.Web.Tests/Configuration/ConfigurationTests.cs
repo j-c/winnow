@@ -85,6 +85,9 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("Llm:Tasks:gist:MaxOutputTokens", "0", "Llm:Tasks:gist:MaxOutputTokens")]
     [InlineData("Winnow:RatingLimit", "0", "Winnow:RatingLimit")]
     [InlineData("Winnow:RatingLimit", "101", "Winnow:RatingLimit")]
+    [InlineData("Winnow:WatchedAfterSeconds", "-1", "Winnow:WatchedAfterSeconds must be from 0 to 3600.")]
+    [InlineData("Winnow:WatchedAfterSeconds", "3601", "Winnow:WatchedAfterSeconds must be from 0 to 3600.")]
+    [InlineData("Winnow:WatchedAfterSeconds", "soon", "Winnow:WatchedAfterSeconds")]
     public void An_invalid_setting_fails_startup_and_names_the_key(string key, string value, string expectedInMessage)
     {
         using var app = new WinnowAppFactory().WithSetting(key, value);
@@ -92,6 +95,17 @@ public sealed class ConfigurationTests : IDisposable
         var ex = Assert.ThrowsAny<Exception>(() => app.CreateClient());
 
         Assert.Contains(expectedInMessage, Flatten(ex));
+    }
+
+    [Theory]
+    [InlineData(null, 3)]
+    [InlineData("0", 0)]
+    [InlineData("3600", 3600)]
+    public void A_video_counts_as_watched_after_as_many_seconds_as_the_deployer_wants(string? value, int expected)
+    {
+        using var app = value is null ? new WinnowAppFactory() : new WinnowAppFactory().WithSetting("Winnow:WatchedAfterSeconds", value);
+
+        Assert.Equal(expected, app.Services.GetRequiredService<IOptions<WinnowOptions>>().Value.WatchedAfterSeconds);
     }
 
     [Fact]

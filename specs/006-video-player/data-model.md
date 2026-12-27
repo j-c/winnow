@@ -41,7 +41,7 @@ There is at most one.
 | `starting`, `playing`, `paused` | `failed` | Another error |
 | `starting` | `failed` | Not one message for 10 seconds after the press |
 | `failed` | `starting` | "Try again", or a time is pressed. With a new frame |
-| `playing`, `paused` | `closed` | State 0 (ended) |
+| `starting`, `playing`, `paused` | `closed` | State 0 (ended) |
 | any | `closed` | "Close player", another gist, the list on a phone, another page |
 
 While the open gist is `refusedItemId`, its times lead to YouTube, also after the message was closed (FR-025).

@@ -30,6 +30,9 @@ public sealed class WinnowOptions
     /// <summary>The most ratings a verdict is given (003 FR-019).</summary>
     public int RatingLimit { get; set; } = SuggestionSettings.DefaultRatingLimit;
 
+    /// <summary>A video that has played in Winnow for more than this is marked as watched (006 FR-027).</summary>
+    public int WatchedAfterSeconds { get; set; } = 3;
+
     /// <summary>How long a worker owns an item before another may take it over.</summary>
     public int LeaseMinutes { get; set; } = 15;
 }
@@ -72,6 +75,11 @@ internal sealed class WinnowOptionsValidator : IValidateOptions<WinnowOptions>
         if (options.RatingLimit is < 1 or > 100)
         {
             errors.Add("Winnow:RatingLimit must be between 1 and 100.");
+        }
+
+        if (options.WatchedAfterSeconds is < 0 or > 3600)
+        {
+            errors.Add("Winnow:WatchedAfterSeconds must be from 0 to 3600.");
         }
 
         if (options.LeaseMinutes < 1)

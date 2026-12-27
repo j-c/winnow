@@ -39,7 +39,7 @@ public sealed class LiveEvents(
         // Subscribed before the client is told to read what it shows, so that no change falls between the two.
         using var subscription = events.Subscribe();
         using var heartbeat = new PeriodicTimer(TimeSpan.FromSeconds(heartbeatSeconds), time);
-        yield return new SseItem<object>(new Ready(heartbeatSeconds, version.Value), "ready");
+        yield return new SseItem<object>(new Ready(heartbeatSeconds, version.Value, options.Value.WatchedAfterSeconds), "ready");
 
         // Not disposed: the subscription completes the channel, and the channel's enumerator refuses to be disposed while it waits.
         var changes = subscription.ReadAllAsync(cancellationToken).GetAsyncEnumerator(cancellationToken);

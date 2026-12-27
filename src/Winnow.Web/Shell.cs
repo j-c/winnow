@@ -13,11 +13,11 @@ public static class Shell
     private const string HashedFiles = "/assets";
 
     /// <summary>
-    /// Scripts, styles and connections only from Winnow itself, and pictures also from YouTube (research R14). There is no rule for form
-    /// targets: it would stop the sign-out at a provider.
+    /// Scripts, styles and connections only from Winnow itself, and pictures also from YouTube (research R14). YouTube's player may stand in
+    /// a frame, from which it cannot reach the page (006 FR-032). There is no rule for form targets: it would stop the sign-out at a provider.
     /// </summary>
     private const string Policy =
-        "default-src 'self'; img-src 'self' https://*.ytimg.com; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
+        "default-src 'self'; img-src 'self' https://*.ytimg.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 
     /// <summary>The addresses of contracts/ui.md. Others get the page as well, which says that there is no such page.</summary>
     private static readonly string[] Pages = ["/", "/items/{id}", "/settings", "/taste/ratings/{ratingId}", "/taste/check"];

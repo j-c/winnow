@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import { useId } from 'vue'
-import type { Addition, KeyPoint } from '../api/types'
+import type { Addition, ItemSummary, KeyPoint } from '../api/types'
 import { clock } from '../text/format'
-import VideoLink from './VideoLink.vue'
+import TimeLink from './TimeLink.vue'
 
 /** Moments of the video with what is said there: the key points, and in the same shape what watching adds (FR-018). */
 withDefaults(
-    defineProps<{ title: string; level?: 2 | 3; entries: (KeyPoint | Addition)[]; itemId: string; nothing?: string }>(),
+    defineProps<{
+        title: string
+        level?: 2 | 3
+        entries: (KeyPoint | Addition)[]
+        item: ItemSummary
+        nothing?: string
+    }>(),
     { level: 2, nothing: undefined },
 )
 const emit = defineEmits<{ transcript: [seconds: number] }>()
@@ -22,17 +28,7 @@ const isFiller = (entry: KeyPoint | Addition) => !isKeyPoint(entry) && entry.kin
         <p v-if="entries.length === 0">{{ nothing }}</p>
         <ol v-else>
             <li v-for="(entry, n) in entries" :key="n" class="moment" :class="{ filler: isFiller(entry) }">
-                <VideoLink
-                    class="button time"
-                    :item-id="itemId"
-                    :href="entry.videoUrl"
-                    :aria-label="`Open the video at ${clock(entry.startSeconds)}`"
-                >
-                    <svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10">
-                        <path d="M3 1.5v9L10.5 6z" />
-                    </svg>
-                    {{ clock(entry.startSeconds) }}
-                </VideoLink>
+                <TimeLink :item="item" :seconds="entry.startSeconds" :href="entry.videoUrl" />
                 <div class="moment-content">
                     <p class="moment-text">{{ isKeyPoint(entry) ? entry.text : entry.what }}</p>
                     <q v-if="isKeyPoint(entry) && entry.quote" class="muted">{{ entry.quote }}</q>
@@ -62,14 +58,6 @@ const isFiller = (entry: KeyPoint | Addition) => !isKeyPoint(entry) && entry.kin
     gap: 0.75rem;
     padding: 0.625rem 0;
     border-top: 1px solid var(--wn-line);
-}
-.time {
-    justify-self: start;
-    align-self: start;
-    width: 100%;
-    padding-inline: 0.375rem;
-    font-size: 0.875rem;
-    font-variant-numeric: tabular-nums;
 }
 .moment-content {
     display: grid;

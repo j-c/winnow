@@ -9,7 +9,7 @@ import Failed from '../parts/Failed.vue'
 import Loading from '../parts/Loading.vue'
 import { clock } from '../text/format'
 import { momentOf, takesFocus, wantedMoment } from './moment'
-import { useVideoOpened } from './opened'
+import { useTimes } from './opened'
 
 /**
  * All captions with their times. A long transcript must not hold up the gist, so its lines are drawn in portions, one in each frame
@@ -28,9 +28,11 @@ const {
     toRef(() => props.item.id),
     ref(true),
 )
-const opened = useVideoOpened(() => props.item.id)
-const onLink = (act: (event: MouseEvent) => void) => (event: MouseEvent) => {
-    if ((event.target as Element).closest('a')) act(event)
+const times = useTimes(() => props.item)
+/** One for all lines, of which there can be thousands. */
+function onTime(event: MouseEvent, act: (event: MouseEvent, seconds: number) => void) {
+    const line = (event.target as Element).closest('a')?.closest('li')
+    if (line) act(event, lines.value[[...list.value!.children].indexOf(line)]!.second)
 }
 
 const lines = computed(() => {
@@ -105,8 +107,8 @@ onBeforeUnmount(() => {
         v-else
         ref="list"
         class="transcript"
-        @click="onLink(opened.click)($event)"
-        @auxclick="onLink(opened.auxclick)($event)"
+        @click="onTime($event, times.click)"
+        @auxclick="onTime($event, times.auxclick)"
     >
         <li
             v-for="(line, n) in lines.slice(0, shown)"
@@ -116,9 +118,13 @@ onBeforeUnmount(() => {
             :aria-current="n === current ? 'true' : undefined"
             tabindex="-1"
         >
-            <a :href="`${item.video.url}&t=${line.second}s`" target="_blank" rel="noopener noreferrer">{{
-                line.time
-            }}</a>
+            <a
+                :href="`${item.video.url}&t=${line.second}s`"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="times.name(line.second)"
+                >{{ line.time }}</a
+            >
             <span>{{ line.text }}</span>
         </li>
     </ol>
@@ -126,15 +132,21 @@ onBeforeUnmount(() => {
 
 <style>
 .transcript li {
+    position: relative;
     display: grid;
+    margin-left: -0.5rem;
+    padding-left: 0.5rem;
     grid-template-columns: 4.5rem minmax(0, 1fr);
     align-items: baseline;
     content-visibility: auto;
     contain-intrinsic-height: auto 2.75rem; /* not the width, which would hold the column open after it got narrower */
 }
-.transcript li[aria-current] {
-    background: var(--wn-now-bg);
-    box-shadow: -4px 0 var(--wn-now-ring); /* a bar beside it, for whoever cannot tell the colours apart */
+/* Where a key point led to: a bar beside the line. The colours for "now" would say that it is playing. */
+.transcript li[aria-current]::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-left: 4px solid var(--wn-text);
+    content: '';
 }
 .transcript li:focus {
     outline: none;

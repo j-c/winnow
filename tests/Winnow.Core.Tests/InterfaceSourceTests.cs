@@ -112,7 +112,8 @@ public sealed partial class InterfaceSourceTests
     public void The_interface_names_no_other_server()
     {
         var offenders = OwnFiles().SelectMany(f => OtherServer().Matches(f.Text).Select(m => $"{f.Path}: {m.Value}"))
-            .Where(o => !o.Contains("//www.w3.org/", StringComparison.Ordinal)); // the names of SVG and the like, which are never loaded
+            .Where(o => !o.Contains("//www.w3.org/", StringComparison.Ordinal)) // the names of SVG and the like, which are never loaded
+            .Where(o => o != "ui/src/player/youtube.ts: https://www.youtube-nocookie.com"); // YouTube's player in a frame (006 FR-032)
 
         Assert.Empty(offenders);
     }

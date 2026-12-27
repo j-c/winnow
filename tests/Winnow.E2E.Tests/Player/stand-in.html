@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A video</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #111; color: #fff; font: 16px sans-serif; }
+  body { display: flex; flex-wrap: wrap; align-content: end; gap: 8px; }
+  button { min-width: 44px; min-height: 44px; border: 1px solid #fff; background: #111; color: #fff; }
+</style>
+</head>
+<body>
+<button id="play" type="button">Play</button>
+<button id="screen" type="button">Full screen</button>
+<script>
+// Takes the place of YouTube's player in tests (specs/006-video-player/contracts/player.md). The test puts in what it shall do.
+const told = /*told*/{}/*told*/;
+const settings = new URL(location).searchParams;
+const step = 30; // milliseconds between two states
+const wanted = new Set();
+const commands = [];
+let video = decodeURIComponent(location.pathname.split('/').pop());
+let state = -1, time = 0, since = performance.now(), speed = 1, isStill = told.standsStill === true, id = null, isAllowed = told.block === undefined;
+let turn = 0, start = Number(settings.get('start')), hasBegun = false;
+
+const say = (event, info) => { if (id !== null) parent.postMessage(JSON.stringify({ event, info, id, channel: 'widget' }), settings.get('origin')); };
+const tell = (event, info) => { if (wanted.has(event)) say(event, info); };
+const now = () => (state === 1 && !isStill ? time + (performance.now() - since) / 1000 * speed : time);
+const about = () => ({ playerState: state, currentTime: now(), playbackRate: speed, videoData: { video_id: video } });
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function turnTo(next, at = now()) {
+  time = at;
+  since = performance.now();
+  state = next;
+  document.getElementById('play').textContent = next === 1 ? 'Pause' : 'Play';
+  say('infoDelivery', about());
+  tell('onStateChange', next);
+}
+
+// Begins to play what is loaded, unless the browser or YouTube does not let it.
+async function begin(at) {
+  const mine = ++turn;
+  hasBegun = true;
+  if (told.refuse?.[video] !== undefined) {
+    turnTo(-1, 0);
+    tell('onError', told.refuse[video]);
+    return;
+  }
+  if (!isAllowed) {
+    turnTo(-1, at);
+    if (told.block === 'told') tell('onAutoplayBlocked');
+    return;
+  }
+  for (const [next, place] of [[-1, at], [3, at], [1, at]]) {
+    await wait(step);
+    if (mine !== turn) return;
+    turnTo(next, place);
+  }
+}
+
+const functions = {
+  addEventListener: (name) => wanted.add(name),
+  async seekTo(at) {
+    start = at; // before it has begun, this one counts and not the one in its address
+    if (!hasBegun) return;
+    if (!isAllowed) return turnTo(-1, at);
+    const mine = ++turn, before = state;
+    say('infoDelivery', { currentTime: now(), playbackRate: speed });
+    turnTo(3, at);
+    await wait(step);
+    if (mine === turn) turnTo(before === 1 ? 1 : 2, at);
+  },
+  async playVideo() {
+    const mine = turn;
+    await wait(2 * step); // after a jump that came just before
+    if (mine === turn && isAllowed && state !== 1) turnTo(1);
+  },
+  pauseVideo() { if (state === 1 || state === 3) { turn++; turnTo(2); } },
+  loadVideoById({ videoId, startSeconds }) {
+    video = videoId;
+    start = startSeconds;
+    for (const next of [-1, 3, 2]) turnTo(next, 0); // as the real one: the new name, and all sorts of states at 0
+    void begin(startSeconds);
+  },
+  stopVideo() { turn++; turnTo(-1, 0); turnTo(5, 0); },
+};
+
+addEventListener('message', ({ data, source }) => {
+  if (source !== parent || told.silent) return;
+  const message = JSON.parse(data);
+  if (message.event === 'listening') {
+    if (id !== null) return;
+    id = message.id;
+    say('initialDelivery', about());
+    say('onReady', null);
+    setTimeout(() => begin(start), step); // what is to be told is asked for first
+  } else if (message.event === 'command') {
+    if (message.func !== 'addEventListener') commands.push([message.func, ...message.args]);
+    functions[message.func](...message.args);
+  }
+});
+setInterval(() => {
+  if (state !== 1) return; // a player that is paused says nothing
+  if (now() >= (told.length ?? 600)) turnTo(0, told.length ?? 600);
+  else say('infoDelivery', { currentTime: now(), playbackRate: speed });
+}, 250);
+
+document.getElementById('play').onclick = () => {
+  if (!isAllowed) { isAllowed = true; void begin(start); }
+  else if (state === 1) functions.pauseVideo();
+  else turnTo(1);
+};
+document.getElementById('screen').onclick = () => document.documentElement.requestFullscreen();
+
+// What a test does with it, like the player's own controls.
+window.standIn = {
+  commands,
+  now,
+  about,
+  move: (at) => functions.seekTo(at),
+  pause: () => functions.pauseVideo(),
+  play: () => turnTo(1),
+  end: () => turnTo(0, told.length ?? 600),
+  speed: (rate) => { time = now(); since = performance.now(); speed = rate; say('infoDelivery', { playbackRate: rate }); },
+  standStill: (still) => { time = now(); since = performance.now(); isStill = still; },
+  fail: (number) => { turn++; turnTo(-1, 0); tell('onError', number); },
+};
+</script>
+</body>
+</html>

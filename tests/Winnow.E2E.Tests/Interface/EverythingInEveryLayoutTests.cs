@@ -181,7 +181,7 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await Button(gist, "Skim").ClickAsync();
         await Expect(gist).ToContainTextAsync("You: Skim");
         Assert.False((await Api.GetItemAsync(id, Ct)).Watched);
-        await _page.RunAndWaitForPopupAsync(() => Moment("Second point").GetByRole(AriaRole.Link, new() { Name = "Open the video at 3:20" }).ClickAsync());
+        await _page.Context.RunAndWaitForPageAsync(() => Moment("Second point").GetByRole(AriaRole.Link, new() { Name = "Play from 3:20" }).ClickAsync(new() { Button = MouseButton.Middle }));
         await UntilAsync(async () => (await Api.GetItemAsync(id, Ct)).Watched, "the video was marked as watched");
         foreach (var reason in new[] { "The gist was enough", "Needed the detail", "Not my interest", "Entertainment only" })
         {

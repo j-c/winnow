@@ -86,6 +86,19 @@ public sealed class LiveEventsTests : IDisposable
         Assert.Equal(first.Data, (await second.ReadAsync(Wait, Ct)).Data);
     }
 
+    [Theory]
+    [InlineData(null, 3)]
+    [InlineData("0", 0)]
+    [InlineData("20", 20)]
+    public async Task The_first_event_says_after_how_many_seconds_a_video_counts_as_watched(string? setting, int expected)
+    {
+        using var app = setting is null ? new WinnowAppFactory() : new WinnowAppFactory().WithSetting("Winnow:WatchedAfterSeconds", setting);
+        using var client = app.CreateBrowser();
+        using var events = await SseReader.ConnectAsync(client, Stream, Ct);
+
+        Assert.Equal(expected, Data(await events.ReadAsync(Wait, Ct)).GetProperty("watchedAfterSeconds").GetInt32());
+    }
+
     [Fact]
     public async Task Nothing_that_changes_after_ready_is_missed()
     {

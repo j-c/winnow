@@ -10,6 +10,7 @@ import Failed from '../parts/Failed.vue'
 import Fold from '../parts/Fold.vue'
 import Loading from '../parts/Loading.vue'
 import Failure from '../library/Failure.vue'
+import { player } from '../player/player'
 import { nameOf, statusWords, transcriptTitle } from '../text/format'
 import { useTitle } from '../title'
 import AboutGist from './AboutGist.vue'
@@ -102,7 +103,7 @@ async function goToTranscript(seconds: number) {
         <template v-else>
             <GistHead :item="item" />
             <Suggestion v-if="item.status === 'done' && gist" :item-id="id" :gist="gist" />
-            <VideoPicture v-if="layout === 'phone'" :item="item" />
+            <VideoPicture v-if="layout === 'phone' && !player.isOpen(id)" :item="item" />
             <template v-if="item.status === 'failed'">
                 <section class="note failed stack">
                     <h2>{{ statusWords(item.status) }}</h2>
@@ -115,7 +116,7 @@ async function goToTranscript(seconds: number) {
                     <h2>TL;DR</h2>
                     <p>{{ gist.tldr }}</p>
                 </section>
-                <Moments title="Key points" :entries="toRead(gist)" :item-id="id" @transcript="goToTranscript" />
+                <Moments title="Key points" :entries="toRead(gist)" :item="item" @transcript="goToTranscript" />
                 <Notes :gist="gist" />
                 <Fold v-if="layout === 'phone'" v-model:open="isOpen" :title="transcriptTitle(gist.captions)">
                     <Transcript :item="item" />

@@ -35,7 +35,7 @@ const facts = computed(() => {
             title="What watching adds"
             :level="3"
             :entries="gist.additions"
-            :item-id="item.id"
+            :item="item"
             nothing="Watching adds nothing beyond this gist."
         />
     </Fold>

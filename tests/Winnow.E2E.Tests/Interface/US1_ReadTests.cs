@@ -148,7 +148,7 @@ public sealed class US1_ReadTests : InterfaceTest
         await Expect(adds.Nth(0)).ToContainTextAsync("worth jumping to");
         await Expect(adds.Nth(0)).Not.ToContainTextAsync("filler");
         await Expect(adds.Nth(1)).ToContainTextAsync("filler");
-        await Expect(adds.Nth(0).GetByRole(AriaRole.Link, new() { Name = "Open the video at 1:40" })).ToHaveAttributeAsync("href", $"https://www.youtube.com/watch?v={Video}&t=100s");
+        await Expect(adds.Nth(0).GetByRole(AriaRole.Link, new() { Name = "Play from 1:40" })).ToHaveAttributeAsync("href", $"https://www.youtube.com/watch?v={Video}&t=100s");
 
         // The time stands where a key point has it, and filler steps back in colour as well as in words.
         var point = KeyPoints(page).First;

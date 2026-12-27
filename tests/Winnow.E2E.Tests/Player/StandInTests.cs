@@ -1,0 +1,113 @@
+using Microsoft.Playwright;
+using Winnow.E2E.Tests.Interface;
+
+namespace Winnow.E2E.Tests.Player;
+
+/// <summary>
+/// The stand-in says what was recorded from the real player (specs/006-video-player/contracts/player.md). All other tests with a video are
+/// only as right as this one.
+/// </summary>
+public sealed class StandInTests : InterfaceTest
+{
+    public StandInTests() => Player = new StandIn();
+
+    /// <summary>Puts it into a page of its own, asks to be told everything, and writes down what it says: event, state and time.</summary>
+    private async Task<IPage> LoadAsync(string engine, string video = "first")
+    {
+        var page = await OpenAsync(engine, Screens.Laptop);
+        await page.EvaluateAsync(
+            """
+            ([server, video]) => {
+              const frame = document.createElement('iframe')
+              frame.src = `${server}/embed/${video}?enablejsapi=1&autoplay=1&start=30&origin=${location.origin}`
+              const say = (message) => frame.contentWindow.postMessage(JSON.stringify({ ...message, id: 1, channel: 'widget' }), server)
+              window.command = (func, ...args) => say({ event: 'command', func, args })
+              window.heard = []
+              addEventListener('message', ({ data, origin }) => {
+                if (origin !== server) return
+                const { event, info } = JSON.parse(data)
+                if (event === 'initialDelivery') for (const name of ['onStateChange', 'onError', 'onAutoplayBlocked']) command('addEventListener', name)
+                const named = info?.videoData ? ` ${info.videoData.video_id}` : ''
+                heard.push(typeof info === 'object' && info ? `${event} ${info.playerState ?? '-'} ${Math.round(info.currentTime ?? -1)}${named}` : `${event} ${info ?? ''}`.trim())
+              })
+              frame.addEventListener('load', () => say({ event: 'listening' }))
+              document.body.append(frame)
+            }
+            """,
+            new[] { StandIn.Server, video });
+        return page;
+    }
+
+    private static Task<string[]> HeardAsync(IPage page) => page.EvaluateAsync<string[]>("() => heard.splice(0)");
+
+    private static Task SayAsync(IPage page, string command) => page.EvaluateAsync($"() => {command}");
+
+    private static Task HearsAsync(IPage page, string what) => page.WaitForFunctionAsync("what => heard.includes(what)", what);
+
+    [Theory]
+    [EveryEngine]
+    public async Task It_starts_jumps_changes_the_video_pauses_and_stops_as_the_real_one(string engine)
+    {
+        var page = await LoadAsync(engine);
+        await HearsAsync(page, "onStateChange 1");
+        Assert.Equal(
+            ["initialDelivery -1 0 first", "onReady", "infoDelivery -1 30 first", "onStateChange -1", "infoDelivery 3 30 first", "onStateChange 3", "infoDelivery 1 30 first", "onStateChange 1"],
+            await HeardAsync(page));
+        await HearsAsync(page, "infoDelivery - 31"); // it goes on, and says so without the name
+
+        await HeardAsync(page);
+        await SayAsync(page, "command('seekTo', 70, true)");
+        await HearsAsync(page, "onStateChange 1");
+        var jump = await HeardAsync(page);
+        Assert.Matches("^infoDelivery - 3[1-9]$", jump[^5]); // once more the old time
+        Assert.Equal(["infoDelivery 3 70 first", "onStateChange 3", "infoDelivery 1 70 first", "onStateChange 1"], jump[^4..]);
+
+        await SayAsync(page, "command('loadVideoById', { videoId: 'second', startSeconds: 12 })");
+        await HearsAsync(page, "onStateChange 1");
+        var other = (await HeardAsync(page)).SkipWhile(h => !h.EndsWith("second", StringComparison.Ordinal)).ToList();
+        Assert.Equal("infoDelivery -1 0 second", other[0]);
+        Assert.Contains("infoDelivery 2 0 second", other);
+        Assert.Equal(["infoDelivery 3 12 second", "onStateChange 3", "infoDelivery 1 12 second", "onStateChange 1"], other[^4..]);
+
+        await SayAsync(page, "command('pauseVideo')");
+        await HearsAsync(page, "onStateChange 2");
+        await HeardAsync(page);
+        await page.WaitForTimeoutAsync(600);
+        Assert.Empty(await HeardAsync(page)); // while it is paused it says nothing at all
+
+        await SayAsync(page, "command('stopVideo')");
+        await HearsAsync(page, "onStateChange 5");
+        Assert.Equal(["infoDelivery -1 0 second", "onStateChange -1", "infoDelivery 5 0 second", "onStateChange 5"], await HeardAsync(page));
+        Assert.Equal(["seekTo 70 true", "loadVideoById second 12", "pauseVideo", "stopVideo"], await StandIn.CommandsAsync(page));
+        Assert.Single(Player!.Loads);
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task It_names_a_video_before_it_refuses_it_and_plays_another_one_afterwards(string engine)
+    {
+        Player!.Refuses("first");
+        var page = await LoadAsync(engine);
+
+        await HearsAsync(page, "onError 150");
+        var heard = await HeardAsync(page);
+        Assert.Equal("initialDelivery -1 0 first", heard[0]);
+        Assert.DoesNotContain("onStateChange 1", heard);
+
+        await SayAsync(page, "command('loadVideoById', { videoId: 'second', startSeconds: 40 })");
+        await HearsAsync(page, "infoDelivery 1 40 second");
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task It_waits_for_a_press_where_the_browser_wants_one(string engine)
+    {
+        Player!.Block = "told";
+        var page = await LoadAsync(engine);
+        await HearsAsync(page, "onAutoplayBlocked");
+        Assert.DoesNotContain("onStateChange 1", await HeardAsync(page));
+
+        await StandIn.FrameIn(page)!.GetByRole(AriaRole.Button, new() { Name = "Play" }).ClickAsync();
+        await HearsAsync(page, "onStateChange 1");
+    }
+}

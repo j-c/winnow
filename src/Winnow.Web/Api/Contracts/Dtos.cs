@@ -177,7 +177,8 @@ public sealed record Session(bool SignedIn, string? CsrfToken);
 
 /// <summary>From this event on, no change is missed.</summary>
 /// <param name="InterfaceVersion">Another value than before means that the web interface was updated.</param>
-public sealed record Ready(int HeartbeatSeconds, string InterfaceVersion);
+/// <param name="WatchedAfterSeconds">The web interface marks a video as watched when it has played for more than this.</param>
+public sealed record Ready(int HeartbeatSeconds, string InterfaceVersion, int WatchedAfterSeconds);
 
 public sealed record DeletedItem(string Id);
 

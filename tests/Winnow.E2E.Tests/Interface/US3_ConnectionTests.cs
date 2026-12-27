@@ -288,7 +288,7 @@ public sealed class US3_ConnectionTests : InterfaceTest
         var told = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await page.RouteAsync("**/api/v1/events", async route =>
         {
-            await route.FulfillAsync(new() { ContentType = "text/event-stream", Body = "event: ready\ndata: {\"heartbeatSeconds\":15,\"interfaceVersion\":\"another\"}\n\n" });
+            await route.FulfillAsync(new() { ContentType = "text/event-stream", Body = "event: ready\ndata: {\"heartbeatSeconds\":15,\"interfaceVersion\":\"another\",\"watchedAfterSeconds\":3}\n\n" });
             told.TrySetResult();
         });
         TheLine.Cut();
@@ -304,13 +304,6 @@ public sealed class US3_ConnectionTests : InterfaceTest
         await Expect(Title(page)).ToHaveTextAsync("The other one");
         await page.GoBackAsync(new() { WaitUntil = WaitUntilState.Commit });
         await Expect(Title(page)).ToHaveTextAsync("The open one");
-    }
-
-    private static async Task SignInAsync(IPage page)
-    {
-        await page.GetByLabel("Username").FillAsync(FormsCopy.Username);
-        await page.GetByLabel("Password").FillAsync(FormsCopy.Password);
-        await Button(page, "Sign in").ClickAsync();
     }
 
     /// <summary>The settings with words that are not saved, on a copy with a username and password.</summary>
