@@ -28,6 +28,12 @@ keyboard shortcuts, settings screen, archived copies, key point pictures, the ph
 - Q: Safari does not let a new player start with sound from a press outside it, so the first press only brings the player, and a second one in the
   player starts it. Is that acceptable? → A: Yes, as long as it is only Safari.
 
+- Q: YouTube's policies forbid undocumented interfaces, and the way to control the player without YouTube's script is one. Should Winnow load the
+  script, which could then read and change its page, or put it on a second address? → A: Neither. Winnow keeps speaking to the player directly, and
+  YouTube's code stays out of its page (FR-032).
+- Q: May a time take longer than 1 second in an open player when YouTube has to load that part first? → A: Yes, 3 seconds. That is not in Winnow's
+  hands.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The stories can be built and tested one at a time. They are released together, because a player without the way to YouTube or without the watched
@@ -232,12 +238,15 @@ ratings of an already rated video.
 
 - **FR-011**: From 768 px on, the player MUST stand in the video's place that spec 004 reserved (004 FR-013). Starting, ending and changing the video
   MUST NOT move the gist, the list or the transcript.
-- **FR-012**: On a phone, an open player MUST be docked: under the bar, over the whole width, and in sight while the gist is scrolled, playing or
-  paused, until the owner closes it, leaves the gist, or the video has ended. "Close player" MUST be at least 44 × 44 px.
+- **FR-012**: On a phone, an open player MUST be docked: under the bar, over the whole width, or as wide as leaves a third of the height for the text,
+  and in sight while the gist is scrolled, playing or paused, until the owner closes it, leaves the gist, or the video has ended. "Close player" MUST
+  be at least 44 × 44 px.
 - **FR-013**: Opening and closing the docked player MUST NOT lose the owner's place: the line that was read stays in sight, and a key point whose time
   was pressed can be read as a whole below the player, if it fits.
 - **FR-014**: On a phone on its side, the player MUST stand beside the text, both in sight. Where a window is too narrow for that, and too low for a
-  docked player with a third of the height left for text, the player MUST stand in the picture's place and scroll with the text.
+  docked player with a third of the height left for text, the player MUST stand at the top of the gist and scroll with the
+  text. There, pressing a time MUST first bring the player into sight, because YouTube allows a start only when more than half of the player can be
+  seen.
 - **FR-015**: Nothing MUST cover any part of the player, except a question or the opened list of the tablet layout for as long as the owner has it
   open. The player MUST NOT be smaller than 200 × 200 px in any layout. Both come from YouTube's rules, which the design research lists.
 - **FR-016**: A change of the layout, turning the device and changing the size of the window MUST NOT load the video again, start it, stop it or move
@@ -314,9 +323,9 @@ follows, and that a video could not be played are known only while the gist is o
 ### Measurable Outcomes
 
 - **SC-001**: Looking into three gists, with one key point played in each, opens no tab, on a phone and on a large screen. Today it opens three.
-- **SC-002**: One press of a time is enough to be at that moment of the video: within 5 seconds for the first one on an ordinary home connection, and
-  within 1 second when the player is already open, not counting an advertisement or a second press that the browser asks for. The video starts no
-  more than 2 seconds away from the time shown.
+- **SC-002**: One press of a time is enough to be at that moment of the video: within 5 seconds for the first one on an ordinary home connection. When
+  the player is already open, it is within 1 second, or within 3 when YouTube has to load that part of the video first. An advertisement and a second
+  press that the browser asks for do not count. The video starts no more than 2 seconds away from the time shown.
 - **SC-003**: While a video plays, the right key point is highlighted at every moment, at most 1 second late.
 - **SC-004**: Going through all four layouts and back while a video plays loads it once, and never moves it back.
 - **SC-005**: On every page, until a video is started, the browser loads nothing but from Winnow and the server of YouTube's pictures.
@@ -347,7 +356,7 @@ follows, and that a video could not be played are known only while the gist is o
 - The player is YouTube's own, embedded. Videos that cannot be embedded get no archived copy yet; the design research has that as a later step.
 - Winnow does not know in advance whether a video may be embedded, and learns it when it is played. The design research would store it with the gist,
   which existing gists would not have.
-- The rules of YouTube are those that the design research read on 2026-12-21. Planning checks them again.
+- The rules of YouTube are those of 2026-12-03 for embedded players and of 2026-11-06 for developers, read on 2026-12-27.
 - The seconds are a setting of the deployer, like the others. A settings screen for the owner is a later spec.
 - The rating is not shown a second time at the end of a video. It comes with previous and next gist, if wanted.
 - YouTube's real player was tried on 2026-12-27 with a small test page and a freely licensed video: in Edge on a desktop, and in Edge and Safari on a
@@ -355,10 +364,11 @@ follows, and that a video could not be played are known only while the gist is o
   let a new player start by itself, and wanted one press in the player. After that, a press of any time played within 1 second in all three, also
   from a pause. The player was never loaded again: not between docked and beside the text on the desktop, and not when the iPad was turned while it
   played. A video that does not exist was answered like one that may not be embedded (FR-023).
-- Safari asked again for each new player. Whether it asks only once when Winnow keeps one player and changes its video is not known; planning may
-  prefer that way for this reason.
-- **Open: a real phone.** The docked player has not been tried on a real iPhone or Android phone. Neither the browsers for automated tests nor a
-  desktop browser that imitates another device plays YouTube's videos, so only a real one can show it.
+- Safari asked again for each new player. Planning therefore keeps one player and changes its video. On the real iPad, only the first video then needed
+  the press.
+- On a real Android phone (Edge), a prototype of the docked player played after one press, stayed in place, and was loaded once through six turns.
+- **Open: a real iPhone.** The docked player has not been tried on one. The browsers for automated tests play YouTube's
+  videos on some runs only, and a desktop browser that imitates another device not at all, so only a real one can show it.
 
 **What this changes in earlier specs** (to be noted there when it is built)
 
