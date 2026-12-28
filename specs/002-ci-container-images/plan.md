@@ -6,7 +6,7 @@
 
 ## Summary
 
-GitHub Actions runs one shared set of checks on every pull request, merge and version tag, and shows a test report on the run's page. After
+GitHub Actions runs one shared set of checks on every pull request and merge, and shows a test report on the run's page. After
 a merge, the exact image that passed the smoke test is pushed to GitHub Container Registry under its commit, and `latest` moves forward. A
 version tag adds a version to that same image. Twice a day a job looks for a newer `yt-dlp` at least 3 days old (since 2026-12-16); if there
 is one, it opens a pull request that changes one line, waits for the checks, merges it and confirms that the image was published. The

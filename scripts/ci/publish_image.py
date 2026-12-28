@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Decides under which names an image is published, and publishes it (specs/002-ci-container-images/contracts/image.md).
 
-  validate   may this push publish, and under which version? Writes `commit` and `version` for the next jobs
-  publish    gives the tested image its commit tag and, for a version tag, its version
+  validate   may this push publish, under which version, and is there an image already? Writes `commit`, `version` and `has-image`
+             for the next jobs
+  publish    gives the tested image its commit tag and, for a version tag, its version. Without --image it only adds the version to
+             the image that the commit has already
   latest     points `latest` at the newest commit on main that has an image
 
 The image repository comes from IMAGE_REPOSITORY; the commit is the one checked out. Commit and version tags never move.
@@ -78,6 +80,17 @@ def point(tag, image):
     print(f"{reference} -> {image.digest} (commit {image.revision})")
 
 
+def has_image(commit):
+    """Whether an image of this commit is published, which happens only after every check has passed. If the registry cannot tell, the
+    checks just run again."""
+    try:
+        image = find_image(f"{repository()}:sha-{commit}")
+    except Refused as reason:
+        print(f"{reason}. So every check runs.")
+        return False
+    return image is not None and image.revision == commit
+
+
 def validate():
     commit = output_of("git", "rev-parse", "HEAD")
     name = os.environ["GITHUB_REF_NAME"]
@@ -90,9 +103,10 @@ def validate():
             raise Refused(f"{name} is on {commit}, which is not on main; nothing is published")
     elif name != "main":
         raise Refused(f"Only main and version tags publish, not {name!r}")
+    tested = version != "" and has_image(commit)
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-        output.write(f"commit={commit}\nversion={version}\n")
-    print(f"Commit {commit}, version {version or '(none)'}")
+        output.write(f"commit={commit}\nversion={version}\nhas-image={str(tested).lower()}\n")
+    print(f"Commit {commit}, version {version or '(none)'}, {'has an image that passed every check' if tested else 'every check runs'}")
 
 
 def publish(local_image, version):
@@ -103,6 +117,8 @@ def publish(local_image, version):
 
     reference = f"{repository()}:sha-{commit}"
     image = find_image(reference)
+    if image is None and local_image is None:
+        raise Refused(f"{reference} is not published, so there is nothing to give a version to")
     if image is None:
         built_from = output_of("docker", "image", "inspect", "-f", f'{{{{index .Config.Labels "{REVISION_LABEL}"}}}}', local_image)
         if built_from != commit:
@@ -139,7 +155,7 @@ def main(arguments=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("validate")
     publishing = commands.add_parser("publish")
-    publishing.add_argument("--image", required=True, help="the local image that passed the smoke test")
+    publishing.add_argument("--image", help="the local image that passed the smoke test; not needed when the commit has a published one")
     publishing.add_argument("--version", default="", help="the version, exactly as its Git tag (v1.2.3); empty for a merge to main")
     commands.add_parser("latest")
     options = parser.parse_args(arguments)

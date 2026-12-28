@@ -20,6 +20,10 @@ publishing rights. C# tools: would need a build before any check can run.
 passed*, that runs always and fails unless the other four succeeded. `publish.yml` calls the same file, so pull requests, merges and
 version tags cannot drift apart (FR-001). Branch protection requires only *All checks passed*.
 
+**Changed 2026-12-28**: a version tag no longer runs the checks when the image of its commit is published. They built an image that was then
+thrown away, because the version goes to the published one; they took 20 minutes, and one failed browser test held up a version of an image
+that had passed. A separate job adds the version, so that *Publish* still has no condition that could let it run after a failed check.
+
 **Rationale**: GitHub counts a skipped job as successful, so the last job must look at the results itself. One required name means the
 repository settings do not change when a check is added.
 

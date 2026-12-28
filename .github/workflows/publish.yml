@@ -1,5 +1,6 @@
 # Publishes the image after a merge to main, and adds a version to it for a tag such as v1.2.3. Names and rules:
 # specs/002-ci-container-images/contracts/image.md. The image that passed the smoke test is pushed; nothing is built here.
+# A commit whose image is published has passed every check, so a version for it needs only the jobs Validate and Version.
 name: Publish
 
 on:
@@ -18,20 +19,30 @@ jobs:
     name: Validate
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
     outputs:
       commit: ${{ steps.validate.outputs.commit }}
       version: ${{ steps.validate.outputs.version }}
+      has-image: ${{ steps.validate.outputs.has-image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Sign in to the registry
+        if: github.ref_type == 'tag'
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - id: validate
         name: Check that this push may publish
         run: python3 scripts/ci/publish_image.py validate
 
   checks:
     name: Checks
+    if: needs.validate.outputs.has-image != 'true'
     needs: [validate]
     uses: ./.github/workflows/checks.yml
     with:
@@ -68,6 +79,32 @@ jobs:
           VERSION: ${{ needs.validate.outputs.version }}
         run: python3 scripts/ci/publish_image.py publish --image winnow:ci --version "$VERSION"
 
+  # Instead of Checks and Publish. It has no image of its own, so all it can do is to add the version to the published one.
+  version:
+    name: Version
+    if: needs.validate.outputs.has-image == 'true'
+    needs: [validate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: publish-${{ needs.validate.outputs.commit }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Add the version to the published image
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: python3 scripts/ci/publish_image.py publish --version "$VERSION"
+
   latest:
     name: Latest
     if: github.ref == 'refs/heads/main'
@@ -97,7 +134,7 @@ jobs:
   published:
     name: Published
     if: always()
-    needs: [validate, checks, publish, latest]
+    needs: [validate, checks, publish, version, latest]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -106,11 +143,12 @@ jobs:
           VALIDATE: ${{ needs.validate.result }}
           CHECKS: ${{ needs.checks.result }}
           PUBLISH: ${{ needs.publish.result }}
+          VERSION: ${{ needs.version.result }}
           LATEST: ${{ needs.latest.result }}
         run: |
-          echo "validate: $VALIDATE, checks: $CHECKS, publish: $PUBLISH, latest: $LATEST"
-          [ "$VALIDATE $CHECKS $PUBLISH" = "success success success" ] || exit 1
-          case "$GITHUB_REF_TYPE $LATEST" in
-            "branch success" | "branch cancelled" | "tag skipped") ;;
+          echo "validate: $VALIDATE, checks: $CHECKS, publish: $PUBLISH, version: $VERSION, latest: $LATEST"
+          case "$GITHUB_REF_TYPE: $VALIDATE $CHECKS $PUBLISH $VERSION $LATEST" in
+            "branch: success success success skipped success" | "branch: success success success skipped cancelled") ;;
+            "tag: success success success skipped skipped" | "tag: success skipped skipped success skipped") ;;
             *) exit 1 ;;
           esac
