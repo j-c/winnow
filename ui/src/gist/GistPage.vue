@@ -58,13 +58,12 @@ watch([() => gist.value?.reprocessState, () => gist.value?.suggestion?.id], ([st
     else if (stateBefore === 'pending' && state === 'failed') announce('The gist could not be made again.')
     else if (id && idBefore && id !== idBefore) announce('The new suggestion is there.')
 })
-watch(
-    () => gist.value?.suggestionState,
-    (now, before) => {
-        if (before && now === 'failed') announce('Winnow could not make a new suggestion.')
-        else if (before && now === 'pending') announce('Making a new suggestion.')
-    },
-)
+watch([() => gist.value?.suggestionState, () => gist.value?.suggestion?.id], ([state, id], [stateBefore, idBefore]) => {
+    if (!stateBefore || state === stateBefore) return
+    if (state === 'failed') announce('Winnow could not make a new suggestion.')
+    // A quick one is there a moment before the server says that it is finished. Then it is not being made any more.
+    else if (state === 'pending' && id === idBefore) announce('Making a new suggestion.')
+})
 
 const root = useTemplateRef('root')
 const place = keepPlace(

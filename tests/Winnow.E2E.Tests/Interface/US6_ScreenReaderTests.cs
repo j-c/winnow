@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Winnow.Core.Abstractions;
@@ -81,6 +82,26 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         await Expect(page).ToHaveTitleAsync("Does it help? · Winnow");
         await Expect(Title(page)).ToBeFocusedAsync();
         Assert.Equal("Does it help?", await FocusedAsync(page));
+    }
+
+    /// <summary>The server stores a suggestion a moment before it says that it is finished, and an answer can fall in between.</summary>
+    [Theory]
+    [EveryEngine]
+    public async Task A_suggestion_that_is_there_already_is_not_said_to_be_made(string engine)
+    {
+        var (first, _) = await SeedTwoAsync();
+        var page = await OpenAsync(engine, Screens.Laptop, "/items/" + first);
+        await page.RouteAsync($"**/api/v1/items/{first}/suggestion", async route =>
+        {
+            var answer = JsonNode.Parse(await Api.GetStringAsync($"/api/v1/items/{first}", Ct))!;
+            answer["gist"]!["suggestionState"] = "pending";
+            answer["gist"]!["suggestion"]!["id"] = "another";
+            await route.FulfillAsync(new() { Status = 202, ContentType = "application/json", Body = answer.ToJsonString() });
+        });
+
+        await ChooseAsync(page, "Suggest again");
+
+        await Expect(Messages(page)).ToHaveTextAsync("The new suggestion is there.");
     }
 
     [Theory]
