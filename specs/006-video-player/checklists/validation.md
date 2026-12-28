@@ -101,3 +101,16 @@ The one that failed was again about full screen in Firefox, and found a third mi
 size, and Winnow brought the current key point into sight there, as after turning. Afterwards the gist stood up to 137 px further on. The test now
 tries four key points, and failed every time before the correction. After it, the 195 tests that dock, follow and turn passed in the three engines.
 The other browser tests were not run again after that.
+
+## T074: the finished feature by hand (2026-12-28, not complete)
+
+The owner tried the finished feature with YouTube's real player, by the rows of the
+[quickstart](../quickstart.md#3-by-hand-with-youtubes-real-player-once-before-the-release):
+
+| Rows | What happened |
+|---|---|
+| 4 to 9 | They worked: following and "Back to now", turning a phone, full screen and back, the end of a video, a refused video, the watched mark |
+| 13 | The video pauses when the browser goes to the background. Winnow does not do that: nothing in it tells the player so. The spec leaves it to the browser and YouTube. So the video could not reach the next key point meanwhile, and the highlight after that is untried |
+
+Rows 1 to 3 were tried after stories 1 and 2 (T028, T035), and row 12 is T072. Still open: row 10, through the real proxy, with the times of SC-002,
+which needs a published image; and row 11, because no advertisement was reported.
