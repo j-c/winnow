@@ -6,6 +6,8 @@ import { layout, playerPlace } from './layout'
  * scrolls becomes a column that scrolls, and only some keep it when something changes above.
  */
 
+type Box = { top: number; bottom: number }
+
 /** What scrolls, seen from its upper edge. Blocks stand under each other. */
 export interface View<Block> {
     /** What the heights of the blocks depend on; null while none of it is on the screen. */
@@ -20,7 +22,7 @@ export interface View<Block> {
     scrollTo(position: number): void
     blocks(): ArrayLike<Block>
     /** Null when it is not there any more. */
-    box(block: Block): { top: number; bottom: number } | null
+    box(block: Block): Box | null
     /** The field that is being typed in, when it can be seen. */
     readonly field: Block | null
 }
@@ -55,6 +57,14 @@ const settle: Settle = (step) =>
         next(0, 20)
     })
 
+/** What whoever uses a place may want to know of it. */
+export type Told = {
+    /** Each time that the owner has scrolled, and not when Winnow has, or a browser that changes its window. */
+    scrolledByOwner?: () => void
+    /** The place was found again in another shape, for example after a phone was turned. */
+    foundAgain?: () => void
+}
+
 type Mark<Block> = { block: Block | null; isField: boolean; offset: number; scrolledTo: number }
 
 /** Knows which block is being read, and keeps it where it is. */
@@ -65,10 +75,16 @@ export class Place<Block> {
     #shape: string | null = null
     #scroller: unknown = null
     #turn = 0
+    /** The last shape that the place was found in. */
+    #known: string | null = null
+    /** Counts the changes of the window, until the last one is over. */
+    #changes = 0
+    #isScrollDue = false
 
     constructor(
         private readonly view: View<Block>,
         private readonly settled: Settle = settle,
+        private readonly told: Told = {},
     ) {}
 
     /** The block that is being read; null at the top. */
@@ -78,8 +94,27 @@ export class Place<Block> {
 
     scrolled(): void {
         if (this.view.shape === null || this.view.shape !== this.#shape) return
+        const isByOwner = this.view.scrolledTo !== this.#mark.scrolledTo // what Winnow scrolls is in the mark already
         this.#takeBackShift()
         this.#remember()
+        if (!isByOwner) return
+        if (this.#changes > 0) this.#isScrollDue = true
+        else this.told.scrolledByOwner?.()
+    }
+
+    /**
+     * The window has another size. Browsers scroll by themselves then, and may say so before the new layout is there. An owner who scrolls can
+     * cause it too, because the address bar of a phone goes away. So a scroll is told when it is over, unless the place is still looked for.
+     */
+    async windowResized(): Promise<void> {
+        const change = ++this.#changes
+        let frames = 0
+        await this.settled(() => ++frames > 1)
+        if (change !== this.#changes) return
+        const isDue = this.#isScrollDue
+        this.#changes = 0
+        this.#isScrollDue = false
+        if (isDue && this.view.shape !== null && this.view.shape === this.#shape) this.told.scrolledByOwner?.()
     }
 
     /** Something in it got another height, or all of it another shape. In a new shape it takes some frames until the place is found. */
@@ -95,6 +130,31 @@ export class Place<Block> {
     /** Brings a block to this distance from the edge, or as near as possible. */
     async goTo(block: Block, offset: number): Promise<void> {
         this.#mark = { block, isField: false, offset, scrolledTo: this.view.scrolledTo }
+        this.#shape = null
+        await this.#find()
+    }
+
+    /** Whether at least a part of it can be seen. What only touches an edge cannot, and browsers round. */
+    isInSight(block: Block): boolean {
+        const box = this.view.box(block)
+        return box !== null && box.bottom >= 1 && box.top <= this.view.height - 1
+    }
+
+    /** Moves as little as needed to have the whole block in sight, or its beginning if it does not fit. */
+    async show(block: Block): Promise<void> {
+        const box = this.view.box(block)
+        if (box === null) return
+        const offset = this.#whole(box, box.top)
+        if (Math.abs(offset - box.top) >= 1) await this.goTo(block, offset)
+    }
+
+    /** The nearest distance from the edge to this one at which all of it can be seen, or else its beginning. */
+    #whole({ top, bottom }: Box, offset: number): number {
+        return Math.max(0, Math.min(offset, this.view.height - (bottom - top)))
+    }
+
+    async goToTop(): Promise<void> {
+        this.#mark = { block: null, isField: false, offset: 0, scrolledTo: 0 }
         this.#shape = null
         await this.#find()
     }
@@ -120,8 +180,7 @@ export class Place<Block> {
         const kept = there.find(({ box, offset }) => view.scrolledTo + box!.top - offset > -1) ?? there[0]
         if (kept === undefined) return this.#find()
         const { block, box, offset } = kept
-        const lowest = given === null ? offset : view.height - (box!.bottom - box!.top)
-        await this.goTo(block, Math.max(0, Math.min(offset, lowest)))
+        await this.goTo(block, given === null ? Math.max(0, offset) : this.#whole(box!, offset))
     }
 
     #beginInSight(): Block[] {
@@ -157,6 +216,9 @@ export class Place<Block> {
         }
         this.#shape = this.view.shape
         this.#scroller = this.view.scroller
+        const isAnother = this.#known !== null && this.#shape !== null && this.#shape !== this.#known
+        this.#known = this.#shape ?? this.#known
+        if (isAnother) this.told.foundAgain?.()
     }
 
     /** Where the block stands now is its place, also when it could not get to where it should be. */
@@ -264,10 +326,10 @@ class ElementView implements View<Element> {
 }
 
 export type KeptPlace = {
+    /** Brings a block to the middle of what can be seen. */
     goTo: (block: Element) => Promise<void>
     current: () => Element | null
-    keepOnScreen: Place<Element>['keepOnScreen']
-}
+} & Pick<Place<Element>, 'goToTop' | 'isInSight' | 'show' | 'keepOnScreen'>
 const key: InjectionKey<KeptPlace> = Symbol('place')
 
 /**
@@ -275,9 +337,10 @@ const key: InjectionKey<KeptPlace> = Symbol('place')
  * it can go to one of their blocks with `usePlace`.
  * @param blocks Selector for what can be read at the edge, from top to bottom and not inside each other.
  */
-export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks: string): KeptPlace {
+export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks: string, told?: Told): KeptPlace {
     const view = new ElementView(root, blocks)
-    const place = new Place<Element>(view)
+    const place = new Place<Element>(view, settle, told)
+    const onResize = () => void place.windowResized()
     const onScroll = (event: Event) => {
         if (event.target === view.scroller || event.target === document) place.scrolled()
     }
@@ -288,17 +351,22 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
         place.resized() // before one can scroll
         // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.
         document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+        window.addEventListener('resize', onResize)
         observer.observe(root.value!)
         // Whoever begins or ends to type may not have scrolled.
         for (const name of ['focusin', 'focusout']) root.value!.addEventListener(name, () => place.scrolled())
     })
     onBeforeUnmount(() => {
         document.removeEventListener('scroll', onScroll, { capture: true })
+        window.removeEventListener('resize', onResize)
         observer.disconnect()
     })
     const kept: KeptPlace = {
         goTo: (block) => place.goTo(block, view.middleFor(block)),
         current: () => place.current,
+        goToTop: () => place.goToTop(),
+        isInSight: (block) => place.isInSight(block),
+        show: (block) => place.show(block),
         keepOnScreen: (given, change) => place.keepOnScreen(given, change),
     }
     provide(key, kept)

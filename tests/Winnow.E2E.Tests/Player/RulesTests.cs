@@ -30,13 +30,6 @@ public sealed class RulesTests : PlayerTest
         Assert.True(faults.Length == 0, $"{where}: {faults}");
     }
 
-    private static Task ResizeAsync(IPage page, int width, int height)
-    {
-        return Task.WhenAll(page.SetViewportSizeAsync(width, height), page.WaitForFunctionAsync(
-            "([width, height]) => innerWidth === width && innerHeight === height && new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
-            new[] { width, height }));
-    }
-
     [Theory]
     [EveryEngine]
     public async Task At_every_width_the_player_is_large_enough_and_nothing_is_in_front_of_it(string engine)

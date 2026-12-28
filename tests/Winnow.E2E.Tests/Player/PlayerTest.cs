@@ -67,6 +67,88 @@ public abstract class PlayerTest : InterfaceTest
     /// <summary>The entries under "Key points", in the order of the video.</summary>
     protected static ILocator Entries(IPage page) => KeyPoints(page).Locator(".moment");
 
+    /// <summary>The entry that the video is at.</summary>
+    protected static ILocator Current(IPage page) => Gist(page).Locator(".moment[aria-current=true]");
+
+    protected static ILocator BackToNow(IPage page) => page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Back to now") });
+
+    /// <summary>Waits until exactly the entry with this time is the current one.</summary>
+    protected static async Task IsCurrentAsync(IPage page, string time)
+    {
+        await Expect(Current(page).Locator(".time")).ToHaveAttributeAsync("aria-label", $"Play from {time}");
+        await Expect(Current(page)).ToHaveCountAsync(1);
+    }
+
+    /// <summary>The entries from the third on, with the second of each.</summary>
+    protected static readonly (string Time, int Second)[] FromTheThird = [("1:25", 85), ("2:05", 125), ("2:45", 165), ("3:20", 200), ("3:25", 205), ("4:05", 245), ("4:45", 285), ("5:25", 325), ("6:05", 365)];
+
+    /// <summary>What scrolls the gist: the page on a phone, and its column elsewhere.</summary>
+    protected const string Scroller = "(document.documentElement.dataset.layout === 'phone' ? document.scrollingElement : document.querySelector('.gist-column'))";
+
+    protected static Task<double> ScrolledToAsync(IPage page) => page.EvaluateAsync<double>($"{Scroller}.scrollTop");
+
+    protected static Task ScrollToAsync(IPage page, double to) => page.EvaluateAsync($"to => {{ {Scroller}.scrollTop = to }}", to);
+
+    /// <summary>A gist whose key points do not fit into the window by far. A window lower than 600 px would be a phone.</summary>
+    protected async Task<IPage> OpenLongAsync(string engine, string screen, int? height = null, string title = "How the machine works")
+    {
+        var page = await OpenGistAsync(engine, screen, await SeedLongAsync(title: title));
+        await page.SetViewportSizeAsync(Screens.Named(screen).Width, height ?? (screen == Screens.Phone ? 740 : 600));
+        return page;
+    }
+
+    /// <summary>From the third key point on, which stands in the middle of what can be seen.</summary>
+    protected async Task<IPage> PlayFromTheThirdAsync(string engine, string screen)
+    {
+        var page = await OpenLongAsync(engine, screen);
+        await ReadAsync(Entries(page).Nth(2), 200);
+        await Entries(page).Nth(2).Locator(".time").ClickAsync();
+        await IsCurrentAsync(page, "1:25");
+        return page;
+    }
+
+    /// <summary>Lets the video run into an entry.</summary>
+    protected static async Task RunsIntoAsync(IPage page, (string Time, int Second) entry)
+    {
+        await StandIn.DoAsync(page, $"move({entry.Second - 1})");
+        await IsCurrentAsync(page, entry.Time);
+        await RestsAsync(Current(page));
+    }
+
+    /// <summary>What one can see of the gist: from the bar, the docked player or the top of its column to the lower end.</summary>
+    protected static async Task<(double Top, double Bottom)> SeenAsync(IPage page)
+    {
+        var edges = await page.EvaluateAsync<double[]>(
+            """
+            () => {
+              if (document.documentElement.dataset.layout !== 'phone') {
+                const { top, bottom } = document.querySelector('.gist-column').getBoundingClientRect()
+                return [top, bottom]
+              }
+              const player = document.querySelector('.video-column').getBoundingClientRect()
+              const isDocked = document.documentElement.dataset.player === 'docked' && player.height > 0
+              return [(isDocked ? player : document.querySelector('.bar').getBoundingClientRect()).bottom, innerHeight]
+            }
+            """);
+        return (edges[0], edges[1]);
+    }
+
+    protected static async Task IsWholeAsync(IPage page)
+    {
+        var ((top, bottom), seen) = (await RestsAsync(Current(page)), await SeenAsync(page));
+        Assert.True(top >= seen.Top - 1 && bottom <= seen.Bottom + 1, $"The current one stands from {top:F1} to {bottom:F1}, and one sees from {seen.Top:F1} to {seen.Bottom:F1}.");
+    }
+
+    /// <summary>How the player stands: <c>column</c>, <c>docked</c>, <c>beside</c> or <c>above</c>.</summary>
+    protected static Task<string> PlaceAsync(IPage page) => page.EvaluateAsync<string>("document.documentElement.dataset.player");
+
+    /// <summary>Gives the window another size, as turning a device does, and waits until it is drawn.</summary>
+    protected static Task ResizeAsync(IPage page, int width, int height) => Task.WhenAll(
+        page.SetViewportSizeAsync(width, height),
+        page.WaitForFunctionAsync(
+            "([width, height]) => innerWidth === width && innerHeight === height && new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
+            new[] { width, height }));
+
     /// <summary>The player with its row, docked or in its column.</summary>
     protected static ILocator PlayerBox(IPage page) => page.Locator(".video-column");
 

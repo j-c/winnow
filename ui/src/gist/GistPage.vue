@@ -14,7 +14,9 @@ import { player } from '../player/player'
 import { nameOf, statusWords, transcriptTitle } from '../text/format'
 import { useTitle } from '../title'
 import AboutGist from './AboutGist.vue'
+import BackToNow from './BackToNow.vue'
 import DeleteGist from './DeleteGist.vue'
+import { currentOf } from './following'
 import GistHead from './GistHead.vue'
 import { momentOf, toRead, wantedMoment } from './moment'
 import Moments from './Moments.vue'
@@ -65,14 +67,16 @@ watch(
     },
 )
 
+const root = useTemplateRef('root')
 const place = keepPlace(
-    useTemplateRef('root'),
+    root,
     '.gist > :not(.suggestion, .moments, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
         '.fold > h2, .fold-content > :not(ol, .basis, .moments), .basis > *, .transcript li',
+    { scrolledByOwner: () => look() },
 )
 
-// On a phone the player takes its height from the text when it comes, and gives it back when it goes (006 FR-013). The line whose time was
-// pressed stays where it is on the screen, or else what is read. Beside the text the player changes nothing there.
+// On a phone the player takes its room from the text when it comes, and gives it back when it goes (006 FR-013). The line whose time was
+// pressed stays where it is on the screen, or else what is read. In a column of its own the player changes nothing in the text.
 const isPlayed = computed(() => player.isOpen(props.id))
 let pressed: Element | null = null
 const press = (event: Event) => (pressed = (event.target as Element).closest('.moment, .transcript li'))
@@ -85,6 +89,32 @@ watch(
 )
 /** So early, Vue does not know yet that there is something to draw, and `nextTick` alone would not wait for it. */
 const drawn = () => Promise.resolve().then(() => nextTick())
+
+// While it plays, the page goes on with the key points, as long as the owner has the current one in sight (006 FR-019, FR-020).
+const entries = computed(() => (gist.value ? toRead(gist.value) : []))
+const current = computed(() => (isPlayed.value ? currentOf(entries.value, player) : -1))
+const isAway = ref(false)
+const currentBlock = () => root.value?.querySelector('.moment[aria-current]') ?? null
+function look() {
+    const block = currentBlock()
+    isAway.value = block !== null && !place.isInSight(block)
+}
+watch(
+    () => entries.value[current.value], // a new gist can have another one at the same number
+    (now, before) => (now && before ? follow() : look()),
+    { flush: 'post' },
+)
+async function follow() {
+    const block = currentBlock()
+    if (block && !isAway.value) await place.show(block)
+    look()
+}
+async function goBack() {
+    const block = currentBlock()!
+    block.querySelector<HTMLElement>('.time')!.focus({ preventScroll: true }) // the button goes away
+    await place.goTo(block)
+    look()
+}
 
 // On a phone the transcript is closed until a key point or an address leads into it.
 const isOpen = ref(false)
@@ -131,7 +161,14 @@ async function goToTranscript(seconds: number) {
                     <h2>TL;DR</h2>
                     <p>{{ gist.tldr }}</p>
                 </section>
-                <Moments title="Key points" :entries="toRead(gist)" :item="item" @transcript="goToTranscript" />
+                <Moments
+                    title="Key points"
+                    :entries="entries"
+                    :item="item"
+                    :current="current"
+                    :is-paused="player.phase === 'paused'"
+                    @transcript="goToTranscript"
+                />
                 <Notes :gist="gist" />
                 <Fold v-if="layout === 'phone'" v-model:open="isOpen" :title="transcriptTitle(gist.captions)">
                     <Transcript :item="item" />
@@ -152,6 +189,7 @@ async function goToTranscript(seconds: number) {
             </div>
         </template>
     </article>
+    <BackToNow :seconds="isAway ? (entries[current]?.startSeconds ?? null) : null" @back="goBack" />
 </template>
 
 <style>
@@ -161,7 +199,7 @@ async function goToTranscript(seconds: number) {
     gap: 1.25rem;
     max-width: var(--reading);
     margin: 0 auto;
-    padding: 1.25rem 1rem 3rem;
+    padding: 1.25rem 1rem 0.75rem; /* below it is the room of "Back to now" */
 }
 .tldr {
     display: grid;

@@ -107,8 +107,7 @@ public abstract class InterfaceTest : IAsyncDisposable
         });
         context.Console += (_, message) =>
         {
-            // The first words to the player come while its frame is still empty, and WebKit calls that an error.
-            if (message.Type == "error" && !(Player is not null && message.Text.StartsWith($"Unable to post message to {StandIn.Server}", StringComparison.Ordinal)))
+            if (message.Type == "error" && !IsGreeting(message.Text))
             {
                 _faults.Enqueue("console: " + message.Text);
             }
@@ -132,6 +131,11 @@ public abstract class InterfaceTest : IAsyncDisposable
     /// </summary>
     private bool IsCutOff(string error) => Regex.IsMatch(
         error, $@"^(Fetch API|EventSource) cannot load http:(//| /){Regex.Escape(new Uri(Address).Authority)}/\S* due to access control checks\.");
+
+    /// <summary>The first words to the player come while its frame is still empty, and WebKit, and Firefox when it is slow, call that an error.</summary>
+    private bool IsGreeting(string error) => Player is not null
+        && (error.StartsWith($"Unable to post message to {StandIn.Server}", StringComparison.Ordinal)
+            || error.Contains($"The target origin provided (‘{StandIn.Server}’) does not match the recipient window’s origin (‘{Address.TrimEnd('/')}’)", StringComparison.Ordinal));
 
     protected static async Task<IPage> OpenAsync(IBrowserContext context, string path)
     {

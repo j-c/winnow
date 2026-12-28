@@ -54,7 +54,7 @@ player afterwards plays another video.
 **Seen after a jump that was sent right after the first answer** (2026-12-28): state −1 with the moment of the jump and not the one in the address.
 
 **The first answer** comes 0.8 to 1.4 seconds before the frame tells that it has loaded, so the greeting begins at once. Until the player is there, the
-greeting meets an empty frame, and WebKit writes that into its console as an error. It is none.
+greeting meets an empty frame, and WebKit writes that into its console as an error, and so does Firefox on a slow computer. It is none.
 
 ## The stand-in for tests
 

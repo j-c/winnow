@@ -142,18 +142,18 @@ runs into the sixth, and press "Back to now".
 
 ### Tests for User Story 3 (write first)
 
-- [ ] T036 [P] [US3] Tests for the current entry (data-model.md "Current entry"): before the first, half a second early, between two, two with the same time, a marked part of what watching adds, no entries, unknown time, and new entries after reprocessing, in `ui/tests/following.test.ts`
-- [ ] T037 [P] [US3] Tests for `isInSight` and `show`: moves as little as needed, not at all when it is whole, to the beginning when it does not fit; the owner's scrolling is told, Winnow's own is not, in `ui/tests/place.test.ts`
-- [ ] T038 [P] [US3] Browser tests `US3_S1`, `US3_S6`, `US3_S7`, `US3_S8` and `US3_S9`: highlight, "Now playing" and "Paused" within a second (SC-003); nothing is current before the video plays, while it stands still at the start as during an advertisement, and after closing, in `tests/Winnow.E2E.Tests/Player/US3_CurrentTests.cs`
-- [ ] T039 [P] [US3] Browser tests `US3_S2` to `US3_S5` on a phone and a laptop: five changes in sight; scrolled away, and not a pixel moved; "Back to now" with its time, pressed and by scrolling back; one single long scroll directly after the player was docked stops following; list, transcript and focus never move (FR-022); no sliding, in `tests/Winnow.E2E.Tests/Player/US3_FollowTests.cs`
-- [ ] T040 [US3] Browser tests for "Back to now" itself: in sight anywhere in the gist, never over the player, moves nothing when it comes and goes, at least 44 px high, focus afterwards on the current time (FR-021); the gist reprocessed while it plays, and a gist without key points, in `tests/Winnow.E2E.Tests/Player/US3_FollowTests.cs`
+- [X] T036 [P] [US3] Tests for the current entry (data-model.md "Current entry"): before the first, half a second early, between two, two with the same time, a marked part of what watching adds, no entries, unknown time, and new entries after reprocessing, in `ui/tests/following.test.ts`
+- [X] T037 [P] [US3] Tests for `isInSight` and `show`: moves as little as needed, not at all when it is whole, to the beginning when it does not fit; the owner's scrolling is told, Winnow's own is not, in `ui/tests/place.test.ts`
+- [X] T038 [P] [US3] Browser tests `US3_S1`, `US3_S6`, `US3_S7`, `US3_S8` and `US3_S9`: highlight, "Now playing" and "Paused" within a second (SC-003); nothing is current before the video plays, while it stands still at the start as during an advertisement, and after closing, in `tests/Winnow.E2E.Tests/Player/US3_CurrentTests.cs`
+- [X] T039 [P] [US3] Browser tests `US3_S2` to `US3_S5` on a phone and a laptop: five changes in sight; scrolled away, and not a pixel moved; "Back to now" with its time, pressed and by scrolling back; one single long scroll directly after the player was docked stops following; list, transcript and focus never move (FR-022); no sliding, in `tests/Winnow.E2E.Tests/Player/US3_FollowTests.cs`
+- [X] T040 [US3] Browser tests for "Back to now" itself: in sight anywhere in the gist, never over the player, moves nothing when it comes and goes, at least 44 px high, focus afterwards on the current time (FR-021); the gist reprocessed while it plays, and a gist without key points, in `tests/Winnow.E2E.Tests/Player/US3_FollowTests.cs`
 
 ### Implementation for User Story 3
 
-- [ ] T041 [P] [US3] Implement the current entry without I/O in `ui/src/gist/following.ts` (T036)
-- [ ] T042 [US3] Add `isInSight`, `show` and the word that the owner scrolled to `ui/src/layout/place.ts` (T037)
-- [ ] T043 [US3] Show the current entry in `ui/src/gist/Moments.vue`, only in the list "Key points": the colours for "now", the bar, the words and `aria-current`, without an announcement (FR-018, FR-035) (T038)
-- [ ] T044 [US3] Build `ui/src/gist/BackToNow.vue`, and in `ui/src/gist/GistPage.vue` follow, stop and follow again as in data-model.md "Current entry" (T039, T040)
+- [X] T041 [P] [US3] Implement the current entry without I/O in `ui/src/gist/following.ts` (T036)
+- [X] T042 [US3] Add `isInSight`, `show` and the word that the owner scrolled to `ui/src/layout/place.ts` (T037)
+- [X] T043 [US3] Show the current entry in `ui/src/gist/Moments.vue`, only in the list "Key points": the colours for "now", the bar, the words and `aria-current`, without an announcement (FR-018, FR-035) (T038)
+- [X] T044 [US3] Build `ui/src/gist/BackToNow.vue`, and in `ui/src/gist/GistPage.vue` follow, stop and follow again as in data-model.md "Current entry" (T039, T040)
 
 **Checkpoint**: The three stories with P1 work. This could be used on devices that are not turned.
 

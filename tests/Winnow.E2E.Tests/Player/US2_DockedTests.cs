@@ -11,8 +11,6 @@ public sealed class US2_DockedTests : PlayerTest
 
     private static Task ScrollByAsync(IPage page, double by) => page.EvaluateAsync("by => scrollBy(0, by)", by);
 
-    private static Task<double> ScrolledToAsync(IPage page) => page.EvaluateAsync<double>("document.scrollingElement.scrollTop");
-
     private static async Task<double> BarAsync(IPage page) => (await RestsAsync(page.Locator(".bar"))).Bottom;
 
     /// <summary>Under the bar, over the whole width, with its row; and nothing else is there.</summary>

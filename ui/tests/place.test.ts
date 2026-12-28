@@ -476,3 +476,213 @@ describe('when the docked player comes or goes', () => {
         expect(column.scrolledTo).toBe(100)
     })
 })
+
+describe('what is in sight', () => {
+    it('is what has a part between the edge and the lower end', async () => {
+        await scroll(160) // 10 into c, which ends at 50; then d
+
+        expect(['a', 'b', 'c', 'd', 'e'].map((name) => place.isInSight(name))).toEqual([
+            false,
+            false,
+            true,
+            true,
+            false,
+        ])
+    })
+
+    it('is not what only touches one of them', async () => {
+        await scroll(150) // b ends at the edge
+        expect(place.isInSight('b')).toBe(false)
+
+        await scroll(110) // d begins at the lower end
+        expect(place.isInSight('d')).toBe(false)
+        await scroll(112)
+        expect(place.isInSight('d')).toBe(true)
+    })
+
+    it('is nothing that is not there any more', () => expect(place.isInSight('gone')).toBe(false))
+})
+
+describe('showing a block', () => {
+    beforeEach(() => {
+        column.heights = [
+            ['a', 50],
+            ['b', 30],
+            ['c', 40],
+            ['d', 150],
+            ['e', 60],
+            ['f', 300],
+        ]
+    })
+
+    it('does not move what is whole', async () => {
+        await scroll(20)
+        await place.show('b')
+
+        expect(column.scrolledTo).toBe(20)
+    })
+
+    it('moves as little as needed', async () => {
+        await scroll(10) // c ends at 110
+        await place.show('c')
+        expect(column.box('c')).toEqual({ top: 60, bottom: 100 })
+
+        await scroll(90) // 10 into c
+        await place.show('c')
+        expect(column.box('c')!.top).toBe(0)
+    })
+
+    it('shows the beginning of what does not fit', async () => {
+        await scroll(60)
+        await place.show('d')
+        expect(column.box('d')!.top).toBe(0)
+
+        await scroll(200) // in the middle of it
+        await place.show('d')
+        expect(column.box('d')!.top).toBe(0)
+    })
+
+    it('does nothing for what is not there any more', async () => {
+        await scroll(20)
+        await place.show('gone')
+
+        expect(column.scrolledTo).toBe(20)
+    })
+})
+
+describe('that the owner scrolls is told', () => {
+    let told: number[]
+    beforeEach(async () => {
+        told = []
+        place = new Place(column, atOnce, { scrolledByOwner: () => told.push(column.scrolledTo) })
+        await change(() => {})
+    })
+
+    it('for each time, when the new place is known', async () => {
+        await scroll(160)
+        await scroll(170)
+        await scroll(0)
+
+        expect(told).toEqual([160, 170, 0])
+    })
+
+    it('but not what Winnow scrolls, which the browser reports as well', async () => {
+        await scroll(160)
+        told = []
+
+        await place.goTo('d', 20)
+        await scroll(column.scrolledTo)
+        await place.show('b')
+        await scroll(column.scrolledTo)
+        await change(() => (column.heights[0] = ['a', 90]))
+        await scroll(column.scrolledTo)
+        await place.keepOnScreen('b', async () => void (column.edge += 20))
+        await scroll(column.scrolledTo)
+
+        expect(told).toEqual([])
+    })
+
+    it('nor what moves before the place is found in a new shape', async () => {
+        await scroll(160)
+        told = []
+
+        column.shape = 'narrow'
+        await scroll(0)
+
+        expect(told).toEqual([])
+    })
+})
+
+describe('while the window changes its size', () => {
+    let told: string[]
+    let frames: (() => void)[]
+    /** Lets the browser draw once. */
+    const draw = async () => {
+        for (const frame of frames.splice(0)) frame()
+        for (let n = 0; n < 5; n++) await Promise.resolve()
+    }
+    const byFrame = async (step: () => boolean) => {
+        for (let calm = 0; calm < 2;) {
+            calm = step() ? calm + 1 : 0
+            if (calm < 2) await new Promise<void>((next) => frames.push(next))
+        }
+    }
+
+    beforeEach(async () => {
+        told = []
+        frames = []
+        place = new Place(column, byFrame, {
+            scrolledByOwner: () => told.push(`scrolled to ${column.scrolledTo}`),
+            foundAgain: () => told.push(`found in ${column.shape}`),
+        })
+        await change(() => {})
+        await draw()
+        await scroll(160)
+        expect(told.splice(0)).toEqual(['scrolled to 160'])
+    })
+
+    it("scrolling is not the owner's, and two frames later it is again", async () => {
+        void place.windowResized()
+        await scroll(300)
+        await draw()
+        await scroll(310)
+        expect(told).toEqual([])
+
+        await draw()
+        expect(told).toEqual(['scrolled to 310']) // it may have been the owner after all, as when an address bar goes away
+        await scroll(320)
+        expect(told).toEqual(['scrolled to 310', 'scrolled to 320'])
+    })
+
+    it('that takes until the last of many changes', async () => {
+        void place.windowResized()
+        await draw()
+        void place.windowResized()
+        await draw()
+        await scroll(300)
+        expect(told).toEqual([])
+
+        await draw()
+        expect(told).toEqual(['scrolled to 300'])
+    })
+
+    it('nothing is told when nothing was scrolled', async () => {
+        void place.windowResized()
+        await draw()
+        await draw()
+
+        expect(told).toEqual([])
+    })
+
+    it('it is told when the place was found in a new shape, and not that anybody has scrolled', async () => {
+        void place.windowResized()
+        await scroll(200) // the browser, before the new layout is there
+        column.shape = 'narrow'
+        await change(() => (column.heights = column.heights.map(([name, height]) => [name, height * 2])))
+        expect(told).toEqual(expect.not.arrayContaining(['found in narrow']))
+
+        for (let n = 0; n < 5; n++) await draw()
+
+        expect(told.filter((what) => what.startsWith('found'))).toEqual(['found in narrow'])
+    })
+
+    it('it is not told when the shape is the same, or when it is shown again in that', async () => {
+        void place.goTo('d', 0)
+        for (let n = 0; n < 5; n++) await draw()
+        await change(() => (column.shape = null))
+        await change(() => (column.shape = 'wide'))
+        for (let n = 0; n < 5; n++) await draw()
+
+        expect(told).toEqual([])
+    })
+})
+
+it('goes to the top, and stays there when something comes in', async () => {
+    await scroll(160)
+
+    await place.goToTop()
+    expect(column.scrolledTo).toBe(0)
+    await change(() => column.heights.unshift(['new', 72]))
+
+    expect(column.scrolledTo).toBe(0)
+})

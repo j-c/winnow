@@ -44,9 +44,10 @@ Name: "Play from 1:00", or "Open on YouTube at 1:00" after a refusal.
 
 ## The current key point
 
-- Background, bar at its side and text in the colours for "now", and the words "Now playing" or "Paused" under it.
+- Background, bar at its side and time in the colours for "now", and the words "Now playing" or "Paused" under the time. Their room is always there, so
+  no text moves when another one becomes current.
 - "Back to now · 1:00": a button in the middle of the lower edge of the gist, while the current one is out of sight. It takes the focus only when it is
-  pressed; then the focus goes to the current entry's time.
+  pressed; then the focus goes to the current entry's time. Its room at the end of the gist is always there, and it never leaves the gist.
 - The page moves at once, without sliding.
 - The line of the transcript that a key point led to has a bar in the colour of the text, and no yellow.
 

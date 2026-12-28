@@ -167,8 +167,9 @@ for the player's own buttons, which stand in that margin: a click on "Close play
 `scroll-margin` instead.
 
 When the window changes its size, browsers also report scrolling, before the new layout is there. Chromium then stopped following when the window was
-turned. So from a change of the *window's* size until two frames later, scrolling does not count as the owner's. The first attempt looked at
-the height that is left for the text instead. The docked player changes that one too, and the owner's first scroll after opening it was missed.
+turned. So from a change of the *window's* size until two frames later, scrolling does not count as the owner's. If the shape is the same then, it does
+after all: the address bar of a phone goes away because the owner scrolls. The first attempt looked at the height that is left for the text instead.
+The docked player changes that one too, and the owner's first scroll after opening it was missed.
 
 **Alternatives considered**: *The browser's `scrollIntoView`*: moves every box around it, the page included, and does not know the docked player.
 
@@ -186,7 +187,8 @@ Nothing is current until the video really plays. So during an advertisement or b
 
 The page jumps to the next key point and does not slide, for everyone. That is one way less to test, and right for those who want less motion.
 
-"Back to now" floats at the lower edge of the gist in an element without height, so it moves nothing when it comes and goes.
+"Back to now" floats at the lower edge of the gist in an element that is always there, so it moves nothing when it comes and goes. The prototype's had
+no height. At the top of the gist the button then reached over what is above it, and that is the player in a low and narrow window.
 
 ## R7. When it cannot be played
 
