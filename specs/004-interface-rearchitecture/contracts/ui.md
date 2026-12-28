@@ -44,7 +44,10 @@ that Winnow needs it.
 - The link field is in the bar on the library and on gists, and not on the pages with one column.
 - The link field is one field: the sign for a link, the link, and the button "Get gist" inside its edge.
 - A row of the list has the title over its whole width, the channel and length, and in its last line the verdict and the button for deleting.
-  A pill alone is the suggestion, which only screen readers are told in words; the owner's own verdict has "You:" before it.
+  The verdict is a pill alone. Only screen readers are told in words whose it is.
+- **The owner's own verdict has a small sign after its word in the pill**, in the list and on the gist: a check mark where Winnow suggests the same
+  now, or else a pencil, also where there is no suggestion. Winnow's own has none. A new suggestion can change the sign. Screen readers hear "You:
+  Skip, as suggested" or "You: Watch, Skip was suggested". The settings and the check still say "You:".
 - The video's place has the shape 16:9 from the start. Its picture is never wider than the picture itself is.
   *Changed by [spec 006](../../006-video-player/contracts/ui.md): the player stands there, and on a phone under the bar while it is open.*
 - Beside columns the page itself does not scroll. The columns fill what the bar, and a message at the bottom, leave of the window.
@@ -53,17 +56,25 @@ that Winnow needs it.
 ## The gist, in order
 
 *Changed by [spec 005](../../005-gist-tags/contracts/ui.md): the suggestion stands with the tags directly under the title, "Best for …" is in the part
-that opens, and "Reprocess" stands beside "Delete".*
+that opens.*
 
-1. Title; channel with its link, length; on a phone the picture with "Watch on YouTube"
+1. Title; channel with its link, length, and at the end of that line **the menu**; on a phone the picture with "Watch on YouTube"
 2. TL;DR
 3. Suggestion: **Watch**, **Skim** or **Skip**; "Close call"; a chevron; "Best for …"; and when it is open, the reason and the rating
 4. Key points: time, text, quote, "worth jumping to", way into the transcript. Between them, in the order of the video, the parts of what watching
    adds that the suggestion marks
 5. Notes on missing parts, automatic captions and another language
 6. Transcript, on a phone
-7. **About this gist** (closed), then "Suggest again"
-8. Delete
+7. **About this gist** (closed)
+
+**The menu** has what one can do with the whole gist: "Suggest again", "Reprocess" and "Delete" (until v0.5.0 they were buttons at the end).
+
+- Three dots ("More actions") in the first line of the channel, with the dots where the text ends. An item without a gist has only "Delete".
+- It opens over the gist and moves nothing. It closes with a choice, with its button, with Escape, and with a press anywhere else.
+- "Suggest again" is not there without a suggestion, or after one failed: "Try again" stands beside that message.
+- While something is being made again, what cannot be chosen is grey.
+- What became of the choice stands directly under that line, above the verdict: "Making this gist again…", why it failed with "Try again", and "Not
+  started." with the reason when Winnow could not be asked. A new suggestion says so under the verdict, as before.
 
 **About this gist** has everything about how the gist was made, and nothing that one has to read to use it (until v0.5.0 its parts stood open, or
 folded one by one):
@@ -75,8 +86,9 @@ folded one by one):
   left out if never made.
 
 **The suggestion is short at first:** one verdict, the owner's or else Winnow's, and "Best for …". A pill has no word before it; only screen
-readers are told whose it is. "Close call" belongs to Winnow's verdict and goes with it. A chevron ("Why, or change the verdict", or "Choose a
-verdict" when there is none) at the end of that line, or a tap anywhere on the line, opens the rest below. It is closed again on the next gist.
+readers are told whose it is, and the owner's own has its sign. "Close call" belongs to Winnow's verdict and goes with it. A chevron ("Why, or
+change the verdict", or "Choose a verdict" when there is none) at the end of that line, or a tap anywhere on the line, opens the rest below. It is
+closed again on the next gist.
 
 - The reason. When the owner's verdict is another one, it begins with "Winnow suggests Skip:".
 - **Watch**, **Skim** and **Skip**. Selected is the owner's verdict, or else Winnow's. Pressing the one that Winnow has selected is to agree.
@@ -127,6 +139,8 @@ All are dialogs with the focus on the choice that changes nothing. Escape is tha
 - Choosing a gist in the list keeps the focus there, and a polite message names the gist. On a phone, and on a change of page, the focus goes to the
   heading. The tab's title names the gist or page.
 - Going to a moment of the transcript takes the focus to its line. Deleting a gist in the list takes it to the next one.
+- The menu has the keys of a menu: Enter, Space or an arrow opens it, the arrows, Home and End move in it, Escape closes it, and Tab goes on from its
+  button. Its button has the focus again after a choice. That something is being made again is a polite message, because the menu is closed then.
 - Changes of status are polite messages: a video that is finished, with its name, a new suggestion, and the end of a check. Failures of something
   the owner just did are announced at once.
 - The open gist in the list and the line that was asked for in the transcript have a bar at their side, not only another colour.

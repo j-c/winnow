@@ -239,10 +239,10 @@ the ready-made reasons, and no field for your own words or button for "I watched
 Opening a video from Winnow still marks it as watched.
 
 **From v0.4.0 to a later version:** make the backup, because the database changes. New gists have tags, beside the verdict under the title. Older ones
-get them with **Reprocess** at the end of a gist, which makes the whole gist again with the model you use now, from the captions that Winnow kept. It
-uses the model like a new submission and does not contact YouTube. The old gist stays until the new one is there, and your rating stays in any
-case. Nothing is made again by itself. Tags are in English, also when `Winnow__GistLanguage` is another language. "Best for" is in the part that
-opens with the verdict.
+get them with **Reprocess** in the menu (three dots) of a gist, at the end of the gist in v0.5.0. It makes the whole gist again with the model you use
+now, from the captions that Winnow kept. It uses the model like a new submission and does not contact YouTube. The old gist stays until the new one is
+there, and your rating stays in any case. Nothing is made again by itself. Tags are in English, also when `Winnow__GistLanguage` is another language.
+"Best for" is in the part that opens with the verdict.
 
 **From v0.5.0 to a later version:** videos play in Winnow. The database does not change, so the older image still runs on it. What is different:
 

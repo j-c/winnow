@@ -73,7 +73,7 @@ public sealed class US3_PlaceTests : InterfaceTest
             await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
         }
 
-        await Button(Gist(page), "Delete").ClickAsync();
+        await ChooseAsync(page, "Delete");
         var question = page.GetByRole(AriaRole.Dialog);
         await question.GetByLabel("Forget my rating as well").CheckAsync();
         foreach (var (width, layout) in ThroughAllLayouts)

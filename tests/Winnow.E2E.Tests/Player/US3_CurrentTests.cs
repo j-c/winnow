@@ -68,7 +68,7 @@ public sealed class US3_CurrentTests : PlayerTest
             """
             () => {
               const top = document.querySelector('.gist').getBoundingClientRect().top
-              return JSON.stringify([...document.querySelectorAll('.moment-text, .moment .time, .gist-end')].map((e) => {
+              return JSON.stringify([...document.querySelectorAll('.moment-text, .moment .time, .about')].map((e) => {
                 const box = e.getBoundingClientRect()
                 return [Math.round(box.left), Math.round(box.top - top), Math.round(box.width)]
               }))

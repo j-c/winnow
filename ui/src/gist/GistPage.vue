@@ -15,14 +15,11 @@ import { nameOf, statusWords, transcriptTitle } from '../text/format'
 import { useTitle } from '../title'
 import AboutGist from './AboutGist.vue'
 import BackToNow from './BackToNow.vue'
-import DeleteGist from './DeleteGist.vue'
 import { currentOf } from './following'
 import GistHead from './GistHead.vue'
 import { momentOf, toRead, wantedMoment } from './moment'
 import Moments from './Moments.vue'
 import Notes from './Notes.vue'
-import ReprocessGist from './ReprocessGist.vue'
-import SuggestAgain from './SuggestAgain.vue'
 import Suggestion from './Suggestion.vue'
 import Transcript from './Transcript.vue'
 import VideoPicture from './VideoPicture.vue'
@@ -54,9 +51,10 @@ watch(
         if (now && before) announce(statusWords(now))
     },
 )
-// One message for a new gist, which always has a new suggestion with it.
+// Whoever cannot see the note about it hears that what they chose has begun. A new gist has one message, though its suggestion is new too.
 watch([() => gist.value?.reprocessState, () => gist.value?.suggestion?.id], ([state, id], [stateBefore, idBefore]) => {
-    if (stateBefore === 'pending' && state === 'none') announce('The new gist is there.')
+    if (stateBefore && stateBefore !== 'pending' && state === 'pending') announce('Making this gist again.')
+    else if (stateBefore === 'pending' && state === 'none') announce('The new gist is there.')
     else if (stateBefore === 'pending' && state === 'failed') announce('The gist could not be made again.')
     else if (id && idBefore && id !== idBefore) announce('The new suggestion is there.')
 })
@@ -64,6 +62,7 @@ watch(
     () => gist.value?.suggestionState,
     (now, before) => {
         if (before && now === 'failed') announce('Winnow could not make a new suggestion.')
+        else if (before && now === 'pending') announce('Making a new suggestion.')
     },
 )
 
@@ -160,7 +159,7 @@ async function goToTranscript(seconds: number) {
             <Loading v-else />
         </template>
         <template v-else>
-            <GistHead :item="item" />
+            <GistHead :item="item" :gist="item.status === 'done' ? gist : null" />
             <Suggestion v-if="item.status === 'done' && gist" :item-id="id" :gist="gist" />
             <VideoPicture v-if="layout === 'phone' && !isPlayed" :item="item" />
             <template v-if="item.status === 'failed'">
@@ -188,19 +187,9 @@ async function goToTranscript(seconds: number) {
                     <Transcript :item="item" />
                 </Fold>
                 <AboutGist :item="item" :gist="gist" />
-                <SuggestAgain
-                    v-if="gist.suggestion && gist.suggestionState !== 'failed'"
-                    :item-id="id"
-                    :state="gist.suggestionState"
-                    :is-reprocessing="gist.reprocessState === 'pending'"
-                />
             </template>
             <Failed v-else-if="error" what="This gist could not be loaded." :problem="error" @again="refetch()" />
             <Loading v-else />
-            <div class="gist-end">
-                <ReprocessGist v-if="item.status === 'done' && gist" :item-id="id" :gist="gist" />
-                <DeleteGist :item="item" />
-            </div>
         </template>
     </article>
     <BackToNow :seconds="isAway ? (entries[current]?.startSeconds ?? null) : null" @back="goBack" />
@@ -221,13 +210,5 @@ async function goToTranscript(seconds: number) {
 }
 .tldr p {
     font-size: 1.0625rem;
-}
-.gist-end {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--wn-line);
 }
 </style>

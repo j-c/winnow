@@ -1,7 +1,7 @@
 # Contract: Web Interface
 
 Changes the contracts of [spec 004](../../004-interface-rearchitecture/contracts/ui.md) and [spec 005](../../005-gist-tags/contracts/ui.md).
-Everything that is not named here stays, the buttons "Suggest again", "Reprocess" and "Delete" included.
+Everything that is not named here stays, the buttons "Suggest again", "Reprocess" and "Delete" included. *They moved into a menu after this spec.*
 
 ## Where the player stands
 

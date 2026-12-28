@@ -35,13 +35,13 @@ defineProps<{ item: ItemSummary; open: boolean }>()
                 </div>
                 <p v-else-if="item.status !== 'done'" class="row-state small">{{ statusWords(item.status) }}</p>
                 <p v-else-if="item.ownersVerdict" class="row-state small">
-                    <VerdictWord whose="You" :verdict="item.ownersVerdict" />
+                    <VerdictWord whose="You" :verdict="item.ownersVerdict" :suggested="item.verdict" pill-only />
                 </p>
                 <p v-else-if="item.verdict" class="row-state row-verdict small">
                     <VerdictWord whose="Suggestion" :verdict="item.verdict" pill-only />
                     <span v-if="item.closeCall" class="muted">Close call</span>
                 </p>
-                <DeleteGist :item="item" compact />
+                <DeleteGist :item="item" />
             </div>
         </div>
     </li>

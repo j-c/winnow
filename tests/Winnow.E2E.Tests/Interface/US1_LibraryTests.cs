@@ -10,7 +10,9 @@ public sealed class US1_LibraryTests : InterfaceTest
 
     private static ILocator Row(IPage page, string title) => Rows(page).Filter(new() { HasText = title });
 
-    private static Task AskToDeleteAsync(ILocator place) => place.GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
+    /// <param name="row">The one in the list, or null for the open gist.</param>
+    private static Task AskToDeleteAsync(IPage page, ILocator? row = null) =>
+        row is null ? ChooseAsync(page, "Delete") : row.GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
 
     [Theory]
     [EveryEngine]
@@ -85,9 +87,9 @@ public sealed class US1_LibraryTests : InterfaceTest
         var page = await OpenAsync(engine, screen);
         var row = Row(page, "title title");
 
-        // Whose verdict it is stays in words for screen readers, and on the screen for the owner's own.
+        // Whose verdict it is stays in words for screen readers. On the screen, the owner's own has a sign in it (VerdictSignTests).
         Assert.InRange((await row.GetByText("Suggestion:").BoundingBoxAsync())!.Width, 0, 1);
-        Assert.InRange((await Row(page, "Rated").GetByText("You:").BoundingBoxAsync())!.Width, 15, 60);
+        Assert.InRange((await Row(page, "Rated").GetByText("You:").BoundingBoxAsync())!.Width, 0, 1);
 
         var pill = (await row.GetByText("Skip", new() { Exact = true }).BoundingBoxAsync())!;
         var bin = (await row.GetByRole(AriaRole.Button, new() { Name = "Delete" }).BoundingBoxAsync())!;
@@ -106,21 +108,21 @@ public sealed class US1_LibraryTests : InterfaceTest
         await App.SeedGistAsync("bbbbbbbbbbb", "The other one", cancellationToken: Ct);
         var id = await App.SeedGistAsync("aaaaaaaaaaa", "The one to go", cancellationToken: Ct);
         var page = await OpenAsync(engine, Screens.Phone, inTheLibrary ? "/" : $"/items/{id}");
-        var place = inTheLibrary ? Row(page, "The one to go") : Gist(page);
+        var row = inTheLibrary ? Row(page, "The one to go") : null;
 
-        await AskToDeleteAsync(place);
+        await AskToDeleteAsync(page, row);
         await Expect(Question(page)).ToContainTextAsync("Delete “The one to go”?");
         await Expect(Question(page)).ToContainTextAsync("This removes the gist and its transcript from Winnow.");
         await Expect(Question(page).GetByRole(AriaRole.Checkbox)).ToHaveCountAsync(0);
         await Expect(Button(Question(page), "Cancel")).ToBeFocusedAsync();
         await Button(Question(page), "Cancel").ClickAsync();
         await Expect(Question(page)).ToHaveCountAsync(0);
-        await AskToDeleteAsync(place);
+        await AskToDeleteAsync(page, row);
         await page.Keyboard.PressAsync("Escape");
         await Expect(Question(page)).ToHaveCountAsync(0);
         Assert.Equal(2, (await Api.GetLibraryAsync(Ct)).Count);
 
-        await AskToDeleteAsync(place);
+        await AskToDeleteAsync(page, row);
         await Button(Question(page), "Delete").ClickAsync();
 
         await Expect(page).ToHaveURLAsync(Address + "/");
@@ -139,7 +141,7 @@ public sealed class US1_LibraryTests : InterfaceTest
         await Api.RateAsync(id, "skip", Ct, words: "My words");
         var page = await OpenAsync(engine, Screens.Phone, $"/items/{id}");
 
-        await AskToDeleteAsync(Gist(page));
+        await AskToDeleteAsync(page);
         await Expect(Question(page)).ToContainTextAsync("Your rating is kept");
         await Expect(Question(page)).ToContainTextAsync("you said: Skip");
         var box = Question(page).GetByRole(AriaRole.Checkbox, new() { Name = "Forget my rating as well" });
@@ -165,7 +167,7 @@ public sealed class US1_LibraryTests : InterfaceTest
         await Api.RateAsync(id, "watch", Ct);
         var page = await OpenAsync(engine, Screens.Phone);
 
-        await AskToDeleteAsync(Rows(page).First);
+        await AskToDeleteAsync(page, Rows(page).First);
 
         await Expect(Question(page)).ToContainTextAsync("you said: Watch");
         await Expect(Question(page).GetByRole(AriaRole.Checkbox, new() { Name = "Forget my rating as well" })).ToBeVisibleAsync();

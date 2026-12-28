@@ -105,6 +105,10 @@ public abstract class EveryStateTest : InterfaceTest
         await OpenAsync2("/items/" + full);
         await Expect(SuggestionButton(page)).ToBeVisibleAsync();
         await look(page, "a gist");
+        await Dots(page).ClickAsync();
+        await Expect(Choice(page, "Delete")).ToBeVisibleAsync();
+        await look(page, "a gist with its menu open");
+        await page.Keyboard.PressAsync("Escape");
         await OpenSuggestionAsync(page);
         await look(page, "a gist with the reason of its suggestion and the choice of a verdict");
         await OpenAboutAsync(page);
@@ -128,7 +132,7 @@ public abstract class EveryStateTest : InterfaceTest
         await Button(Gist(page), "Try again").ClickAsync();
         await Expect(Gist(page).GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
 
-        await Button(Gist(page), "Delete").ClickAsync();
+        await ChooseAsync(page, "Delete");
         await Expect(Dialog(page)).ToContainTextAsync("Your rating is kept");
         await look(page, "the question before deleting a rated gist");
         await Button(Dialog(page), "Cancel").ClickAsync();
@@ -146,12 +150,12 @@ public abstract class EveryStateTest : InterfaceTest
 
         // A suggestion that is made again
         App.Llm.ReturnsVerdictAfter(_suggestion, "skip", "Slow.").FailsVerdict(LlmErrorKind.InvalidOutput);
-        await Button(Gist(page), "Suggest again").ClickAsync();
+        await ChooseAsync(page, "Suggest again");
         await Expect(Gist(page).GetByText("Making a new suggestion…")).ToBeVisibleAsync();
         await look(page, "a suggestion that is made again");
         _suggestion.Set();
         await Expect(Gist(page).GetByText("Making a new suggestion…")).ToHaveCountAsync(0);
-        await Button(Gist(page), "Suggest again").ClickAsync();
+        await ChooseAsync(page, "Suggest again");
         await UntilAsync(
             async () =>
             {
@@ -168,7 +172,7 @@ public abstract class EveryStateTest : InterfaceTest
             _gist.Wait(TimeSpan.FromSeconds(120), CancellationToken.None);
             return GistOutput();
         });
-        await Button(Gist(page), "Reprocess").ClickAsync();
+        await ChooseAsync(page, "Reprocess");
         await Expect(Gist(page).GetByText("Making this gist again…")).ToBeVisibleAsync();
         await look(page, "a gist that is made again");
         App.Llm.FailsVerdict(LlmErrorKind.InvalidOutput).Fails(LlmErrorKind.InvalidOutput).Fails(LlmErrorKind.InvalidOutput);

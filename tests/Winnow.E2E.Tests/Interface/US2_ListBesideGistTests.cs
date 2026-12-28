@@ -82,7 +82,7 @@ public sealed class US2_ListBesideGistTests : InterfaceTest
         await Expect(row).ToContainTextAsync("Close call");
 
         App.Llm.ReturnsVerdict("watch", "The new reason.");
-        await Button(Gist(page), "Suggest again").ClickAsync();
+        await ChooseAsync(page, "Suggest again");
         await Expect(row).ToContainTextAsync("Suggestion: Watch");
         await Expect(row).Not.ToContainTextAsync("Close call");
         await OpenSuggestionAsync(page);
@@ -261,7 +261,7 @@ public sealed class US2_ListBesideGistTests : InterfaceTest
         // The same after the open gist was deleted.
         await Row(page, "Gist number 02").GetByRole(AriaRole.Link).ClickAsync();
         await Expect(page).ToHaveURLAsync($"{Address}/items/{ids[1]}");
-        await Button(Gist(page), "Delete").ClickAsync();
+        await ChooseAsync(page, "Delete");
         await Button(page.GetByRole(AriaRole.Dialog), "Delete").ClickAsync();
         await Expect(page).ToHaveURLAsync(Address + "/");
         await Expect(Gist(page)).ToContainTextAsync("Choose a gist from the list, or paste a YouTube link");
