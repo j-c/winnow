@@ -32,6 +32,9 @@ const play = () => player.play({ itemId: props.item.id, videoId: props.item.vide
     --video-row: 3.25rem;
     --video-most: calc(100dvh * 2 / 3 - var(--bar) - var(--video-row)); /* leaves a third of the window for the text */
 }
+:root[data-player='beside'] {
+    --video-most: calc(100dvh - var(--bar) - var(--video-row)); /* which has a half of its own there */
+}
 .video-box {
     position: relative;
     width: min(100%, var(--video-most) * 16 / 9);

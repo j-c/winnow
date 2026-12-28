@@ -168,16 +168,16 @@ loaded once.
 
 ### Tests for User Story 4 (write first)
 
-- [ ] T045 [P] [US4] Browser tests `US4_S1` and `US4_S2`: through all four layouts, docked, beside and above, and back, while it plays and while it is paused: loaded once, no command to the player, the time never goes back (SC-004), in `tests/Winnow.E2E.Tests/Player/US4_TurnTests.cs`
-- [ ] T046 [US4] Browser tests `US4_S3` and `US4_S4`: a phone on its side, also 308 px high, has player and row whole beside the text that scrolls; at six key points turned there and back, the current one is whole and the page still follows; turning does not count as scrolling away, in `tests/Winnow.E2E.Tests/Player/US4_TurnTests.cs`. The checks of T032 beside and above the text, in `tests/Winnow.E2E.Tests/Player/RulesTests.cs`
-- [ ] T047 [US4] Browser tests for a low and narrow window (FR-014): at 320 × 180 the player stands at the top of the gist and scrolls with it, and pressing a time far down, or "Play video", brings it into sight before it is told to play (research R12), in `tests/Winnow.E2E.Tests/Player/US4_TurnTests.cs`
-- [ ] T048 [P] [US4] Tests that scrolling counts as the owner's again two frames after the window changed its size, and that the place is told when it was found in a new shape, in `ui/tests/place.test.ts`
+- [X] T045 [P] [US4] Browser tests `US4_S1` and `US4_S2`: through all four layouts, docked, beside and above, and back, while it plays and while it is paused: loaded once, no command to the player, the time never goes back (SC-004), in `tests/Winnow.E2E.Tests/Player/US4_TurnTests.cs`
+- [X] T046 [US4] Browser tests `US4_S3` and `US4_S4`: a phone on its side, also 308 px high, has player and row whole beside the text that scrolls; at six key points turned there and back, the current one is whole and the page still follows; turning does not count as scrolling away, in `tests/Winnow.E2E.Tests/Player/US4_TurnTests.cs`. The checks of T032 beside and above the text, in `tests/Winnow.E2E.Tests/Player/RulesTests.cs`
+- [X] T047 [US4] Browser tests for a low and narrow window (FR-014): at 320 × 180 the player stands at the top of the gist and scrolls with it, and pressing a time far down, or "Play video", brings it into sight before it is told to play (research R12), in `tests/Winnow.E2E.Tests/Player/US4_TurnTests.cs`
+- [X] T048 [P] [US4] Tests that scrolling counts as the owner's again two frames after the window changed its size, and that the place is told when it was found in a new shape, in `ui/tests/place.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T049 [US4] Add the styles for "beside", with a size of its own, and "above" in `ui/src/layout/Columns.vue` and `ui/src/player/Player.vue` (T045, T046)
-- [ ] T050 [US4] Do not take scrolling for the owner's while the window changes its size, and tell when the place was found, in `ui/src/layout/place.ts`; show the current entry then in `ui/src/gist/GistPage.vue` (T046, T048)
-- [ ] T051 [US4] Bring the player into sight before a start when it stands above the text, in `ui/src/gist/GistPage.vue` and `ui/src/gist/TimeLink.vue` (T047)
+- [X] T049 [US4] Add the styles for "beside", with a size of its own, and "above" in `ui/src/layout/Columns.vue` and `ui/src/player/Player.vue` (T045, T046)
+- [X] T050 [US4] Do not take scrolling for the owner's while the window changes its size, and tell when the place was found, in `ui/src/layout/place.ts`; show the current entry then in `ui/src/gist/GistPage.vue` (T046, T048)
+- [X] T051 [US4] Bring the player into sight before a start when it stands above the text, in `ui/src/gist/GistPage.vue` and `ui/src/gist/TimeLink.vue` (T047)
 
 **Checkpoint**: Every layout has its player, and going from one to another changes nothing for the video.
 

@@ -94,6 +94,22 @@ onBeforeUnmount(() => player.remove())
 [data-player='docked'] .columns.playing .gist-column :is(a, button, input, [tabindex]) {
     scroll-margin-top: calc(var(--bar) + max(200px, min(100vw * 9 / 16, var(--video-most))) + var(--video-row) + 1px);
 }
+/* On its side: the text scrolls in the left half, and the player stays in the right one. */
+[data-player='beside'] .columns.playing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-player='beside'] .columns.playing > :is(.gist-column, .video-column) {
+    grid-row: 1;
+}
+[data-player='beside'] .video-column {
+    position: sticky;
+    top: var(--bar);
+    grid-column: 2;
+    align-self: start;
+    border-bottom: 0;
+}
+/* Low and narrow, there is no rule: it stands above the text and scrolls with it. */
 
 /* Everywhere else each column scrolls by itself, and the page does not: the columns fill what the bar and a notice leave of the window. */
 html:not([data-layout='phone']) #app:has(> .columns) {
@@ -110,7 +126,6 @@ html:not([data-layout='phone']) .columns > * {
     position: relative; /* also what is only for screen readers scrolls with its column */
     min-width: 0;
     overflow-y: auto;
-    overflow-anchor: none; /* layout/place.ts keeps the place, the same way in every browser */
     border-left: 1px solid var(--wn-line);
 }
 html:not([data-layout='phone']) .columns > .list-column {

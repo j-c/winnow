@@ -207,6 +207,30 @@ describe('another shape', () => {
         expect(column.scrolledTo).toBe(160)
     })
 
+    // A video that fills the screen and is left again at once. Firefox then scrolls before anything else is told.
+    it('that is over before the place was found in it leaves what is read where it was', async () => {
+        let isFound: () => void = () => {}
+        const slowly = (step: () => boolean) => new Promise<void>((done) => (isFound = () => (step(), done())))
+        place = new Place(column, slowly)
+        place.resized()
+        await Promise.resolve()
+        await scroll(160)
+
+        column.shape = 'narrow'
+        column.heights[0] = ['a', 90]
+        place.resized()
+        column.shape = 'wide'
+        column.heights[0] = ['a', 50]
+        column.scrollTo(20)
+        place.scrolled()
+        place.resized()
+        isFound()
+        await Promise.resolve()
+        await Promise.resolve()
+
+        expect(column.box('c')!.top).toBe(-10)
+    })
+
     it('goes to about the same height when the block is not there any more', async () => {
         await scroll(160)
 

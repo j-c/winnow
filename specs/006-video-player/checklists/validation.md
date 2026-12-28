@@ -42,3 +42,15 @@ In WebKit one key point of four near the end of the gist stood 138 px lower afte
 
 All browser tests in the three engines: 1,201 of 1,205 passed and two were skipped, which run in Chromium only and did so in its own run. The other two
 were one test that measured the page before the transcript was there. With that corrected, all 69 tests of its class passed.
+
+## T044 and T051: following, and turning (2026-12-28)
+
+All browser tests of stories 1 to 4: 882 of 884 passed in Chromium and Firefox, and 441 of 444 in WebKit, where two are skipped. The three that failed
+showed two mistakes in keeping the place, and both are corrected:
+
+- In WebKit, on a phone, the page moved twice when a gist was made again and got longer: once by the browser and once by Winnow. Browsers do it no more.
+- In Firefox, on a phone, the gist stood somewhere else when full screen was left again at once. Winnow took the browser's scroll for the owner's.
+
+Afterwards 789 tests passed in the three engines: all of the player, and all in which the place in a gist or in the list is kept.
+
+Turned on its side and back at six key points of a gist, a phone had the current one whole each time in all three engines, and still followed.

@@ -6,27 +6,29 @@ namespace Winnow.E2E.Tests.Player;
 public sealed class RulesTests : PlayerTest
 {
     /// <summary>What is wrong with the player as it stands now: its size, or a point of it at which something else is in front.</summary>
-    private static Task<string> FaultsAsync(IPage page) => page.EvaluateAsync<string>(
+    private static Task<string> FaultsAsync(IPage page, bool isWhole = true) => page.EvaluateAsync<string>(
         """
-        () => {
+        (isWhole) => {
           const frame = document.querySelector('iframe')
           const { left, top, right, bottom, width, height } = frame.getBoundingClientRect()
           const faults = []
           if (width < 200 || height < 200) faults.push(`only ${width} × ${height}`)
-          if (left < 0 || top < 0 || right > innerWidth + 0.5 || bottom > innerHeight + 0.5) faults.push(`not whole on the screen: ${left} ${top} ${right} ${bottom}`)
+          if (isWhole && (left < 0 || top < 0 || right > innerWidth + 0.5 || bottom > innerHeight + 0.5)) faults.push(`not whole on the screen: ${left} ${top} ${right} ${bottom}`)
           for (let down = 0; down <= 12; down++)
             for (let along = 0; along <= 16; along++) {
               const [x, y] = [left + 1 + (width - 2) * along / 16, top + 1 + (height - 2) * down / 12]
+              if (!isWhole && y >= innerHeight) continue
               const front = document.elementFromPoint(x, y)
               if (front !== frame) faults.push(`${front?.className || front?.tagName} at ${Math.round(x)} ${Math.round(y)}`)
             }
           return faults.slice(0, 5).join(', ')
         }
-        """);
+        """,
+        isWhole);
 
-    private static async Task KeepsTheRulesAsync(IPage page, string where)
+    private static async Task KeepsTheRulesAsync(IPage page, string where, bool isWhole = true)
     {
-        var faults = await FaultsAsync(page);
+        var faults = await FaultsAsync(page, isWhole);
         Assert.True(faults.Length == 0, $"{where}: {faults}");
     }
 
@@ -74,6 +76,7 @@ public sealed class RulesTests : PlayerTest
 
     [Theory]
     [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.PhoneOnItsSide)]
     [EveryEngine(Screens.LargePhone)]
     [EveryEngine(Screens.Tablet)]
     [EveryEngine(Screens.Laptop)]
@@ -103,5 +106,35 @@ public sealed class RulesTests : PlayerTest
                 part / 20d);
             await KeepsTheRulesAsync(page, $"scrolled to {part * 5}%");
         }
+    }
+
+    /// <summary>FR-014: on its side, and where a window is too low and too narrow for that.</summary>
+    [Theory]
+    [EveryEngine]
+    public async Task Beside_and_above_the_text_it_is_large_enough_and_nothing_is_in_front_of_it(string engine)
+    {
+        var page = await OpenAsync(engine, Screens.Window(640, "phone"), $"/items/{await SeedLongAsync()}");
+        await Entries(page).First.Locator(".time").ClickAsync();
+        await PlaysAsync(page, First, 0);
+
+        foreach (var (width, height) in new[] { (560, 308), (560, 400), (568, 320), (640, 360), (740, 360), (767, 599), (767, 308) })
+        {
+            await ResizeAsync(page, width, height);
+            Assert.Equal("beside", await PlaceAsync(page));
+            await KeepsTheRulesAsync(page, $"{width} × {height}");
+            await AssertNoSidewaysScrollingAsync(page);
+        }
+
+        foreach (var (width, height) in new[] { (320, 180), (320, 307), (559, 463), (560, 307), (767, 200) })
+        {
+            await ResizeAsync(page, width, height);
+            await RestsAsync(Current(page)); // it is shown after every turn
+            await ScrollToAsync(page, 0);
+            Assert.Equal("above", await PlaceAsync(page));
+            await KeepsTheRulesAsync(page, $"{width} × {height}", isWhole: false);
+            await AssertNoSidewaysScrollingAsync(page);
+        }
+
+        Assert.Single(Player.Loads);
     }
 }

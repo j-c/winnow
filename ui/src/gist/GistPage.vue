@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Problem } from '../api/client'
 import { library, useItem } from '../api/queries'
 import { announce } from '../layout/announce'
-import { layout } from '../layout/layout'
+import { layout, playerPlace } from '../layout/layout'
 import { keepPlace } from '../layout/place'
 import Failed from '../parts/Failed.vue'
 import Fold from '../parts/Fold.vue'
@@ -72,7 +72,7 @@ const place = keepPlace(
     root,
     '.gist > :not(.suggestion, .moments, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
         '.fold > h2, .fold-content > :not(ol, .basis, .moments), .basis > *, .transcript li',
-    { scrolledByOwner: () => look() },
+    { scrolledByOwner: () => look(), foundAgain: () => void follow() },
 )
 
 // On a phone the player takes its room from the text when it comes, and gives it back when it goes (006 FR-013). The line whose time was
@@ -83,12 +83,18 @@ const press = (event: Event) => (pressed = (event.target as Element).closest('.m
 watch(
     isPlayed,
     (played) => {
+        if (played && playerPlace.value === 'above') return // it is brought into sight instead
         if (layout.value === 'phone') void place.keepOnScreen(played ? pressed : null, drawn)
     },
     { flush: 'sync' }, // while everything still stands where it was
 )
 /** So early, Vue does not know yet that there is something to draw, and `nextTick` alone would not wait for it. */
 const drawn = () => Promise.resolve().then(() => nextTick())
+/** Above the text it scrolls with it, and YouTube wants a player to be in sight when it is told to play (research R12). */
+player.beforeStart = async () => {
+    await nextTick()
+    if (playerPlace.value === 'above') await place.goToTop()
+}
 
 // While it plays, the page goes on with the key points, as long as the owner has the current one in sight (006 FR-019, FR-020).
 const entries = computed(() => (gist.value ? toRead(gist.value) : []))
@@ -104,6 +110,7 @@ watch(
     (now, before) => (now && before ? follow() : look()),
     { flush: 'post' },
 )
+/** Also after the window was turned, when the place in the text was found again. */
 async function follow() {
     const block = currentBlock()
     if (block && !isAway.value) await place.show(block)

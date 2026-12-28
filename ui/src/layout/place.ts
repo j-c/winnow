@@ -202,6 +202,7 @@ export class Place<Block> {
     async #find(): Promise<void> {
         const turn = ++this.#turn
         if (this.#mark.block !== null) {
+            this.#shape = null // also the old one can be back before the place is found
             await this.settled(
                 () => turn !== this.#turn || this.view.shape === null || this.#putBack(this.#offsetInSight()),
             )
