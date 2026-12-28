@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, toRef, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Problem } from '../api/client'
 import { library, useItem } from '../api/queries'
@@ -65,11 +65,26 @@ watch(
     },
 )
 
-keepPlace(
+const place = keepPlace(
     useTemplateRef('root'),
     '.gist > :not(.suggestion, .moments, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
         '.fold > h2, .fold-content > :not(ol, .basis, .moments), .basis > *, .transcript li',
 )
+
+// On a phone the player takes its height from the text when it comes, and gives it back when it goes (006 FR-013). The line whose time was
+// pressed stays where it is on the screen, or else what is read. Beside the text the player changes nothing there.
+const isPlayed = computed(() => player.isOpen(props.id))
+let pressed: Element | null = null
+const press = (event: Event) => (pressed = (event.target as Element).closest('.moment, .transcript li'))
+watch(
+    isPlayed,
+    (played) => {
+        if (layout.value === 'phone') void place.keepOnScreen(played ? pressed : null, drawn)
+    },
+    { flush: 'sync' }, // while everything still stands where it was
+)
+/** So early, Vue does not know yet that there is something to draw, and `nextTick` alone would not wait for it. */
+const drawn = () => Promise.resolve().then(() => nextTick())
 
 // On a phone the transcript is closed until a key point or an address leads into it.
 const isOpen = ref(false)
@@ -87,7 +102,7 @@ async function goToTranscript(seconds: number) {
 </script>
 
 <template>
-    <article ref="root" class="gist">
+    <article ref="root" class="gist" @click.capture="press">
         <template v-if="isGone">
             <h1 tabindex="-1">This gist was deleted</h1>
             <p>Go back to the <RouterLink to="/">library</RouterLink>.</p>
@@ -103,7 +118,7 @@ async function goToTranscript(seconds: number) {
         <template v-else>
             <GistHead :item="item" />
             <Suggestion v-if="item.status === 'done' && gist" :item-id="id" :gist="gist" />
-            <VideoPicture v-if="layout === 'phone' && !player.isOpen(id)" :item="item" />
+            <VideoPicture v-if="layout === 'phone' && !isPlayed" :item="item" />
             <template v-if="item.status === 'failed'">
                 <section class="note failed stack">
                     <h2>{{ statusWords(item.status) }}</h2>

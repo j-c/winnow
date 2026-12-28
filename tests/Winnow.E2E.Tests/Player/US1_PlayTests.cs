@@ -58,6 +58,11 @@ public sealed class US1_PlayTests : PlayerTest
     {
         var page = await OpenGistAsync(engine, screen, await SeedAsync());
         string[] parts = Screens.Named(screen).Layout == "phone" ? [".bar"] : [".bar", ".list-column", ".gist-column", ".video-column", ".transcript-column", ".gist h1", ".transcript li", ".moment"];
+        if (Screens.Named(screen).Layout != "phone")
+        {
+            await Expect(page.Locator(".transcript li")).ToHaveCountAsync(60); // it is loaded by itself, and may come later than the gist
+        }
+
         var before = await PlacesAsync(page, parts);
         var picture = (await page.Locator(".video-screen:visible").BoundingBoxAsync())!;
 

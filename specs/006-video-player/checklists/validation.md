@@ -26,3 +26,19 @@ The owner looked at pictures of a gist before and while it plays in all four lay
 [quickstart](../quickstart.md#3-by-hand-with-youtubes-real-player-once-before-the-release) on a desktop with YouTube's real player. Nothing was to be
 changed. On a very wide screen the picture before playing is larger than YouTube delivers it, and so a little soft. That stays, because nothing moves
 when the player takes its place.
+
+## T035: the docked player on real devices (2026-12-28)
+
+With YouTube's real player, rows 1, 2, 3 and 6 of the [quickstart](../quickstart.md#3-by-hand-with-youtubes-real-player-once-before-the-release), and
+row 5 without turning.
+
+| Device | What happened |
+|---|---|
+| Android phone | All of it worked. After full screen the gist was only about where it had been. The owner thinks that the browser's address bar comes back and pushes the page down, and does not want much work put into it |
+| iPad, Safari | Rows 1 to 3 worked. It has the layout with columns, so nothing is docked there |
+
+A window that was made larger and smaller again like that, also turned on its side in between, had the text at the same pixel afterwards in Chromium.
+In WebKit one key point of four near the end of the gist stood 138 px lower after turning. "Beside the text" is not built yet, and T046 tests turning.
+
+All browser tests in the three engines: 1,201 of 1,205 passed and two were skipped, which run in Chromium only and did so in its own run. The other two
+were one test that measured the page before the transcript was there. With that corrected, all 69 tests of its class passed.

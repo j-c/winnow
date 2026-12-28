@@ -6,6 +6,7 @@ class Column implements View<string> {
     shape: string | null = 'wide'
     scroller: unknown = 'the column'
     height = 100
+    edge = 10
     scrolledTo = 0
     field: string | null = null
     constructor(public heights: [name: string, height: number][]) {}
@@ -313,4 +314,165 @@ it('scrolling right after it opened is not undone', async () => {
     expect(column.scrolledTo).toBe(160)
     await change(() => (column.heights[0] = ['a', 90]))
     expect(column.box('c')!.top).toBe(-10)
+})
+
+/**
+ * The docked player of a phone takes its height from the text and pushes it down by as much, so whatever is at the edge stays there
+ * (specs/006-video-player/research.md, R5).
+ */
+describe('when the docked player comes or goes', () => {
+    const onScreen = (name: string) => column.edge + column.box(name)!.top
+    const opens = async () => {
+        column.edge += 50
+        column.height -= 50
+        return Promise.resolve()
+    }
+    const closes = async () => {
+        column.edge -= 50
+        column.height += 50
+        return Promise.resolve()
+    }
+
+    beforeEach(() => {
+        column.heights = [
+            ['title', 5],
+            ['a', 45],
+            ['picture', 60],
+            ['b', 30],
+            ['c', 20],
+            ['d', 20],
+            ['e', 40],
+            ['f', 80],
+            ['g', 300],
+        ]
+        // The picture in the text is there only while the player is not.
+        const { heights } = column
+        const without = heights.filter(([name]) => name !== 'picture')
+        Object.defineProperty(column, 'heights', { get: () => (column.edge === 10 ? heights : without) })
+    })
+
+    it('what was pressed stays at its height on the screen', async () => {
+        await scroll(100) // d is 60 below the edge
+
+        await place.keepOnScreen('d', opens)
+        expect(onScreen('d')).toBe(70)
+        expect(column.box('d')!.top).toBe(10)
+
+        await place.keepOnScreen(null, closes)
+        expect(onScreen('d')).toBe(70)
+    })
+
+    it('what the player would cover stands right under it, and is not moved back when it goes', async () => {
+        await scroll(110) // b is at the edge
+
+        await place.keepOnScreen('b', opens)
+        expect(column.box('b')!.top).toBe(0)
+        expect(onScreen('b')).toBe(60)
+
+        await place.keepOnScreen(null, closes)
+        expect(onScreen('b')).toBe(60)
+    })
+
+    it('what is not whole at the lower end becomes so', async () => {
+        await scroll(100)
+        expect(column.box('e')).toEqual({ top: 80, bottom: 120 }) // of 100
+
+        await place.keepOnScreen('e', opens)
+
+        expect(column.box('e')).toEqual({ top: 10, bottom: 50 })
+    })
+
+    it('of what is higher than the rest of the window, one sees the beginning', async () => {
+        await scroll(200)
+        expect(column.box('f')!.top).toBe(20)
+
+        await place.keepOnScreen('f', opens)
+
+        expect(column.box('f')!.top).toBe(0)
+    })
+
+    it('when nothing was pressed, it is the first that begins in sight and is still there', async () => {
+        await scroll(40) // the end of a, then the picture with its button, then b at 70
+
+        await place.keepOnScreen(null, opens)
+
+        expect(onScreen('b')).toBe(80)
+    })
+
+    it('at the top it stays at the top', async () => {
+        await place.keepOnScreen(null, opens)
+        expect(column.scrolledTo).toBe(0)
+
+        await place.keepOnScreen(null, closes)
+        expect(column.scrolledTo).toBe(0)
+    })
+
+    it('at the top it stays there too after something was pressed that did not have to move', async () => {
+        await place.keepOnScreen('d', async () => {
+            column.heights.push(['h', 100])
+            await opens()
+        })
+        column.scrolledTo = 0
+        await place.keepOnScreen(null, closes)
+        await change(() => {}) // the picture is back, which the browser tells
+
+        expect(column.scrolledTo).toBe(0)
+    })
+
+    it('what the browser scrolls meanwhile is not taken for the owner', async () => {
+        await scroll(100)
+
+        await place.keepOnScreen('d', async () => {
+            await opens()
+            await scroll(33) // as when something gets the focus
+        })
+
+        expect(onScreen('d')).toBe(70)
+    })
+
+    it('near the top, where there is no room for what is above the picture, what is below it stays', async () => {
+        await place.keepOnScreen(null, opens)
+        await scroll(5) // a is at the edge, and b 45 below it
+
+        await place.keepOnScreen(null, closes)
+
+        expect(onScreen('b')).toBe(105)
+        expect(column.scrolledTo).toBe(15)
+    })
+
+    it('nothing is scrolled when it leads to another page', async () => {
+        await scroll(100)
+
+        await place.keepOnScreen(null, async () => void (column.shape = null))
+
+        expect(column.scrolledTo).toBe(100)
+    })
+
+    it('in the middle of something higher than the window it goes on with the same line', async () => {
+        await scroll(400)
+        expect(column.box('g')!.top).toBe(-100)
+
+        await place.keepOnScreen(null, opens)
+        await change(() => {}) // the picture is away, which the browser tells
+
+        expect(column.box('g')!.top).toBe(-100)
+    })
+
+    it('it is the place from then on', async () => {
+        await scroll(100)
+        await place.keepOnScreen('d', opens)
+
+        await change(() => column.heights.unshift(['new', 33]))
+
+        expect(place.current).toBe('d')
+        expect(column.box('d')!.top).toBe(10)
+    })
+
+    it('nothing happens when the text has gone with it', async () => {
+        await scroll(100)
+
+        await place.keepOnScreen(null, async () => void (column.box = () => null))
+
+        expect(column.scrolledTo).toBe(100)
+    })
 })

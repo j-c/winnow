@@ -33,7 +33,7 @@ onBeforeUnmount(() => player.remove())
 </script>
 
 <template>
-    <div class="columns" :class="{ open: id !== undefined }">
+    <div class="columns" :class="{ open: id !== undefined, playing: isPlayed }">
         <!-- A role and not another element: that would draw the list anew when the layout changes. -->
         <div
             :id="listIsThePage ? 'content' : undefined"
@@ -67,11 +67,32 @@ onBeforeUnmount(() => player.remove())
 }
 
 /* On a phone one of the two is the page, and the page itself scrolls. */
+[data-layout='phone'] .columns {
+    display: flex; /* in a grid the player could not stay in sight beyond its own row */
+    flex-direction: column;
+}
+[data-layout='phone'] .columns > * {
+    min-width: 0;
+}
 [data-layout='phone'] .columns.open .list-column {
     display: none;
 }
 [data-layout='phone'] .video-column {
     order: -1;
+    border-bottom: 1px solid var(--wn-line);
+    background: var(--wn-bg);
+}
+/*
+ * Docked: the text scrolls below it. What gets the focus in the text is brought into sight there, and not behind the player. A margin of the
+ * whole page would do that too, but then browsers would also scroll for the player's own buttons, which are in sight already.
+ */
+[data-player='docked'] .video-column {
+    position: sticky;
+    top: var(--bar);
+    z-index: 5;
+}
+[data-player='docked'] .columns.playing .gist-column :is(a, button, input, [tabindex]) {
+    scroll-margin-top: calc(var(--bar) + max(200px, min(100vw * 9 / 16, var(--video-most))) + var(--video-row) + 1px);
 }
 
 /* Everywhere else each column scrolls by itself, and the page does not: the columns fill what the bar and a notice leave of the window. */

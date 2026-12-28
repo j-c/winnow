@@ -159,6 +159,13 @@ pixel before and after.
 | 90 px, where the player goes | 312, directly under it | 312 |
 | 640 px, only half in sight | 527 or 528, whole | the same |
 
+Without a pressed line, the first block that begins in sight counts, if it can stand at the same height afterwards. Near the top, one above the
+picture cannot: when the picture comes back there, the text under it stays and the title moves up. At the very top, one sees the top.
+
+What gets the focus in the text must not be behind the docked player. `scroll-padding` on the page does that as well, but browsers then also scroll
+for the player's own buttons, which stand in that margin: a click on "Close player" moved the text by 240 px. So the controls in the text have a
+`scroll-margin` instead.
+
 When the window changes its size, browsers also report scrolling, before the new layout is there. Chromium then stopped following when the window was
 turned. So from a change of the *window's* size until two frames later, scrolling does not count as the owner's. The first attempt looked at
 the height that is left for the text instead. The docked player changes that one too, and the owner's first scroll after opening it was missed.

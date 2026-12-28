@@ -118,16 +118,16 @@ time, and close the player. The player is whole and in sight all the time, and t
 
 ### Tests for User Story 2 (write first)
 
-- [ ] T029 [P] [US2] Tests for where the player stands: each row of the table in research R4 with its limits, and a tablet that is not a phone when it is turned, in `ui/tests/layout.test.ts`
-- [ ] T030 [P] [US2] Tests for `keepOnScreen` and the edge under a docked player: a block that stays, one that would be covered, one that is not whole at the lower end, one that is higher than what is left, none, and closing, in `ui/tests/place.test.ts`. The tests that are there stay as they are
-- [ ] T031 [P] [US2] Browser tests `US2_S1` to `US2_S6` at 360 × 740 and 440 × 956: the text runs below the player and not behind it; the first, a middle and the last key point are whole after pressing, and within one line after closing and after the end of the video (SC-006); a pause of more than 10 seconds changes nothing; a press in the transcript and "Play video" in the middle of a gist; the frame has `playsinline`, and full screen is allowed, in `tests/Winnow.E2E.Tests/Player/US2_DockedTests.cs`
-- [ ] T032 [P] [US2] Browser tests for YouTube's rules (FR-015): at least 200 × 200 px and nothing in front of any part, looked at with a grid of points, in the columns and docked, while scrolling and at every width from 320 px, in `tests/Winnow.E2E.Tests/Player/RulesTests.cs`
+- [X] T029 [P] [US2] Tests for where the player stands: each row of the table in research R4 with its limits, and a tablet that is not a phone when it is turned, in `ui/tests/layout.test.ts`
+- [X] T030 [P] [US2] Tests for `keepOnScreen` and the edge under a docked player: a block that stays, one that would be covered, one that is not whole at the lower end, one that is higher than what is left, none, and closing, in `ui/tests/place.test.ts`. The tests that are there stay as they are
+- [X] T031 [P] [US2] Browser tests `US2_S1` to `US2_S6` at 360 × 740 and 440 × 956: the text runs below the player and not behind it; the first, a middle and the last key point are whole after pressing, and within one line after closing and after the end of the video (SC-006); a pause of more than 10 seconds changes nothing; a press in the transcript and "Play video" in the middle of a gist; the frame has `playsinline`, and full screen is allowed, in `tests/Winnow.E2E.Tests/Player/US2_DockedTests.cs`
+- [X] T032 [P] [US2] Browser tests for YouTube's rules (FR-015): at least 200 × 200 px and nothing in front of any part, looked at with a grid of points, in the columns and docked, while scrolling and at every width from 320 px, in `tests/Winnow.E2E.Tests/Player/RulesTests.cs`
 
 ### Implementation for User Story 2
 
-- [ ] T033 [US2] Say how the player stands in `ui/src/layout/layout.ts` as `html[data-player]` (research R4), and add to `ui/src/layout/place.ts` the edge under a docked player, the new shape and `keepOnScreen` (T029, T030)
-- [ ] T034 [US2] Dock the player with styles only in `ui/src/layout/Columns.vue` and `ui/src/player/Player.vue`, with a class of its own on `.columns` and not `:has()` (research R4). Open and close it with `keepOnScreen`, and leave out the picture in `ui/src/gist/GistPage.vue` while it is open (T031, T032)
-- [ ] T035 [US2] Let the owner try this state on the real devices with YouTube's real player: quickstart §3, rows 1, 2, 3 and 6, and row 5 without turning. Write what happened into `specs/006-video-player/checklists/validation.md`, without models of devices, names of hosts, or what was watched
+- [X] T033 [US2] Say how the player stands in `ui/src/layout/layout.ts` as `html[data-player]` (research R4), and add to `ui/src/layout/place.ts` the edge under a docked player, the new shape and `keepOnScreen` (T029, T030)
+- [X] T034 [US2] Dock the player with styles only in `ui/src/layout/Columns.vue` and `ui/src/player/Player.vue`, with a class of its own on `.columns` and not `:has()` (research R4). Open and close it with `keepOnScreen`, and leave out the picture in `ui/src/gist/GistPage.vue` while it is open (T031, T032)
+- [X] T035 [US2] Let the owner try this state on the real devices with YouTube's real player: quickstart §3, rows 1, 2, 3 and 6, and row 5 without turning. Write what happened into `specs/006-video-player/checklists/validation.md`, without models of devices, names of hosts, or what was watched
 
 **Checkpoint**: The phone has what it needs most. T035 comes before following is built on it.
 

@@ -28,9 +28,11 @@ const play = () => player.play({ itemId: props.item.id, videoId: props.item.vide
  * The picture and the player have the same shape and the same row under them, so nothing moves when one takes the place of the other
  * (specs/006-video-player/research.md, R4). YouTube wants its player to be at least 200 × 200 px.
  */
-.video-box {
+:root {
     --video-row: 3.25rem;
     --video-most: calc(100dvh * 2 / 3 - var(--bar) - var(--video-row)); /* leaves a third of the window for the text */
+}
+.video-box {
     position: relative;
     width: min(100%, var(--video-most) * 16 / 9);
     min-width: min(100%, 200px);

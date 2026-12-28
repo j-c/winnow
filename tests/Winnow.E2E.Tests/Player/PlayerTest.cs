@@ -30,6 +30,17 @@ public abstract class PlayerTest : InterfaceTest
             verdict: "skim", marks: ["A1"], cancellationToken: Ct);
     }
 
+    /// <summary>With 15 entries under "Key points", the marked parts of what watching adds among them, so that it is several screens long.</summary>
+    protected Task<string> SeedLongAsync(string video = First, string title = "How the machine works")
+    {
+        StartApp();
+        string[] all = [.. Enumerable.Range(1, 12).Select(n => $"A{n}")];
+        return App.SeedGistAsync(
+            video, title,
+            additions: [.. Enumerable.Range(1, 12).Select(n => new Addition((n * 40) + 5, $"Something to see, number {n}, which takes some words to say what it is", AdditionKind.Substance))],
+            verdict: "skim", marks: all, cancellationToken: Ct);
+    }
+
     protected async Task<IPage> OpenGistAsync(string engine, string screen, string id)
     {
         var page = await OpenAsync(engine, screen, $"/items/{id}");
@@ -52,6 +63,12 @@ public abstract class PlayerTest : InterfaceTest
     protected static ILocator KeyPoints(IPage page) => Gist(page).GetByRole(AriaRole.Region, new() { Name = "Key points" });
 
     protected static ILocator Time(ILocator within, string time) => within.GetByRole(AriaRole.Link, new() { Name = $"Play from {time}", Exact = true });
+
+    /// <summary>The entries under "Key points", in the order of the video.</summary>
+    protected static ILocator Entries(IPage page) => KeyPoints(page).Locator(".moment");
+
+    /// <summary>The player with its row, docked or in its column.</summary>
+    protected static ILocator PlayerBox(IPage page) => page.Locator(".video-column");
 
     protected static ILocator RowOf(IPage page, string title) => Rows(page).Filter(new() { HasText = title });
 
@@ -105,6 +122,25 @@ public abstract class PlayerTest : InterfaceTest
         })
         """,
         selectors);
+
+    /// <summary>Where something is on the screen, once it has not moved for ten frames.</summary>
+    protected static async Task<(double Top, double Bottom)> RestsAsync(ILocator block)
+    {
+        await block.EvaluateAsync(
+            """
+            async (block) => {
+              let [last, calm] = [NaN, 0]
+              for (let n = 0; n < 200 && calm < 10; n++) {
+                await new Promise((done) => requestAnimationFrame(done))
+                const { top } = block.getBoundingClientRect()
+                calm = Math.abs(top - last) < 0.5 ? calm + 1 : 0
+                last = top
+              }
+            }
+            """);
+        var box = (await block.BoundingBoxAsync())!;
+        return (box.Y, box.Y + box.Height);
+    }
 
     protected async Task IsWatchedAsync(string id) => await UntilAsync(async () => (await Api.GetItemAsync(id, Ct)).Watched, "the video was marked as watched");
 
