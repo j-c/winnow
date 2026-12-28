@@ -67,7 +67,9 @@ public sealed class StandIn
 
     public static Task<double> TimeAsync(IPage page) => Frame(page).EvaluateAsync<double>("() => standIn.now()");
 
-    public static Task<int> StateAsync(IPage page) => Frame(page).EvaluateAsync<int>("() => standIn.about().playerState");
+    /// <summary>Null while it is still loading: its frame has the address some time before its script runs.</summary>
+    public static Task<int?> StateAsync(IPage page) =>
+        Frame(page).EvaluateAsync<int?>("() => typeof standIn === 'undefined' ? null : standIn.about().playerState");
 
     public static Task<string> VideoAsync(IPage page) => Frame(page).EvaluateAsync<string>("() => standIn.about().videoData.video_id");
 
