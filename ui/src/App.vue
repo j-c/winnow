@@ -31,6 +31,11 @@ function skipToContent() {
 </template>
 
 <style>
+/* layout/place.ts keeps the place, the same way in every browser. One that does it too would correct what is right already. */
+#app,
+[data-scrolls] {
+    overflow-anchor: none;
+}
 .skip-link {
     position: fixed;
     top: 0.375rem;

@@ -109,7 +109,7 @@ confirm the columns of FR-010, that the list keeps its place, and that no tab wa
 8. **Given** a large screen, **When** I open an older gist from a rating, a bookmark or by submitting its link again, **Then** the list stays where
    it is, and the gist is marked in it when I scroll to it.
 9. **Given** any layout, **When** I look for something that Winnow cannot do yet, such as playing or search, **Then** there is no button, empty
-   frame or announcement for it.
+   frame or announcement for it. *Since [spec 006](../006-video-player/spec.md) Winnow plays videos.*
 
 ---
 
@@ -308,6 +308,7 @@ is in the answer.
 - **FR-006**: Winnow MUST still run as one container, without an additional service. The documentation MUST match the new interface and MUST say
   that JavaScript is needed.
 - **FR-007**: The interface MUST NOT load anything from other servers, except the pictures of videos from YouTube, as today.
+  *Since [spec 006](../006-video-player/spec.md) also YouTube's player, once the owner starts a video (006 FR-031).*
 
 **Layouts**
 
@@ -333,7 +334,8 @@ is in the answer.
   part of the list, the list MUST NOT jump or load up to it, and the gist is marked once the owner scrolls to it.
 - **FR-013**: The layouts from 768 px on have a place for the video, where a later spec adds the player without moving anything else. Until then
   the video's picture stands there with "Watch on YouTube", no larger than it stays sharp. On a phone both stand with the title. An item without
-  a gist has them too, and no transcript.
+  a gist has them too, and no transcript. *Since [spec 006](../006-video-player/spec.md) the player stands there. The picture before it has the same
+  size and may be a little soft on a very wide screen, so that nothing moves when the player comes.*
 - **FR-013a**: When no gist is chosen, the layouts from 768 px on MUST show the full list, also on a tablet, and beside it a short text that
   invites to choose a gist or paste a link. Winnow MUST NOT open a gist by itself.
 - **FR-014**: When the width changes from one layout to another, the open gist, the reading position, typed words, unfolded parts and an open
@@ -363,6 +365,8 @@ is in the answer.
 - **FR-020**: Every time in a gist MUST be an ordinary link to that moment on YouTube, so that a phone can open it in its YouTube app and a browser
   in a new tab. Opening it with a tap, a click, the middle button or the keyboard sets the watched mark at once, and a rating that shows the mark
   changes without reloading. Browsers do not tell a page when a link is opened from their own menu; the mark can then be set by hand, as today.
+  *Since [spec 006](../006-video-player/spec.md) a tap, a click or Enter plays from there in Winnow, and the mark comes with playing. The middle button,
+  Ctrl, Cmd and the browser's menu still open YouTube.*
 - **FR-021**: A transcript that stands in its own column MUST be open. Following a key point into the transcript MUST show and mark that place
   without moving the gist out of view.
 

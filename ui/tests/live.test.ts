@@ -19,9 +19,9 @@ class Source extends EventTarget {
     say(name: string, data: unknown) {
         this.dispatchEvent(new MessageEvent(name, { data: JSON.stringify(data) }))
     }
-    ready(interfaceVersion = 'a') {
+    ready(interfaceVersion = 'a', watchedAfterSeconds = 3) {
         this.readyState = 1
-        this.say('ready', { heartbeatSeconds: 10, interfaceVersion })
+        this.say('ready', { heartbeatSeconds: 10, interfaceVersion, watchedAfterSeconds })
     }
     fail(readyState: 0 | 2) {
         this.readyState = readyState
@@ -71,7 +71,11 @@ describe('the stream', () => {
         Source.last.ready()
 
         expect(live.state.value).toBe('connected')
-        expect(handlers.ready).toHaveBeenCalledWith({ heartbeatSeconds: 10, interfaceVersion: 'a' })
+        expect(handlers.ready).toHaveBeenCalledWith({
+            heartbeatSeconds: 10,
+            interfaceVersion: 'a',
+            watchedAfterSeconds: 3,
+        })
     })
 
     it('passes every change on', () => {
@@ -218,6 +222,20 @@ describe('a new version of the interface', () => {
         await vi.advanceTimersByTimeAsync(1000)
         Source.last.ready('b')
         expect(live.isOutdated.value).toBe(true)
+    })
+})
+
+describe('after how many seconds a video counts as watched', () => {
+    it('is known as soon as Winnow has said it, stays known, and can change with an update', async () => {
+        expect(live.watchedAfterSeconds.value).toBeNull()
+        Source.last.ready('a', 20)
+        expect(live.watchedAfterSeconds.value).toBe(20)
+
+        Source.last.fail(2)
+        expect(live.watchedAfterSeconds.value).toBe(20)
+        await vi.advanceTimersByTimeAsync(1000)
+        Source.last.ready('b', 0)
+        expect(live.watchedAfterSeconds.value).toBe(0)
     })
 })
 

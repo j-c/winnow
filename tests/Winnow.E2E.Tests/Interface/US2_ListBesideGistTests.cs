@@ -255,7 +255,8 @@ public sealed class US2_ListBesideGistTests : InterfaceTest
         await Expect(Row(page, "Gist number 02")).ToContainTextAsync("Suggestion: Watch");
         await Expect(Gist(page)).ToContainTextAsync("Choose a gist from the list, or paste a YouTube link");
         await Expect(page).ToHaveURLAsync(Address + "/");
-        await Expect(page.Locator(".video-column, .transcript-column")).ToHaveCountAsync(0);
+        await Expect(page.Locator(".transcript-column")).ToHaveCountAsync(0);
+        await Expect(page.Locator(".video-column")).ToBeHiddenAsync(); // it is kept for the player (006 research R3)
 
         // The same after the open gist was deleted.
         await Row(page, "Gist number 02").GetByRole(AriaRole.Link).ClickAsync();

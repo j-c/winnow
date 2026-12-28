@@ -70,13 +70,25 @@ public sealed class US6_AccessibilityTests : EveryStateTest
             await page.EmulateMediaAsync(new() { ColorScheme = scheme, ReducedMotion = ReducedMotion.Reduce });
             var result = await page.EvaluateAsync<JsonElement>(
                 """
-                () => axe.run(document, {
-                  runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-                  resultTypes: ['violations'],
-                }).then(r => ({
-                  rules: r.passes.length + r.violations.length,
-                  found: r.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.html.slice(0, 160)} (${n.failureSummary.replaceAll('\n', ' ').slice(0, 200)})`)),
-                }))
+                async () => {
+                  const options = { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'], iframes: false } // what is in the player is YouTube's
+                  const { passes, violations } = await axe.run(document, options)
+                  const found = []
+                  for (const { id, nodes } of violations) {
+                    for (const n of nodes) {
+                      // What floats over the text can cover a part of a button, until one scrolls on. In the middle nothing does.
+                      if (id === 'target-size' && n.failureSummary.includes('obscured')) {
+                        const target = document.querySelector(n.target[0])
+                        target.scrollIntoView({ block: 'center', behavior: 'instant' })
+                        const again = await axe.run(target, { ...options, runOnly: { type: 'rule', values: [id] } })
+                        scrollTo(0, 0)
+                        if (again.violations.length === 0 && again.passes.length > 0) continue
+                      }
+                      found.push(`${id}: ${n.html.slice(0, 160)} (${n.failureSummary.replaceAll('\n', ' ').slice(0, 200)})`)
+                    }
+                  }
+                  return { rules: passes.length + violations.length, found }
+                }
                 """);
             Assert.True(result.GetProperty("rules").GetInt32() > 5, "axe did not look at anything");
             _found.AddRange(result.GetProperty("found").EnumerateArray().Select(f => $"{state}, {scheme}: {f.GetString()}"));

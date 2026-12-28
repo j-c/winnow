@@ -32,6 +32,8 @@ export class Live {
     readonly isMissed = ref(false)
     /** Winnow was updated since this page was loaded. */
     readonly isOutdated = ref(false)
+    /** A video that has played for more than this counts as watched. Null until Winnow has said it. */
+    readonly watchedAfterSeconds = ref<number | null>(null)
     #version: string | null = null
     #source: EventSource | null = null
     #retry: ReturnType<typeof setTimeout> | undefined
@@ -105,6 +107,7 @@ export class Live {
             this.state.value = 'connected'
             this.#version ??= about.interfaceVersion
             this.isOutdated.value = about.interfaceVersion !== this.#version
+            this.watchedAfterSeconds.value = about.watchedAfterSeconds
             this.handlers.ready(about)
         })
         on<ItemSummary>('item', (item) => this.handlers.item(item))

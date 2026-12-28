@@ -246,6 +246,7 @@ now have one.
   verdicts are made. *After v0.3.1 only the HTTP API sets and removes the mark by hand.*
 - **FR-005a**: A player inside Winnow MUST set the mark only after more than 3 seconds of playback, so that a mistaken tap does not count. The
   number of seconds MUST be configurable. This feature has no player; the rule is for the spec that adds one.
+  *Built with [spec 006](../006-video-player/spec.md) (FR-027, FR-028).*
 - **FR-006**: A rated gist MUST show the owner's verdict, marked as theirs, in the gist and in the library. The gist MUST still show the
   suggestion. Winnow MUST NOT hide, filter, sort or otherwise act on items because of a verdict or a rating (001 FR-012b).
 - **FR-007**: Only an explicit rating counts. Winnow MUST NOT infer a verdict or a taste from what the owner opens, deletes or ignores. Opening

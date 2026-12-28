@@ -291,14 +291,14 @@ public sealed class US1_RateTests : InterfaceTest
     [EveryEngine("Second point", "&t=200s")]
     [EveryEngine("The demonstration", "&t=100s")]
     [EveryEngine("seeded sentence number 4", "&t=40s")]
-    public async Task US1_S3_A_time_opens_the_video_there_beside_Winnow_and_marks_it_as_watched(string engine, string place, string moment)
+    public async Task US1_S3_The_video_opens_there_beside_Winnow_and_is_marked_as_watched(string engine, string place, string moment)
     {
         var page = await OpenGistAsync(engine);
         await Api.RateAsync(_id, "skip", Ct);
         await Expect(Suggestion(page)).ToContainTextAsync("You: Skip");
         Assert.False((await RatingAsync())!.Watched);
 
-        var video = await page.Context.RunAndWaitForPageAsync(() => TimeAsync(page, place, link => link.ClickAsync()));
+        var video = await page.Context.RunAndWaitForPageAsync(() => TimeAsync(page, place, link => link.ClickAsync(place == "Watch on YouTube" ? new() : new() { Button = MouseButton.Middle })));
 
         await video.WaitForURLAsync($"https://www.youtube.com/watch?v={Video}{moment}");
         Assert.True(await video.EvaluateAsync<bool>("window.opener === null"), "YouTube's page has a hold on Winnow's.");
@@ -314,7 +314,7 @@ public sealed class US1_RateTests : InterfaceTest
     {
         var page = await OpenGistAsync(engine);
 
-        await TimeAsync(page, "Second point", with == "keyboard" ? link => link.PressAsync("Enter") : link => link.ClickAsync(new() { Button = MouseButton.Middle }));
+        await TimeAsync(page, "Watch on YouTube", with == "keyboard" ? link => link.PressAsync("Enter") : link => link.ClickAsync(new() { Button = MouseButton.Middle }));
 
         await UntilAsync(async () => (await Api.GetItemAsync(_id, Ct)).Watched, "the video was marked as watched");
         Assert.Null(await RatingAsync()); // it is no rating by itself

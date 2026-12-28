@@ -64,15 +64,16 @@ export function useLibrary() {
 }
 
 /** One gist. What is known of it from the list or an earlier visit is shown at once, and it is read again each time it is opened. */
-export const useItem = (id: Ref<string>) =>
+export const useItem = (id: Ref<string | undefined>) =>
     useQuery({
         queryKey: computed(() => ['item', id.value]),
         queryFn: ({ signal }) =>
-            api.call<ItemDetail>('GET', `/items/${encodeURIComponent(id.value)}`, undefined, { signal }),
+            api.call<ItemDetail>('GET', `/items/${encodeURIComponent(id.value!)}`, undefined, { signal }),
+        enabled: () => id.value !== undefined,
         placeholderData: () => rowOf(id.value),
     })
 
-function rowOf(id: string): ItemDetail | undefined {
+function rowOf(id: string | undefined): ItemDetail | undefined {
     const pages = queryClient.getQueryData<InfiniteData<ItemPage>>(['items'])?.pages ?? []
     return pages.flatMap((page) => page.items).find((item) => item.id === id)
 }

@@ -6,6 +6,7 @@ using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Transcripts;
+using Winnow.E2E.Tests.Player;
 using Winnow.TestSupport;
 
 namespace Winnow.E2E.Tests.Interface;
@@ -29,6 +30,12 @@ public abstract class InterfaceTest : IAsyncDisposable
 
     /// <summary>Faults that the test causes on purpose, by a part of their text.</summary>
     protected List<string> Expected { get; } = [];
+
+    /// <summary>
+    /// Takes the place of YouTube's player in a test that wants to play something. In every other test a request to that player is a fault,
+    /// because nothing of it may be loaded before the owner starts a video (006 SC-005).
+    /// </summary>
+    protected StandIn? Player { get; init; }
 
     protected string Address { get; private set; } = string.Empty;
 
@@ -84,7 +91,13 @@ public abstract class InterfaceTest : IAsyncDisposable
                 return route.FulfillAsync(new RouteFulfillOptions { ContentType = "image/svg+xml", Body = Picture });
             }
 
-            if (route.Request.IsNavigationRequest)
+            var isPlayer = route.Request.Url.StartsWith(StandIn.Server, StringComparison.Ordinal);
+            if (isPlayer && Player is not null && url.AbsolutePath.StartsWith("/embed/", StringComparison.Ordinal))
+            {
+                return Player.AnswerAsync(route);
+            }
+
+            if (route.Request.IsNavigationRequest && !isPlayer)
             {
                 return route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html", Body = "<title>Elsewhere</title>" });
             }
@@ -94,7 +107,7 @@ public abstract class InterfaceTest : IAsyncDisposable
         });
         context.Console += (_, message) =>
         {
-            if (message.Type == "error")
+            if (message.Type == "error" && !IsGreeting(message.Text))
             {
                 _faults.Enqueue("console: " + message.Text);
             }
@@ -118,6 +131,11 @@ public abstract class InterfaceTest : IAsyncDisposable
     /// </summary>
     private bool IsCutOff(string error) => Regex.IsMatch(
         error, $@"^(Fetch API|EventSource) cannot load http:(//| /){Regex.Escape(new Uri(Address).Authority)}/\S* due to access control checks\.");
+
+    /// <summary>The first words to the player come while its frame is still empty, and WebKit, and Firefox when it is slow, call that an error.</summary>
+    private bool IsGreeting(string error) => Player is not null
+        && (error.StartsWith($"Unable to post message to {StandIn.Server}", StringComparison.Ordinal)
+            || error.Contains($"The target origin provided (‘{StandIn.Server}’) does not match the recipient window’s origin (‘{Address.TrimEnd('/')}’)", StringComparison.Ordinal));
 
     protected static async Task<IPage> OpenAsync(IBrowserContext context, string path)
     {
@@ -217,6 +235,13 @@ public abstract class InterfaceTest : IAsyncDisposable
         }
 
         await Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+    }
+
+    protected static async Task SignInAsync(IPage page)
+    {
+        await page.GetByLabel("Username").FillAsync(FormsCopy.Username);
+        await page.GetByLabel("Password").FillAsync(FormsCopy.Password);
+        await Button(page, "Sign in").ClickAsync();
     }
 
     /// <summary>The question before leaving something that is not saved.</summary>

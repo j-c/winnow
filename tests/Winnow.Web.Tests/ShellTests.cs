@@ -167,7 +167,7 @@ public sealed class ShellTests(ShellTests.Apps apps) : IClassFixture<ShellTests.
     [InlineData("/signed-out")]
     [InlineData("/access-denied")]
     [InlineData("/auth-error")]
-    public async Task Every_page_may_only_use_winnow_itself_and_pictures_from_youtube(string address)
+    public async Task Every_page_may_only_use_winnow_itself_and_pictures_and_the_player_from_youtube(string address)
     {
         var browser = apps.WithSignIn.CreateBrowser();
         if (address is "/" or "/nothing/here")
@@ -182,11 +182,13 @@ public sealed class ShellTests(ShellTests.Apps apps) : IClassFixture<ShellTests.
 
         Assert.Equal("'self'", rules["default-src"]);
         Assert.Equal("'self' https://*.ytimg.com", rules["img-src"]);
+        Assert.Equal("https://www.youtube-nocookie.com", rules["frame-src"]);
         Assert.Equal("'self'", rules["frame-ancestors"]);
         Assert.Equal("'none'", rules["object-src"]);
         Assert.Equal("'none'", rules["base-uri"]);
         Assert.DoesNotContain("form-action", rules.Keys); // it would stop a provider's sign-out
         Assert.DoesNotContain("unsafe", policy);
+        Assert.Equal(["default-src", "img-src", "frame-src", "object-src", "base-uri", "frame-ancestors"], rules.Keys); // scripts, styles and connections as in the first
     }
 
     [Theory]

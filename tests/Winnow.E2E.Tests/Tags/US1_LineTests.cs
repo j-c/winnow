@@ -29,7 +29,7 @@ public sealed class US1_LineTests : TagsTest
         var page = await OpenGistAsync(engine, screen, await SeedAsync(["rye", "bread"], closeCall: true));
 
         await ShowsAsync(page, ["rye", "bread"], 0);
-        string[] order = [".gist-head h1", ".gist-head p", ".suggestion", .. screen == Screens.Phone ? [".gist .picture"] : Array.Empty<string>(), ".tldr", ".moments"];
+        string[] order = [".gist-head h1", ".gist-head p", ".suggestion", .. screen == Screens.Phone ? [".gist .video-box"] : Array.Empty<string>(), ".tldr", ".moments"];
         var tops = new List<float>();
         foreach (var part in order)
         {
@@ -37,7 +37,7 @@ public sealed class US1_LineTests : TagsTest
         }
 
         Assert.Equal(tops.Order(), tops);
-        Assert.Equal(screen == Screens.Phone ? 1 : 0, await page.Locator(".gist .picture").CountAsync());
+        Assert.Equal(screen == Screens.Phone ? 1 : 0, await page.Locator(".gist .video-box").CountAsync());
 
         // From left to right: the verdict, that it was a close call, and the tags. In one row, but on a phone the font of the system decides
         // whether the last one still fits.
@@ -202,7 +202,7 @@ public sealed class US1_LineTests : TagsTest
         async Task NoLineAsync()
         {
             await Expect(Suggestion(page)).ToHaveCountAsync(0);
-            await Expect(page.Locator(".gist-head + .picture")).ToBeVisibleAsync();
+            await Expect(page.Locator(".gist-head + .video-box")).ToBeVisibleAsync();
         }
     }
 

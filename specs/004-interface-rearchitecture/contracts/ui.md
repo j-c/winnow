@@ -46,6 +46,7 @@ that Winnow needs it.
 - A row of the list has the title over its whole width, the channel and length, and in its last line the verdict and the button for deleting.
   A pill alone is the suggestion, which only screen readers are told in words; the owner's own verdict has "You:" before it.
 - The video's place has the shape 16:9 from the start. Its picture is never wider than the picture itself is.
+  *Changed by [spec 006](../../006-video-player/contracts/ui.md): the player stands there, and on a phone under the bar while it is open.*
 - Beside columns the page itself does not scroll. The columns fill what the bar, and a message at the bottom, leave of the window.
 - On a phone held sideways only the bar stays on the screen, and it takes at most a third of the height.
 
@@ -133,6 +134,8 @@ All are dialogs with the focus on the choice that changes nothing. Escape is tha
 - With reduced motion nothing moves by itself.
 
 ## Links to the video
+
+*Changed by [spec 006](../../006-video-player/contracts/ui.md): an ordinary press of a time plays the video in Winnow.*
 
 Ordinary links that open a new tab, or the YouTube app on a phone. Opening one with a tap, a click, the middle button or the keyboard sets the
 watched mark. Opening one from the browser's own menu does not, because the page is not told, as today. The mark is shown in

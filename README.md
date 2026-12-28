@@ -2,7 +2,7 @@
 
 Winnow reads a YouTube video's existing captions and tells you what it says, so you can decide whether to watch. Paste a
 link and get a short gist: a suggested verdict (watch, skim or skip), tags for its subjects, a TL;DR, and timestamped key points
-that link into the video. Everything is kept in a library you can come back to.
+that play the video from there. Everything is kept in a library you can come back to.
 
 It is built for one person: no accounts, no sharing, your data and your keys on your own server.
 
@@ -10,6 +10,9 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
 
 - **Faithful gists.** Key points are checked against the captions: timestamps are snapped to real captions, quotes are verbatim
   or removed, and a gist that could not cover the whole video says which parts it missed. The transcript is kept so you can check.
+- **Plays beside the gist.** Press the time of a key point, and the video plays from there in Winnow. The key point that is playing is highlighted,
+  and the gist follows along until you scroll away. On a phone the player stays at the top while you read. It is YouTube's own player, loaded only
+  once you press play ([what YouTube learns](./docs/deployment.md#playing-videos-and-what-youtube-learns)).
 - **How it was made.** "About this gist", closed at first, has the dates, the models, what the suggestion was based on, and what watching adds: the
   parts of the video that the gist does not carry, and whether each teaches something or is filler. Those worth jumping to stand among the key points.
 - **Tags.** Each gist gets up to five for its subjects, from the particular to the general. A subject that your library already knows keeps its
@@ -23,7 +26,7 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
   server) and Anthropic (direct or Claude on Foundry or Amazon Bedrock), chosen in configuration. Only captions and public video details are sent
   to the model.
 - **You have the last word.** Agree with a suggestion, or say what it should have been and why. Your verdict is what you see from
-  then on. Opening a video from Winnow marks it as watched. Ratings are kept to learn from, also when you delete the gist, unless you say
+  then on. Playing a video, or opening it on YouTube, marks it as watched. Ratings are kept to learn from, also when you delete the gist, unless you say
   otherwise.
 - **Suggestions follow your taste.** Each one takes your earlier ratings into account and says which. Nothing is trained, so it works with every
   model. What a gist says never depends on your taste.

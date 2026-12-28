@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import { computed, onMounted, toRef, useTemplateRef, watch } from 'vue'
+import { markWatched } from '../api/items'
+import { library, live, useItem } from '../api/queries'
+import VideoLink from '../gist/VideoLink.vue'
+import VideoPicture from '../gist/VideoPicture.vue'
+import { layout } from '../layout/layout'
+import { player, standsIn } from './player'
+
+/**
+ * The video's place: its picture, or the player when it is open. It has its height from the start, so that the transcript below never moves
+ * (004 FR-013). It is there without a gist as well, because the player is kept in it.
+ */
+const props = defineProps<{ id: string | undefined }>()
+const { data: item, isError } = useItem(toRef(props, 'id'))
+const isMissed = computed(() => props.id !== undefined && library.isMissed(props.id))
+const isThere = computed(() => !isMissed.value && (item.value !== undefined || !isError.value))
+const isOpen = computed(() => player.isOpen(props.id))
+
+const host = useTemplateRef('host')
+onMounted(() => standsIn(host.value!))
+player.watched = { after: () => live.watchedAfterSeconds.value, set: markWatched }
+
+// Its page only says that the gist was deleted, so there is nothing left that is played.
+watch(isMissed, (missed) => missed && player.leave())
+
+const words = {
+    refused: 'YouTube does not play this video here.',
+    failed: 'The video could not be played.',
+    silent: 'The player could not be loaded.',
+}
+
+// The focus does not get lost with the player, or the button, that had it. Another part of the page keeps it.
+const box = useTemplateRef('box')
+const shown = computed(() => (isOpen.value ? (player.problem ?? 'player') : 'picture'))
+let hadFocus: string | undefined
+watch(shown, () => (hadFocus = box.value?.contains(document.activeElement) ? props.id : undefined), { flush: 'sync' }) // before it is gone
+watch(
+    shown,
+    (now) => {
+        if (now === 'player' || hadFocus === undefined || hadFocus !== props.id) return // what is pressed to play gives it to the player
+        const place =
+            now === 'picture' ? '.video-picture .video-row' : '.video-column .video-box:not(.video-picture) .video-row'
+        document.querySelector<HTMLElement>(`${place} :is(a, button)`)?.focus({ preventScroll: true })
+    },
+    { flush: 'post' }, // when the other one is there
+)
+</script>
+
+<template>
+    <div v-show="isThere">
+        <template v-if="!isOpen && layout !== 'phone'">
+            <VideoPicture v-if="item" :item="item" />
+            <div v-else class="video-box">
+                <div class="video-screen"></div>
+                <div class="video-row"></div>
+            </div>
+        </template>
+        <div v-show="isOpen" ref="box" class="video-box">
+            <div class="video-screen">
+                <div v-show="player.problem === null" ref="host" class="video-host"></div>
+                <p v-if="isOpen && player.problem" class="video-problem" role="alert">{{ words[player.problem] }}</p>
+            </div>
+            <div class="video-row">
+                <p class="video-hint" role="status">{{ player.needsPress ? 'Press play in the player.' : '' }}</p>
+                <button
+                    v-if="player.problem === 'failed' || player.problem === 'silent'"
+                    type="button"
+                    @click="player.tryAgain()"
+                >
+                    Try again
+                </button>
+                <VideoLink v-if="item" :item="item" />
+                <button class="close-player" type="button" aria-label="Close player" @click="player.close()">
+                    <svg aria-hidden="true" viewBox="0 0 12 12" width="14" height="14">
+                        <path d="M2 2l8 8M10 2l-8 8" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
+
+<style>
+.video-host {
+    height: 100%;
+    min-height: inherit; /* for Safari's engine, 100% is what 16:9 gives, also where the least height is more */
+}
+.video-screen iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+.video-problem {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    min-height: inherit;
+    padding: 1rem;
+    text-align: center;
+}
+/* Beside the buttons there is room for two lines of it, also in the narrowest window. */
+.video-hint {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+    white-space: normal;
+}
+.close-player svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+</style>

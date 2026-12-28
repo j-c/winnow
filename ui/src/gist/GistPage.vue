@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, toRef, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Problem } from '../api/client'
 import { library, useItem } from '../api/queries'
 import { announce } from '../layout/announce'
-import { layout } from '../layout/layout'
+import { layout, playerPlace } from '../layout/layout'
 import { keepPlace } from '../layout/place'
 import Failed from '../parts/Failed.vue'
 import Fold from '../parts/Fold.vue'
 import Loading from '../parts/Loading.vue'
 import Failure from '../library/Failure.vue'
+import { player } from '../player/player'
 import { nameOf, statusWords, transcriptTitle } from '../text/format'
 import { useTitle } from '../title'
 import AboutGist from './AboutGist.vue'
+import BackToNow from './BackToNow.vue'
 import DeleteGist from './DeleteGist.vue'
+import { currentOf } from './following'
 import GistHead from './GistHead.vue'
 import { momentOf, toRead, wantedMoment } from './moment'
 import Moments from './Moments.vue'
@@ -64,11 +67,68 @@ watch(
     },
 )
 
-keepPlace(
-    useTemplateRef('root'),
+const root = useTemplateRef('root')
+const place = keepPlace(
+    root,
     '.gist > :not(.suggestion, .moments, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
         '.fold > h2, .fold-content > :not(ol, .basis, .moments), .basis > *, .transcript li',
+    {
+        scrolledByOwner: () => look(),
+        // While a video fills the screen, the page has another size too, but nobody sees it. It shall be where it was afterwards. On an
+        // iPhone the browser does not know this property.
+        foundAgain: () => {
+            if (!document.fullscreenElement) void follow()
+        },
+    },
 )
+
+// On a phone the player takes its room from the text when it comes, and gives it back when it goes (006 FR-013). The line whose time was
+// pressed stays where it is on the screen, or else what is read. In a column of its own the player changes nothing in the text.
+const isPlayed = computed(() => player.isOpen(props.id))
+let pressed: Element | null = null
+const press = (event: Event) => (pressed = (event.target as Element).closest('.moment, .transcript li'))
+watch(
+    isPlayed,
+    (played) => {
+        if (played && playerPlace.value === 'above') return // it is brought into sight instead
+        if (layout.value === 'phone') void place.keepOnScreen(played ? pressed : null, drawn)
+    },
+    { flush: 'sync' }, // while everything still stands where it was
+)
+/** So early, Vue does not know yet that there is something to draw, and `nextTick` alone would not wait for it. */
+const drawn = () => Promise.resolve().then(() => nextTick())
+/** Above the text it scrolls with it, and YouTube wants a player to be in sight when it is told to play (research R12). */
+player.beforeStart = async () => {
+    await nextTick()
+    if (playerPlace.value === 'above') await place.goToTop()
+}
+
+// While it plays, the page goes on with the key points, as long as the owner has the current one in sight (006 FR-019, FR-020).
+const entries = computed(() => (gist.value ? toRead(gist.value) : []))
+const current = computed(() => (isPlayed.value ? currentOf(entries.value, player) : -1))
+const isAway = ref(false)
+const currentBlock = () => root.value?.querySelector('.moment[aria-current]') ?? null
+function look() {
+    const block = currentBlock()
+    isAway.value = block !== null && !place.isInSight(block)
+}
+watch(
+    () => entries.value[current.value], // a new gist can have another one at the same number
+    (now, before) => (now && before ? follow() : look()),
+    { flush: 'post' },
+)
+/** Also after the window was turned, when the place in the text was found again. */
+async function follow() {
+    const block = currentBlock()
+    if (block && !isAway.value) await place.show(block)
+    look()
+}
+async function goBack() {
+    const block = currentBlock()!
+    block.querySelector<HTMLElement>('.time')!.focus({ preventScroll: true }) // the button goes away
+    await place.goTo(block)
+    look()
+}
 
 // On a phone the transcript is closed until a key point or an address leads into it.
 const isOpen = ref(false)
@@ -86,7 +146,7 @@ async function goToTranscript(seconds: number) {
 </script>
 
 <template>
-    <article ref="root" class="gist">
+    <article ref="root" class="gist" @click.capture="press">
         <template v-if="isGone">
             <h1 tabindex="-1">This gist was deleted</h1>
             <p>Go back to the <RouterLink to="/">library</RouterLink>.</p>
@@ -102,7 +162,7 @@ async function goToTranscript(seconds: number) {
         <template v-else>
             <GistHead :item="item" />
             <Suggestion v-if="item.status === 'done' && gist" :item-id="id" :gist="gist" />
-            <VideoPicture v-if="layout === 'phone'" :item="item" />
+            <VideoPicture v-if="layout === 'phone' && !isPlayed" :item="item" />
             <template v-if="item.status === 'failed'">
                 <section class="note failed stack">
                     <h2>{{ statusWords(item.status) }}</h2>
@@ -115,7 +175,14 @@ async function goToTranscript(seconds: number) {
                     <h2>TL;DR</h2>
                     <p>{{ gist.tldr }}</p>
                 </section>
-                <Moments title="Key points" :entries="toRead(gist)" :item-id="id" @transcript="goToTranscript" />
+                <Moments
+                    title="Key points"
+                    :entries="entries"
+                    :item="item"
+                    :current="current"
+                    :is-paused="player.phase === 'paused'"
+                    @transcript="goToTranscript"
+                />
                 <Notes :gist="gist" />
                 <Fold v-if="layout === 'phone'" v-model:open="isOpen" :title="transcriptTitle(gist.captions)">
                     <Transcript :item="item" />
@@ -136,6 +203,7 @@ async function goToTranscript(seconds: number) {
             </div>
         </template>
     </article>
+    <BackToNow :seconds="isAway ? (entries[current]?.startSeconds ?? null) : null" @back="goBack" />
 </template>
 
 <style>
@@ -145,7 +213,7 @@ async function goToTranscript(seconds: number) {
     gap: 1.25rem;
     max-width: var(--reading);
     margin: 0 auto;
-    padding: 1.25rem 1rem 3rem;
+    padding: 1.25rem 1rem 0.75rem; /* below it is the room of "Back to now" */
 }
 .tldr {
     display: grid;
