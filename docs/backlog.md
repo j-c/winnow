@@ -38,7 +38,7 @@ Gists have tags since [005](../specs/005-gist-tags/spec.md), made by the model a
 - **Other languages.** Tags are in English only.
 - **Reprocessing many gists at once**, for example all without tags.
 - **"Best for"**: remove it, if the tags turn out to be enough.
-- **"Suggest again" beside "Reprocess"**: two buttons that both ask the model again. Whether one is enough shows with use.
+- **"Suggest again" beside "Reprocess"**: two entries of one menu that both ask the model again. Whether one is enough shows with use.
 
 ## More kinds of content
 

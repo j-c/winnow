@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { reprocess, suggestAgain } from '../api/items'
 import type { Gist, ItemSummary } from '../api/types'
 import Menu, { type MenuEntry } from '../parts/Menu.vue'
@@ -13,6 +13,7 @@ import DeleteQuestion from './DeleteQuestion.vue'
  */
 const props = defineProps<{ item: ItemSummary; gist: Gist | null }>()
 const menu = useTemplateRef('menu')
+const again = useTemplateRef('again')
 const asking = useTask((again: (id: string) => Promise<unknown>) => again(props.item.id))
 const isDeleting = ref(false)
 const isReprocessed = computed(() => props.gist?.reprocessState === 'pending')
@@ -34,11 +35,10 @@ const entries = computed(() => {
     return all
 })
 
-async function tryAgain() {
-    if (!(await asking.run(reprocess))) return
-    await nextTick()
-    if (document.activeElement === document.body) menu.value?.focus() // the button is gone
-}
+// "Try again" goes away as soon as it has begun. The focus goes to the menu before that, which has the same.
+watch(isReprocessed, (is) => {
+    if (is && again.value && document.activeElement === again.value) menu.value?.focus()
+})
 </script>
 
 <template>
@@ -59,7 +59,9 @@ async function tryAgain() {
         <p v-if="isReprocessed" class="note">Making this gist again… You can go on reading this one.</p>
         <div v-else-if="gist?.reprocessState === 'failed'" class="note failed stack">
             <p>This gist could not be made again. {{ gist.reprocessFailure?.message }}</p>
-            <button type="button" :aria-disabled="asking.busy" @click="tryAgain">Try again</button>
+            <button ref="again" type="button" :aria-disabled="asking.busy" @click="asking.run(reprocess)">
+                Try again
+            </button>
         </div>
         <p v-if="asking.problem" class="error" role="alert">Not started. {{ asking.problem.message }}</p>
         <DeleteQuestion v-if="isDeleting" :item="item" @close="isDeleting = false" />

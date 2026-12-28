@@ -17,8 +17,8 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
   parts of the video that the gist does not carry, and whether each teaches something or is filler. Those worth jumping to stand among the key points.
 - **Tags.** Each gist gets up to five for its subjects, from the particular to the general. A subject that your library already knows keeps its
   tag.
-- **Make a gist again.** After a change of model, or for a gist from before there were tags: "Reprocess" makes it again from the captions that were
-  kept. The old one stays until then, and so does your rating.
+- **Make a gist again.** After a change of model, or for a gist from before there were tags: "Reprocess" in its menu makes it again from the captions
+  that were kept. The old one stays until then, and so does your rating.
 - **Long videos.** A transcript too long for one model call is split into sections, summarised, and combined.
 - **Works while you do something else.** Submit several links; each shows live status. Work survives restarts, temporary
   failures are retried, and a failure says why in plain language.
