@@ -102,6 +102,11 @@ size, and Winnow brought the current key point into sight there, as after turnin
 tries four key points, and failed every time before the correction. After it, the 195 tests that dock, follow and turn passed in the three engines.
 The other browser tests were not run again after that.
 
+## T073: pictures of every state (2026-12-28)
+
+The owner looked at pictures of the player playing, paused, waiting for a press, refused, closed after that, failed and without an answer, on a phone and
+a laptop, in light and dark, and of it playing on a phone on its side, a tablet and a very wide screen. Nothing was to be changed.
+
 ## T074: the finished feature by hand (2026-12-28, not complete)
 
 The owner tried the finished feature with YouTube's real player, by the rows of the

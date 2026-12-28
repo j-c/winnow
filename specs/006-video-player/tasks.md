@@ -242,7 +242,7 @@ of an already rated video.
 - [X] T070 Run `scripts/run-tests.sh`, `scripts/lint.sh`, `scripts/coverage.sh`, `scripts/container-smoke-test.sh` and `scripts/secret-scan.sh`. Every new line in `src/` is covered, or named under Complexity Tracking in `specs/006-video-player/plan.md`
 - [X] T071 Start the image of v0.5.0 with an invented library, then the new image on the same volume, and the old one again: nothing is lost, and gists open in all three. Write the result into `specs/006-video-player/checklists/validation.md`
 - [X] T072 Look whether YouTube's rules are newer than those of research R12 (quickstart §3, row 12), and write the result into `specs/006-video-player/checklists/validation.md`
-- [ ] T073 Take pictures of every layout and state of T063 with invented gists, outside the repository, for the owner to look at, and write what the owner says into `specs/006-video-player/checklists/validation.md`
+- [X] T073 Take pictures of every layout and state of T063 with invented gists, outside the repository, for the owner to look at, and write what the owner says into `specs/006-video-player/checklists/validation.md`
 - [ ] T074 Let the owner go through quickstart §3 with the finished feature: a desktop, the iPad with Safari, the Android phone, an iPhone if there is one, and through the real proxy. Measure SC-002 there. Write what happened into `specs/006-video-player/checklists/validation.md`, without models of devices, names of hosts, or what was watched
 - [X] T075 Check the finished feature against the constitution, and add the result and anything that was built differently to `specs/006-video-player/plan.md`
 
