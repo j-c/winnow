@@ -72,7 +72,14 @@ const place = keepPlace(
     root,
     '.gist > :not(.suggestion, .moments, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
         '.fold > h2, .fold-content > :not(ol, .basis, .moments), .basis > *, .transcript li',
-    { scrolledByOwner: () => look(), foundAgain: () => void follow() },
+    {
+        scrolledByOwner: () => look(),
+        // While a video fills the screen, the page has another size too, but nobody sees it. It shall be where it was afterwards. On an
+        // iPhone the browser does not know this property.
+        foundAgain: () => {
+            if (!document.fullscreenElement) void follow()
+        },
+    },
 )
 
 // On a phone the player takes its room from the text when it comes, and gives it back when it goes (006 FR-013). The line whose time was

@@ -252,27 +252,34 @@ public sealed class US2_DockedTests : PlayerTest
     public async Task US2_S6_It_plays_in_its_place_and_fills_the_screen_only_with_its_own_button(string engine, string screen)
     {
         var page = await OpenGistAsync(engine, screen, await SeedLongAsync());
-        var entry = Entries(page).Nth(7);
-        await entry.Locator(".time").ClickAsync();
-        await PlaysAsync(page, First, 245);
-        Assert.Equal("1", Player.Setting("playsinline"));
-        await IsDockedAsync(page);
-        Assert.False(await page.EvaluateAsync<bool>("document.fullscreenElement !== null"));
-        var before = await RestsAsync(entry);
-
-        await Expect(Frame(page)).ToHaveAttributeAsync("allow", new Regex("\\bfullscreen\\b"));
-        if (engine == Browsers.WebKit)
+        foreach (var n in new[] { 3, 5, 7, 9 })
         {
-            return; // on a phone it knows only films that fill the screen, and has none here
+            var entry = Entries(page).Nth(n);
+            await entry.Locator(".time").ClickAsync();
+            await IsCurrentAsync(page, (await entry.Locator(".time").InnerTextAsync()).Trim());
+            Assert.Equal("1", Player.Setting("playsinline"));
+            await IsDockedAsync(page);
+            Assert.False(await page.EvaluateAsync<bool>("document.fullscreenElement !== null"));
+            var before = await RestsAsync(entry);
+
+            await Expect(Frame(page)).ToHaveAttributeAsync("allow", new Regex("\\bfullscreen\\b"));
+            if (engine == Browsers.WebKit)
+            {
+                return; // on a phone it knows only films that fill the screen, and has none here
+            }
+
+            await page.FrameLocator("iframe[title='Video player']").GetByRole(AriaRole.Button, new() { Name = "Full screen" }).ClickAsync();
+            await UntilAsync(() => page.EvaluateAsync<bool>("document.fullscreenElement === document.querySelector('iframe')"), "the player filled the screen");
+            await RestsAsync(entry); // the page has another size meanwhile, which nobody sees
+            await page.EvaluateAsync("document.exitFullscreen()");
+            await UntilAsync(() => page.EvaluateAsync<bool>("document.fullscreenElement === null"), "the page was back");
+
+            await UntilAsync(() => page.EvaluateAsync<bool>("width => innerWidth === width", page.ViewportSize!.Width), "the window had its size again");
+            await IsDockedAsync(page);
+            var after = await RestsAsync(entry);
+            Assert.True(Math.Abs(after.Top - before.Top) <= 1, $"Key point {n + 1} stood at {before.Top:F1} px, and after full screen at {after.Top:F1} px.");
         }
 
-        await page.FrameLocator("iframe[title='Video player']").GetByRole(AriaRole.Button, new() { Name = "Full screen" }).ClickAsync();
-        await UntilAsync(() => page.EvaluateAsync<bool>("document.fullscreenElement === document.querySelector('iframe')"), "the player filled the screen");
-        await page.EvaluateAsync("document.exitFullscreen()");
-        await UntilAsync(() => page.EvaluateAsync<bool>("document.fullscreenElement === null"), "the page was back");
-
-        await IsDockedAsync(page);
-        Assert.Equal(before.Top, (await RestsAsync(entry)).Top, 1d);
         Assert.Single(Player.Loads);
     }
 

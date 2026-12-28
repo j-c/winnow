@@ -175,7 +175,8 @@ Browsers keep the place too, WebKit as well by now. Spec 004 switched that off f
 Winnow corrected it a second time when a new gist came. It is switched off everywhere now, so that only `place.ts` does it.
 
 Full screen gives the page another shape for a moment. When it was left before the place was found in that, Firefox's own scroll was taken for the
-owner's, because the shape was the old one again. So no shape counts from when the place is looked for until it is found.
+owner's, because the shape was the old one again. So no shape counts from when the place is looked for until it is found. And while a video
+fills the screen, the current key point is not shown whole as after turning: nobody sees the page then, and it would come back a little further on.
 
 **Alternatives considered**: *The browser's `scrollIntoView`*: moves every box around it, the page included, and does not know the docked player.
 
