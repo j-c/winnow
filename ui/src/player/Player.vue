@@ -22,17 +22,26 @@ onMounted(() => standsIn(host.value!))
 // Its page only says that the gist was deleted, so there is nothing left that is played.
 watch(isMissed, (missed) => missed && player.leave())
 
-// The focus does not get lost with the player that had it.
+const words = {
+    refused: 'YouTube does not play this video here.',
+    failed: 'The video could not be played.',
+    silent: 'The player could not be loaded.',
+}
+
+// The focus does not get lost with the player, or the button, that had it. Another part of the page keeps it.
 const box = useTemplateRef('box')
+const shown = computed(() => (isOpen.value ? (player.problem ?? 'player') : 'picture'))
 let hadFocus: string | undefined
-watch(isOpen, () => (hadFocus = box.value?.contains(document.activeElement) ? props.id : undefined), { flush: 'sync' }) // before it is gone
+watch(shown, () => (hadFocus = box.value?.contains(document.activeElement) ? props.id : undefined), { flush: 'sync' }) // before it is gone
 watch(
-    isOpen,
-    (open) => {
-        if (!open && hadFocus !== undefined && hadFocus === props.id)
-            document.querySelector<HTMLElement>('.play-video')?.focus({ preventScroll: true })
+    shown,
+    (now) => {
+        if (now === 'player' || hadFocus === undefined || hadFocus !== props.id) return // what is pressed to play gives it to the player
+        const place =
+            now === 'picture' ? '.video-picture .video-row' : '.video-column .video-box:not(.video-picture) .video-row'
+        document.querySelector<HTMLElement>(`${place} :is(a, button)`)?.focus({ preventScroll: true })
     },
-    { flush: 'post' }, // when the picture is there again
+    { flush: 'post' }, // when the other one is there
 )
 </script>
 
@@ -46,8 +55,19 @@ watch(
             </div>
         </template>
         <div v-show="isOpen" ref="box" class="video-box">
-            <div ref="host" class="video-screen"></div>
+            <div class="video-screen">
+                <div v-show="player.problem === null" ref="host" class="video-host"></div>
+                <p v-if="isOpen && player.problem" class="video-problem" role="alert">{{ words[player.problem] }}</p>
+            </div>
             <div class="video-row">
+                <p class="video-hint" role="status">{{ player.needsPress ? 'Press play in the player.' : '' }}</p>
+                <button
+                    v-if="player.problem === 'failed' || player.problem === 'silent'"
+                    type="button"
+                    @click="player.tryAgain()"
+                >
+                    Try again
+                </button>
                 <VideoLink v-if="item" :item="item" />
                 <button class="close-player" type="button" aria-label="Close player" @click="player.close()">
                     <svg aria-hidden="true" viewBox="0 0 12 12" width="14" height="14">
@@ -60,11 +80,30 @@ watch(
 </template>
 
 <style>
+.video-host {
+    height: 100%;
+    min-height: inherit; /* for Safari's engine, 100% is what 16:9 gives, also where the least height is more */
+}
 .video-screen iframe {
     display: block;
     width: 100%;
     height: 100%;
     border: 0;
+}
+.video-problem {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    min-height: inherit;
+    padding: 1rem;
+    text-align: center;
+}
+/* Beside the buttons there is room for two lines of it, also in the narrowest window. */
+.video-hint {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+    white-space: normal;
 }
 .close-player svg {
     flex: none;

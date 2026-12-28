@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
             v-for="(line, n) in lines.slice(0, shown)"
             :id="line.id"
             :key="n"
-            v-memo="[line, n === current]"
+            v-memo="[line, n === current, times.isRefused()]"
             :aria-current="n === current ? 'true' : undefined"
             tabindex="-1"
         >

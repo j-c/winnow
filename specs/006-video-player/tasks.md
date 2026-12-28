@@ -192,16 +192,16 @@ moment with one press.
 
 ### Tests for User Story 5 (write first)
 
-- [ ] T052 [P] [US5] Tests with a clock of their own for the limits (research R7): data-model.md "Limits" for a new player and for one that is kept, and a blocked start; each is ended by playing, closing and another gist; neither limit holds once the video has played; a time pressed after a failure, in `ui/tests/player.test.ts`
-- [ ] T053 [P] [US5] Browser tests `US5_S1`, `US5_S2` and `US5_S3` for 100, 101 and 150: the words of research R7, "Watch on YouTube" at that moment in one press (SC-007); then every time of this gist opens YouTube, has the name for it and marks the video at once, also after the message was closed, when the picture has no "Play video"; the focus as in ui.md; another gist is not concerned, and coming back begins anew (FR-025); the gist stays as it is (FR-026), in `tests/Winnow.E2E.Tests/Player/US5_NotHereTests.cs`
-- [ ] T054 [US5] Browser tests `US5_S4`: no answer, a blocked address and another error, on a phone and a laptop; "Try again" makes a new frame and plays from the moment asked for; the focus as in ui.md; "Close player" brings the picture back, in `tests/Winnow.E2E.Tests/Player/US5_NotHereTests.cs`
-- [ ] T055 [US5] Browser tests for the hint: when the browser reports a blocked start and when nothing happens, gone when it plays, told politely, at most two lines in the row at 320 px, while the messages of T053 and T054 are told at once, in `tests/Winnow.E2E.Tests/Player/US5_NotHereTests.cs`
+- [X] T052 [P] [US5] Tests with a clock of their own for the limits (research R7): data-model.md "Limits" for a new player and for one that is kept, and a blocked start; each is ended by playing, closing and another gist; neither limit holds once the video has played; a time pressed after a failure, in `ui/tests/player.test.ts`
+- [X] T053 [P] [US5] Browser tests `US5_S1`, `US5_S2` and `US5_S3` for 100, 101 and 150: the words of research R7, "Watch on YouTube" at that moment in one press (SC-007); then every time of this gist opens YouTube, has the name for it and marks the video at once, also after the message was closed, when the picture has no "Play video"; the focus as in ui.md; another gist is not concerned, and coming back begins anew (FR-025); the gist stays as it is (FR-026), in `tests/Winnow.E2E.Tests/Player/US5_NotHereTests.cs`
+- [X] T054 [US5] Browser tests `US5_S4`: no answer, a blocked address and another error, on a phone and a laptop; "Try again" makes a new frame and plays from the moment asked for; the focus as in ui.md; "Close player" brings the picture back, in `tests/Winnow.E2E.Tests/Player/US5_NotHereTests.cs`
+- [X] T055 [US5] Browser tests for the hint: when the browser reports a blocked start and when nothing happens, gone when it plays, told politely, at most two lines in the row at 320 px, while the messages of T053 and T054 are told at once, in `tests/Winnow.E2E.Tests/Player/US5_NotHereTests.cs`
 
 ### Implementation for User Story 5
 
-- [ ] T056 [US5] Add the limits, `data-model.md Playback.hint`, "Try again" and `data-model.md Playback.refusedItemId` to `ui/src/player/player.ts` (T052)
-- [ ] T057 [US5] Show the messages, the hint, the rows of ui.md for "refused" and "failed", the picture after a refusal, and where the focus goes, in `ui/src/player/Player.vue` and `ui/src/gist/VideoPicture.vue` (T053, T054, T055)
-- [ ] T058 [US5] Let times lead to YouTube after a refusal, in `ui/src/gist/TimeLink.vue` and `ui/src/gist/Transcript.vue` (T053)
+- [X] T056 [US5] Add the limits, `data-model.md Playback.hint`, "Try again" and `data-model.md Playback.refusedItemId` to `ui/src/player/player.ts` (T052)
+- [X] T057 [US5] Show the messages, the hint, the rows of ui.md for "refused" and "failed", the picture after a refusal, and where the focus goes, in `ui/src/player/Player.vue` and `ui/src/gist/VideoPicture.vue` (T053, T054, T055)
+- [X] T058 [US5] Let times lead to YouTube after a refusal, in `ui/src/gist/TimeLink.vue` and `ui/src/gist/Transcript.vue` (T053)
 
 **Checkpoint**: No video is worse off than before this feature.
 

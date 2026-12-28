@@ -54,3 +54,11 @@ showed two mistakes in keeping the place, and both are corrected:
 Afterwards 789 tests passed in the three engines: all of the player, and all in which the place in a gist or in the list is kept.
 
 Turned on its side and back at six key points of a gist, a phone had the current one whole each time in all three engines, and still followed.
+
+## T058: what cannot be played here (2026-12-28)
+
+All 402 tests of the player ran in the three engines. 400 passed. The other two failed in Firefox, on its message that a connection was cut, while
+containers were started on the same computer. That can be brought about at will, and in quiet the same tests passed.
+
+At 320 px, with the wider font of GitHub's computers too, "Try again", "Watch on YouTube" and "Close player" stand in one row, and the hint takes two
+lines beside the buttons.

@@ -22,14 +22,16 @@ export function useVideoOpened(itemId: () => string) {
 
 /**
  * What a press on a time does: an ordinary one plays from there in Winnow. The time stays a link to that moment on YouTube for whoever opens
- * it in another way (specs/006-video-player/contracts/ui.md, "Times").
+ * it in another way, and for everyone when YouTube does not play the video here (specs/006-video-player/contracts/ui.md, "Times").
  */
 export function useTimes(item: () => Pick<ItemSummary, 'id' | 'video'>) {
     const { click: opened, auxclick } = useVideoOpened(() => item().id)
+    const isRefused = () => player.isRefused(item().id)
     return {
-        name: (seconds: number) => `Play from ${clock(seconds)}`,
+        isRefused,
+        name: (seconds: number) => `${isRefused() ? 'Open on YouTube at' : 'Play from'} ${clock(seconds)}`,
         click: (event: MouseEvent, seconds: number) => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return opened()
+            if (isRefused() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return opened()
             event.preventDefault()
             const { id, video } = item()
             player.play({ itemId: id, videoId: video.videoId }, seconds)

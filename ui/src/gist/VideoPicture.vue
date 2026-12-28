@@ -3,18 +3,21 @@ import type { ItemSummary } from '../api/types'
 import { player } from '../player/player'
 import VideoLink from './VideoLink.vue'
 
-/** What stands in the video's place until it is played: its picture, and under it how to play it. It has its shape before the picture is there. */
+/**
+ * What stands in the video's place until it is played: its picture, and under it how to play it, unless YouTube has just refused that. It has
+ * its shape before the picture is there.
+ */
 const props = defineProps<{ item: ItemSummary }>()
 const play = () => player.play({ itemId: props.item.id, videoId: props.item.video.videoId }, 0, { takesFocus: true })
 </script>
 
 <template>
-    <div class="video-box">
+    <div class="video-box video-picture">
         <div class="video-screen">
             <img :src="item.video.thumbnailUrl ?? undefined" alt="" width="480" height="270" />
         </div>
         <div class="video-row">
-            <button class="play-video" type="button" @click="play">
+            <button v-if="!player.isRefused(item.id)" class="play-video" type="button" @click="play">
                 <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12"><path d="M3 1.5v9L10.5 6z" /></svg>
                 Play video
             </button>

@@ -1,12 +1,25 @@
 import { nextTick, shallowRef } from 'vue'
 import { closed, jumped, opened, type Phase, type Playback, told } from './playback'
-import { type News, YouTube } from './youtube'
+import { type News, type State, YouTube } from './youtube'
 
 export type Video = { itemId: string; videoId: string }
 export type Frame = Pick<YouTube, 'hasAnswered' | 'play' | 'goTo' | 'pause' | 'stop' | 'focus' | 'remove'>
 type MakeFrame = (videoId: string, seconds: number, tell: (news: News) => void) => Frame
 
 const now = () => performance.now() / 1000
+
+/** So long a player may stay silent after the press, and so long it may do nothing after its first word (research R7). In milliseconds. */
+const longestSilence = 10_000
+const longestWait = 4_000
+
+/** What is known of a player that shall play: whether it has said a word since the press, and why it may not have begun. */
+type Start = {
+    readonly hasSpoken: boolean
+    readonly state?: State
+    readonly isBlocked: boolean
+    readonly isLate: boolean
+}
+const pressed: Start = { hasSpoken: false, isBlocked: false, isLate: false }
 
 /**
  * The one player of the window. It is made at the first press and kept for every gist, also while none is open: Safari wants a press in
@@ -15,6 +28,10 @@ const now = () => performance.now() / 1000
 export class Player {
     readonly #video = shallowRef<Video | null>(null)
     readonly #playback = shallowRef<Playback>(closed)
+    readonly #start = shallowRef<Start>(pressed)
+    /** Its times lead to YouTube, also after the message was closed. */
+    readonly #refusedItemId = shallowRef<string | null>(null)
+    #limit: ReturnType<typeof setTimeout> | undefined
     #frame: Frame | null = null
     /** Whether the frame knows of the open video. */
     #isTold = false
@@ -33,6 +50,22 @@ export class Player {
         return this.#playback.value.time
     }
 
+    /** Why there is a message instead of the player. */
+    get problem(): 'refused' | 'failed' | 'silent' | null {
+        const { phase } = this
+        if (phase !== 'refused' && phase !== 'failed') return null
+        return phase === 'failed' && !this.#start.value.hasSpoken ? 'silent' : phase
+    }
+    /** It is there, and only a press in the player itself makes it play. Safari wants that for the first video. */
+    get needsPress(): boolean {
+        const { isBlocked, isLate, state } = this.#start.value
+        return this.phase === 'starting' && (isBlocked || (isLate && state !== 'loading'))
+    }
+    /** YouTube does not play the video of this gist in Winnow. */
+    isRefused(itemId: string): boolean {
+        return this.#refusedItemId.value === itemId
+    }
+
     isOpen(itemId: string | undefined): boolean {
         return this.#video.value !== null && this.#video.value.itemId === itemId
     }
@@ -44,24 +77,32 @@ export class Player {
     }
 
     play(video: Video, seconds: number, { takesFocus = false } = {}): void {
-        if (this.isOpen(video.itemId)) {
+        if (this.isOpen(video.itemId) && this.problem === null) {
             this.#playback.value = jumped(this.#playback.value, seconds, now())
         } else {
-            this.close()
+            if (!this.isOpen(video.itemId)) this.close()
             this.#video.value = video
+            this.#start.value = pressed
             this.#playback.value = opened(seconds)
             this.#isTold = false
+            this.#limitTo(longestSilence, () => this.#fail())
         }
         this.#pausesSoon = false
         const turn = ++this.#turn
         void this.beforeStart().then(() => {
             if (turn !== this.#turn) return // pressed once more, or closed
-            this.#start(video.videoId, seconds)
+            this.#tell(video.videoId, seconds)
             if (takesFocus) this.#frame?.focus()
         })
     }
 
-    #start(videoId: string, seconds: number): void {
+    /** After a failure, from where it was. */
+    tryAgain(): void {
+        const video = this.#video.value
+        if (video !== null) this.play(video, this.second(video.itemId), { takesFocus: true })
+    }
+
+    #tell(videoId: string, seconds: number): void {
         if (this.#frame === null) this.#frame = this.make(videoId, seconds, (news) => this.#hear(news))
         else if (this.#isTold) this.#frame.goTo(seconds)
         else this.#frame.play(videoId, seconds)
@@ -70,12 +111,13 @@ export class Player {
 
     /** The video was opened on YouTube, and not two of them should speak. */
     pause(): void {
-        if (this.phase === 'starting') this.#pausesSoon = true
+        if (this.phase === 'starting') this.#pausesSoon = !this.needsPress
         else if (this.phase === 'playing' || this.phase === 'paused') this.#frame?.pause()
     }
 
     close(): void {
         this.#turn++
+        clearTimeout(this.#limit)
         if (this.#video.value === null) return
         this.#video.value = null
         this.#playback.value = closed
@@ -86,11 +128,23 @@ export class Player {
     /** The gist is left. */
     leave(): void {
         this.close()
+        this.#refusedItemId.value = null
     }
 
     /** Before its place leaves the document, where a frame loses what is in it. */
     remove(): void {
         this.leave()
+        this.#removeFrame()
+    }
+
+    #limitTo(time: number, act: () => void): void {
+        clearTimeout(this.#limit)
+        this.#limit = setTimeout(act, time)
+    }
+
+    /** Whatever it may still do, the owner has been told that it does not play. */
+    #fail(): void {
+        this.#playback.value = { ...this.#playback.value, phase: 'failed' }
         this.#removeFrame()
     }
 
@@ -104,11 +158,28 @@ export class Player {
             if (news.state === 'playing') this.#frame?.stop()
             return
         }
+        if (this.phase === 'starting') this.#hearStarting(news)
         this.#playback.value = told(this.#playback.value, news, now())
-        if (this.phase === 'closed') this.close()
-        else if (this.phase === 'playing' && this.#pausesSoon) {
+        const { phase } = this
+        if (phase !== 'starting') clearTimeout(this.#limit)
+        if (phase === 'closed') this.close()
+        else if (phase === 'refused') this.#refusedItemId.value = this.#video.value.itemId
+        else if (phase === 'failed') this.#removeFrame()
+        else if (phase === 'playing' && this.#pausesSoon) {
             this.#pausesSoon = false
             this.#frame?.pause()
+        }
+    }
+
+    #hearStarting({ state, isBlocked }: News): void {
+        const start = this.#start.value
+        if (!start.hasSpoken)
+            this.#limitTo(longestWait, () => (this.#start.value = { ...this.#start.value, isLate: true }))
+        this.#start.value = {
+            ...start,
+            hasSpoken: true,
+            ...(state !== undefined && { state }),
+            isBlocked: start.isBlocked || isBlocked === true,
         }
     }
 }

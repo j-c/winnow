@@ -60,7 +60,10 @@ async function begin(at) {
 }
 
 const functions = {
-  addEventListener: (name) => wanted.add(name),
+  addEventListener(name) {
+    if (wanted.size === 2 && !wanted.has(name)) setTimeout(() => begin(start), step); // Winnow asks for three, and then it can begin
+    wanted.add(name);
+  },
   async seekTo(at) {
     start = at; // before it has begun, this one counts and not the one in its address
     if (!hasBegun) return;
@@ -94,7 +97,6 @@ addEventListener('message', ({ data, source }) => {
     id = message.id;
     say('initialDelivery', about());
     say('onReady', null);
-    setTimeout(() => begin(start), step); // what is to be told is asked for first
   } else if (message.event === 'command') {
     if (message.func !== 'addEventListener') commands.push([message.func, ...message.args]);
     functions[message.func](...message.args);
@@ -120,11 +122,11 @@ window.standIn = {
   about,
   move: (at) => functions.seekTo(at),
   pause: () => functions.pauseVideo(),
-  play: () => turnTo(1),
+  play: () => { turn++; turnTo(1); }, // also while it still jumps
   end: () => turnTo(0, told.length ?? 600),
   speed: (rate) => { time = now(); since = performance.now(); speed = rate; say('infoDelivery', { playbackRate: rate }); },
   standStill: (still) => { time = now(); since = performance.now(); isStill = still; },
-  fail: (number) => { turn++; turnTo(-1, 0); tell('onError', number); },
+  fail: (number) => { turn++; turnTo(-1); tell('onError', number); },
 };
 </script>
 </body>
