@@ -100,7 +100,17 @@ player, the sizes, the keyboard and the layouts passed in Chromium with the wide
 The one that failed was again about full screen in Firefox, and found a third mistake. While a video fills the screen, the page behind it has another
 size, and Winnow brought the current key point into sight there, as after turning. Afterwards the gist stood up to 137 px further on. The test now
 tries four key points, and failed every time before the correction. After it, the 195 tests that dock, follow and turn passed in the three engines.
-The other browser tests were not run again after that.
+
+GitHub then ran everything, and two tests failed in WebKit there:
+
+- **The player with the keyboard alone, on a phone**: a mistake in Winnow. Whoever pressed Tab right after "Back to now" on a slow computer lost
+  sight of what had the focus, because Winnow scrolled back ([R5](../research.md#r5-keeping-the-place)). A new test slows the page down on
+  purpose. It failed in the three engines before the correction, and passes in them now.
+- **Going on after a lost connection**: a mistake in the test. It cut the connection when it saw the title, which is known from the list before the
+  gist itself has come. It waits for the gist now.
+
+After that, the 822 browser tests of the player, the places, the columns, the keyboard and the connection passed in the three engines, and the 319 of the
+interface (Vitest).
 
 ## T073: pictures of every state (2026-12-28)
 

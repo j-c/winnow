@@ -242,6 +242,30 @@ public sealed class US3_FollowTests : PlayerTest
         Assert.Single(Player.Loads);
     }
 
+    /// <summary>Winnow holds a place until nothing moves for some frames, and on a slow computer those take long.</summary>
+    [Theory]
+    [EveryEngine]
+    public async Task Who_presses_Tab_right_after_Back_to_now_sees_what_has_the_focus(string engine)
+    {
+        var page = await PlayFromTheThirdAsync(engine, Screens.Phone);
+        await ScrollToAsync(page, 2000);
+        await BackToNow(page).FocusAsync();
+        await RestsAsync(Entries(page).Last);
+        await page.EvaluateAsync("() => { const next = requestAnimationFrame.bind(window); window.requestAnimationFrame = (then) => setTimeout(() => next(then), 100) }");
+
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Current(page).Locator(".time")).ToBeFocusedAsync();
+        for (var i = 0; i < 12; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+        }
+
+        await Task.Delay(1500, Ct); // longer than the place is looked for
+        var ((top, bottom), seen) = (await RestsAsync(page.Locator(":focus")), await SeenAsync(page));
+        Assert.False(await Current(page).Locator(".time").EvaluateAsync<bool>("e => e === document.activeElement"));
+        Assert.True(bottom > seen.Top && top < seen.Bottom, $"What has the focus stands from {top:F1} to {bottom:F1}, and one sees from {seen.Top:F1} to {seen.Bottom:F1}.");
+    }
+
     [Theory]
     [EveryEngine]
     public async Task A_gist_without_key_points_plays_and_there_is_nothing_to_go_back_to(string engine)

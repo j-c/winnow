@@ -701,6 +701,46 @@ describe('while the window changes its size', () => {
     })
 })
 
+describe('who goes on with the keyboard while a place is still looked for', () => {
+    let step: () => boolean
+    beforeEach(async () => {
+        const slowly = (next: () => boolean) => new Promise<void>((done) => (step = () => next() && (done(), true)))
+        place = new Place(column, slowly)
+        await change(() => {})
+        void place.goTo('c', 10)
+        step()
+    })
+
+    it('sees what gets the focus, and stays there', async () => {
+        place.letGo()
+        await scroll(300) // the browser shows it
+        step()
+        await change(() => (column.heights[0] = ['a', 90]))
+
+        expect(column.scrolledTo).toBe(340)
+    })
+
+    it('is held there without that', async () => {
+        await scroll(300)
+        step()
+
+        expect(column.box('c')!.top).toBe(10)
+    })
+
+    it('loses no place that was hidden and is not looked for yet', async () => {
+        place.letGo()
+        await scroll(300)
+        await change(() => (column.shape = null))
+        column.shape = 'wide'
+        column.scrolledTo = 0
+        place.letGo()
+        await change(() => {})
+        step()
+
+        expect(column.scrolledTo).toBe(300)
+    })
+})
+
 it('goes to the top, and stays there when something comes in', async () => {
     await scroll(160)
 

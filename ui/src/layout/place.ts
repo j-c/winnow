@@ -75,6 +75,7 @@ export class Place<Block> {
     #shape: string | null = null
     #scroller: unknown = null
     #turn = 0
+    #isLooking = false
     /** The last shape that the place was found in. */
     #known: string | null = null
     /** Counts the changes of the window, until the last one is over. */
@@ -153,6 +154,18 @@ export class Place<Block> {
         return Math.max(0, Math.min(offset, this.view.height - (bottom - top)))
     }
 
+    /**
+     * The owner goes on with the keyboard. The browser brings into sight what gets the focus, and holding a place that is still looked for would
+     * undo that. On a slow computer that can take a while.
+     */
+    letGo(): void {
+        if (!this.#isLooking || this.view.shape === null) return
+        this.#turn++
+        this.#isLooking = false
+        this.#stay()
+        this.#settleHere()
+    }
+
     async goToTop(): Promise<void> {
         this.#mark = { block: null, isField: false, offset: 0, scrolledTo: 0 }
         this.#shape = null
@@ -201,12 +214,14 @@ export class Place<Block> {
 
     async #find(): Promise<void> {
         const turn = ++this.#turn
+        this.#isLooking = this.#mark.block !== null
         if (this.#mark.block !== null) {
             this.#shape = null // also the old one can be back before the place is found
             await this.settled(
                 () => turn !== this.#turn || this.view.shape === null || this.#putBack(this.#offsetInSight()),
             )
             if (turn !== this.#turn) return
+            this.#isLooking = false
             if (this.view.shape !== null) this.#stay()
         } else if (this.#shape !== null && this.view.scroller === this.#scroller) {
             // Another width does not move the top, so whoever is not there any more has scrolled.
@@ -215,11 +230,15 @@ export class Place<Block> {
             // The top does not depend on any height. Holding it for some frames would undo what the owner already scrolls.
             this.#putBack()
         }
+        const isAnother = this.#known !== null && this.view.shape !== null && this.view.shape !== this.#known
+        this.#settleHere()
+        if (isAnother) this.told.foundAgain?.()
+    }
+
+    #settleHere(): void {
         this.#shape = this.view.shape
         this.#scroller = this.view.scroller
-        const isAnother = this.#known !== null && this.#shape !== null && this.#shape !== this.#known
         this.#known = this.#shape ?? this.#known
-        if (isAnother) this.told.foundAgain?.()
     }
 
     /** Where the block stands now is its place, also when it could not get to where it should be. */
@@ -345,6 +364,9 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
     const onScroll = (event: Event) => {
         if (event.target === view.scroller || event.target === document) place.scrolled()
     }
+    const onKey = (event: KeyboardEvent) => {
+        if (event.key === 'Tab') place.letGo()
+    }
     const observer = new ResizeObserver(() => place.resized())
     // A page with one column may be as wide in the next layout, and then nothing in it is resized.
     watch([layout, playerPlace], () => place.resized(), { flush: 'post' })
@@ -352,6 +374,7 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
         place.resized() // before one can scroll
         // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.
         document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+        document.addEventListener('keydown', onKey, { capture: true })
         window.addEventListener('resize', onResize)
         observer.observe(root.value!)
         // Whoever begins or ends to type may not have scrolled.
@@ -359,6 +382,7 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
     })
     onBeforeUnmount(() => {
         document.removeEventListener('scroll', onScroll, { capture: true })
+        document.removeEventListener('keydown', onKey, { capture: true })
         window.removeEventListener('resize', onResize)
         observer.disconnect()
     })

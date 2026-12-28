@@ -178,6 +178,10 @@ Full screen gives the page another shape for a moment. When it was left before t
 owner's, because the shape was the old one again. So no shape counts from when the place is looked for until it is found. And while a video
 fills the screen, the current key point is not shown whole as after turning: nobody sees the page then, and it would come back a little further on.
 
+A place is looked for until nothing has moved for some frames, and held there meanwhile. On a slow computer that takes longer than the next press of
+Tab after "Back to now". The browser then showed what got the focus, and Winnow scrolled back. So Tab ends the search, and the place is where the
+text stands at that moment.
+
 **Alternatives considered**: *The browser's `scrollIntoView`*: moves every box around it, the page included, and does not know the docked player.
 
 ## R6. Following

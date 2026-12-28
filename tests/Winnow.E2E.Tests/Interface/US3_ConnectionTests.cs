@@ -94,7 +94,7 @@ public sealed class US3_ConnectionTests : InterfaceTest
         var id = await SeedAsync("The open one");
         var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
         await Expect(Rows(page)).ToHaveCountAsync(2);
-        await Expect(Title(page)).ToHaveTextAsync("The open one");
+        await Expect(Gist(page)).ToContainTextAsync("TL;DR of The open one."); // the title is known from the list before the gist has come
         await MarkPageAsync(page);
 
         if (answers502)
@@ -107,7 +107,7 @@ public sealed class US3_ConnectionTests : InterfaceTest
         }
 
         await Expect(Notice(page)).ToBeVisibleAsync(new() { Timeout = 10_000 });
-        await Expect(Title(page)).ToHaveTextAsync("The open one"); // what was read stays
+        await Expect(Gist(page)).ToContainTextAsync("TL;DR of The open one."); // what was read stays
         await ChangeEverythingAsync(id, deleted);
         TheLine.Mend();
 
