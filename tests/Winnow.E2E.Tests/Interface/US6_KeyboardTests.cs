@@ -51,10 +51,14 @@ public sealed class US6_KeyboardTests : InterfaceTest
             }
             """);
 
-    /// <summary>Goes to the dots with Tab, and in the menu with the arrow.</summary>
+    /// <summary>Goes back to the dots, which stand above the verdict, and in the menu with the arrow.</summary>
     private static async Task ChooseWithKeysAsync(IPage page, string name)
     {
-        await TabToAsync(page, Dots(page));
+        if (!await HasFocusAsync(Dots(page)))
+        {
+            await TabToAsync(page, Dots(page), "Shift+Tab");
+        }
+
         await page.Keyboard.PressAsync("Enter");
         for (var i = 0; i < 3 && !await HasFocusAsync(Choice(page, name)); i++)
         {
@@ -66,13 +70,13 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await page.Keyboard.PressAsync("Enter");
     }
 
-    /// <summary>Presses Tab until the control has the focus.</summary>
-    private static async Task TabToAsync(IPage page, ILocator control)
+    /// <summary>Presses Tab, or the key for the other direction, until the control has the focus.</summary>
+    private static async Task TabToAsync(IPage page, ILocator control, string key = "Tab")
     {
         await Expect(control).ToBeVisibleAsync();
         for (var i = 0; i < 60; i++)
         {
-            await page.Keyboard.PressAsync("Tab");
+            await page.Keyboard.PressAsync(key);
             await AssertFocusIsSeenAsync(page);
             if (await HasFocusAsync(control))
             {

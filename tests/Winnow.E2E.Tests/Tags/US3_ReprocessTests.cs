@@ -166,6 +166,7 @@ public sealed class US3_ReprocessTests : TagsTest
 
         await ChooseAsync(page, "Reprocess");
         await Expect(Head(page)).ToContainTextAsync(Waiting);
+        await Expect(Messages(page)).ToHaveTextAsync("Making this gist again.");
         await FailForGoodAgainAsync(id);
 
         await Expect(Head(page)).ToContainTextAsync("This gist could not be made again. " + FailureMessages.For(FailureCode.ProviderUnavailable));

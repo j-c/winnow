@@ -14,7 +14,7 @@ import DeleteQuestion from './DeleteQuestion.vue'
 const props = defineProps<{ item: ItemSummary; gist: Gist | null }>()
 const menu = useTemplateRef('menu')
 const again = useTemplateRef('again')
-const asking = useTask((again: (id: string) => Promise<unknown>) => again(props.item.id))
+const asking = useTask((ask: (id: string) => Promise<unknown>) => ask(props.item.id))
 const isDeleting = ref(false)
 const isReprocessed = computed(() => props.gist?.reprocessState === 'pending')
 
@@ -35,9 +35,10 @@ const entries = computed(() => {
     return all
 })
 
-// "Try again" goes away as soon as it has begun. The focus goes to the menu before that, which has the same.
-watch(isReprocessed, (is) => {
-    if (is && again.value && document.activeElement === again.value) menu.value?.focus()
+// "Try again" goes away with its message, and a quick answer skips the time in between. The focus goes to the menu before that, which has the same.
+const hasFailed = computed(() => props.gist?.reprocessState === 'failed')
+watch(hasFailed, () => {
+    if (again.value && document.activeElement === again.value) menu.value?.focus()
 })
 </script>
 
@@ -57,8 +58,8 @@ watch(isReprocessed, (is) => {
             <Menu ref="menu" name="More actions" :entries="entries" />
         </div>
         <p v-if="isReprocessed" class="note">Making this gist again… You can go on reading this one.</p>
-        <div v-else-if="gist?.reprocessState === 'failed'" class="note failed stack">
-            <p>This gist could not be made again. {{ gist.reprocessFailure?.message }}</p>
+        <div v-else-if="hasFailed" class="note failed stack">
+            <p>This gist could not be made again. {{ gist?.reprocessFailure?.message }}</p>
             <button ref="again" type="button" :aria-disabled="asking.busy" @click="asking.run(reprocess)">
                 Try again
             </button>
