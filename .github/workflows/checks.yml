@@ -1,4 +1,4 @@
-# Every check a change must pass. Runs on pull requests, and publish.yml runs it again before anything is published.
+# Every check a change must pass. Runs on pull requests, and publish.yml runs it again before an image is published.
 # The steps call scripts that also run locally: see "Tests" in README.md.
 name: Checks
 

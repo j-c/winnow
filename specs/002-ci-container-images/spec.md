@@ -95,7 +95,8 @@ the previous image. For any image, they can find the commit it was built from.
 2. **Given** a Swarm pinned to an exact image, **When** newer images are published, **Then** the pinned reference still gives the same
    image.
 3. **Given** an update that misbehaves, **When** the owner follows the documented rollback, **Then** the earlier image runs again.
-4. **Given** a version tag on a commit of `main`, **When** every check passes, **Then** the image is published under that version.
+4. **Given** a version tag on a commit of `main`, **When** every check has passed for that commit, **Then** the image is published under that
+   version.
 5. **Given** a version that has already been published, **When** the same version is submitted again, **Then** the existing image is
    not replaced.
 
@@ -164,8 +165,9 @@ following the documentation.
 
 **Checks**
 
-- **FR-001**: Every pull request, every merge to `main` and every version tag MUST run the same checks: build, all default tests,
-  formatting, the project's coverage floor, a secret scan, and building and start-up testing the container image.
+- **FR-001**: Every pull request and every merge to `main` MUST run the same checks: build, all default tests, formatting, the project's
+  coverage floor, a secret scan, and building and start-up testing the container image. So MUST a version tag, unless the image of its commit
+  is already published and so has passed them (changed 2026-12-28).
 - **FR-002**: The default tests MUST include the PostgreSQL tests and the browser tests. If either group does not actually run, the
   checks MUST fail.
 - **FR-003**: The secret scan MUST cover every commit in the change, not only the final state of the files.
@@ -181,8 +183,8 @@ following the documentation.
 
 - **FR-009**: Pull requests MUST NOT publish anything.
 - **FR-010**: A merge to `main` MUST publish an image when every check passes, and MUST NOT publish when any check fails.
-- **FR-011**: A valid version tag on a commit of `main` MUST publish an image under that version when every check passes. Any other tag
-  MUST publish nothing.
+- **FR-011**: A valid version tag on a commit of `main` MUST publish an image under that version when every check has passed for that commit.
+  If the commit's image is already published, that image MUST get the version. Any other tag MUST publish nothing.
 - **FR-012**: The image that is published MUST be the one that passed the start-up test, not a later rebuild.
 - **FR-013**: Images MUST be published for amd64 only.
 - **FR-014**: Permission to publish MUST be limited to the publishing step and MUST NOT be available to pull requests.

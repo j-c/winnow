@@ -21,8 +21,11 @@ git checkout main && git pull
 git tag v1.2.3 && git push origin v1.2.3
 ```
 
-The checks run again, and the commit's existing image also gets the tag `v1.2.3`, the same name as in Git. Versions look like `v1.2.3` or `v1.2.3-rc.1` and must be on
-`main`; anything else is refused and publishes nothing. A published version cannot be moved to another commit: make a new one.
+The commit's image also gets the tag `v1.2.3`, the same name as in Git. It passed every check before it was published, so this takes about a
+minute. If the commit has no image yet, for example right after a merge, the checks run first.
+
+Versions look like `v1.2.3` or `v1.2.3-rc.1` and must be on `main`; anything else is refused and publishes nothing. A published version cannot be
+moved to another commit: make a new one.
 
 ## `yt-dlp` updates
 

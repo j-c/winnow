@@ -79,6 +79,9 @@ class PublishTestCase(unittest.TestCase):
               contextlib.redirect_stdout(out), contextlib.redirect_stderr(out)):
             return pi.main(list(arguments)), out.getvalue()
 
+    def add_version(self, tools, version="v1.2.3"):
+        return self.run_command(tools, "publish", "--version", version)
+
     def publish(self, tools, version=""):
         return self.run_command(tools, "publish", "--image", LOCAL, "--version", version)
 
@@ -160,6 +163,34 @@ class VersionTests(PublishTestCase):
         self.assertEqual([], tools.changes)
 
 
+    def test_without_a_tested_image_a_version_is_added_to_the_published_one(self):
+        tools = FakeTools()
+        tools.add(f"sha-{A}", A, "sha256:first")
+        code, out = self.add_version(tools)
+        self.assertEqual(0, code, out)
+        self.assertEqual([("create", f"{REPOSITORY}:v1.2.3")], tools.changes)
+        self.assertEqual("sha256:first", tools.tags[f"{REPOSITORY}:v1.2.3"]["digest"])
+
+    def test_without_a_tested_image_a_commit_that_has_none_gets_no_version(self):
+        tools = FakeTools(main=(A, B), head=B)
+        tools.add(f"sha-{A}", A)
+        code, out = self.add_version(tools)
+        self.assertEqual(1, code)
+        self.assertIn("not published", out)
+        self.assertEqual([], tools.changes)
+
+    def test_without_a_tested_image_neither_a_taken_version_nor_a_wrong_image_is_used(self):
+        for tag, commit, reason in (("v1.2.3", A, "already published"), (f"sha-{B}", A, "holds an image of commit")):
+            with self.subTest(reason):
+                tools = FakeTools(main=(A, B), head=B)
+                tools.add(f"sha-{B}", B)
+                tools.add(tag, commit)
+                code, out = self.add_version(tools)
+                self.assertEqual(1, code)
+                self.assertIn(reason, out)
+                self.assertEqual([], tools.changes)
+
+
 class LatestTests(PublishTestCase):
     def test_a_tag_that_does_not_give_the_same_image_fails(self):
         tools = FakeTools()
@@ -203,7 +234,26 @@ class ValidateTests(PublishTestCase):
             with self.subTest(tag):
                 code, output, _ = self.validate(tag)
                 self.assertEqual(0, code)
-                self.assertEqual(f"commit={A}\nversion={tag}\n", output)
+                self.assertEqual(f"commit={A}\nversion={tag}\nhas-image=false\n", output)
+
+    def test_a_version_of_a_published_commit_needs_no_check(self):
+        tools = FakeTools(main=(A, B), head=A)
+        tools.add(f"sha-{A}", A)
+        code, output, out = self.validate("v1.2.3", tools=tools)
+        self.assertEqual(0, code)
+        self.assertEqual(f"commit={A}\nversion=v1.2.3\nhas-image=true\n", output)
+        self.assertIn("passed every check", out)
+
+    def test_every_check_runs_when_the_image_is_of_another_commit_or_the_registry_does_not_answer(self):
+        another, silent = FakeTools(), FakeTools()
+        another.add(f"sha-{A}", B)
+        silent.add(f"sha-{A}", A)
+        silent.lookup_error = "ERROR: unexpected status 500"
+        for tools in (another, silent):
+            code, output, out = self.validate("v1.2.3", tools=tools)
+            self.assertEqual(0, code)
+            self.assertIn("has-image=false\n", output)
+            self.assertIn("every check runs", out.lower())
 
     def test_anything_else_is_refused(self):
         for tag in ("vfoo", "v1.2", "v1", "1.2.3", "v01.2.3", "v1.2.3+build", "v1.2.3-", "v1.2.3-01", "v1.2.3-a..b", "v1.2.3\n", "latest",
@@ -220,10 +270,12 @@ class ValidateTests(PublishTestCase):
         self.assertEqual("", output)
         self.assertIn("not on main", out)
 
-    def test_a_push_to_main_has_no_version(self):
-        code, output, _ = self.validate("main", ref_type="branch")
+    def test_a_push_to_main_has_no_version_and_is_always_checked(self):
+        tools = FakeTools()
+        tools.add(f"sha-{A}", A)
+        code, output, _ = self.validate("main", ref_type="branch", tools=tools)
         self.assertEqual(0, code)
-        self.assertEqual(f"commit={A}\nversion=\n", output)
+        self.assertEqual(f"commit={A}\nversion=\nhas-image=false\n", output)
 
     def test_another_branch_is_refused(self):
         self.assertEqual(1, self.validate("feature", ref_type="branch")[0])

@@ -219,6 +219,7 @@ public sealed partial class WorkflowTests
         Assert.Equal("./.github/workflows/checks.yml", checks["uses"]);
         Assert.Equal("true", Map(checks["with"])["keep-image"]);
         Assert.Equal([validate], List(checks["needs"]));
+        Assert.Equal("needs.validate.outputs.has-image != 'true'", checks["if"]); // see the next test
         Assert.Equal([validate, checksId], List(publish["needs"]));
         Assert.Equal([publishId], List(latest["needs"]));
         Assert.DoesNotContain("if", publish.Keys); // an "if" could let it run after a failed check
@@ -227,22 +228,45 @@ public sealed partial class WorkflowTests
         Assert.DoesNotContain("build-image", Text("publish.yml"), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The checks are left out only for a version of a commit whose image is published, and then Publish is skipped with them. The job that
+    /// runs instead gets no image: it can add a name to the published one, and nothing else.
+    /// </summary>
+    [Fact]
+    public void A_version_of_a_published_image_is_added_without_checks_and_cannot_bring_an_image_of_its_own()
+    {
+        var (validateId, validate) = JobNamed("publish.yml", "Validate");
+        var version = JobNamed("publish.yml", "Version").Job;
+
+        Assert.Equal([validateId], List(version["needs"]));
+        Assert.Equal("needs.validate.outputs.has-image == 'true'", version["if"]);
+        Assert.Equal("${{ steps.validate.outputs.has-image }}", Map(validate["outputs"])["has-image"]);
+        Assert.Equal("read", Map(validate["permissions"])["packages"]);
+
+        var command = (string)Steps(version)[^1]["run"];
+        Assert.Contains("publish_image.py publish --version", command, StringComparison.Ordinal);
+        Assert.DoesNotContain("--image", command, StringComparison.Ordinal);
+        Assert.DoesNotContain(Steps(version), s => ((string?)s.GetValueOrDefault("uses"))?.StartsWith("actions/download-artifact@", StringComparison.Ordinal) == true);
+    }
+
     [Fact]
     public void Only_the_jobs_that_publish_may_write_packages()
     {
         var writers = Files.Select(f => (string)f.Data).SelectMany(f => Jobs(f).Values.Select(Map).Where(j => WritePermissions(j).Length > 0)
             .Select(j => (File: f, Job: (string)j["name"], Rights: string.Join(',', WritePermissions(j)))));
 
-        Assert.Equal([("publish.yml", "Latest", "packages"), ("publish.yml", "Publish", "packages")], writers.OrderBy(w => w.Job, StringComparer.Ordinal));
+        Assert.Equal([("publish.yml", "Latest", "packages"), ("publish.yml", "Publish", "packages"), ("publish.yml", "Version", "packages")], writers.OrderBy(w => w.Job, StringComparer.Ordinal));
     }
 
     [Fact]
     public void Publishing_waits_its_turn_per_commit_and_latest_waits_its_turn_overall()
     {
         var publish = Map(JobNamed("publish.yml", "Publish").Job["concurrency"]);
+        var version = Map(JobNamed("publish.yml", "Version").Job["concurrency"]);
         var latest = Map(JobNamed("publish.yml", "Latest").Job["concurrency"]);
 
         Assert.Equal("publish-${{ needs.validate.outputs.commit }}", publish["group"]);
+        Assert.Equal(publish, version);
         Assert.Equal("publish-latest", latest["group"]);
         Assert.Equal("false", publish["cancel-in-progress"]);
         Assert.Equal("false", latest["cancel-in-progress"]);
@@ -250,23 +274,28 @@ public sealed partial class WorkflowTests
     }
 
     [Theory]
-    [InlineData("branch", "success success success success", true)]
-    [InlineData("branch", "success success success cancelled", true)] // replaced by a newer run that does the same work
-    [InlineData("branch", "success success success skipped", false)]
-    [InlineData("branch", "success success success failure", false)]
-    [InlineData("branch", "success failure skipped skipped", false)]
-    [InlineData("branch", "success success cancelled skipped", false)]
-    [InlineData("tag", "success success success skipped", true)]
-    [InlineData("tag", "failure skipped skipped skipped", false)]
-    [InlineData("tag", "success success failure skipped", false)]
+    [InlineData("branch", "success success success skipped success", true)]
+    [InlineData("branch", "success success success skipped cancelled", true)] // replaced by a newer run that does the same work
+    [InlineData("branch", "success success success skipped skipped", false)]
+    [InlineData("branch", "success success success skipped failure", false)]
+    [InlineData("branch", "success failure skipped skipped skipped", false)]
+    [InlineData("branch", "success success cancelled skipped skipped", false)]
+    [InlineData("branch", "success skipped skipped success skipped", false)] // a merge is always checked
+    [InlineData("tag", "success success success skipped skipped", true)]
+    [InlineData("tag", "success skipped skipped success skipped", true)] // the image was there already
+    [InlineData("tag", "success skipped skipped failure skipped", false)]
+    [InlineData("tag", "success skipped skipped skipped skipped", false)]
+    [InlineData("tag", "success failure skipped skipped skipped", false)]
+    [InlineData("tag", "failure skipped skipped skipped skipped", false)]
+    [InlineData("tag", "success success failure skipped skipped", false)]
     public void Published_tells_a_published_image_from_a_failed_run(string refType, string results, bool published)
     {
         var job = JobNamed("publish.yml", "Published").Job;
         Assert.Equal("always()", job["if"]);
-        Assert.Equal(["validate", "checks", "publish", "latest"], List(job["needs"]));
+        Assert.Equal(["validate", "checks", "publish", "version", "latest"], List(job["needs"]));
         var step = Assert.Single(Steps(job));
         var start = new ProcessStartInfo("bash") { ArgumentList = { "-e", "-c", (string)step["run"] }, RedirectStandardOutput = true, UseShellExecute = false };
-        foreach (var (variable, result) in new[] { "VALIDATE", "CHECKS", "PUBLISH", "LATEST" }.Zip(results.Split(' ')))
+        foreach (var (variable, result) in new[] { "VALIDATE", "CHECKS", "PUBLISH", "VERSION", "LATEST" }.Zip(results.Split(' ')))
         {
             Assert.Contains(variable, Map(step["env"]).Keys);
             start.Environment[variable] = result;
