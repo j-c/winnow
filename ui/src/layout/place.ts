@@ -364,8 +364,24 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
     const onScroll = (event: Event) => {
         if (event.target === view.scroller || event.target === document) place.scrolled()
     }
+    let isTabbing = false
     const onKey = (event: KeyboardEvent) => {
-        if (event.key === 'Tab') place.letGo()
+        isTabbing = event.type === 'keydown' && event.key === 'Tab'
+        if (isTabbing) place.letGo()
+    }
+    /**
+     * Firefox does not scroll for what gets the focus as long as a good part of it can be seen, and then the rest stays behind the docked
+     * player. Only for the Tab key: where Winnow itself sets the focus, it has its own idea of where to be.
+     */
+    const onFocus = ({ target }: FocusEvent) => {
+        if (
+            isTabbing &&
+            playerPlace.value === 'docked' &&
+            target instanceof Element &&
+            target.matches(':focus-visible')
+        )
+            target.scrollIntoView({ block: 'nearest' })
+        place.scrolled()
     }
     const observer = new ResizeObserver(() => place.resized())
     // A page with one column may be as wide in the next layout, and then nothing in it is resized.
@@ -374,15 +390,16 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
         place.resized() // before one can scroll
         // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.
         document.addEventListener('scroll', onScroll, { capture: true, passive: true })
-        document.addEventListener('keydown', onKey, { capture: true })
+        for (const name of ['keydown', 'keyup'] as const) document.addEventListener(name, onKey, { capture: true })
         window.addEventListener('resize', onResize)
         observer.observe(root.value!)
         // Whoever begins or ends to type may not have scrolled.
-        for (const name of ['focusin', 'focusout']) root.value!.addEventListener(name, () => place.scrolled())
+        root.value!.addEventListener('focusin', onFocus)
+        root.value!.addEventListener('focusout', () => place.scrolled())
     })
     onBeforeUnmount(() => {
         document.removeEventListener('scroll', onScroll, { capture: true })
-        document.removeEventListener('keydown', onKey, { capture: true })
+        for (const name of ['keydown', 'keyup'] as const) document.removeEventListener(name, onKey, { capture: true })
         window.removeEventListener('resize', onResize)
         observer.disconnect()
     })

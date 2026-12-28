@@ -166,6 +166,9 @@ What gets the focus in the text must not be behind the docked player. `scroll-pa
 for the player's own buttons, which stand in that margin: a click on "Close player" moved the text by 240 px. So the controls in the text have a
 `scroll-margin` instead.
 
+Firefox needs more than that. It does not scroll while a good part of what gets the focus can be seen: a time of which the upper 17 of 44 px were
+behind the player stayed there. So after the Tab key Winnow brings it into sight itself, with the same margin.
+
 When the window changes its size, browsers also report scrolling, before the new layout is there. Chromium then stopped following when the window was
 turned. So from a change of the *window's* size until two frames later, scrolling does not count as the owner's. If the shape is the same then, it does
 after all: the address bar of a phone goes away because the owner scrolls. The first attempt looked at the height that is left for the text instead.

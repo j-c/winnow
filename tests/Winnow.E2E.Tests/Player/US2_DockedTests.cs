@@ -289,16 +289,46 @@ public sealed class US2_DockedTests : PlayerTest
     public async Task What_gets_the_focus_is_not_behind_the_player(string engine)
     {
         var page = await OpenAsync(engine, Screens.Window(560, "phone"), $"/items/{await SeedLongAsync()}");
-        await Entries(page).Last.Locator(".time").ClickAsync();
+        await PlayWithKeysAsync(Entries(page).Last.Locator(".time"));
         await PlaysAsync(page, First, 485);
 
         for (var n = 0; n < 14; n++)
         {
+            var before = await page.Locator(":focus").ElementHandleAsync();
             await page.Keyboard.PressAsync("Shift+Tab");
             var focused = page.Locator(":focus");
+            Assert.False(await focused.EvaluateAsync<bool>("(focused, before) => focused === before", before), $"Step {n + 1} went nowhere.");
             await UntilAsync(
                 async () => (await RestsAsync(focused)).Top >= (await RestsAsync(PlayerBox(page))).Bottom - 1,
                 () => $"what had the focus after {n + 1} steps could be seen");
         }
+    }
+
+    /// <summary>Firefox scrolls by itself only for what is nearly or completely out of sight.</summary>
+    [Theory]
+    [EveryEngine]
+    public async Task What_gets_the_focus_half_behind_the_player_comes_out_from_there(string engine)
+    {
+        var page = await OpenAsync(engine, Screens.Window(560, "phone"), $"/items/{await SeedLongAsync()}");
+        var (after, half) = (Time(KeyPoints(page), "6:05"), Time(KeyPoints(page), "5:25"));
+        await PlayWithKeysAsync(after);
+        await PlaysAsync(page, First, 365);
+        await IsDockedAsync(page);
+        var hidden = (await RestsAsync(PlayerBox(page))).Bottom - 22;
+        await half.EvaluateAsync("(time, top) => scrollBy(0, time.getBoundingClientRect().top - top)", hidden);
+        Assert.Equal(hidden, (await RestsAsync(half)).Top, 2.0);
+
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await Expect(half).ToBeFocusedAsync();
+        await UntilAsync(
+            async () => (await RestsAsync(half)).Top >= (await RestsAsync(PlayerBox(page))).Bottom - 1,
+            "all of what got the focus could be seen");
+    }
+
+    /// <summary>After a click on what is inside a link, such as its icon, Shift+Tab goes nowhere in WebKit. That is so on every page.</summary>
+    private static async Task PlayWithKeysAsync(ILocator time)
+    {
+        await time.FocusAsync();
+        await time.PressAsync("Enter");
     }
 }
