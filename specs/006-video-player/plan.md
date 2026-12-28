@@ -63,6 +63,22 @@ first press; `place.ts` stays the only place that scrolls
 
 **Post-design re-check**: passes. No exception is needed.
 
+**Check of the finished feature (2026-12-28)**: passes. All 37 acceptance scenarios have a test with their number in its name. No package, table,
+migration or endpoint was added, and nothing new is stored, so what is kept stays exportable as before. The API got one field, the number of seconds
+after which a video counts as watched. How far something was played never leaves the page, and a test looks at every request for it. No test needs
+YouTube, and all examples are invented.
+
+**Built differently from the plan**
+
+- **Only Winnow keeps the place, on a phone as well.** The plan left the browsers' own way of doing it switched on there, as it was in spec 004. WebKit
+  then moved the page twice when a gist got longer ([R5](./research.md#r5-keeping-the-place)). It is switched off in the whole interface now.
+- **"Back to now" stands in a strip of constant height at the end of the gist**, and not in one without height, where it reached over what stands above
+  the gist ([R6](./research.md#r6-following)).
+- **`player.ts` does not know the API.** `Player.vue` hands it the number of seconds and what marks a video as watched, so that the rules can be
+  tested without a page.
+- **WebKit and Firefox write an error into their console** for the first messages to a player that has not loaded yet. It does no harm
+  ([the contract](./contracts/player.md) says why), and the browser tests let only this one through.
+
 **What planning changed in the spec**: a docked player is as wide as the window only where a third of the height is left for the text (FR-012). An
 open player may take 3 seconds instead of 1 when YouTube has to load a part first, as the owner decided (SC-002). In a low and narrow window the
 player stands at the top of the gist and not in the picture's place, because it cannot be moved in the document (FR-014). The assumptions now say that

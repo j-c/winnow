@@ -11,7 +11,7 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 |---|---|---|
 | 1 | [Learning the owner's taste](#learning-the-owners-taste) | Has a spec: [003](../specs/003-owner-taste/spec.md) |
 | 2 | [Web pages, then papers](#more-kinds-of-content) | After 1, which does not depend on it |
-| 3 | [Best parts only](#best-parts-only), with the redesign of the interface | First step done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md). Next: playing videos inside Winnow |
+| 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Two steps done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md), and playing videos inside Winnow, [006](../specs/006-video-player/spec.md) |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
 
 Not placed: [sharing from a phone](#sharing-from-a-phone), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
@@ -60,17 +60,19 @@ They may turn out to be two features and not two ways to build one.
 
 Design research for the redesign (2026-12-21): [docs/design/interface-redesign](./design/interface-redesign/README.md), with mockups. Its first
 step has a spec: [004](../specs/004-interface-rearchitecture/spec.md) brought the four layouts, the colours and a new technology with the functions
-there were. In place of the player stands the picture with a link to YouTube. Left for the specs after it: the player and following along, a
-transcript in paragraphs, previous and next gist, resume positions, search, settings, export, archived copies and key point pictures.
+there were. The second, [006](../specs/006-video-player/spec.md), brought the player and following along. Left for the specs after it: a transcript in
+paragraphs, previous and next gist, resume positions, search, settings, export, archived copies and key point pictures.
 
-From spec 003, for the player:
+From spec 006, the player:
 
-- **What watching adds** is in the closed panel "About this gist" since v0.5.0; only the marked parts stand among the key points. The phone's watch
-  view has to show those too.
-- A Skim can now mark parts of what watching adds as well as key points, so "play the marked points" and the marker strip have to include both.
-- **Watched**: a player in Winnow sets the mark only after more than 3 seconds of playback, with the number of seconds as a setting (003 FR-005a).
-  Opening the video on YouTube sets it at once, as today.
+- **Playing only the marked points**, and the strip that shows where they are. A Skim marks parts of what watching adds as well as key points, so
+  both have to include the two kinds.
+- **The phone's watch view** of the design research, with the whole screen for the video and tabs under it. For now the player is docked above the gist.
+- **Archived copies** would also help with videos that YouTube does not play on other pages, or that are gone. Those only open on YouTube today.
 - The rating can be shown a second time at the end of a video; it is one component.
+- **If the player stops answering.** Winnow speaks to it with messages that YouTube does not document. When they break and that is hard to repair,
+  YouTube's own script is the way to look at again, although it gets all rights of Winnow's page
+  ([research R1](../specs/006-video-player/research.md#r1-speaking-to-the-player)).
 
 From spec 004, for previous and next gist:
 

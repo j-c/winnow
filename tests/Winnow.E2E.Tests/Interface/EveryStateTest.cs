@@ -6,6 +6,7 @@ using Winnow.Core.Items;
 using Winnow.Core.Llm;
 using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
+using Winnow.E2E.Tests.Player;
 using Winnow.TestSupport;
 
 namespace Winnow.E2E.Tests.Interface;
@@ -22,6 +23,8 @@ public abstract class EveryStateTest : InterfaceTest
     private readonly ManualResetEventSlim _suggestion = new(false);
     private readonly ManualResetEventSlim _check = new(false);
     private readonly ManualResetEventSlim _gist = new(false);
+
+    protected EveryStateTest() => Player = new StandIn();
 
     public override async ValueTask DisposeAsync()
     {
@@ -138,6 +141,8 @@ public abstract class EveryStateTest : InterfaceTest
             await look(page, "the opened strip");
             await Button(Dialog(page), "Close").ClickAsync();
         }
+
+        await WalkPlayerAsync(page, full, () => OpenAsync2("/items/" + full), state => look(page, state));
 
         // A suggestion that is made again
         App.Llm.ReturnsVerdictAfter(_suggestion, "skip", "Slow.").FailsVerdict(LlmErrorKind.InvalidOutput);
@@ -271,6 +276,52 @@ public abstract class EveryStateTest : InterfaceTest
         await OpenAsync2("/items/" + full);
         await Expect(page.GetByRole(AriaRole.Banner).GetByText("No connection. Trying again…")).ToBeVisibleAsync(new() { Timeout = 15_000 });
         await look(page, "a gist without a connection");
+    }
+
+    /// <summary>The player of spec 006: it plays, is paused, waits for a press, and cannot play.</summary>
+    private async Task WalkPlayerAsync(IPage page, string id, Func<Task> openAsync, Func<string, Task> look)
+    {
+        var time = Gist(page).Locator(".moments").First.Locator(".time").First;
+        var current = Gist(page).Locator(".moment[aria-current]");
+
+        await openAsync();
+        await time.ClickAsync();
+        await Expect(current).ToContainTextAsync("Now playing");
+        await look("a gist whose video plays");
+        await UntilAsync(async () => (await Api.GetItemAsync(id, Ct)).Watched, "the video counted as watched");
+
+        await StandIn.DoAsync(page, "pause()");
+        await Expect(current).ToContainTextAsync("Paused");
+        await OpenSuggestionAsync(page);
+        await OpenAboutAsync(page);
+        await page.EvaluateAsync("(document.documentElement.dataset.layout === 'phone' ? document.scrollingElement : document.querySelector('.gist-column')).scrollTop = 1e6");
+        await Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Back to now") })).ToBeVisibleAsync();
+        await look("a gist whose video is paused, with the way back to where it is");
+
+        Player!.Block = "told";
+        await openAsync();
+        await time.ClickAsync();
+        await Expect(page.GetByText("Press play in the player.")).ToBeVisibleAsync();
+        await look("a player that needs a press");
+        Player.Block = null;
+
+        Player.Refuses("fullfullful");
+        await openAsync();
+        await time.ClickAsync();
+        await Expect(page.GetByText("YouTube does not play this video here.")).ToBeVisibleAsync();
+        await look("a video that YouTube does not play here");
+        await Button(page, "Close player").ClickAsync();
+        await Expect(Button(page, "Play video")).ToHaveCountAsync(0);
+        await look("the picture of a video that YouTube does not play here");
+        Player.Allows("fullfullful");
+
+        await openAsync();
+        await time.ClickAsync();
+        await Expect(current).ToContainTextAsync("Now playing");
+        await StandIn.DoAsync(page, "fail(5)");
+        await Expect(page.GetByText("The video could not be played.")).ToBeVisibleAsync();
+        await look("a player that failed");
+        await openAsync();
     }
 
     /// <summary>The pages of the server, and what is only there on a protected copy.</summary>

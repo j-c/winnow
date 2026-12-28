@@ -136,12 +136,30 @@ the provider of the `verdict` task. For the tags, the title, the TL;DR and the k
 that one subject gets one tag. Together these tags show what you are interested in. They go only to the provider of the `tags` task. None of it is
 written to the log. Winnow shows no cost estimates; if your provider or proxy reports a cost, it is stored with the usage record.
 
+## Playing videos, and what YouTube learns
+
+Winnow plays videos with YouTube's own player, which stands in a frame on the page.
+
+- **Until you play something**, opening a gist loads only the video's picture from YouTube's server for pictures. The first press on "Play video" or on
+  a time connects your browser to YouTube. YouTube then sees your address on the network, the video, and the name of the server that Winnow runs on, but
+  not which gist is open. Winnow uses the address of YouTube that stores less about the viewer, `www.youtube-nocookie.com`. When this was
+  tried in December 2026, YouTube did not recognise there who was signed in.
+- [YouTube's terms of service](https://www.youtube.com/t/terms) hold for whoever plays a video.
+- **How Winnow controls the player.** With messages to the frame, so that none of YouTube's code runs in Winnow's page, where it could read your gists
+  and ratings. YouTube does not document these messages, and its policies for developers do not allow undocumented interfaces without permission. If you
+  do not want that, use "Watch on YouTube", which is always there.
+- **A video that YouTube does not play on other pages** opens on YouTube, as every video did before.
+- **In Safari** the first video needs one more press, in the player itself. So does the first one after a reload, or after the page Settings.
+
+A video counts as watched when it has played for more than 3 seconds; `Winnow__WatchedAfterSeconds` changes that number. Winnow does not store how
+much of a video you have played, or when.
+
 ## What is kept when you delete a gist
 
 A gist that you have not rated is deleted with its captions. A gist that you have rated disappears from the library too, but your rating is kept
 with everything it was given on: title and link, channel, length, the gist, its captions and the suggestions. Its tags are deleted. The question
-before deleting says so and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes over
-your rating, and what was left of the old one is deleted.
+before deleting says so and has a checkbox to forget the rating as well; then everything is deleted. If you submit the video again, the new gist takes
+over your rating, and what was left of the old one is deleted.
 
 ## Your taste: read, export and reset
 
@@ -178,6 +196,13 @@ trust, otherwise `X-Forwarded-*` headers are ignored:
 `/api/v1/events` is a long-lived stream that the browser holds open to receive changes as they happen. Do not buffer it, and set idle timeouts
 longer than `Winnow__EventHeartbeatSeconds` (15 seconds by default). A [Traefik example](../deploy/examples/traefik/README.md) is
 included; it is one option among many.
+
+**For the player** the proxy has to leave Winnow's headers as they are. Winnow sends its own content security policy, which allows YouTube's player.
+Videos do not play in Winnow if the proxy adds
+
+- a `Content-Security-Policy` of its own without `frame-src https://www.youtube-nocookie.com`,
+- a `Permissions-Policy` that forbids `autoplay` or `fullscreen`, or
+- a `Cross-Origin-Embedder-Policy`.
 
 Without a proxy, publish the port (`ports: ["8080:8080"]`) and use `http://` addresses. Everything including sign-in works over
 plain HTTP.
@@ -218,6 +243,12 @@ get them with **Reprocess** at the end of a gist, which makes the whole gist aga
 uses the model like a new submission and does not contact YouTube. The old gist stays until the new one is there, and your rating stays in any
 case. Nothing is made again by itself. Tags are in English, also when `Winnow__GistLanguage` is another language. "Best for" is in the part that
 opens with the verdict.
+
+**From v0.5.0 to a later version:** videos play in Winnow. The database does not change, so the older image still runs on it. What is different:
+
+- "Play video" and every time in a gist play the video in Winnow. The middle button, Ctrl or Cmd, and the browser's own menu open YouTube as before, and
+  so does "Watch on YouTube".
+- **Check your proxy** if it adds security headers: see [behind a reverse proxy](#behind-a-reverse-proxy).
 
 A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
 

@@ -138,6 +138,7 @@ and not the event `resize`: some browsers know the new size of the screen only a
 
 The later player gets one host outside the routed pages that only moves by CSS. An embedded page in that place was loaded once and stayed through
 gists, layouts and pages, in all three engines. This feature does not build the host, only the place for it.
+*[Spec 006](../006-video-player/research.md) found a simpler way (its R4): the player stands in the video's place itself, which only styles move.*
 
 **Alternatives considered**: media queries in CSS plus the same limits in the script: two places that can disagree at the boundary.
 
@@ -212,7 +213,7 @@ It allows showing Winnow in a frame only to Winnow itself.
 **Rationale**: It makes the browser enforce FR-007, and it is a second lock against text in a title or caption being run as code. The rule on
 frames keeps what today's pages have: they carry `X-Frame-Options: SAMEORIGIN`, because each of them asks for a token (checked on 0.2.1). The new
 page asks for its token through the API, so it would have lost that protection. There is no rule for form targets, because it would block a
-provider's sign-out.
+provider's sign-out. *Since [spec 006](../006-video-player/spec.md) the policy also allows frames from YouTube's player, and no scripts from it.*
 
 ## R15. Colours that the scheme lacks
 

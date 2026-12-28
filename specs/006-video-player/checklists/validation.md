@@ -62,3 +62,42 @@ containers were started on the same computer. That can be brought about at will,
 
 At 320 px, with the wider font of GitHub's computers too, "Try again", "Watch on YouTube" and "Close player" stand in one row, and the hint takes two
 lines beside the buttons.
+
+## T071: v0.5.0, the new image, and v0.5.0 again (2026-12-28)
+
+The published image of v0.5.0 made its database, which was filled with three invented gists. In it one was rated, one marked as watched, and a
+description of the taste written. Then the new image ran on the same volume, where another was rated and marked, and then v0.5.0 again.
+
+| What | Result |
+|---|---|
+| Tables | The same in both versions |
+| List, gists, transcripts, ratings, description and export, compared after each change of the image | All there, and the same |
+| One field that the answers of the new image have, and those of v0.5.0 do not: when a gist was made | Not from this feature. It came to `main` after v0.5.0, with the panel "About this gist" |
+| Every gist opened in a browser, with the transcript | In all three, without an error in the browser or in Winnow's log |
+
+`scripts/container-smoke-test.sh` passed all its checks on the new image.
+
+## T072: YouTube's rules (2026-12-28)
+
+"Required Minimum Functionality", the references of the player (both as of 2026-12-03) and the "Developer Policies" (2026-11-06) are those that
+[research R12](../research.md#r12-youtubes-rules) read. The newest entry in the list of changes, of 2026-12-15, is about YouTube's logo, which Winnow
+does not show.
+
+## T070: everything together (2026-12-28)
+
+| Tests | Passed | Failed |
+|---|---|---|
+| Core | 640 | 0 |
+| Infrastructure, with SQLite and PostgreSQL | 390, one skipped as always | 0 |
+| Web | 488 | 0 |
+| Interface (Vitest) | 316 | 0 |
+| Browser tests in WebKit | 463, two skipped, which run in Chromium only | 0 |
+| Browser tests in Chromium and Firefox | 925 | 1 |
+
+Line coverage of `src/` is 100%. `scripts/lint.sh`, `scripts/secret-scan.sh` and `scripts/container-smoke-test.sh` passed. The 183 browser tests of the
+player, the sizes, the keyboard and the layouts passed in Chromium with the wider font of GitHub's computers too.
+
+The one that failed was again about full screen in Firefox, and found a third mistake. While a video fills the screen, the page behind it has another
+size, and Winnow brought the current key point into sight there, as after turning. Afterwards the gist stood up to 137 px further on. The test now
+tries four key points, and failed every time before the correction. After it, the 195 tests that dock, follow and turn passed in the three engines.
+The other browser tests were not run again after that.

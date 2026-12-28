@@ -8,6 +8,7 @@ using Winnow.Core.Items;
 using Winnow.Core.Llm;
 using Winnow.Core.Taste;
 using Winnow.Core.Transcripts;
+using Winnow.E2E.Tests.Player;
 using Winnow.TestSupport;
 
 namespace Winnow.E2E.Tests.Interface;
@@ -18,6 +19,8 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
     private readonly ManualResetEventSlim _captions = new(false);
     private readonly ManualResetEventSlim _check = new(false);
     private IPage _page = null!;
+
+    public EverythingInEveryLayoutTests() => Player = new StandIn();
 
     public override async ValueTask DisposeAsync()
     {
@@ -150,6 +153,22 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await OpenAboutAsync(_page);
         await Expect(Gist(_page)).ToContainTextAsync("Watching adds nothing beyond this gist.");
         await Expect(Gist(_page)).ToContainTextAsync("Close call");
+
+        // Playing a video, which counts as watched, and one that YouTube does not play here. The same player is kept for both
+        Player!.Refuses("oldoldoldol");
+        var played = _page.Url.Split('/').Last();
+        await Link(Moment("Second point"), "Play from 3:20").ClickAsync();
+        await Expect(Gist(_page).Locator(".moment[aria-current]")).ToContainTextAsync(new Regex("Now playing.*Second point"));
+        await UntilAsync(async () => (await Api.GetItemAsync(played, Ct)).Watched, "the played video was marked as watched");
+        var video = _page.GetByRole(AriaRole.Region, new() { Name = "Video" });
+        await Expect(video.GetByRole(AriaRole.Button)).ToHaveCountAsync(1); // to close it, and nothing for what later specs bring (006 FR-037)
+        await Expect(video.GetByRole(AriaRole.Link)).ToHaveCountAsync(1);
+        await Button(video, "Close player").ClickAsync();
+        await Expect(Button(_page, "Play video")).ToBeVisibleAsync();
+        await OpenAsync("From an older version");
+        await Button(_page, "Play video").ClickAsync();
+        await Expect(video).ToContainTextAsync("YouTube does not play this video here.");
+        await Expect(video.GetByRole(AriaRole.Link, new() { Name = "Watch on YouTube" })).ToBeVisibleAsync();
 
         // The gist
         await OpenAsync("How a clock keeps time");

@@ -232,19 +232,19 @@ of an already rated video.
 
 **Purpose**: Everything together in every layout, the documents, and the checks before a release.
 
-- [ ] T063 [P] Add the new states to the walk through everything: playing, paused with "Back to now", the hint, refused, failed, docked and beside, in `tests/Winnow.E2E.Tests/Interface/EveryStateTest.cs`. `tests/Winnow.E2E.Tests/Interface/SizesTests.cs` and `tests/Winnow.E2E.Tests/Interface/US7_OnlyTheApiTests.cs` then look at them as well (FR-036)
-- [ ] T064 [P] Go through the states of T063 with the accessibility check in light and dark, the player's frame included as far as it is Winnow's (SC-009), in `tests/Winnow.E2E.Tests/Interface/US6_AccessibilityTests.cs`
-- [ ] T065 [P] Tests with the keyboard alone (FR-034): a time, "Play video", into the player and out of it with Tab, "Watch on YouTube", "Close player", "Back to now", with the focus always seen and in the order of ui.md, in `tests/Winnow.E2E.Tests/Interface/US6_KeyboardTests.cs`
-- [ ] T066 [P] Add playing, the current key point, refused videos and the watched mark to `tests/Winnow.E2E.Tests/Interface/EverythingInEveryLayoutTests.cs`; it also shows that nothing of FR-037 is announced
-- [ ] T067 [P] Write what [configuration.md](./contracts/configuration.md) lists into `docs/configuration.md` and `docs/deployment.md`, the headers of a proxy also into `deploy/examples/traefik/README.md`, and playing in Winnow into `README.md` (FR-033)
-- [ ] T068 [P] Add notes about what this feature changes: `specs/003-owner-taste/spec.md` (FR-005a), `specs/004-interface-rearchitecture/spec.md` (FR-007, FR-013, FR-020, User Story 2 scenario 9), `specs/004-interface-rearchitecture/research.md` (R8, R14) and `specs/004-interface-rearchitecture/contracts/ui.md`
-- [ ] T069 [P] Bring `docs/backlog.md` up to date: what is built, what the spec leaves for later (FR-037, archived copies, the phone's watch view), and the way to YouTube's script if the messages break (research R1)
-- [ ] T070 Run `scripts/run-tests.sh`, `scripts/lint.sh`, `scripts/coverage.sh`, `scripts/container-smoke-test.sh` and `scripts/secret-scan.sh`. Every new line in `src/` is covered, or named under Complexity Tracking in `specs/006-video-player/plan.md`
-- [ ] T071 Start the image of v0.5.0 with an invented library, then the new image on the same volume, and the old one again: nothing is lost, and gists open in all three. Write the result into `specs/006-video-player/checklists/validation.md`
-- [ ] T072 Look whether YouTube's rules are newer than those of research R12 (quickstart §3, row 12), and write the result into `specs/006-video-player/checklists/validation.md`
+- [X] T063 [P] Add the new states to the walk through everything: playing, paused with "Back to now", the hint, refused, failed, docked and beside, in `tests/Winnow.E2E.Tests/Interface/EveryStateTest.cs`. `tests/Winnow.E2E.Tests/Interface/SizesTests.cs` and `tests/Winnow.E2E.Tests/Interface/US7_OnlyTheApiTests.cs` then look at them as well (FR-036)
+- [X] T064 [P] Go through the states of T063 with the accessibility check in light and dark, the player's frame included as far as it is Winnow's (SC-009), in `tests/Winnow.E2E.Tests/Interface/US6_AccessibilityTests.cs`
+- [X] T065 [P] Tests with the keyboard alone (FR-034): a time, "Play video", into the player and out of it with Tab, "Watch on YouTube", "Close player", "Back to now", with the focus always seen and in the order of ui.md, in `tests/Winnow.E2E.Tests/Interface/US6_KeyboardTests.cs`
+- [X] T066 [P] Add playing, the current key point, refused videos and the watched mark to `tests/Winnow.E2E.Tests/Interface/EverythingInEveryLayoutTests.cs`; it also shows that nothing of FR-037 is announced
+- [X] T067 [P] Write what [configuration.md](./contracts/configuration.md) lists into `docs/configuration.md` and `docs/deployment.md`, the headers of a proxy also into `deploy/examples/traefik/README.md`, and playing in Winnow into `README.md` (FR-033)
+- [X] T068 [P] Add notes about what this feature changes: `specs/003-owner-taste/spec.md` (FR-005a), `specs/004-interface-rearchitecture/spec.md` (FR-007, FR-013, FR-020, User Story 2 scenario 9), `specs/004-interface-rearchitecture/research.md` (R8, R14) and `specs/004-interface-rearchitecture/contracts/ui.md`
+- [X] T069 [P] Bring `docs/backlog.md` up to date: what is built, what the spec leaves for later (FR-037, archived copies, the phone's watch view), and the way to YouTube's script if the messages break (research R1)
+- [X] T070 Run `scripts/run-tests.sh`, `scripts/lint.sh`, `scripts/coverage.sh`, `scripts/container-smoke-test.sh` and `scripts/secret-scan.sh`. Every new line in `src/` is covered, or named under Complexity Tracking in `specs/006-video-player/plan.md`
+- [X] T071 Start the image of v0.5.0 with an invented library, then the new image on the same volume, and the old one again: nothing is lost, and gists open in all three. Write the result into `specs/006-video-player/checklists/validation.md`
+- [X] T072 Look whether YouTube's rules are newer than those of research R12 (quickstart §3, row 12), and write the result into `specs/006-video-player/checklists/validation.md`
 - [ ] T073 Take pictures of every layout and state of T063 with invented gists, outside the repository, for the owner to look at, and write what the owner says into `specs/006-video-player/checklists/validation.md`
 - [ ] T074 Let the owner go through quickstart §3 with the finished feature: a desktop, the iPad with Safari, the Android phone, an iPhone if there is one, and through the real proxy. Measure SC-002 there. Write what happened into `specs/006-video-player/checklists/validation.md`, without models of devices, names of hosts, or what was watched
-- [ ] T075 Check the finished feature against the constitution, and add the result and anything that was built differently to `specs/006-video-player/plan.md`
+- [X] T075 Check the finished feature against the constitution, and add the result and anything that was built differently to `specs/006-video-player/plan.md`
 
 ---
 

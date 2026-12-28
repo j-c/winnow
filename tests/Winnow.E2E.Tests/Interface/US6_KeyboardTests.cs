@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
+using Winnow.Core.Gists;
+using Winnow.E2E.Tests.Player;
 using Winnow.TestSupport;
 
 namespace Winnow.E2E.Tests.Interface;
@@ -7,13 +9,15 @@ namespace Winnow.E2E.Tests.Interface;
 /// <summary>US6 with the keyboard alone: no test here touches or clicks anything.</summary>
 public sealed class US6_KeyboardTests : InterfaceTest
 {
+    public US6_KeyboardTests() => Player = new StandIn();
+
     private static ILocator Dialog(IPage page) => page.GetByRole(AriaRole.Dialog);
 
     private static Task<bool> HasFocusAsync(ILocator control) => control.EvaluateAsync<bool>("e => e === document.activeElement");
 
     /// <summary>
-    /// What has the focus must be on the screen, with a ring around it that is not hidden by the bar. WebKit moves the focus first and
-    /// brings it into sight a moment later.
+    /// What has the focus must be on the screen, with a ring around it that is hidden neither by the bar nor by a docked player. WebKit moves
+    /// the focus first and brings it into sight a moment later. In the player it is the player that shows it.
     /// </summary>
     private static async Task AssertFocusIsSeenAsync(IPage page)
     {
@@ -36,11 +40,13 @@ public sealed class US6_KeyboardTests : InterfaceTest
             """
             () => {
               const e = document.activeElement
-              if (e === document.body) return null
+              if (e === document.body || e.matches('iframe')) return null
               const ring = [getComputedStyle(e), getComputedStyle(e, '::after')].some((s) => s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2)
               const { top, bottom, left, right } = e.getBoundingClientRect()
-              const bar = e.closest('.bar, dialog, .skip-link') ? 0 : (document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0)
-              const seen = bottom > bar && top < innerHeight && right > 0 && left < innerWidth
+              const isDocked = document.documentElement.dataset.player === 'docked' && !e.closest('.video-column')
+              const covers = e.closest('.bar, dialog, .skip-link') ? [] : [document.querySelector('.bar'), isDocked ? document.querySelector('.video-column') : null]
+              const edge = Math.max(0, ...covers.map((c) => c?.getBoundingClientRect().bottom ?? 0))
+              const seen = bottom > edge && top < innerHeight && right > 0 && left < innerWidth
               return ring && seen ? null : `${ring ? 'not on the screen' : 'without a ring'}: ${e.outerHTML.slice(0, 160)}`
             }
             """);
@@ -117,6 +123,56 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await Expect(page).ToHaveURLAsync(Address + "/");
         await Expect(Rows(page)).ToHaveCountAsync(3);
         await Expect(page.Locator("#content h1")).ToBeFocusedAsync();
+    }
+
+    /// <summary>Spec 006, FR-034: played from a time and from the beginning, into the player and out of it, back to what plays, and closed.</summary>
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task A_video_is_played_with_the_keyboard_alone(string engine, string screen)
+    {
+        StartApp();
+        var id = await App.SeedGistAsync(
+            "aaaaaaaaaaa", "Rye at home", additions: [.. Enumerable.Range(1, 12).Select(n => new Addition(400 + (n * 10), $"Something to see, number {n}", AdditionKind.Substance))],
+            verdict: "skim", marks: [.. Enumerable.Range(1, 12).Select(n => $"A{n}")], cancellationToken: Ct);
+        var page = await OpenAsync(engine, screen, "/items/" + id);
+        await page.SetViewportSizeAsync(page.ViewportSize!.Width, 740);
+        var (time, current) = (Gist(page).GetByRole(AriaRole.Link, new() { Name = "Play from 3:20" }).First, Gist(page).Locator(".moment[aria-current] .time"));
+        var (frame, close) = (page.Locator("iframe"), Button(page, "Close player"));
+
+        await TabToAsync(page, time);
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(current).ToHaveAttributeAsync("aria-label", "Play from 3:20");
+        await Expect(time).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+
+        // Through the rest of the gist, into the player, out of it, and to its row: the order of the document
+        await TabToAsync(page, Button(Gist(page), "Delete"));
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Back to now · 3:20" })).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+        await TabToAsync(page, frame);
+        await TabToAsync(page, page.GetByRole(AriaRole.Link, new() { Name = "Watch on YouTube" }));
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(close).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+
+        // Back to what plays
+        for (var i = 0; i < 20 && !await page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Back to now") }).EvaluateAsync<bool>("e => e === document.activeElement"); i++)
+        {
+            await page.Keyboard.PressAsync("Shift+Tab");
+        }
+
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(current).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+
+        await TabToAsync(page, close);
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Button(page, "Play video")).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(frame).ToBeFocusedAsync();
+        await Expect(current).ToHaveAttributeAsync("aria-label", "Play from 0:00");
     }
 
     [Theory]
