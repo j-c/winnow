@@ -168,7 +168,7 @@ public sealed class US1_FollowTests : InterfaceTest
         await Expect(Gist(page).GetByRole(AriaRole.Heading, new() { Name = "Couldn't make a gist" })).ToBeVisibleAsync();
         await Expect(Gist(page)).ToContainTextAsync("This video has no captions in its own language.");
         await Expect(Button(Gist(page), "Retry")).ToHaveCountAsync(0);
-        await Expect(Button(Gist(page), "Delete")).ToBeVisibleAsync();
+        await Expect(Dots(page)).ToBeVisibleAsync();
         await AssertNoSidewaysScrollingAsync(page);
     }
 

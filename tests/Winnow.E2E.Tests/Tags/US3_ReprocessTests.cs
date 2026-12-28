@@ -7,7 +7,7 @@ using Winnow.TestSupport;
 
 namespace Winnow.E2E.Tests.Tags;
 
-/// <summary>Spec 005 US3: "Reprocess" at the end of a gist, and what is seen until the new one is there.</summary>
+/// <summary>Spec 005 US3: "Reprocess" in the menu of a gist, and what is seen until the new one is there.</summary>
 public sealed class US3_ReprocessTests : TagsTest
 {
     private const string Waiting = "Making this gist again… You can go on reading this one.";
@@ -20,7 +20,10 @@ public sealed class US3_ReprocessTests : TagsTest
         _gate.Dispose();
     }
 
-    private static ILocator End(IPage page) => Gist(page).Locator(".gist-end");
+    private static ILocator Head(IPage page) => Gist(page).Locator(".gist-head");
+
+    /// <summary>What the head says while nothing is made again, and nothing went wrong.</summary>
+    private static readonly Regex Quiet = new(@"^\s*Rye at home\s*The Bakery · 10:00\s*$");
 
     private void ScriptNew(string tldr = "How rye dough behaves.") => App.Llm.Returns(new GistOutput(
         tldr, [new("Point one", 0, null), new("Point two", 200, null), new("Point three", 400, null)], "People with an oven.", [new(100, "The dough on the scales", "substance")]))
@@ -59,7 +62,8 @@ public sealed class US3_ReprocessTests : TagsTest
         await Expect(Line(page)).ToHaveTextAsync(new Regex(@"^\s*Suggestion: Skip\s*$"));
         Assert.Single(await PlacesAsync(page));
         await Expect(Suggestion(page)).Not.ToContainTextAsync("tag");
-        await Expect(End(page)).ToHaveTextAsync(new Regex(@"^\s*Reprocess\s*Delete\s*$"));
+        await Expect(Head(page)).ToHaveTextAsync(Quiet);
+        await CanBeChosenAsync(page, "Reprocess", true);
         await AssertNoSidewaysScrollingAsync(page);
     }
 
@@ -76,24 +80,29 @@ public sealed class US3_ReprocessTests : TagsTest
         await CollectMessagesAsync(page);
         ScriptNew();
 
-        await Button(End(page), "Reprocess").FocusAsync();
-        await page.Keyboard.PressAsync("Enter");
+        await ChooseAsync(page, "Reprocess");
 
-        await Expect(End(page)).ToContainTextAsync(Waiting);
+        await Expect(Head(page)).ToContainTextAsync(Waiting);
+        await Expect(Dots(page)).ToBeFocusedAsync();
         await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
-        await Expect(Button(End(page), "Reprocess")).ToHaveAttributeAsync("aria-disabled", "true");
-        await Expect(Button(Gist(page), "Suggest again")).ToHaveAttributeAsync("aria-disabled", "true");
+        await Expect(Messages(page)).ToHaveTextAsync("Making this gist again.");
         await Expect(Gist(page)).ToContainTextAsync("TL;DR of Rye at home.");
         await Expect(Suggestion(page)).ToContainTextAsync("The reason.");
 
         // Pressing what cannot be pressed asks for nothing.
         var asked = new List<string>();
         page.Request += (_, request) => asked.Add(request.Method + " " + new Uri(request.Url).AbsolutePath);
-        await Button(End(page), "Reprocess").ClickAsync(new() { Force = true });
-        await Button(Gist(page), "Suggest again").ClickAsync(new() { Force = true });
+        await Dots(page).ClickAsync();
+        foreach (var name in new[] { "Reprocess", "Suggest again" })
+        {
+            await Expect(Choice(page, name)).ToHaveAttributeAsync("aria-disabled", "true");
+            await Choice(page, name).ClickAsync(new() { Force = true });
+        }
+
         await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
         Assert.DoesNotContain(asked, a => a.StartsWith("POST", StringComparison.Ordinal));
-        await Button(End(page), "Reprocess").FocusAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(Dots(page)).ToBeFocusedAsync();
 
         _gate.Set();
         await Expect(Gist(page)).ToContainTextAsync("How rye dough behaves.");
@@ -102,12 +111,12 @@ public sealed class US3_ReprocessTests : TagsTest
         await Expect(Suggestion(page)).ToContainTextAsync("Best for: People with an oven.");
         await Expect(Suggestion(page)).ToContainTextAsync("The new reason.");
         await Expect(About(page).Locator(".fold-content")).ToBeVisibleAsync();
-        await Expect(End(page)).ToHaveTextAsync(new Regex(@"^\s*Reprocess\s*Delete\s*$"));
-        await Expect(Button(End(page), "Reprocess")).ToHaveAttributeAsync("aria-disabled", "false");
-        await Expect(Button(End(page), "Reprocess")).ToBeFocusedAsync();
-        await Expect(Button(Gist(page), "Suggest again")).ToHaveAttributeAsync("aria-disabled", "false");
+        await Expect(Head(page)).ToHaveTextAsync(Quiet);
+        await Expect(Dots(page)).ToBeFocusedAsync();
         await Expect(Messages(page)).ToHaveTextAsync("The new gist is there.");
-        Assert.Equal(["The new gist is there."], await SaidAsync(page));
+        Assert.Equal(["Making this gist again.", "The new gist is there."], await SaidAsync(page));
+        await CanBeChosenAsync(page, "Reprocess", true);
+        await CanBeChosenAsync(page, "Suggest again", true);
         await AssertNotReloadedAsync(page);
         await AssertNoSidewaysScrollingAsync(page);
     }
@@ -130,7 +139,7 @@ public sealed class US3_ReprocessTests : TagsTest
         ScriptNew();
         _gate.Set();
 
-        await Button(End(page), "Reprocess").ClickAsync();
+        await ChooseAsync(page, "Reprocess");
 
         await Expect(Gist(page)).ToContainTextAsync("How rye dough behaves.");
         await Expect(Line(page)).ToContainTextAsync("You: Skim");
@@ -155,22 +164,24 @@ public sealed class US3_ReprocessTests : TagsTest
         await CollectMessagesAsync(page);
         App.Llm.Fails(LlmErrorKind.Unavailable).Fails(LlmErrorKind.Unavailable).Fails(LlmErrorKind.Unavailable);
 
-        await Button(End(page), "Reprocess").ClickAsync();
-        await Expect(End(page)).ToContainTextAsync(Waiting);
+        await ChooseAsync(page, "Reprocess");
+        await Expect(Head(page)).ToContainTextAsync(Waiting);
         await FailForGoodAgainAsync(id);
 
-        await Expect(End(page)).ToContainTextAsync("This gist could not be made again. " + FailureMessages.For(FailureCode.ProviderUnavailable));
+        await Expect(Head(page)).ToContainTextAsync("This gist could not be made again. " + FailureMessages.For(FailureCode.ProviderUnavailable));
         await Expect(Gist(page)).ToContainTextAsync("TL;DR of Rye at home.");
         await ShowsAsync(page, ["rye"], 0);
         await Expect(Messages(page)).ToHaveTextAsync("The gist could not be made again.");
-        Assert.Equal(["The gist could not be made again."], await SaidAsync(page));
+        Assert.Equal(["Making this gist again.", "The gist could not be made again."], await SaidAsync(page));
         await AssertNoSidewaysScrollingAsync(page);
 
         ScriptNew();
         _gate.Set();
-        await Button(End(page), "Try again").ClickAsync();
+        await Button(Head(page), "Try again").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Dots(page)).ToBeFocusedAsync(); // that button is gone
         await Expect(Gist(page)).ToContainTextAsync("How rye dough behaves.");
-        await Expect(End(page)).ToHaveTextAsync(new Regex(@"^\s*Reprocess\s*Delete\s*$"));
+        await Expect(Head(page)).ToHaveTextAsync(Quiet);
         await AssertNotReloadedAsync(page);
     }
 
@@ -183,15 +194,15 @@ public sealed class US3_ReprocessTests : TagsTest
         Expected.Add("/api/v1/");
         await page.RouteAsync("**/api/v1/items/*/reprocess", route => route.AbortAsync());
 
-        await Button(End(page), "Reprocess").ClickAsync();
-        await Expect(End(page).GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        await ChooseAsync(page, "Reprocess");
+        await Expect(Head(page).GetByRole(AriaRole.Alert)).ToHaveTextAsync("Not started. Winnow cannot be reached.");
 
         await page.UnrouteAllAsync();
         ScriptNew();
         _gate.Set();
-        await Button(End(page), "Reprocess").ClickAsync();
+        await ChooseAsync(page, "Reprocess");
         await Expect(Gist(page)).ToContainTextAsync("How rye dough behaves.");
-        await Expect(End(page).GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        await Expect(Head(page).GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
     }
 
     [Theory]
@@ -203,7 +214,7 @@ public sealed class US3_ReprocessTests : TagsTest
         await Expect(again).ToHaveAttributeAsync("aria-disabled", "false");
         ScriptNew();
 
-        await Button(End(page), "Reprocess").ClickAsync();
+        await ChooseAsync(page, "Reprocess");
         await Expect(again).ToHaveAttributeAsync("aria-disabled", "true");
 
         _gate.Set();

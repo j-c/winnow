@@ -109,10 +109,12 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
 
         // The open one says its steps itself, once.
         App.Llm.ReturnsVerdict("skip", "The new reason.");
-        await Button(Gist(page), "Suggest again").FocusAsync();
+        await Dots(page).FocusAsync();
         await page.Keyboard.PressAsync("Enter");
-        await Expect(Messages(page)).ToHaveTextAsync("The new suggestion is there.");
-        await Expect(Button(Gist(page), "Suggest again")).ToBeFocusedAsync();
+        await Expect(Choice(page, "Suggest again")).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Messages(page)).ToHaveTextAsync(new Regex("The new suggestion is there\\.$")); // with its beginning, when it is that quick
+        await Expect(Dots(page)).ToBeFocusedAsync();
 
         // What the owner did and what went wrong is said at once.
         Expected.Add("ailed");
@@ -201,7 +203,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         var (first, _) = await SeedTwoAsync();
         var page = await OpenAsync(engine, Screens.Named(Screens.Laptop), "/items/" + first, motion: ReducedMotion.Reduce);
         await OpenAboutAsync(page);
-        await Button(Gist(page), "Delete").ClickAsync();
+        await ChooseAsync(page, "Delete");
         await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
 
         Assert.Equal(0, await page.EvaluateAsync<int>("document.getAnimations().length"));

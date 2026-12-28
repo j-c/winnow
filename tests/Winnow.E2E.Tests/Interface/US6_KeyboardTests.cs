@@ -51,6 +51,21 @@ public sealed class US6_KeyboardTests : InterfaceTest
             }
             """);
 
+    /// <summary>Goes to the dots with Tab, and in the menu with the arrow.</summary>
+    private static async Task ChooseWithKeysAsync(IPage page, string name)
+    {
+        await TabToAsync(page, Dots(page));
+        await page.Keyboard.PressAsync("Enter");
+        for (var i = 0; i < 3 && !await HasFocusAsync(Choice(page, name)); i++)
+        {
+            await page.Keyboard.PressAsync("ArrowDown");
+            await AssertFocusIsSeenAsync(page);
+        }
+
+        await Expect(Choice(page, name)).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Enter");
+    }
+
     /// <summary>Presses Tab until the control has the focus.</summary>
     private static async Task TabToAsync(IPage page, ILocator control)
     {
@@ -108,15 +123,13 @@ public sealed class US6_KeyboardTests : InterfaceTest
         Assert.Equal(["needed_the_detail"], rating.Reasons);
 
         App.Llm.Returns(GistOutput("What it says the second time.")).ReturnsTags("clocks");
-        await TabToAsync(page, Button(Gist(page), "Reprocess"));
-        await page.Keyboard.PressAsync("Enter");
+        await ChooseWithKeysAsync(page, "Reprocess");
         await Expect(Gist(page)).ToContainTextAsync("What it says the second time.");
         await Expect(Gist(page).GetByRole(AriaRole.List, new() { Name = "Tags" })).ToHaveTextAsync("clocks");
-        await Expect(Button(Gist(page), "Reprocess")).ToBeFocusedAsync();
+        await Expect(Dots(page)).ToBeFocusedAsync();
         await Expect(Gist(page)).ToContainTextAsync("You: Watch");
 
-        await TabToAsync(page, Button(Gist(page), "Delete"));
-        await page.Keyboard.PressAsync("Enter");
+        await ChooseWithKeysAsync(page, "Delete");
         await Expect(Button(Dialog(page), "Cancel")).ToBeFocusedAsync();
         await TabToAsync(page, Button(Dialog(page), "Delete"));
         await page.Keyboard.PressAsync("Enter");
@@ -147,7 +160,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await AssertFocusIsSeenAsync(page);
 
         // Through the rest of the gist, into the player, out of it, and to its row: the order of the document
-        await TabToAsync(page, Button(Gist(page), "Delete"));
+        await TabToAsync(page, Button(About(page), "About this gist"));
         await page.Keyboard.PressAsync("Tab");
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Back to now · 3:20" })).ToBeFocusedAsync();
         await AssertFocusIsSeenAsync(page);
@@ -280,7 +293,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
         var (path, name) = question switch
         {
             "delete in the list" => ("/", "Delete “A gist”"),
-            "delete a gist" => ("/items/" + id, "Delete"),
+            "delete a gist" => ("/items/" + id, "More actions"),
             "strip" => ("/items/" + id, "Show the list"),
             "leave" => ("/settings", ""),
             "default" => ("/settings", "Back to the default…"),
@@ -303,6 +316,13 @@ public sealed class US6_KeyboardTests : InterfaceTest
         }
 
         await page.Keyboard.PressAsync("Enter");
+        if (question == "delete a gist")
+        {
+            await page.Keyboard.PressAsync("End");
+            await Expect(Choice(page, "Delete")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+        }
+
         await Expect(Dialog(page)).ToBeVisibleAsync();
         Assert.True(await page.EvaluateAsync<bool>("document.querySelector('dialog').contains(document.activeElement)"), "The focus is not in the dialog.");
         await Expect(Dialog(page)).ToHaveAccessibleNameAsync(new Regex(".+"));

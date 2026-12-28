@@ -116,7 +116,7 @@ public sealed class US2_DockedTests : PlayerTest
         }
 
         await IsDockedAsync(page); // also at the end of the gist
-        await Expect(Button(Gist(page), "Delete")).ToBeInViewportAsync();
+        await Expect(Button(About(page), "About this gist")).ToBeInViewportAsync();
         await AssertNoSidewaysScrollingAsync(page);
         Assert.Single(Player.Loads);
 

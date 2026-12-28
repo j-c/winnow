@@ -166,7 +166,7 @@ public sealed class US1_OnePlayerTests : PlayerTest
         await PlayVideo(page).ClickAsync();
         await PlaysAsync(page, First, 0);
 
-        await Button(Gist(page), "Delete").ClickAsync();
+        await ChooseAsync(page, "Delete");
         await PlaysAsync(page, First, 0); // not before the owner has said so
         await Button(page.GetByRole(AriaRole.Dialog), "Delete").ClickAsync();
 

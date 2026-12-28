@@ -221,9 +221,9 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await OpenAboutAsync(_page);
         await Expect(gist).ToContainTextAsync("There were no ratings of yours yet.");
         App.Llm.ReturnsVerdict("watch", "The new reason.").FailsVerdict(LlmErrorKind.InvalidOutput).ReturnsVerdict("watch", "The last reason.");
-        await Button(gist, "Suggest again").ClickAsync();
+        await ChooseAsync(_page, "Suggest again");
         await Expect(gist).ToContainTextAsync("The new reason.");
-        await Button(gist, "Suggest again").ClickAsync();
+        await ChooseAsync(_page, "Suggest again");
         await UntilAsync(
             async () =>
             {
@@ -236,7 +236,7 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
 
         // The whole gist again: once without success, and then with other tags
         App.Llm.Fails(LlmErrorKind.InvalidOutput).Fails(LlmErrorKind.InvalidOutput).Fails(LlmErrorKind.InvalidOutput);
-        await Button(gist, "Reprocess").ClickAsync();
+        await ChooseAsync(_page, "Reprocess");
         await Expect(gist).ToContainTextAsync("Making this gist again…");
         await UntilAsync(
             async () =>
@@ -248,13 +248,13 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await Expect(gist).ToContainTextAsync("This gist could not be made again.");
         await Expect(gist).ToContainTextAsync("TL;DR of How a clock keeps time.");
         App.Llm.Returns(GistOutput("What came out the second time.")).ReturnsTags("clocks", "gears");
-        await Button(gist.Locator(".gist-end"), "Try again").ClickAsync();
+        await Button(gist.Locator(".gist-head"), "Try again").ClickAsync();
         await Expect(gist).ToContainTextAsync("What came out the second time.");
         await Expect(gist.GetByRole(AriaRole.List, new() { Name = "Tags" }).GetByRole(AriaRole.Listitem)).ToHaveTextAsync(["clocks", "gears"]);
         await Expect(gist).ToContainTextAsync("You: Skip");
 
         // Deleting a rated one, and its rating with it
-        await Button(gist, "Delete").ClickAsync();
+        await ChooseAsync(_page, "Delete");
         await Expect(Dialog).ToContainTextAsync("Your rating is kept");
         await Dialog.GetByLabel("Forget my rating as well").CheckAsync();
         await Button(Dialog, "Delete").ClickAsync();

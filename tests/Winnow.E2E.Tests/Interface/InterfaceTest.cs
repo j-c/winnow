@@ -222,6 +222,29 @@ public abstract class InterfaceTest : IAsyncDisposable
         await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "true");
     }
 
+    /// <summary>The three dots at the top of a gist, which open its menu.</summary>
+    protected static ILocator Dots(IPage page) => Button(Gist(page), "More actions");
+
+    /// <summary>An entry of that menu, which is there only while it is open.</summary>
+    protected static ILocator Choice(IPage page, string name) => Gist(page).GetByRole(AriaRole.Menuitem, new() { Name = name, Exact = true });
+
+    /// <summary>Opens the menu and chooses, once that can be chosen.</summary>
+    protected static async Task ChooseAsync(IPage page, string name)
+    {
+        await Dots(page).ClickAsync();
+        await Expect(Choice(page, name)).ToHaveAttributeAsync("aria-disabled", "false");
+        await Choice(page, name).ClickAsync();
+    }
+
+    /// <summary>Whether an entry can be chosen. Opens the menu for it, and closes it again.</summary>
+    protected static async Task CanBeChosenAsync(IPage page, string name, bool can)
+    {
+        await Dots(page).ClickAsync();
+        await Expect(Choice(page, name)).ToHaveAttributeAsync("aria-disabled", can ? "false" : "true");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(Choice(page, name)).ToHaveCountAsync(0);
+    }
+
     /// <summary>The panel near the end of a gist with how it was made, which is closed at first.</summary>
     protected static ILocator About(IPage page) => Gist(page).Locator(".about");
 

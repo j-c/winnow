@@ -213,8 +213,8 @@ public sealed class US3_FollowTests : PlayerTest
         }
 
         Assert.True(shown >= 5, $"It was needed at only {shown} places.");
-        await Button(Gist(page), "Delete").ClickAsync(); // at the end nothing is under it
-        await Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
+        await Button(About(page), "About this gist").ClickAsync(); // at the end nothing is under it
+        await Expect(About(page).Locator(".fold-content")).ToBeVisibleAsync();
     }
 
     [Theory]

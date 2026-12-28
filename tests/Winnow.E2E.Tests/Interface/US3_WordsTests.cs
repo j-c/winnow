@@ -277,7 +277,7 @@ public sealed class US3_WordsTests : InterfaceTest
         await AddAsync(page, "https://youtu.be/ccccccccccc");
         await Expect(page.Locator("header").GetByRole(AriaRole.Alert)).ToHaveTextAsync("Winnow cannot be reached.");
         await Expect(page.GetByLabel("Paste a YouTube link")).ToHaveValueAsync("https://youtu.be/ccccccccccc");
-        await Button(Gist(page), "Delete").ClickAsync();
+        await ChooseAsync(page, "Delete");
         await Button(page.GetByRole(AriaRole.Dialog), "Delete").ClickAsync();
         await Expect(page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Not deleted. Winnow cannot be reached.");
         await Button(page.GetByRole(AriaRole.Dialog), "Cancel").ClickAsync();

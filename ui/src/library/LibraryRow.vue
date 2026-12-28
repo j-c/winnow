@@ -41,7 +41,7 @@ defineProps<{ item: ItemSummary; open: boolean }>()
                     <VerdictWord whose="Suggestion" :verdict="item.verdict" pill-only />
                     <span v-if="item.closeCall" class="muted">Close call</span>
                 </p>
-                <DeleteGist :item="item" compact />
+                <DeleteGist :item="item" />
             </div>
         </div>
     </li>

@@ -248,16 +248,16 @@ public sealed class US1_RateTests : InterfaceTest
 
         await OpenSuggestionAsync(page);
         App.Llm.ReturnsVerdictAfter(_gate, "watch", "The new reason.");
-        await Button(Gist(page), "Suggest again").ClickAsync();
+        await ChooseAsync(page, "Suggest again");
         await Expect(Suggestion(page)).ToContainTextAsync("Making a new suggestion…");
         await Expect(Suggestion(page)).ToContainTextAsync("The old reason.");
-        await Expect(Button(Gist(page), "Suggest again")).ToHaveAttributeAsync("aria-disabled", "true");
+        await CanBeChosenAsync(page, "Suggest again", false);
 
         _gate.Set();
         await Expect(Suggestion(page)).ToContainTextAsync("The new reason.");
         await Expect(Suggestion(page)).ToContainTextAsync(rated ? "Winnow suggests Watch: The new reason." : "Suggestion: Watch");
         await Expect(Suggestion(page)).Not.ToContainTextAsync("Making a new suggestion…");
-        await Expect(Button(Gist(page), "Suggest again")).ToHaveAttributeAsync("aria-disabled", "false");
+        await CanBeChosenAsync(page, "Suggest again", true);
         await AssertNotReloadedAsync(page);
     }
 
@@ -269,7 +269,7 @@ public sealed class US1_RateTests : InterfaceTest
         await OpenSuggestionAsync(page);
         App.Llm.FailsVerdict(LlmErrorKind.InvalidOutput, times: 1);
 
-        await Button(Gist(page), "Suggest again").ClickAsync();
+        await ChooseAsync(page, "Suggest again");
         await UntilAsync(
             async () =>
             {

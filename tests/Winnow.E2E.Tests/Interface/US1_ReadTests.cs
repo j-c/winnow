@@ -48,16 +48,17 @@ public sealed class US1_ReadTests : InterfaceTest
             await Gist(page).GetByRole(AriaRole.Heading, new() { Name = "TL;DR" }).EvaluateAsync<string>(Look));
         await OpenSuggestionAsync(page);
         await OpenAboutAsync(page);
+        await Dots(page).ClickAsync();
 
         List<string> parts =
         [
-            "How the machine works", "The workshop · 1:02:05", "You:", "Watch", "Best for: Seed readers.",
+            "How the machine works", "The workshop · 1:02:05", "Suggest again", "Reprocess", "Delete", "You:", "Watch", "Best for: Seed readers.",
             "Winnow suggests Skim: Two parts are worth it.", "Your verdict", "Why? (if you like)", "TL;DR of How the machine works.", "Key points", "First point", "seeded sentence number 0",
             "The demonstration of the machine", "worth jumping to", "Second point", "worth jumping to", "Third point",
             "This gist does not cover the whole video. Missing: 8:20–10:00.", "generated automatically by YouTube", "captions are in German",
             .. screen == Screens.Phone ? ["Transcript (German, auto-generated)"] : Array.Empty<string>(),
             "About this gist", "Added", "Processed", "Gist by", "seed-model (seed), in English", "Suggestion by", "seed-model (seed)", "What this suggestion was based on",
-            "What watching adds", "The demonstration of the machine", "worth jumping to", "A word from the sponsor", "filler", "Suggest again", "Reprocess", "Delete",
+            "What watching adds", "The demonstration of the machine", "worth jumping to", "A word from the sponsor", "filler",
         ];
         var text = Regex.Replace(await Gist(page).InnerTextAsync(), @"\s+", " ");
         var at = 0;
