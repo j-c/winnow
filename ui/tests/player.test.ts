@@ -33,6 +33,9 @@ class Fake implements Frame {
 const one = { itemId: 'a', videoId: 'first' }
 const two = { itemId: 'b', videoId: 'second' }
 let player: Player
+/** The gists whose videos were marked as watched, and after how many seconds that is to happen. */
+let marked: string[]
+let watchedAfter: number | null
 const frame = () => Fake.all.at(-1)!
 /** What is shown first comes a moment before the player is told. */
 const soon = () => vi.advanceTimersByTimeAsync(0)
@@ -55,7 +58,10 @@ async function playing(video = one, at = 60) {
 beforeEach(() => {
     vi.useFakeTimers()
     Fake.all = []
+    marked = []
+    watchedAfter = 3
     player = new Player((...from) => new Fake(...from))
+    player.watched = { after: () => watchedAfter, set: (itemId) => marked.push(itemId) }
 })
 afterEach(() => vi.useRealTimers())
 
@@ -461,5 +467,90 @@ describe('a video that YouTube does not play here', () => {
 
         expect(Fake.all).toHaveLength(1)
         expect(frame().take()).toEqual([['play', 'second', 0]])
+    })
+})
+
+describe('a video counts as watched', () => {
+    const starts = async (video = one, at = 60) => {
+        player.play(video, at)
+        await soon()
+        frame().says({ state: 'playing', time: at })
+    }
+
+    it('when it has played for more than the seconds that are set, once', async () => {
+        await starts()
+        runs(60, 3)
+        expect(marked).toEqual([])
+
+        runs(63, 0.25)
+        expect(marked).toEqual(['a'])
+        runs(63.25, 20)
+        expect(marked).toEqual(['a'])
+    })
+
+    it('and pauses and jumps are left out, and what is played before and after them is added up', async () => {
+        await starts()
+        runs(60, 2)
+        frame().says({ state: 'paused', time: 62 })
+        vi.advanceTimersByTime(60_000)
+        frame().says({ state: 'playing', time: 62 })
+        frame().says({ time: 122 }) // moved in the player
+        player.play(one, 300)
+        await soon()
+        frame().says({ state: 'loading', time: 300 })
+        frame().says({ state: 'playing', time: 300 })
+        runs(300, 1)
+        expect(marked).toEqual([])
+
+        runs(301, 0.25)
+        expect(marked).toEqual(['a'])
+    })
+
+    it('not while an advertisement runs, in which the time of the video stands still', async () => {
+        await starts()
+        for (let n = 0; n < 60; n++) {
+            vi.advanceTimersByTime(250)
+            frame().says({ time: 60 })
+        }
+
+        expect(marked).toEqual([])
+    })
+
+    it('and each opening begins anew, of this video and of another one', async () => {
+        await starts()
+        runs(60, 2)
+        player.close()
+        await starts()
+        runs(60, 2)
+        player.leave()
+        await starts(two, 0)
+        runs(0, 2)
+        expect(marked).toEqual([])
+
+        runs(2, 2)
+        player.close()
+        await starts(two, 0)
+        runs(0, 4)
+        expect(marked).toEqual(['b', 'b']) // which does no harm
+    })
+
+    it('with 0 seconds as soon as it goes on, and not before', async () => {
+        watchedAfter = 0
+        await starts()
+        expect(marked).toEqual([])
+
+        runs(60, 0.25)
+        expect(marked).toEqual(['a'])
+    })
+
+    it('as soon as Winnow has said the number, when that comes only while it plays', async () => {
+        watchedAfter = null
+        await starts()
+        runs(60, 10)
+        expect(marked).toEqual([])
+
+        watchedAfter = 5
+        runs(70, 0.25)
+        expect(marked).toEqual(['a'])
     })
 })

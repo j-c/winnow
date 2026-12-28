@@ -216,13 +216,13 @@ of an already rated video.
 
 ### Tests for User Story 6 (write first)
 
-- [ ] T059 [P] [US6] Tests for when the mark is asked for: more than the number and not at it, once for each opening, added up over pauses and jumps, begun anew after closing and for another gist, 0 seconds, and a number that arrives only while it plays (research R10), in `ui/tests/player.test.ts`
-- [ ] T060 [P] [US6] Browser tests `US6_S1` to `US6_S5` with the API as witness: marked, also in the list of ratings; not marked after less; loading, pause, a jump of a minute and standing still do not count; "Watch on YouTube" marks at once; another number of seconds in the settings (SC-008), in `tests/Winnow.E2E.Tests/Player/US6_WatchedTests.cs`
-- [ ] T061 [US6] Browser tests `US6_S6`, and a mark that cannot be saved, which is shown and tried again as today (FR-029); no request says how long or up to where something was played (FR-030), in `tests/Winnow.E2E.Tests/Player/US6_WatchedTests.cs`
+- [X] T059 [P] [US6] Tests for when the mark is asked for: more than the number and not at it, once for each opening, added up over pauses and jumps, begun anew after closing and for another gist, 0 seconds, and a number that arrives only while it plays (research R10), in `ui/tests/player.test.ts`
+- [X] T060 [P] [US6] Browser tests `US6_S1` to `US6_S5` with the API as witness: marked, also in the list of ratings; not marked after less; loading, pause, a jump of a minute and standing still do not count; "Watch on YouTube" marks at once; another number of seconds in the settings (SC-008), in `tests/Winnow.E2E.Tests/Player/US6_WatchedTests.cs`
+- [X] T061 [US6] Browser tests `US6_S6`, and a mark that cannot be saved, which is shown and tried again as today (FR-029); no request says how long or up to where something was played (FR-030), in `tests/Winnow.E2E.Tests/Player/US6_WatchedTests.cs`
 
 ### Implementation for User Story 6
 
-- [ ] T062 [US6] Ask for the mark from `ui/src/player/player.ts` with the function in `ui/src/api/items.ts` that is there (T059, T060, T061)
+- [X] T062 [US6] Ask for the mark from `ui/src/player/player.ts` with the function in `ui/src/api/items.ts` that is there (T059, T060, T061)
 
 **Checkpoint**: All six stories work.
 

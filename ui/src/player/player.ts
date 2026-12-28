@@ -5,6 +5,8 @@ import { type News, type State, YouTube } from './youtube'
 export type Video = { itemId: string; videoId: string }
 export type Frame = Pick<YouTube, 'hasAnswered' | 'play' | 'goTo' | 'pause' | 'stop' | 'focus' | 'remove'>
 type MakeFrame = (videoId: string, seconds: number, tell: (news: News) => void) => Frame
+/** When a video counts as watched: after more than so many seconds of playback. Null as long as Winnow has not said it. */
+export type Watched = { after: () => number | null; set: (itemId: string) => unknown }
 
 const now = () => performance.now() / 1000
 
@@ -36,10 +38,14 @@ export class Player {
     /** Whether the frame knows of the open video. */
     #isTold = false
     #pausesSoon = false
+    #isWatched = false
     #turn = 0
 
     /** What has to happen before the player is told to play: YouTube wants it to be in sight then (research R12). */
     beforeStart: () => Promise<unknown> = () => nextTick()
+
+    /** Comes from the page as well, so that nothing here needs the API. */
+    watched: Watched = { after: () => null, set: () => {} }
 
     constructor(private readonly make: MakeFrame) {}
 
@@ -85,6 +91,7 @@ export class Player {
             this.#start.value = pressed
             this.#playback.value = opened(seconds)
             this.#isTold = false
+            this.#isWatched = false
             this.#limitTo(longestSilence, () => this.#fail())
         }
         this.#pausesSoon = false
@@ -169,6 +176,16 @@ export class Player {
             this.#pausesSoon = false
             this.#frame?.pause()
         }
+        this.#countAsWatched()
+    }
+
+    /** Once for each opening. How much was played stays in the page. */
+    #countAsWatched(): void {
+        const after = this.watched.after()
+        if (this.#video.value === null || this.#isWatched || after === null) return
+        if (this.#playback.value.playedSeconds <= after) return
+        this.#isWatched = true
+        this.watched.set(this.#video.value.itemId)
     }
 
     #hearStarting({ state, isBlocked }: News): void {

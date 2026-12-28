@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, toRef, useTemplateRef, watch } from 'vue'
-import { library, useItem } from '../api/queries'
+import { markWatched } from '../api/items'
+import { library, live, useItem } from '../api/queries'
 import VideoLink from '../gist/VideoLink.vue'
 import VideoPicture from '../gist/VideoPicture.vue'
 import { layout } from '../layout/layout'
@@ -18,6 +19,7 @@ const isOpen = computed(() => player.isOpen(props.id))
 
 const host = useTemplateRef('host')
 onMounted(() => standsIn(host.value!))
+player.watched = { after: () => live.watchedAfterSeconds.value, set: markWatched }
 
 // Its page only says that the gist was deleted, so there is nothing left that is played.
 watch(isMissed, (missed) => missed && player.leave())
