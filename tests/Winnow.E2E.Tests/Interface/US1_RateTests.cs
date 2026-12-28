@@ -71,7 +71,7 @@ public sealed class US1_RateTests : InterfaceTest
         await Suggestion(page).Locator(".pill").ClickAsync(new() { Force = true }); // the area of the button lies over it
         await Expect(SuggestionButton(page)).ToHaveAttributeAsync("aria-expanded", "false");
         await Expect(Verdicts(page)).ToHaveCountAsync(0);
-        await Expect(Suggestion(page)).ToHaveTextAsync(new Regex("^\\s*You: Watch\\s*$"));
+        await Expect(Suggestion(page)).ToHaveTextAsync(new Regex("^\\s*You: Watch, Skip was suggested\\s*$"));
     }
 
     [Theory]

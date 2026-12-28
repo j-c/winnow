@@ -26,6 +26,8 @@ An item without a gist has no line: the picture follows the title, as today.
 - Order in a row: verdict, "Close call", tags, "+2". The chevron stays at the right of the first row.
 - **Tag**: flat grey, 13 px, slightly rounded corners, no border, no underline, no pointer of its own. The verdict stays an outlined pill in its
   colour and in bold. "+2" is plain muted text.
+- The pill is always as wide as "Watch" with the sign of the owner's own verdict, so rating moves no tag. It is
+  narrower beside "Close call": those words go away with a rating, and the tags move anyway.
 - One tag is always shown. It is cut with "…" only when it alone is wider than the line.
 - A tap anywhere on the line opens it, also on a tag.
 - No tags: the line has the verdict alone. No verdict: "No verdict yet", with the tags after it.

@@ -87,9 +87,9 @@ public sealed class US1_LibraryTests : InterfaceTest
         var page = await OpenAsync(engine, screen);
         var row = Row(page, "title title");
 
-        // Whose verdict it is stays in words for screen readers, and on the screen for the owner's own.
+        // Whose verdict it is stays in words for screen readers. On the screen, the owner's own has a sign in it (VerdictSignTests).
         Assert.InRange((await row.GetByText("Suggestion:").BoundingBoxAsync())!.Width, 0, 1);
-        Assert.InRange((await Row(page, "Rated").GetByText("You:").BoundingBoxAsync())!.Width, 15, 60);
+        Assert.InRange((await Row(page, "Rated").GetByText("You:").BoundingBoxAsync())!.Width, 0, 1);
 
         var pill = (await row.GetByText("Skip", new() { Exact = true }).BoundingBoxAsync())!;
         var bin = (await row.GetByRole(AriaRole.Button, new() { Name = "Delete" }).BoundingBoxAsync())!;

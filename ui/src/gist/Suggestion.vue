@@ -25,7 +25,13 @@ const isOpen = ref(false)
     <section class="suggestion" aria-label="Suggestion">
         <div class="suggestion-line">
             <div class="suggestion-words">
-                <VerdictWord v-if="gist.rating" whose="You" :verdict="gist.rating.verdict" pill-only />
+                <VerdictWord
+                    v-if="gist.rating"
+                    whose="You"
+                    :verdict="gist.rating.verdict"
+                    :suggested="gist.suggestion?.verdict"
+                    pill-only
+                />
                 <template v-else-if="gist.suggestion">
                     <VerdictWord whose="Suggestion" :verdict="gist.suggestion.verdict" pill-only />
                     <span v-if="gist.suggestion.closeCall" class="muted">Close call</span>
@@ -115,16 +121,22 @@ const isOpen = ref(false)
 .suggestion-words .verdict {
     display: flex;
 }
-/* Every verdict is as wide as the widest, so that another one moves no tag. */
+/* Every verdict is as wide as the widest with a sign, so that another one moves no tag, and neither does the owner's own. */
 .suggestion-words .pill {
+    padding: 0 0.5rem;
     text-align: center;
 }
 .suggestion-words .pill::after {
     display: block;
     height: 0;
+    padding-right: 1rem; /* the sign and the space before it */
     overflow: hidden;
     visibility: hidden;
     content: 'Watch';
+}
+/* "Close call" goes away with a rating, so the tags move there anyway, and a narrow line needs the room. */
+.suggestion-words .verdict:has(+ .muted) .pill::after {
+    padding-right: 0;
 }
 .suggestion-toggle {
     flex: none;

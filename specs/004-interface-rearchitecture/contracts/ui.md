@@ -44,7 +44,10 @@ that Winnow needs it.
 - The link field is in the bar on the library and on gists, and not on the pages with one column.
 - The link field is one field: the sign for a link, the link, and the button "Get gist" inside its edge.
 - A row of the list has the title over its whole width, the channel and length, and in its last line the verdict and the button for deleting.
-  A pill alone is the suggestion, which only screen readers are told in words; the owner's own verdict has "You:" before it.
+  The verdict is a pill alone. Only screen readers are told in words whose it is.
+- **The owner's own verdict has a small sign after its word in the pill**, in the list and on the gist: a check mark where Winnow suggests the same
+  now, or else a pencil, also where there is no suggestion. Winnow's own has none. A new suggestion can change the sign. Screen readers hear "You:
+  Skip, as suggested" or "You: Watch, Skip was suggested". The settings and the check still say "You:".
 - The video's place has the shape 16:9 from the start. Its picture is never wider than the picture itself is.
   *Changed by [spec 006](../../006-video-player/contracts/ui.md): the player stands there, and on a phone under the bar while it is open.*
 - Beside columns the page itself does not scroll. The columns fill what the bar, and a message at the bottom, leave of the window.
@@ -83,8 +86,9 @@ folded one by one):
   left out if never made.
 
 **The suggestion is short at first:** one verdict, the owner's or else Winnow's, and "Best for …". A pill has no word before it; only screen
-readers are told whose it is. "Close call" belongs to Winnow's verdict and goes with it. A chevron ("Why, or change the verdict", or "Choose a
-verdict" when there is none) at the end of that line, or a tap anywhere on the line, opens the rest below. It is closed again on the next gist.
+readers are told whose it is, and the owner's own has its sign. "Close call" belongs to Winnow's verdict and goes with it. A chevron ("Why, or
+change the verdict", or "Choose a verdict" when there is none) at the end of that line, or a tap anywhere on the line, opens the rest below. It is
+closed again on the next gist.
 
 - The reason. When the owner's verdict is another one, it begins with "Winnow suggests Skip:".
 - **Watch**, **Skim** and **Skip**. Selected is the owner's verdict, or else Winnow's. Pressing the one that Winnow has selected is to agree.
