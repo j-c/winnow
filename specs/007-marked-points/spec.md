@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Draft
+**Status**: Implemented (2026-12-29), released as v0.7.0; what was tried is in [validation.md](./checklists/validation.md)
 
 **Input**: User description: "Play only the marked points of a video inside Winnow. On a gist whose suggestion marked parts as worth jumping to, a
 second play button ('Play the N marked points') plays just those parts one after another and moves on by itself; the owner can switch between the
