@@ -53,7 +53,7 @@ public sealed class US5_CheckTests : InterfaceTest
         var page = await OpenAsync(engine, screen, "/settings");
         await MarkPageAsync(page);
         await page.GetByRole(AriaRole.Link, new() { Name = "Check", Exact = true }).ClickAsync();
-        await Expect(page).ToHaveTitleAsync("Does it help? · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · Does it help?");
         await Expect(Heading(page, "Start a check")).ToBeVisibleAsync();
         await Expect(Content(page)).ToContainTextAsync("It will judge 12 gists twice, with 24 model calls in all.");
 

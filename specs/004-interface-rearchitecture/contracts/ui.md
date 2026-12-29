@@ -137,7 +137,7 @@ All are dialogs with the focus on the choice that changes nothing. Escape is tha
 ## Keyboard and screen readers
 
 - Choosing a gist in the list keeps the focus there, and a polite message names the gist. On a phone, and on a change of page, the focus goes to the
-  heading. The tab's title names the gist or page.
+  heading. The tab's title names the gist or page, after a short "W ·" that a narrow tab does not cut off. The library's is "Winnow".
 - Going to a moment of the transcript takes the focus to its line. Deleting a gist in the list takes it to the next one.
 - The menu has the keys of a menu: Enter, Space or an arrow opens it, the arrows, Home and End move in it, Escape closes it, and Tab goes on from its
   button. Its button has the focus again after a choice. That something is being made again is a polite message, because the menu is closed then.

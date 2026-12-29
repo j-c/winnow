@@ -72,7 +72,7 @@ public sealed class US4_GetInTests : InterfaceTest, IAsyncLifetime
         var (page, address) = await VisitAsync(engine, screen);
         await Expect(page).ToHaveURLAsync(new Regex("/login\\?returnUrl="));
         await Expect(Heading(page)).ToHaveTextAsync("Sign in");
-        await Expect(page).ToHaveTitleAsync("Sign in · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · Sign in");
         await AssertNoSidewaysScrollingAsync(page);
 
         await SignInAsync(page, username: "somebody");

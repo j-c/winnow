@@ -1,4 +1,5 @@
 using System.Net;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Hosting;
 using Winnow.TestSupport;
 using Winnow.Web.Tests.Auth;
@@ -157,6 +158,10 @@ public sealed class ShellTests(ShellTests.Apps apps) : IClassFixture<ShellTests.
 
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/css/tokens.css", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/css/base.css", Ct)).StatusCode);
+        using var icon = await browser.GetAsync("/favicon.svg", Ct);
+        Assert.Equal(HttpStatusCode.OK, icon.StatusCode);
+        Assert.Equal("image/svg+xml", icon.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("svg", XDocument.Parse(await icon.Content.ReadAsStringAsync(Ct)).Root?.Name.LocalName); // browsers show nothing if it is not valid XML
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/assets/index-missing.js", Ct)).StatusCode);
     }
 
@@ -201,6 +206,7 @@ public sealed class ShellTests(ShellTests.Apps apps) : IClassFixture<ShellTests.
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("href=\"/css/tokens.css\"", html);
         Assert.Contains("href=\"/css/base.css\"", html);
+        Assert.Contains("rel=\"icon\" href=\"/favicon.svg\"", html);
     }
 
     [Fact]

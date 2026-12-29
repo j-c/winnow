@@ -63,7 +63,7 @@ public sealed class FrameTests : InterfaceTest
         var page = await OpenAsync(engine, screen, "/nothing/here");
 
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("There is no such page");
-        await Expect(page).ToHaveTitleAsync("There is no such page · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · There is no such page");
         await page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Link, new() { Name = "library" }).ClickAsync();
         await Expect(page).ToHaveURLAsync(Address + "/");
         await Expect(page).ToHaveTitleAsync("Winnow");

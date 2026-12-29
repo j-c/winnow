@@ -83,7 +83,7 @@ public sealed class US1_FollowTests : InterfaceTest
         await Expect(Gist(page)).ToContainTextAsync("What the clip says.", new() { Timeout = Soon });
         await OpenSuggestionAsync(page);
         await Expect(Gist(page)).ToContainTextAsync("All of it is good.");
-        await Expect(page).ToHaveTitleAsync("A clip · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · A clip");
         await AssertNotReloadedAsync(page);
     }
 
