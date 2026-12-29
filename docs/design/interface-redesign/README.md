@@ -270,6 +270,15 @@ the same list.
 
 Everything that needs a new function is left out, with nothing unfinished in its place.
 
+## What spec 007 built differently
+
+| Topic | Here | In [spec 007](../../../specs/007-marked-points/spec.md) |
+|---|---|---|
+| Where a marked part ends | At the next key point | Also where filler begins, so that it is not played as part of the point |
+| Under the video | Previous and next key point, 10 seconds back and forward, play or pause, time, speed | "Previous" and "Next" for marked points only, while they play. The rest is in the player's own controls |
+| Marker strip | A tick for every key point, a press jumps to it | A marked part is as long as it is, so one sees how much of the video it is. A press anywhere plays from the nearest entry, because a tick is too small for a finger |
+| Phone | A watch view that lists only the marked points | The docked player of spec 006, with "2 of 3" in its row |
+
 ## Open questions
 
 - Export details (see [Export](#export)).

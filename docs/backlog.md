@@ -11,7 +11,7 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 |---|---|---|
 | 1 | [Learning the owner's taste](#learning-the-owners-taste) | Has a spec: [003](../specs/003-owner-taste/spec.md) |
 | 2 | [Web pages, then papers](#more-kinds-of-content) | After 1, which does not depend on it |
-| 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Two steps done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md), and playing videos inside Winnow, [006](../specs/006-video-player/spec.md). Playing only the marked points has a spec: [007](../specs/007-marked-points/spec.md) |
+| 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Three steps done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md), playing videos inside Winnow, [006](../specs/006-video-player/spec.md), and playing only the marked points, [007](../specs/007-marked-points/spec.md) |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
 
 Not placed: [sharing from a phone](#sharing-from-a-phone), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
@@ -60,22 +60,23 @@ They may turn out to be two features and not two ways to build one.
 
 Design research for the redesign (2026-12-21): [docs/design/interface-redesign](./design/interface-redesign/README.md), with mockups. Its first
 step has a spec: [004](../specs/004-interface-rearchitecture/spec.md) brought the four layouts, the colours and a new technology with the functions
-there were. The second, [006](../specs/006-video-player/spec.md), brought the player and following along. Left for the specs after it: a transcript in
-paragraphs, previous and next gist, resume positions, search, settings, export, archived copies and key point pictures.
+there were. The second, [006](../specs/006-video-player/spec.md), brought the player and following along. The third,
+[007](../specs/007-marked-points/spec.md), plays only the marked points, shows on a strip where they are, and follows the transcript. Left for the
+specs after it: a transcript in paragraphs, previous and next gist, resume positions, search, settings, export, archived copies and key point
+pictures.
 
 Less urgent since 2026-12-29: the transcript in paragraphs, because the new layout makes the present one reasonable, and previous and next gist with
 resume positions, because a gist is usually reviewed soon after it was made, one at a time.
 
-From spec 006, the player:
+From specs 006 and 007, the player:
 
-- **Playing only the marked points**, the strip that shows where they are, and following the transcript: has a spec,
-  [007](../specs/007-marked-points/spec.md).
 - **The phone's watch view** of the design research, with the whole screen for the video and tabs under it. For now the player is docked above the gist.
 - **Archived copies** would also help with videos that YouTube does not play on other pages, or that are gone. Those only open on YouTube today.
 - The rating can be shown a second time at the end of a video; it is one component.
 - **If the player stops answering.** Winnow speaks to it with messages that YouTube does not document. When they break and that is hard to repair,
   YouTube's own script is the way to look at again, although it gets all rights of Winnow's page
   ([research R1](../specs/006-video-player/research.md#r1-speaking-to-the-player)).
+- **Buttons for 10 seconds back and ahead, and for the speed**, outside of the player. Its own controls have both.
 - **If an advertisement plays.** None has come so far, so it is not known what the player says meanwhile. Nothing should be "Now playing" while it runs,
   and it should not count towards the watched mark. If it does, the player's state and the length of the video may tell the two apart.
 

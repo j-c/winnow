@@ -192,6 +192,70 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await Expect(current).ToHaveAttributeAsync("aria-label", "Play from 0:00");
     }
 
+    /// <summary>Spec 007, FR-026: the marked points begun, skipped and left, and back in the transcript, in the order of ui.md.</summary>
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task The_marked_points_are_played_with_the_keyboard_alone(string engine, string screen)
+    {
+        StartApp();
+        var id = await App.SeedGistAsync("aaaaaaaaaaa", "Rye at home", additions: [], verdict: "skim", marks: ["K1", "K2"], captionLines: 120, cancellationToken: Ct);
+        var page = await OpenAsync(engine, screen, "/items/" + id);
+        await page.SetViewportSizeAsync(page.ViewportSize!.Width, 740);
+        var choice = page.GetByRole(AriaRole.Group, new() { Name = "What plays" });
+        var (whole, marked) = (choice.GetByRole(AriaRole.Button).First, choice.GetByRole(AriaRole.Button).Last);
+        var (previous, next, frame) = (Button(page, "Previous marked point"), Button(page, "Next marked point"), page.Locator("iframe"));
+        var link = page.GetByRole(AriaRole.Link, new() { Name = "Watch on YouTube" });
+
+        await TabToAsync(page, Button(page, "Play video"));
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Play the 2 marked points") })).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(frame).ToBeFocusedAsync();
+        await Expect(marked).ToHaveAccessibleNameAsync("Marked point 1 of 2");
+
+        // From the player on, in the order in which they stand there
+        await TabToAsync(page, previous);
+        foreach (var control in new[] { next, whole, marked, link, Button(page, "Close player") })
+        {
+            await AssertFocusIsSeenAsync(page);
+            await page.Keyboard.PressAsync("Tab");
+            await Expect(control).ToBeFocusedAsync();
+        }
+
+        await TabToAsync(page, next, "Shift+Tab");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(marked).ToHaveAccessibleNameAsync("Marked point 2 of 2");
+        await Expect(next).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+        await page.Keyboard.PressAsync("Tab");
+        await page.Keyboard.PressAsync("Space");
+        await Expect(whole).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(whole).ToBeFocusedAsync();
+        await Expect(next).ToHaveCountAsync(0);
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(marked).ToHaveAccessibleNameAsync("Marked points");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(marked).ToHaveAccessibleNameAsync("Marked point 2 of 2");
+        await Expect(marked).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+
+        if (screen == Screens.Phone)
+        {
+            return; // where the two ways back are one, and that is tried above
+        }
+
+        await page.Locator(".transcript-column").EvaluateAsync("e => { e.scrollTop = e.scrollHeight }");
+        var back = page.Locator(".transcript-column").GetByRole(AriaRole.Button, new() { NameRegex = new("^Back to now") });
+        await Expect(back).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Shift+Tab"); // so that the ring is that of the keyboard
+        await back.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.Locator(".transcript li[aria-current=true] a")).ToBeFocusedAsync();
+        await AssertFocusIsSeenAsync(page);
+    }
+
     [Theory]
     [EveryEngine(Screens.Phone)]
     [EveryEngine(Screens.Tablet)]

@@ -282,7 +282,10 @@ public abstract class EveryStateTest : InterfaceTest
         await look(page, "a gist without a connection");
     }
 
-    /// <summary>The player of spec 006: it plays, is paused, waits for a press, and cannot play.</summary>
+    /// <summary>
+    /// The player of spec 006: it plays, is paused, waits for a press, and cannot play. With spec 007: only the marked points, of which there are
+    /// two, the last one of them, the whole video instead, and the transcript with a way back of its own.
+    /// </summary>
     private async Task WalkPlayerAsync(IPage page, string id, Func<Task> openAsync, Func<string, Task> look)
     {
         var time = Gist(page).Locator(".moments").First.Locator(".time").First;
@@ -302,11 +305,41 @@ public abstract class EveryStateTest : InterfaceTest
         await Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Back to now") })).ToBeVisibleAsync();
         await look("a gist whose video is paused, with the way back to where it is");
 
+        var chosen = page.GetByRole(AriaRole.Group, new() { Name = "What plays" }).Locator("[aria-pressed=true]");
+        await openAsync();
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Play the 2 marked points") }).ClickAsync();
+        await Expect(chosen).ToHaveAccessibleNameAsync("Marked point 1 of 2");
+        await Expect(current).ToContainTextAsync("Now playing");
+        await look("a gist whose marked points play");
+        await Button(page, "Next marked point").ClickAsync();
+        await Expect(chosen).ToHaveAccessibleNameAsync("Marked point 2 of 2");
+        await Expect(current).ToContainTextAsync("Now playing");
+        await StandIn.DoAsync(page, "pause()");
+        await Expect(current).ToContainTextAsync("Paused");
+        await look("the last marked point, paused");
+        await Button(page, "Whole video").ClickAsync();
+        await Expect(chosen).ToHaveAccessibleNameAsync("Whole video");
+        await look("the whole video of a gist with marked points");
+        var transcript = page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Transcript") });
+        if (await transcript.CountAsync() > 0)
+        {
+            await transcript.ClickAsync(); // on a phone it is a part of the gist
+        }
+
+        await Expect(page.Locator(".transcript li[aria-current=true]")).ToHaveCountAsync(1);
+        await page.EvaluateAsync("(document.documentElement.dataset.layout === 'phone' ? document.scrollingElement : document.querySelector('.transcript-column')).scrollTop = 1e6");
+        await Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Back to now") })).ToBeVisibleAsync();
+        await look("a transcript with the way back to the line that is spoken");
+
         Player!.Block = "told";
         await openAsync();
         await time.ClickAsync();
         await Expect(page.GetByText("Press play in the player.")).ToBeVisibleAsync();
         await look("a player that needs a press");
+        await openAsync();
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Play the 2 marked points") }).ClickAsync();
+        await Expect(page.GetByText("Press play in the player.")).ToBeVisibleAsync();
+        await look("a player that needs a press for the marked points");
         Player.Block = null;
 
         Player.Refuses("fullfullful");

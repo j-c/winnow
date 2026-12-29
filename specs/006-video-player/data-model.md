@@ -65,9 +65,11 @@ When `playedSeconds` is **more than** the configured number, the mark is request
 
 - **Entries**: the list under "Key points" as it is shown: key points and marked parts of what watching adds, in the order of the video.
 - **Current**: the last entry with `startSeconds ≤ time + 0.5`. None while `time` is null, before the first entry, and in `closed`, `refused` and
-  `failed`. Of two with the same time, the last.
+  `failed`. Of two with the same time, the last. *Since [spec 007](../007-marked-points/data-model.md#current-entry-changed) one that begins at the end
+  of a marked part does not count while only the marked points play.*
 - **In sight**: at least a pixel of it is below the bar or the docked player and above the lower edge of what scrolls.
-- **Following**: the current entry was in sight when the owner last scrolled, or when it became the first current one.
+- **Following**: the current entry was in sight when the owner last scrolled, or when it became the first current one. *Since
+  [spec 007](../007-marked-points/data-model.md#current-line-new) the page of a phone follows either the key points or the transcript.*
 
 | Event | Page |
 |---|---|

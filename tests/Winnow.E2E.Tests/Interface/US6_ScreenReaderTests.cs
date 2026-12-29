@@ -4,6 +4,7 @@ using Microsoft.Playwright;
 using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
+using Winnow.E2E.Tests.Player;
 using Winnow.TestSupport;
 
 namespace Winnow.E2E.Tests.Interface;
@@ -11,6 +12,8 @@ namespace Winnow.E2E.Tests.Interface;
 /// <summary>US6: what a screen reader is told, and what somebody sees who changes the display.</summary>
 public sealed class US6_ScreenReaderTests : InterfaceTest
 {
+    public US6_ScreenReaderTests() => Player = new StandIn();
+
     private static ILocator Title(IPage page) => page.Locator("#content h1");
 
     private static ILocator Link(IPage page, string name) => page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
@@ -146,6 +149,43 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         await Expect(Gist(page).GetByRole(AriaRole.Alert)).ToContainTextAsync("Not saved");
         await page.UnrouteAllAsync();
         await Api.DeleteGistAsync(added, Ct);
+    }
+
+    /// <summary>Spec 007, FR-020 and FR-026: what the video goes on to by itself is there to be found, and never speaks over the video.</summary>
+    [Theory]
+    [EveryEngine]
+    public async Task What_plays_can_be_found_and_is_not_read_out_when_it_goes_on(string engine)
+    {
+        StartApp();
+        var id = await App.SeedGistAsync("aaaaaaaaaaa", "Rye at home", additions: [], verdict: "skim", marks: ["K1", "K3"], cancellationToken: Ct);
+        var page = await OpenAsync(engine, Screens.Laptop, "/items/" + id);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Play the 2 marked points · 7 min" }).ClickAsync();
+        var chosen = page.GetByRole(AriaRole.Group, new() { Name = "What plays" }).Locator("[aria-pressed=true]");
+        await Expect(chosen).ToHaveAccessibleNameAsync("Marked point 1 of 2");
+        await SuggestionButton(page).FocusAsync();
+        await page.EvaluateAsync(
+            """
+            () => {
+              window.said = []
+              new MutationObserver((changes) => {
+                for (const { target } of changes) {
+                  const place = (target.parentElement ?? target).closest('[role=status], [role=alert], [aria-live]')
+                  if (place && place.textContent.trim() !== '') said.push(place.textContent.trim())
+                }
+              }).observe(document.body, { subtree: true, childList: true, characterData: true })
+            }
+            """);
+
+        await StandIn.DoAsync(page, "move(199.3)"); // over the end of the first one
+
+        await Expect(chosen).ToHaveAccessibleNameAsync("Marked point 2 of 2");
+        await Expect(page.Locator(".transcript li[aria-current=true]")).ToContainTextAsync("seeded sentence number 40");
+        await StandIn.DoAsync(page, "move(409.5)");
+        await Expect(page.Locator(".transcript li[aria-current=true]")).ToContainTextAsync("seeded sentence number 41");
+        await Expect(page.Locator(".transcript li[aria-current=true]")).ToHaveCountAsync(1);
+        await Expect(SuggestionButton(page)).ToBeFocusedAsync();
+        Assert.Empty(await page.EvaluateAsync<string[]>("said"));
+        await Expect(page.Locator(".transcript[aria-live], .transcript [aria-live], .timeline [aria-live]")).ToHaveCountAsync(0);
     }
 
     [Theory]
