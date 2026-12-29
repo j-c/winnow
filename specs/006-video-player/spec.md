@@ -227,7 +227,7 @@ ratings of an already rated video.
   holds for every item that has a video's place today, also without a finished gist.
 - **FR-002**: Nothing MUST play by itself: not when a gist is opened, not when another one is chosen, and not when a video has ended.
 - **FR-003**: Until the owner starts a video, its picture MUST stand in its place with "Play video" and "Watch on YouTube". "Play video" starts at the
-  beginning.
+  beginning. *Since [spec 007](../007-marked-points/spec.md) a gist with marked points has a second button, which plays only those.*
 - **FR-004**: The time of every key point MUST start playback at that moment, and so MUST every other time in a gist: in the marked parts among the
   key points, in "What watching adds", and in the transcript. The name of each such control MUST say that it plays, and from when.
 - **FR-005**: Every time MUST stay an ordinary link to that moment on YouTube for whoever opens it in another way than by a press, a tap or Enter,
@@ -243,7 +243,8 @@ ratings of an already rated video.
 **The player's place**
 
 - **FR-011**: In the tablet layout and up, the player MUST stand in the video's place that spec 004 reserved (004 FR-013). A phone on its side is
-  still a phone there (004 FR-010). Starting, ending and changing the video MUST NOT move the gist, the list or the transcript.
+  still a phone there (004 FR-010). Starting, ending and changing the video MUST NOT move the gist, the list or the transcript. *Since
+  [spec 007](../007-marked-points/spec.md) the transcript goes to the line of the moment when the video is started or sent there (007 FR-021).*
 - **FR-012**: On a phone, an open player MUST be docked: under the bar, over the whole width, or as wide as leaves a third of the height for the text,
   and in sight while the gist is scrolled, playing or paused, until the owner closes it, leaves the gist, or the video has ended. "Close player" MUST
   be at least 44 × 44 px.
@@ -271,9 +272,12 @@ ratings of an already rated video.
   "Back to now" (FR-020), and a change of the layout, after which a page that follows shows the current key point.
 - **FR-020**: When the owner scrolls the current key point out of sight, the page MUST stop following, and "Back to now" MUST appear with the time of
   the current key point. Pressing it, or scrolling back, MUST make the page follow again. The page MUST NOT move by itself while it does not follow.
+  *Since [spec 007](../007-marked-points/spec.md) the page of a phone can follow the transcript instead (007 FR-023).*
 - **FR-021**: "Back to now" MUST be in sight wherever the owner is in the gist. It MUST NOT cover the player, and MUST be there only while there is a
-  current key point that is out of sight.
-- **FR-022**: Following MUST NOT move the list, the transcript or the focus.
+  current key point that is out of sight. *Since [spec 007](../007-marked-points/spec.md) a transcript in a column of its own has one too, and
+  on a phone it is there only while neither the key point nor the line is in sight.*
+- **FR-022**: Following MUST NOT move the list, the transcript or the focus. *Since [spec 007](../007-marked-points/spec.md) the transcript follows by
+  itself (007 FR-021, FR-022).*
 
 **When it cannot be played here**
 
@@ -316,7 +320,7 @@ ratings of an already rated video.
 **Limits of this feature**
 
 - **FR-037**: Winnow MUST NOT show anything for what later specs bring (004 FR-003): playing only the marked points, a strip of markers, resume
-  positions, previous and next.
+  positions, previous and next. *[Spec 007](../007-marked-points/spec.md) brought the first two.*
 - **FR-038**: "Suggest again", "Reprocess" and "Delete" MUST stay where they are and work as they do.
 - **FR-039**: Tests, examples and screenshots MUST use invented gists or freely licensed videos that were not chosen from a real person's copy
   (constitution, Principle VI). The default tests MUST NOT need YouTube.

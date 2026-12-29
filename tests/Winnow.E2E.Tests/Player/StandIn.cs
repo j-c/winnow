@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text.Json;
 using System.Web;
 using Microsoft.Playwright;
@@ -71,11 +72,21 @@ public sealed class StandIn
     public static Task<int?> StateAsync(IPage page) =>
         Frame(page).EvaluateAsync<int?>("() => typeof standIn === 'undefined' ? null : standIn.about().playerState");
 
-    public static Task<string> VideoAsync(IPage page) => Frame(page).EvaluateAsync<string>("() => standIn.about().videoData.video_id");
+    /// <summary>All of it at one moment. Asked for one after the other, a jump in between would mix the state before it with the time after it.</summary>
+    public static async Task<(int? State, double Time, string? Video)> AboutAsync(IPage page)
+    {
+        var about = await Frame(page).EvaluateAsync<string[]?>(
+            "() => { if (typeof standIn === 'undefined') return null; const about = standIn.about(); return [about.playerState, about.currentTime, about.videoData.video_id].map(String) }");
+        return about is null ? (null, 0, null) : (int.Parse(about[0], CultureInfo.InvariantCulture), double.Parse(about[1], CultureInfo.InvariantCulture), about[2]);
+    }
 
     /// <summary>What Winnow told it to do, without what it asked to be told: <c>seekTo 70 true</c>, for example.</summary>
     public static async Task<string[]> CommandsAsync(IPage page) => await Frame(page).EvaluateAsync<string[]>(
         "() => standIn.commands.map(c => c.map(part => typeof part === 'object' ? Object.values(part).join(' ') : part).join(' '))");
+
+    /// <summary>The stretches of the video that it has played, in the order in which it did. Moving it begins another one.</summary>
+    public static async Task<(double From, double To)[]> PlayedAsync(IPage page) =>
+        [.. (await Frame(page).EvaluateAsync<double[][]>("() => standIn.played()")).Select(stretch => (stretch[0], stretch[1]))];
 
     private static IFrame Frame(IPage page) => FrameIn(page) ?? throw new InvalidOperationException("There is no player on the page.");
 }

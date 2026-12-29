@@ -192,8 +192,22 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
 
         // The transcript, over a key point
         await Moment("Second point").GetByRole(AriaRole.Link, new() { Name = "In transcript" }).ClickAsync();
-        await Expect(_page.Locator(".transcript li[aria-current]")).ToBeInViewportAsync();
+        await Expect(_page.Locator(".transcript li[aria-current=location]")).ToBeInViewportAsync();
         await Expect(_page.Locator(".transcript li")).ToHaveCountAsync(60);
+
+        // Only the marked points: the escapement at 1:40 and the second key point, which ends where filler begins. The line that is spoken
+        await _page.GetByRole(AriaRole.Button, new() { Name = "Play the 2 marked points · 3 min" }).ClickAsync();
+        var choice = video.GetByRole(AriaRole.Group, new() { Name = "What plays" });
+        await Expect(choice.GetByRole(AriaRole.Button, new() { Name = "Marked point 1 of 2" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(_page.Locator(".transcript li[aria-current=true]")).ToContainTextAsync("seeded sentence number 10");
+        await Button(video, "Next marked point").ClickAsync();
+        await Expect(choice.GetByRole(AriaRole.Button, new() { Name = "Marked point 2 of 2" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(_page.Locator(".transcript li[aria-current=true]")).ToContainTextAsync("seeded sentence number 20");
+        await Expect(video.GetByRole(AriaRole.Button)).ToHaveCountAsync(5); // these, "Previous" and to close it, and nothing for what later specs bring
+        await Button(choice, "Whole video").ClickAsync();
+        await Expect(video.GetByRole(AriaRole.Button)).ToHaveCountAsync(3);
+        await Button(video, "Close player").ClickAsync();
+        await Expect(_page.Locator(".transcript li[aria-current=true]")).ToHaveCountAsync(0);
 
         // The rating, and watched by opening it
         await OpenSuggestionAsync(_page);

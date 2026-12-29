@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closed, jumped, opened, type Phase, type Playback, told } from '../src/player/playback'
+import { canHavePlayedTo, closed, jumped, opened, type Phase, type Playback, told } from '../src/player/playback'
 import type { News, State } from '../src/player/youtube'
 
 /** Plays through what a player says. Each step is the time that has passed, in seconds, and what comes then. */
@@ -220,5 +220,64 @@ describe('what counts as playback', () => {
     it('is never more than what the clock has seen', () => {
         const { playback, now } = playingFrom(10)
         expect(played(playback, [[0.1, { time: 11.5 }]], now)).toBeCloseTo(0.1, 5)
+    })
+})
+
+describe('the owner has moved the video', () => {
+    const isMoved = (steps: [number, News][], start = playingFrom(100)) =>
+        after(start.playback, steps, start.now).playback.isMoved
+
+    it.each<[string, number, boolean]>([
+        ['back', 95, true],
+        ['ahead', 130, true],
+        ['back by less than half a second', 100.6, false],
+        ['ahead by less than half a second more than has passed', 101.7, false],
+        ['on as it plays', 101.25, false],
+        ['nowhere: it stands still', 101, false],
+    ])('%s', (_, time, is) => expect(isMoved([[0.25, { time }]])).toBe(is)) // it was at 101
+
+    it('not when the player says it late, as in the background, and it has only played on', () => {
+        expect(isMoved([[5, { time: 106 }]])).toBe(false)
+        expect(isMoved([[5, { time: 107 }]])).toBe(true)
+    })
+
+    it('when it was paused meanwhile, for no time passes in the video then', () => {
+        const paused: [number, News] = [0.1, { state: 'paused', time: 101 }]
+        expect(isMoved([paused, [5, { time: 101.4 }]])).toBe(false)
+        expect(isMoved([paused, [5, { time: 106 }]])).toBe(true)
+        expect(isMoved([paused, [60, { state: 'playing', time: 101 }]])).toBe(false)
+    })
+
+    it('further at double speed, for so far it plays by itself', () => {
+        const fast: [number, News] = [0, { speed: 2 }]
+        expect(isMoved([fast, [1, { time: 103 }]])).toBe(false)
+        expect(isMoved([fast, [1, { time: 103.6 }]])).toBe(true)
+    })
+
+    it('never while the player is on its way to where Winnow has sent it, nor when it gets there', () => {
+        const start = playingFrom(100)
+        const sent = { playback: jumped(start.playback, 300, start.now), now: start.now }
+        expect(isMoved([[0.1, { time: 101.1 }]], sent)).toBe(false)
+        expect(isMoved([[0.1, { time: 101.1 }], [0.2, { time: 300 }]], sent)).toBe(false) // prettier-ignore
+        expect(isMoved([[5, { time: 106 }]], sent)).toBe(false) // it takes longer than Winnow waits
+        expect(isMoved([[0.2, { time: 300 }], [0.25, { time: 101 }]], sent)).toBe(true) // prettier-ignore
+    })
+
+    it('only as long as nothing else is said', () => {
+        expect(isMoved([[0.25, { time: 130 }], [0.1, { state: 'paused' }]])).toBe(false) // prettier-ignore
+    })
+})
+
+describe('where the video can have come to by playing', () => {
+    it('is from where it was sent to as far as has passed since', () => {
+        const { playback } = playingFrom(200)
+        expect([199.4, 199.5, 205, 205.5, 205.6].map((time) => canHavePlayedTo(playback, time, 5))).toEqual([
+            false,
+            true,
+            true,
+            true,
+            false,
+        ])
+        expect(canHavePlayedTo({ ...playback, speed: 2 }, 210, 5)).toBe(true)
     })
 })

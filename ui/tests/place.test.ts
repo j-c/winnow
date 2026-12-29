@@ -574,6 +574,56 @@ describe('showing a block', () => {
     })
 })
 
+describe('showing a block with what comes after it', () => {
+    const lines = Array.from({ length: 30 }, (_, n): [string, number] => [`line ${n}`, 20])
+    beforeEach(() => {
+        column.heights = lines // five of them can be seen
+    })
+    const ahead = (n: number, last = n + 3) => place.showAhead(`line ${n}`, `line ${last}`)
+
+    it('does not move as long as all of it is in sight', async () => {
+        await scroll(100)
+        await ahead(5)
+        await ahead(6)
+
+        expect(column.scrolledTo).toBe(100)
+    })
+
+    it('brings the block to the upper edge when what comes after it is not, so that the next ones need no move', async () => {
+        await scroll(100)
+        await ahead(7)
+        expect(column.box('line 7')!.top).toBe(0)
+
+        await ahead(8)
+        expect(column.box('line 7')!.top).toBe(0)
+    })
+
+    it.each([
+        ['above', 400],
+        ['below', 0],
+        ['cut off at the upper edge', 210],
+    ])('does so too when the block itself is %s', async (_, from) => {
+        await scroll(from)
+        await ahead(10)
+        expect(column.box('line 10')!.top).toBe(0)
+    })
+
+    it('goes as far as it can at the end, where fewer come after it', async () => {
+        await ahead(28, 29)
+        expect([column.scrolledTo, column.box('line 28')!.top]).toEqual([500, 60])
+
+        await ahead(29, 29)
+        expect(column.scrolledTo).toBe(500)
+    })
+
+    it('does nothing for what is not there any more', async () => {
+        await scroll(100)
+        await place.showAhead('gone', 'line 3')
+        await place.showAhead('line 3', 'gone')
+        expect(column.scrolledTo).toBe(100)
+    })
+})
+
 describe('that the owner scrolls is told', () => {
     let told: number[]
     beforeEach(async () => {
@@ -597,6 +647,8 @@ describe('that the owner scrolls is told', () => {
         await place.goTo('d', 20)
         await scroll(column.scrolledTo)
         await place.show('b')
+        await scroll(column.scrolledTo)
+        await place.showAhead('c', 'd')
         await scroll(column.scrolledTo)
         await change(() => (column.heights[0] = ['a', 90]))
         await scroll(column.scrolledTo)

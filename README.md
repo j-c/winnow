@@ -11,8 +11,10 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
 - **Faithful gists.** Key points are checked against the captions: timestamps are snapped to real captions, quotes are verbatim
   or removed, and a gist that could not cover the whole video says which parts it missed. The transcript is kept so you can check.
 - **Plays beside the gist.** Press the time of a key point, and the video plays from there in Winnow. The key point that is playing is highlighted,
-  and the gist follows along until you scroll away. On a phone the player stays at the top while you read. It is YouTube's own player, loaded only
-  once you press play ([what YouTube learns](./docs/deployment.md#playing-videos-and-what-youtube-learns)).
+  and so is the line of the transcript. Both follow along until you scroll away. On a phone the player stays at the top while you read. It is
+  YouTube's own player, loaded only once you press play ([what YouTube learns](./docs/deployment.md#playing-videos-and-what-youtube-learns)).
+- **Only the parts worth your time.** When a video is one to skim, a second button plays just the marked points, one after the other, and says how
+  long they take. You can switch to the whole video and back at any time, or go to the next one. A strip under the video shows where they are.
 - **How it was made.** "About this gist", closed at first, has the dates, the models, what the suggestion was based on, and what watching adds: the
   parts of the video that the gist does not carry, and whether each teaches something or is filler. Those worth jumping to stand among the key points.
 - **Tags.** Each gist gets up to five for its subjects, from the particular to the general. A subject that your library already knows keeps its

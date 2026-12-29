@@ -81,7 +81,7 @@ jobs:
   browsers:
     name: Browser tests (${{ matrix.engine }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false # what fails in one engine only is worth knowing
       matrix:

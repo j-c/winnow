@@ -162,7 +162,7 @@ public abstract class InterfaceTest : IAsyncDisposable
     /// </summary>
     protected static async Task<ILocator> CurrentLineAsync(IPage page)
     {
-        var line = page.Locator(".transcript li[aria-current]");
+        var line = page.Locator(".transcript li[aria-current=location]");
         await Expect(line).ToHaveCountAsync(1);
         return line;
     }

@@ -148,12 +148,12 @@ public sealed class US1_PlayTests : PlayerTest
         await AssertNotReloadedAsync(page);
     }
 
-    /// <summary>FR-011: what the owner was reading stands at the same pixel.</summary>
+    /// <summary>FR-011: what the owner was reading stands at the same pixel. Only the transcript goes to what is being said (007 FR-021).</summary>
     [Theory]
     [EveryEngine(Screens.Tablet)]
     [EveryEngine(Screens.Laptop)]
     [EveryEngine(Screens.Wide)]
-    public async Task US1_S3_The_columns_stay_where_they_were_scrolled_to(string engine, string screen)
+    public async Task US1_S3_The_gist_and_the_list_stay_where_they_were_scrolled_to(string engine, string screen)
     {
         await SeedAsync(Second, "Another one");
         await App.SeedDoneItemsAsync(30, cancellationToken: Ct);
@@ -169,13 +169,19 @@ public sealed class US1_PlayTests : PlayerTest
         await time.ClickAsync();
         await PlaysAsync(page, First, 400);
         Assert.Equal(before, await WhereAsync());
+        var line = page.Locator(".transcript li[aria-current=true]");
+        await Expect(line).ToContainTextAsync("6:40");
+        await Expect(line).ToBeInViewportAsync();
+        await RestsAsync(line);
+        var transcript = await ScrolledAsync(page.Locator(".transcript-column"));
 
         await ClosePlayer(page).ClickAsync();
         await Expect(PlayVideo(page)).ToBeVisibleAsync();
         await AWhileAsync(page, 200);
         Assert.Equal(before, await WhereAsync());
+        Assert.Equal(transcript, await ScrolledAsync(page.Locator(".transcript-column")));
 
-        async Task<int[]> WhereAsync() => [await ScrolledAsync(Gist(page)), await ScrolledAsync(page.Locator(".transcript-column")), await ScrolledAsync(page.Locator(".list-column"))];
+        async Task<int[]> WhereAsync() => [await ScrolledAsync(Gist(page)), await ScrolledAsync(page.Locator(".list-column"))];
     }
 
     [Theory]

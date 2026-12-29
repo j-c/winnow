@@ -22,16 +22,35 @@ const commands = [];
 let video = decodeURIComponent(location.pathname.split('/').pop());
 let state = -1, time = 0, since = performance.now(), speed = 1, isStill = told.standsStill === true, id = null, isAllowed = told.block === undefined;
 let turn = 0, start = Number(settings.get('start')), hasBegun = false;
+let goesOn = false, silentUntil = 0, jumpTakes = 0, isHeld = false; // held: it still loads the place to jump to, and stays where it was
+const stretches = [];
 
-const say = (event, info) => { if (id !== null) parent.postMessage(JSON.stringify({ event, info, id, channel: 'widget' }), settings.get('origin')); };
+const say = (event, info) => { if (id !== null && performance.now() >= silentUntil) parent.postMessage(JSON.stringify({ event, info, id, channel: 'widget' }), settings.get('origin')); };
 const tell = (event, info) => { if (wanted.has(event)) say(event, info); };
-const now = () => (state === 1 && !isStill ? time + (performance.now() - since) / 1000 * speed : time);
+const now = () => (state === 1 && !isStill && !isHeld ? time + (performance.now() - since) / 1000 * speed : time);
 const about = () => ({ playerState: state, currentTime: now(), playbackRate: speed, videoData: { video_id: video } });
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-function turnTo(next, at = now()) {
+// What it has played, from where to where. A stretch that goes on where the last one ended is the same one.
+function played() {
+  const all = stretches.map((stretch) => [...stretch]), to = now();
+  if (to > time) {
+    if (all.length > 0 && Math.abs(all.at(-1)[1] - time) < 0.001) all.at(-1)[1] = to;
+    else all.push([time, to]);
+  }
+  return all;
+}
+
+// Counts from here on. Everything that changes how it goes on begins with this.
+function countFrom(at) {
+  stretches.splice(0, Infinity, ...played());
   time = at;
   since = performance.now();
+}
+
+function turnTo(next, at = now()) {
+  countFrom(at);
+  isHeld = false;
   state = next;
   document.getElementById('play').textContent = next === 1 ? 'Pause' : 'Play';
   say('infoDelivery', about());
@@ -41,7 +60,7 @@ function turnTo(next, at = now()) {
 // Begins to play what is loaded, unless the browser or YouTube does not let it.
 async function begin(at) {
   const mine = ++turn;
-  hasBegun = true;
+  hasBegun = goesOn = true;
   if (told.refuse?.[video] !== undefined) {
     turnTo(-1, 0);
     tell('onError', told.refuse[video]);
@@ -68,11 +87,18 @@ const functions = {
     start = at; // before it has begun, this one counts and not the one in its address
     if (!hasBegun) return;
     if (!isAllowed) return turnTo(-1, at);
-    const mine = ++turn, before = state;
+    const mine = ++turn;
     say('infoDelivery', { currentTime: now(), playbackRate: speed });
+    if (jumpTakes > 0) {
+      countFrom(now());
+      isHeld = true;
+      await wait(jumpTakes * 1000);
+      if (mine !== turn) return;
+    }
+    if (state !== 3) goesOn = state === 1; // sent elsewhere while it still loads, it goes on with what it did before
     turnTo(3, at);
     await wait(step);
-    if (mine === turn) turnTo(before === 1 ? 1 : 2, at);
+    if (mine === turn) turnTo(goesOn ? 1 : 2, at);
   },
   async playVideo() {
     const mine = turn;
@@ -124,9 +150,12 @@ window.standIn = {
   pause: () => functions.pauseVideo(),
   play: () => { turn++; turnTo(1); }, // also while it still jumps
   end: () => turnTo(0, told.length ?? 600),
-  speed: (rate) => { time = now(); since = performance.now(); speed = rate; say('infoDelivery', { playbackRate: rate }); },
-  standStill: (still) => { time = now(); since = performance.now(); isStill = still; },
+  speed: (rate) => { countFrom(now()); speed = rate; say('infoDelivery', { playbackRate: rate }); },
+  standStill: (still) => { countFrom(now()); isStill = still; },
   fail: (number) => { turn++; turnTo(-1); tell('onError', number); },
+  beSilent: (seconds) => { silentUntil = performance.now() + seconds * 1000; }, // and plays on, as a page in the background may see it
+  jumpsTake: (seconds) => { jumpTakes = seconds; }, // and it says meanwhile where it was
+  played,
 };
 </script>
 </body>

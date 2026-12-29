@@ -17,7 +17,8 @@ Everything that is not named here stays, the buttons "Suggest again", "Reprocess
 
 ## The row under it
 
-52 px, there from the start.
+52 px, there from the start. *Since [spec 007](../../007-marked-points/contracts/ui.md#under-the-video) there is a strip above it, and more in
+it for a gist with marked points.*
 
 | State | Left | Right |
 |---|---|---|

@@ -63,4 +63,5 @@ player's address is a fault, so that a player that loads unasked is noticed anyw
 
 It answers as above, runs in real time from the moment asked for, and sends nothing while it is paused. The test can tell it to: refuse with a number,
 fail, block the start until it is pressed, never answer, jump, pause, change the speed, stand still while it says that it plays (as an advertisement
-might), and end. It records each time it is loaded and each command.
+might), and end. It records each time it is loaded and each command. *Since [spec 007](../../007-marked-points/research.md#r7-tests) it can also say
+nothing for some seconds while it plays on, and take some seconds for a jump, and it records which stretches of the video it has played.*

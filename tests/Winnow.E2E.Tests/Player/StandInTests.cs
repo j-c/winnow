@@ -110,4 +110,71 @@ public sealed class StandInTests : InterfaceTest
         await StandIn.FrameIn(page)!.GetByRole(AriaRole.Button, new() { Name = "Play" }).ClickAsync();
         await HearsAsync(page, "onStateChange 1");
     }
+
+    [Theory]
+    [EveryEngine]
+    public async Task It_can_say_nothing_for_a_while_and_play_on(string engine)
+    {
+        var page = await LoadAsync(engine);
+        await HearsAsync(page, "infoDelivery - 31");
+        await StandIn.DoAsync(page, "beSilent(1.5)");
+        await HeardAsync(page);
+
+        await page.WaitForTimeoutAsync(800);
+        Assert.Empty(await HeardAsync(page));
+
+        await page.WaitForFunctionAsync("() => heard.length > 0");
+        Assert.Matches("^infoDelivery - 3[2-9]$", (await HeardAsync(page))[0]);
+        Assert.Single(await StandIn.PlayedAsync(page));
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task It_can_take_long_for_a_jump_and_says_meanwhile_where_it_was(string engine)
+    {
+        var page = await LoadAsync(engine);
+        await HearsAsync(page, "infoDelivery - 31");
+        await StandIn.DoAsync(page, "jumpsTake(1)");
+        await HeardAsync(page);
+
+        await SayAsync(page, "command('seekTo', 70, true)");
+        await SayAsync(page, "command('playVideo')");
+        await HearsAsync(page, "infoDelivery 1 70 first");
+
+        var heard = await HeardAsync(page);
+        var old = heard.TakeWhile(h => h.StartsWith("infoDelivery - 3", StringComparison.Ordinal)).ToList();
+        Assert.True(old.Count >= 3, string.Join(", ", heard));
+        Assert.Single(old.Distinct()); // it stands still there
+        Assert.Equal("infoDelivery 3 70 first", heard[old.Count]);
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task It_knows_which_stretches_it_has_played(string engine)
+    {
+        var page = await LoadAsync(engine);
+        await HearsAsync(page, "infoDelivery - 31");
+        await StandIn.DoAsync(page, "pause()");
+        await StandIn.DoAsync(page, "play()");
+        await StandIn.DoAsync(page, "speed(2)");
+        await StandIn.DoAsync(page, "standStill(true)");
+        await StandIn.DoAsync(page, "move(200)");
+        await HearsAsync(page, "infoDelivery 1 200 first");
+        await StandIn.DoAsync(page, "standStill(false)");
+        await PlaysPastAsync(202);
+        await StandIn.DoAsync(page, "move(90)");
+        await HeardAsync(page);
+        await PlaysPastAsync(91);
+
+        var played = await StandIn.PlayedAsync(page);
+
+        Assert.Equal([30, 200, 90], played.Select(stretch => Math.Round(stretch.From)));
+        Assert.InRange(played[0].To, 30.5, 35);
+        Assert.InRange(played[1].To, 201.5, 210);
+        Assert.InRange(played[2].To, 90.5, 100);
+
+        // At this speed a slow computer may leave out a second.
+        Task PlaysPastAsync(int second) => page.WaitForFunctionAsync(
+            "second => heard.some((h) => { const time = Number(h.match(/^infoDelivery - (\\d+)$/)?.[1]); return time >= second && time < second + 8 })", second);
+    }
 }
