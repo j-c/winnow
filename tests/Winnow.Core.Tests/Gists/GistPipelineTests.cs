@@ -154,6 +154,22 @@ public sealed class GistPipelineTests
     }
 
     [Fact]
+    public async Task Sections_and_gist_ask_for_every_unit_that_is_settled_and_for_no_conversion()
+    {
+        var llm = new FakeLlmClient();
+        for (var i = 0; i < SectionCount(); i++)
+        {
+            llm.Returns(Section("ok", i * 20));
+        }
+
+        await Pipeline(llm.Returns(Good()), SmallTask()).RunAsync(Input(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["section-summary", "gist"], llm.Requests.Select(r => r.Task).Distinct());
+        Assert.All(llm.Requests, r => Assert.Contains("- Units: every temperature, length, weight or other measurement gets its unit", r.SystemPrompt));
+        Assert.All(llm.Requests, r => Assert.Contains("write the number without one: a wrong unit is worse than none. Keep the unit that the speaker uses and never convert.", r.SystemPrompt));
+    }
+
+    [Fact]
     public async Task A_failed_section_makes_the_gist_partial_with_the_exact_uncovered_range()
     {
         var llm = new FakeLlmClient();

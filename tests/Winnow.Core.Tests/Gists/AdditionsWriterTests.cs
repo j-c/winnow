@@ -43,6 +43,7 @@ public class AdditionsWriterTests
         Assert.Contains("[495] Segment 099", request.UserContent);
         Assert.Contains("Write in German (de). The captions are in English (en) (auto-generated", request.SystemPrompt);
         Assert.Contains("at most 12,", request.SystemPrompt);
+        Assert.Contains("- Units: every temperature, length, weight or other measurement gets its unit", request.SystemPrompt);
         Assert.Contains("\"additions\"", request.OutputSchemaJson);
     }
 

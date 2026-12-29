@@ -27,6 +27,7 @@ using Winnow.TestSupport;
 //     [--taste yes]                   instead of the samples: do ratings teach it the taste of three invented owners? (taste-samples.json)
 //     [--tags yes]                    instead of the samples: do gists on one subject share a tag, and others none? (tag-samples.json)
 //     [--tags makers]                 only the last part of it: is the maker's name a tag when, and only when, the gist is about it?
+//     [--units yes]                   instead of the samples: do measurements have their unit, also when nobody says it? (unit-samples.json)
 var options = ParseArguments(args);
 var configuration = new ConfigurationBuilder()
     .AddEnvironmentVariables()
@@ -58,6 +59,11 @@ var tagger = new TagMaker(provider.GetRequiredService<ILlmClient>(), provider.Ge
 if (options.Tags)
 {
     return await TagEval.RunAsync(tagger, options.Repeat, options.Parallel, options.OnlyMakers);
+}
+
+if (options.Units)
+{
+    return await UnitEval.RunAsync(pipeline, options.Repeat, options.Parallel);
 }
 
 if (options.Taste)
@@ -219,6 +225,7 @@ static EvalOptions ParseArguments(string[] args)
             "--repeat" => options with { Repeat = int.Parse(args[i + 1], CultureInfo.InvariantCulture) },
             "--taste" => options with { Taste = args[i + 1] == "yes" },
             "--tags" => options with { Tags = args[i + 1] is "yes" or "makers", OnlyMakers = args[i + 1] == "makers" },
+            "--units" => options with { Units = args[i + 1] == "yes" },
             "--parallel" => options with { Parallel = int.Parse(args[i + 1], CultureInfo.InvariantCulture) },
             _ => throw new ArgumentException($"Unknown argument {args[i]}."),
         };
@@ -227,7 +234,7 @@ static EvalOptions ParseArguments(string[] args)
     return options;
 }
 
-internal sealed record EvalOptions(string SecretsDirectory = "/run/secrets", IReadOnlyList<string>? Only = null, string? Captions = null, int Repeat = 1, int Parallel = 4, bool Taste = false, bool Tags = false, bool OnlyMakers = false);
+internal sealed record EvalOptions(string SecretsDirectory = "/run/secrets", IReadOnlyList<string>? Only = null, string? Captions = null, int Repeat = 1, int Parallel = 4, bool Taste = false, bool Tags = false, bool OnlyMakers = false, bool Units = false);
 
 /// <param name="AsExpected">Null for a sample without an expected verdict.</param>
 internal sealed record Outcome(string Video, string Note, int Failures, bool? AsExpected, bool CloseCall, bool Entertainment, long WeightedTokens, string? Model);

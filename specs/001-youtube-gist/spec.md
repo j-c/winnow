@@ -301,6 +301,12 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   the video at that time.
 - **FR-014**: Any quotation in a gist MUST appear verbatim in the captions. Gists MUST
   NOT present claims, figures or quotes that are not in the source.
+- **FR-014a**: Every temperature, length, weight or other measurement in a gist MUST have
+  its unit, also where the speaker leaves it out, when the captions or the video's details
+  make clear which one it is. In doubt, also when something only hints at one, the gist
+  MUST give the number without a unit: none is better than a wrong one. A gist MUST keep
+  the unit that the speaker uses and MUST NOT convert it.
+  *Added on 2026-12-29.*
 - **FR-015**: The gist MUST cover the whole transcript. When the transcript is too long
   for the configured model's input limit, the system MUST split it into sections that
   fit, summarise each, and combine the results into a single gist. It MUST NOT silently
