@@ -5,13 +5,17 @@ namespace Winnow.E2E.Tests.Marked;
 /// <summary>FR-017: what stands under the video moves nothing around it, and all of it fits, also into the narrowest window.</summary>
 public sealed class SamePlaceTests : MarkedTest
 {
-    private static readonly string[] Around =
-        [".bar", ".list-column", ".gist-column", ".video-column", ".transcript-column", ".gist h1", ".moment", ".transcript-column h2", ".transcript li"];
+    private static readonly string[] Around = [".bar", ".list-column", ".gist-column", ".video-column", ".transcript-column", ".gist h1", ".moment"];
+
+    /// <summary>What is in the transcript goes along with the video (FR-021), but stays where it is when that plays from the beginning.</summary>
+    private static readonly string[] InTranscript = [".transcript-column h2", ".transcript li"];
 
     [Theory]
     [EveryEngine(768, true)]
     [EveryEngine(820, true)]
+    [EveryEngine(1014, true)]
     [EveryEngine(1440, true)]
+    [EveryEngine(1920, true)]
     [EveryEngine(3440, true)]
     [EveryEngine(768, false)]
     [EveryEngine(1440, false)]
@@ -22,7 +26,8 @@ public sealed class SamePlaceTests : MarkedTest
         var page = await OpenAsync(engine, new Screen($"window of {width}", width, 900, string.Empty, ScreenWidth: Math.Max(width, 1920), ScreenHeight: 1440), $"/items/{id}");
         await Expect(page.Locator(".transcript li")).ToHaveCountAsync(60);
         await Expect(PlayVideo(page)).ToBeVisibleAsync();
-        var before = await PlacesAsync(page, Around);
+        string[] still = hasMarks ? Around : [.. Around, .. InTranscript];
+        var before = await PlacesAsync(page, still);
         var picture = await ScreenAsync();
 
         await PlayVideo(page).ClickAsync();
@@ -51,13 +56,19 @@ public sealed class SamePlaceTests : MarkedTest
 
         async Task IsTheSameAsync(string when)
         {
-            Assert.Equal((when, string.Join('\n', before)), (when, string.Join('\n', await PlacesAsync(page, Around))));
+            Assert.Equal((when, string.Join('\n', before)), (when, string.Join('\n', await PlacesAsync(page, still))));
             Assert.Equal((when, picture), (when, await ScreenAsync()));
             await AssertNoSidewaysScrollingAsync(page);
         }
 
         Task<string> ScreenAsync() => page.Locator(".video-screen:visible").EvaluateAsync<string>("e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round).join(' ') }");
     }
+
+    /// <summary>How far the letters stand apart. The second makes them about 15% wider, as in some fonts.</summary>
+    private static readonly string[] Letters = ["0", "0.075em"];
+
+    private static Task SetLettersAsync(IPage page, string letters) => page.EvaluateAsync(
+        "letters => { const sheet = new CSSStyleSheet(); sheet.replaceSync(`.video-row * { letter-spacing: ${letters} }`); document.adoptedStyleSheets = [sheet] }", letters);
 
     /// <summary>Every control is whole, large enough for a finger, and stands beside the one before. Letters differ from phone to phone.</summary>
     [Theory]
@@ -76,9 +87,9 @@ public sealed class SamePlaceTests : MarkedTest
         await PlayMarkedAsync(page, Three[0]);
         await IsPartAsync(page, 1);
 
-        foreach (var letters in new[] { "0", "0.075em" }) // the second makes them about 15% wider
+        foreach (var letters in Letters)
         {
-            await page.EvaluateAsync("letters => { const sheet = new CSSStyleSheet(); sheet.replaceSync(`.video-row * { letter-spacing: ${letters} }`); document.adoptedStyleSheets = [sheet] }", letters);
+            await SetLettersAsync(page, letters);
             foreach (var isMarked in new[] { true, false })
             {
                 await (isMarked ? MarkedPoints(page) : WholeVideo(page)).ClickAsync();
@@ -138,14 +149,79 @@ public sealed class SamePlaceTests : MarkedTest
         await Expect(WatchOnYouTube(page).Locator("svg:visible")).ToHaveCountAsync(isSign ? 1 : 0);
     }
 
-    /// <summary>The hint is needed only until the first video plays, and then there is nothing to switch yet.</summary>
+    /// <summary>Closed and open, with the longest words and with wider letters. Only a narrow column needs two rows.</summary>
     [Theory]
-    [EveryEngine(320)]
-    [EveryEngine(440)]
-    public async Task On_a_phone_the_hint_takes_the_place_of_the_switch(string engine, int width)
+    [EveryEngine(768, 2, null)] // so narrow that some words are left out in both rows
+    [EveryEngine(1012, 2, true)]
+    [EveryEngine(1014, 1, false)]
+    [EveryEngine(1280, 1, false)]
+    [EveryEngine(1440, 1, false)]
+    [EveryEngine(1600, 1, false)]
+    [EveryEngine(1602, 1, true)]
+    [EveryEngine(1920, 1, true)]
+    public async Task In_a_column_all_of_it_stands_in_one_row_if_there_is_room(string engine, int width, int rows, bool? hasAllWords)
+    {
+        var page = await OpenAsync(engine, Screens.Window(width, width < 1280 ? "tablet" : "desktop"), $"/items/{await SeedLongAsync()}");
+        foreach (var letters in Letters)
+        {
+            await SetLettersAsync(page, letters);
+            await StandAsync([PlayVideo(page), PlayMarked(page)], [WatchOnYouTube(page)]);
+            await IsReadAsync(PlayMarked(page), "Play the", hasAllWords);
+
+            await PlayMarked(page).ClickAsync();
+            await IsPartAsync(page, 1, 12);
+            await Time(KeyPoints(page), "6:45").ClickAsync();
+            await IsPartAsync(page, 10, 12);
+            await StandAsync([Previous(page), Next(page), WholeVideo(page), MarkedPoints(page)], [WatchOnYouTube(page), ClosePlayer(page)]);
+            await IsReadAsync(MarkedPoints(page), "Marked point", hasAllWords);
+            await IsReadAsync(WholeVideo(page), "video", hasAllWords is null ? null : true);
+
+            await WholeVideo(page).ClickAsync();
+            await IsWholeVideoAsync(page);
+            await StandAsync([WholeVideo(page), MarkedPoints(page)], [WatchOnYouTube(page), ClosePlayer(page)]);
+            await IsReadAsync(MarkedPoints(page), "points", hasAllWords is null ? null : true);
+
+            await ClosePlayer(page).ClickAsync();
+            await Expect(PlayVideo(page)).ToBeVisibleAsync();
+        }
+
+        async Task StandAsync(ILocator[] left, ILocator[] right)
+        {
+            await IsReadAsync(WatchOnYouTube(page), "Watch on", hasAllWords);
+            await Expect(WatchOnYouTube(page)).ToHaveAccessibleNameAsync("Watch on YouTube");
+            if (rows == 1)
+            {
+                await FitAsync(page, [.. left, .. right], width, 900);
+                return;
+            }
+
+            await FitAsync(page, left, width, 900);
+            await FitAsync(page, right, width, 900);
+            Assert.Equal((await left[0].BoundingBoxAsync())!.Y + 52, (await right[0].BoundingBoxAsync())!.Y, 1d);
+        }
+    }
+
+    /// <summary>Whether these words of a button can be seen. If not, they are there for screen readers. Null where it does not matter.</summary>
+    private static async Task IsReadAsync(ILocator button, string words, bool? canBeSeen)
+    {
+        var width = (await button.GetByText(words).Last.BoundingBoxAsync())!.Width;
+        Assert.True(canBeSeen is not { } seen || (seen ? width > 30 : width <= 1), $"{width} px of \"{words}\" can be seen.");
+    }
+
+    /// <summary>
+    /// The hint is needed only until the first video plays, and then there is nothing to switch yet. In a narrow column the place of the switch
+    /// stays empty, so that nothing below it moves.
+    /// </summary>
+    [Theory]
+    [EveryEngine(320, "phone")]
+    [EveryEngine(440, "phone")]
+    [EveryEngine(768, "tablet")]
+    [EveryEngine(1280, "desktop")]
+    [EveryEngine(1920, "desktop")]
+    public async Task The_hint_takes_the_place_of_the_switch(string engine, int width, string layout)
     {
         Player.Block = "told";
-        var page = await OpenAsync(engine, Screens.Window(width, "phone"), $"/items/{await SeedThreeAsync()}");
+        var page = await OpenAsync(engine, Screens.Window(width, layout), $"/items/{await SeedThreeAsync()}");
         await PlayMarked(page).ClickAsync();
 
         var hint = page.GetByText("Press play in the player.");
@@ -153,32 +229,16 @@ public sealed class SamePlaceTests : MarkedTest
         await Expect(Choice(page)).ToBeHiddenAsync();
         await Expect(Next(page)).ToBeHiddenAsync();
         await Expect(Previous(page)).ToBeHiddenAsync();
+        await FitAsync(page, [WatchOnYouTube(page), ClosePlayer(page)], width, 900);
         var (words, link) = ((await hint.BoundingBoxAsync())!, (await WatchOnYouTube(page).BoundingBoxAsync())!);
         Assert.True(words.X + words.Width <= link.X, "The hint goes on under the button.");
         Assert.True(words.Height <= 52, "The hint does not fit into its row.");
+        var height = (await PlayerBox(page).BoundingBoxAsync())!.Height;
 
         await page.FrameLocator("iframe").GetByRole(AriaRole.Button, new() { Name = "Play" }).ClickAsync();
         await BeginsAsync(page, Three[0]);
         await Expect(Choice(page)).ToBeVisibleAsync();
         await Expect(hint).ToHaveCountAsync(0);
-    }
-
-    /// <summary>In columns there is room for both, one below the other.</summary>
-    [Theory]
-    [EveryEngine(768)]
-    [EveryEngine(1440)]
-    public async Task In_columns_the_hint_stands_in_the_second_row(string engine, int width)
-    {
-        Player.Block = "told";
-        var page = await OpenAsync(engine, Screens.Window(width, width < 1280 ? "tablet" : "desktop"), $"/items/{await SeedThreeAsync()}");
-        await PlayMarked(page).ClickAsync();
-        var hint = page.GetByText("Press play in the player.");
-        await Expect(hint).ToBeVisibleAsync();
-
-        ILocator[] first = [Previous(page), Next(page), WholeVideo(page), MarkedPoints(page)];
-        await FitAsync(page, first, width, 900);
-        await FitAsync(page, [WatchOnYouTube(page), ClosePlayer(page)], width, 900);
-        Assert.True((await hint.BoundingBoxAsync())!.Y > (await Choice(page).BoundingBoxAsync())!.Y, "The hint is not in the second row.");
-        Assert.True((await hint.BoundingBoxAsync())!.X + (await hint.BoundingBoxAsync())!.Width <= (await WatchOnYouTube(page).BoundingBoxAsync())!.X, "The hint goes on under the button.");
+        Assert.Equal(height, (await PlayerBox(page).BoundingBoxAsync())!.Height);
     }
 }

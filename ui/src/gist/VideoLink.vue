@@ -27,7 +27,7 @@ const second = computed(() => player.second(props.item.id))
         v-on="opened"
         ><svg v-if="isShort" aria-hidden="true" viewBox="0 0 12 12" width="14" height="14">
             <path d="M5 2H2v8h8V7M7 2h3v3M10 2L5.5 6.5" /></svg
-        ><span class="words"><span :class="{ 'visually-hidden': isShort }">Watch on </span>YouTube</span></a
+        ><span class="words"><span :class="isShort ? 'visually-hidden' : 'much'">Watch on </span>YouTube</span></a
     >
 </template>
 

@@ -20,3 +20,17 @@ Line coverage of `src/` was 100%, and all checks of `scripts/lint.sh` passed.
 
 All browser tests of the marked points and of the player, in Chromium, Firefox and WebKit: 720 of 720 passed. None of the tests of 006 had to be
 changed for the switch or the second row.
+
+**The owner, with YouTube's real player** (2026-12-29), on a PC and a phone, with a freely licensed film whose four parts lie minutes apart, and an
+invented gist: all four marked points played one after the other without a touch, and nothing about the time that the jumps take was found wanting.
+The sandbox could not try such jumps.
+
+## T045: reading along (2026-12-29)
+
+The owner read along in the transcript on the PC and on the phone, and both are good. So following the transcript on a phone stays (FR-023).
+
+## What the owner found (2026-12-29)
+
+| Found | What became of it |
+|---|---|
+| On the PC the buttons under the video stand in two lines, on the phone in one | One row in every column from 470 px ([research R4](../research.md#r4-the-strip-and-the-row-under-the-video)). Two only on a tablet held upright |

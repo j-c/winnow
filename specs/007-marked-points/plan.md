@@ -59,6 +59,19 @@ scrolls. In columns, nothing moves by a pixel when a video starts, ends or is sw
 
 **Post-design re-check**: passes. No exception is needed.
 
+**Check of the finished feature** (2026-12-29): passes. Nothing in `src/` changed, and there is no new dependency, setting, endpoint or stored value
+(II, VI). Each of the 32 acceptance scenarios has a test with its name (V). A test looks at what Winnow is told while the marked points play: only the
+watched mark, as before (VI). Where building showed that the spec said too little, the spec was changed first (I), as listed here.
+
+**What building changed in the spec**
+
+- In a window too low for four lines under the video, the line that is spoken stands at the top, with as many after it as fit (FR-021).
+- That the transcript goes along when a video starts also replaces 006 FR-011, which was missing in the list of what changes. Two tests of 006
+  expected the old behaviour and were changed.
+- Columns from 470 px have one row under the video and not two, after the owner tried it ([R4](./research.md#r4-the-strip-and-the-row-under-the-video)).
+- At the very top of a phone's page, the room of one row stays empty under the docked player. Otherwise the text would move when a video with marked
+  points is opened ([contracts/ui.md](./contracts/ui.md)).
+
 **What planning changed in the spec**
 
 - A press on a marked part of the strip plays that part, and not the nearest entry. Near the end of a long part that would have been the next key

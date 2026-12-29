@@ -120,7 +120,7 @@ two parts, then the time of an unmarked key point. The video is loaded once, and
 - [X] T024 [US2] Add the switch, "Next", "Previous", a press of a time while parts play, "Try again" and parts that change to `ui/src/player/player.ts`, after the table of data-model.md "Way of playing" (T018)
 - [X] T025 [US2] Build `ui/src/player/PlayRow.vue`: "Previous marked point", "Next marked point" and the switch "What plays", as in ui.md "Controls", with where the focus goes when the first two go away (T019)
 - [X] T026 [US2] Put it into `ui/src/player/Player.vue`, with one row on a phone, two in columns, the hint in its place, the narrow rows of ui.md and the wide one at 400% zoom, and tell the player when the parts of the open gist change (T020, T021, T022)
-- [ ] T027 [US2] Run `tests/Winnow.E2E.Tests/Marked/` and `tests/Winnow.E2E.Tests/Player/` in all three engines. Then let the owner try quickstart §3, rows 1 to 7, with YouTube's real player on a desktop and a phone, because parts that lie minutes apart could not be tried in the plan (research R1). Write what happened into `specs/007-marked-points/checklists/validation.md`, without models of devices, names of hosts, or what was watched. US3 and US4 do not wait for this, the release does
+- [X] T027 [US2] Run `tests/Winnow.E2E.Tests/Marked/` and `tests/Winnow.E2E.Tests/Player/` in all three engines. Then let the owner try quickstart §3, rows 1 to 7, with YouTube's real player on a desktop and a phone, because parts that lie minutes apart could not be tried in the plan (research R1). Write what happened into `specs/007-marked-points/checklists/validation.md`, without models of devices, names of hosts, or what was watched. US3 and US4 do not wait for this, the release does
 
 **Checkpoint**: Both stories with P1 work. This is the first state that is of use.
 
@@ -173,7 +173,7 @@ transcript opened.
 - [X] T042 [P] [US4] Add `showAhead` to `ui/src/layout/place.ts` (T035)
 - [X] T043 [US4] Highlight the current line in `ui/src/gist/Transcript.vue` as in ui.md "The transcript", with the rule of `ui/src/gist/following.ts`, and let the page ask for a line and have it drawn (T036, T037)
 - [X] T044 [US4] Let `ui/src/gist/TranscriptColumn.vue` follow with `ui/src/gist/follow.ts` and `showAhead`, go along with everything that sends the video somewhere, which `ui/src/player/player.ts` tells, and have its own `ui/src/gist/BackToNow.vue` with its room at the end (T037, T038, T039). Change the two tests of 006 that expect the transcript to stand still (006 FR-011, FR-022): `US1_S3` in `tests/Winnow.E2E.Tests/Player/US1_PlayTests.cs` and `Only_the_gist_moves_at_once_and_the_focus_stays` in `tests/Winnow.E2E.Tests/Player/US3_FollowTests.cs`
-- [ ] T045 [US4] Decide on a phone between key points and transcript in `ui/src/gist/GistPage.vue` (T040). Then let the owner read along on a phone (quickstart §3, row 9). If it does not work well there, it can go away again without touching the rest, and the owner decides (plan.md "Risks"). In that case FR-023, US4-S5 and US4-S6 are changed in the spec first, then the code
+- [X] T045 [US4] Decide on a phone between key points and transcript in `ui/src/gist/GistPage.vue` (T040). Then let the owner read along on a phone (quickstart §3, row 9). If it does not work well there, it can go away again without touching the rest, and the owner decides (plan.md "Risks"). In that case FR-023, US4-S5 and US4-S6 are changed in the spec first, then the code
 
 **Checkpoint**: All four stories work.
 

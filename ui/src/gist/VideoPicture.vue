@@ -26,25 +26,33 @@ const marked = computed(() => {
             <img :src="item.video.thumbnailUrl ?? undefined" alt="" width="480" height="270" />
         </div>
         <Timeline :item="item" />
-        <div class="video-row">
-            <template v-if="!player.isRefused(item.id)">
-                <button class="play-video" type="button" @click="player.play(video, 0, { takesFocus: true })">
-                    <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
-                        <path d="M3 1.5v9L10.5 6z" />
-                    </svg>
-                    Play video
-                </button>
-                <button v-if="parts.length > 0" type="button" @click="player.playMarked(video, { takesFocus: true })">
-                    <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
-                        <path d="M1 1.5v9L5.5 6zM6.5 1.5v9L11 6z" />
-                    </svg>
-                    <span><span class="more">Play the </span>{{ marked }}</span>
-                </button>
-            </template>
-            <VideoLink v-if="parts.length === 0" :item="item" />
-        </div>
-        <div v-if="parts.length > 0" class="video-row">
-            <VideoLink :item="item" />
+        <div class="video-rows">
+            <div class="rows">
+                <div class="video-row">
+                    <template v-if="!player.isRefused(item.id)">
+                        <button class="play-video" type="button" @click="player.play(video, 0, { takesFocus: true })">
+                            <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
+                                <path d="M3 1.5v9L10.5 6z" />
+                            </svg>
+                            Play video
+                        </button>
+                        <button
+                            v-if="parts.length > 0"
+                            type="button"
+                            @click="player.playMarked(video, { takesFocus: true })"
+                        >
+                            <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
+                                <path d="M1 1.5v9L5.5 6zM6.5 1.5v9L11 6z" />
+                            </svg>
+                            <span><span class="more much">Play the </span>{{ marked }}</span>
+                        </button>
+                    </template>
+                    <VideoLink v-if="parts.length === 0" :item="item" />
+                </div>
+                <div v-if="parts.length > 0" class="video-row">
+                    <VideoLink :item="item" />
+                </div>
+            </div>
         </div>
     </div>
 </template>
@@ -52,7 +60,8 @@ const marked = computed(() => {
 <style>
 /*
  * The picture and the player have the same shape and the same rows under them, so nothing moves when one takes the place of the other
- * (specs/006-video-player/research.md, R4): one, or two when there are marked points. YouTube wants its player to be at least 200 × 200 px.
+ * (specs/006-video-player/research.md, R4): one, or two in a narrow column when there are marked points. YouTube wants its player to be at least
+ * 200 × 200 px.
  */
 :root {
     --video-row: 3.25rem;
@@ -97,7 +106,7 @@ const marked = computed(() => {
 .video-row > button {
     padding-inline: 0.625rem;
 }
-/* What plays stands first, and what leaves or closes the player below it at the other end. */
+/* What plays stands first, and what leaves or closes the player at the other end, below it or beside it. */
 .video-row:has(+ .video-row) {
     justify-content: flex-start;
 }
@@ -115,13 +124,38 @@ const marked = computed(() => {
     content: '';
 }
 /* Where there is little room, some words are left out for the eye (007, ui.md "Words"). */
-.video-picture,
 .video-rows {
     container-type: inline-size;
 }
 @container (max-width: 379px) {
     .video-row .more,
     .video-link.short .words {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+/* All of it stands in one row where a column has the room, closed and open alike (007, research.md, R4). */
+@container (min-width: 470px) {
+    html:not([data-layout='phone']) .rows {
+        display: flex;
+    }
+    html:not([data-layout='phone']) .rows > .video-row:last-child {
+        flex: 1;
+        min-width: 0;
+    }
+    html:not([data-layout='phone']) .rows > .video-row:empty {
+        display: none;
+    }
+    html:not([data-layout='phone']) .rows > .video-row:not(:empty) + .video-row {
+        padding-left: 0;
+    }
+}
+@container (min-width: 470px) and (max-width: 639.9px) {
+    html:not([data-layout='phone']) .video-row:has(+ .video-row) .much,
+    html:not([data-layout='phone']) .video-row:not(:empty) + .video-row .much {
         position: absolute;
         width: 1px;
         height: 1px;

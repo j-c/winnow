@@ -88,7 +88,8 @@ knows, which can differ by a second.
 
 | | Gist without marked points | Gist with marked points |
 |---|---|---|
-| Column (tablet and up) | One row, as today | Two rows of 52 px, open and closed alike |
+| Column from 470 px | One row, as today | One row, open and closed alike |
+| Narrower column | One row, as today | Two rows of 52 px, open and closed alike |
 | Phone, open | One row, as today | One row, with short words |
 | Phone, closed | The buttons wrap, as today | The same, with one more button |
 
@@ -123,8 +124,21 @@ that have a docked player today would lose it.
 
 At 400% zoom the player is 200 px wide, and the row did not fit under it. There the row is as wide as the window.
 
+**Changed after the owner tried it** (2026-12-29): every column with marked points had two rows at first, so that all words fit into the narrowest.
+In a wide one that looked broken, while a phone had one row. Measured with the longest words ("12 marked points · 45 min", "10 of 12"):
+
+| | Usual letters | 15% wider |
+|---|---|---|
+| Closed, all words | 530 px | 593 px |
+| Open, all words | 570 px | 621 px |
+| Closed, short words | 440 px | 463 px |
+| Open, "Whole video" and otherwise short words | 449 px | 466 px |
+
+So there is one row from 470 px, with all words from 640 px. That is every window from 1280 px, and a tablet on its side. The hint does not fit beside
+the switch there, so it takes its place, as on a phone.
+
 **Alternatives considered**: *"Previous" and "Next" on both sides of the strip*: 20 px more on every phone. *A line of text for the state*: no room at
-360 px. *Short words everywhere*: "2 of 3" says too little to whoever sees it for the first time, and columns have room.
+360 px. *Short words everywhere*: "2 of 3" says too little to whoever sees it for the first time, and wide columns have room.
 
 ## R5. Pressing the strip
 

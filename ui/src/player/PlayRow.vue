@@ -52,7 +52,8 @@ watch(
             </button>
             <button type="button" :aria-pressed="player.part !== null" @click="player.toMarked()">
                 <span v-if="player.part"
-                    ><span :class="more">Marked point </span>{{ player.partNumber + 1 }} of {{ count }}</span
+                    ><span :class="more" class="much">Marked point </span>{{ player.partNumber + 1 }} of
+                    {{ count }}</span
                 >
                 <span v-else>Marked<span :class="more"> points</span></span>
             </button>

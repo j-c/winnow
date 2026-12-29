@@ -30,14 +30,17 @@ its room is always there.
 |---|---|---|
 | Closed | As in 006 | "Play video", "Play the 3 marked points · 4 min", "Watch on YouTube" |
 | Closed after a refusal | As in 006 | "Watch on YouTube" |
-| Open, marked points | – | "Previous marked point", "Next marked point", switch, hint, "Watch on YouTube", "Close player" |
-| Open, whole video | As in 006 | Switch, hint, "Watch on YouTube", "Close player" |
+| Open, marked points | – | "Previous marked point", "Next marked point", switch, "Watch on YouTube", "Close player" |
+| Open, whole video | As in 006 | Switch, "Watch on YouTube", "Close player" |
+| Open, a press is needed in the player | As in 006 | Hint, "Watch on YouTube", "Close player". There is nothing to switch before it plays |
 | Refused, failed | As in 006 | As in 006 |
 
 This is also the order for Tab.
 
-- **Column**: with marked points two rows of 52 px, in every state. "Watch on YouTube", the hint and "Close player" stand in the second one.
-- **Phone, open**: one row of 52 px. The hint takes the place of the first three while it is there. Under 340 px, margins and gaps are halved.
+- **Column from 470 px**: one row of 52 px in every state. What plays stands on the left, "Watch on YouTube" and "Close player" on the right.
+- **Narrower column**, as on a tablet held upright: with marked points two rows of 52 px, in every state. "Watch on YouTube", the hint and "Close
+  player" stand in the second one.
+- **Phone, open**: one row of 52 px. Under 340 px, margins and gaps are halved.
 - **Phone, open, at the very top of the page**: the room of one row stays empty under the docked player, because the picture in the text has a row
   more. Without it, the text would jump up when a video opens there, and down again afterwards.
 - **Low and narrow** (400% zoom): the row is as wide as the window, not as the player.
@@ -54,6 +57,9 @@ This is also the order for Tab.
 
 Little room is a row narrower than 380 px, and always the open row of a phone. The link has little room only beside the switch, in the open row of a
 phone. Everywhere else it has all its words. The minutes are left out when the length is unknown.
+
+In a column of 470 to 639 px, where all of it stands in one row, "Play the", "Marked point" before a number, and "Watch on" are left out in the same
+way: "Whole video", **"2 of 3"**, "YouTube".
 
 ### Controls
 

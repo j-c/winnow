@@ -27,13 +27,9 @@ const parts = computed(() => (item.value?.gist ? partsOf(item.value.gist) : []))
 player.parts = () => parts.value
 watch(parts, () => player.partsChanged(), { flush: 'sync' }) // before anything is drawn with the old ones
 
-/** On a phone, where all of it is one row, the hint needs the place. Nothing plays yet then. */
+/** Where all of it is one row, the hint needs the place. Nothing plays yet then. */
 const hasSwitch = computed(
-    () =>
-        isOpen.value &&
-        parts.value.length > 0 &&
-        player.problem === null &&
-        !(layout.value === 'phone' && player.needsPress),
+    () => isOpen.value && parts.value.length > 0 && player.problem === null && !player.needsPress,
 )
 
 // Its page only says that the gist was deleted, so there is nothing left that is played.
@@ -79,23 +75,27 @@ watch(
             </div>
             <Timeline v-if="isOpen && item" :item="item" />
             <div class="video-rows">
-                <PlayRow v-if="hasSwitch" :count="parts.length" />
-                <div v-else-if="parts.length > 0 && layout !== 'phone'" class="video-row"></div>
-                <div class="video-row">
-                    <p class="video-hint" role="status">{{ player.needsPress ? 'Press play in the player.' : '' }}</p>
-                    <button
-                        v-if="player.problem === 'failed' || player.problem === 'silent'"
-                        type="button"
-                        @click="player.tryAgain()"
-                    >
-                        Try again
-                    </button>
-                    <VideoLink v-if="item" :item="item" :is-short="hasSwitch && layout === 'phone'" />
-                    <button class="close-player" type="button" aria-label="Close player" @click="player.close()">
-                        <svg aria-hidden="true" viewBox="0 0 12 12" width="14" height="14">
-                            <path d="M2 2l8 8M10 2l-8 8" />
-                        </svg>
-                    </button>
+                <div class="rows">
+                    <PlayRow v-if="hasSwitch" :count="parts.length" />
+                    <div v-else-if="parts.length > 0 && layout !== 'phone'" class="video-row"></div>
+                    <div class="video-row">
+                        <p class="video-hint" role="status">
+                            {{ player.needsPress ? 'Press play in the player.' : '' }}
+                        </p>
+                        <button
+                            v-if="player.problem === 'failed' || player.problem === 'silent'"
+                            type="button"
+                            @click="player.tryAgain()"
+                        >
+                            Try again
+                        </button>
+                        <VideoLink v-if="item" :item="item" :is-short="hasSwitch && layout === 'phone'" />
+                        <button class="close-player" type="button" aria-label="Close player" @click="player.close()">
+                            <svg aria-hidden="true" viewBox="0 0 12 12" width="14" height="14">
+                                <path d="M2 2l8 8M10 2l-8 8" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -122,13 +122,13 @@ watch(
     text-align: center;
 }
 /* On a phone, all of it stands in one row. */
-[data-layout='phone'] .video-rows {
+[data-layout='phone'] .video-column .rows {
     display: flex;
 }
-[data-layout='phone'] .video-rows > .video-row {
+[data-layout='phone'] .video-column .video-row {
     gap: 0.25rem;
 }
-[data-layout='phone'] .video-rows > .video-row:last-child {
+[data-layout='phone'] .video-column .video-row:last-child {
     flex: 1;
     min-width: 0;
 }
@@ -165,7 +165,7 @@ watch(
     }
 }
 @container (max-width: 339px) {
-    [data-layout='phone'] .video-rows > .video-row {
+    [data-layout='phone'] .video-column .video-row {
         gap: 0.125rem;
         padding-inline: 0.25rem;
     }
