@@ -23,7 +23,7 @@ public sealed class US1_ButtonTests : MarkedTest
         await Expect(WatchOnYouTube(page)).ToHaveCountAsync(1);
         var (first, second) = ((await PlayVideo(page).BoundingBoxAsync())!, (await PlayMarked(page).BoundingBoxAsync())!);
         Assert.True(second.X > first.X || second.Y > first.Y, "It does not stand after the other one."); // below it, where a font is wide
-        Assert.True(second.Height >= 44 && second.Width >= 44, $"It is {second.Width} × {second.Height}.");
+        Assert.True(second is { Width: >= 43.9f, Height: >= 43.9f }, $"It is {second.Width} × {second.Height}."); // Firefox says 43.99997 for 44
         await Expect(page.Locator("iframe")).ToHaveCountAsync(0);
         await AssertNoSidewaysScrollingAsync(page);
     }

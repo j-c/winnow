@@ -194,7 +194,7 @@ public sealed class US3_StripTests : MarkedTest
         Assert.NotEqual("none", await Strip(page).Locator(".now").EvaluateAsync<string>("e => getComputedStyle(e).outlineStyle"));
         await IsSeenAsync(page);
 
-        Assert.True((await Strip(page).BoundingBoxAsync())!.Height >= 24);
+        Assert.True((await Strip(page).BoundingBoxAsync())!.Height >= 23.9);
         await Expect(Strip(page)).ToHaveAttributeAsync("aria-hidden", "true");
         await Expect(Strip(page).Locator("a, button, input, [tabindex]")).ToHaveCountAsync(0);
     }
