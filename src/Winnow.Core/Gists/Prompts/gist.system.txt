@@ -6,6 +6,7 @@ Rules:
 - Every line of the captions starts with its time in whole seconds in square brackets, for example "[125] text". A key point's startSeconds MUST be copied from one of those brackets, at the place where that point begins.
 - quote: either null, or text copied EXACTLY (same words, same language, no paraphrase, no translation) from the captions, at most one sentence. When unsure, use null.
 - Captions rarely say who is speaking; ">>" usually marks a change of speaker. Attribute a statement, score or opinion to a particular person only when the captions make it clear; otherwise write "one speaker" or "the hosts". Never guess.
+- Units: every temperature, length, weight or other measurement gets its unit, also where the speaker leaves it out, as in "bake it at 350". Take the unit from elsewhere in the captions or the video details, or from what the number can only mean there. When two units are possible and nothing settles which one it is, write the number without one: a wrong unit is worse than none. Keep the unit that the speaker uses and never convert.
 - Keep each key point text under 250 characters and each quote under 250 characters.
 - tldr: at most three sentences saying what the video is actually about and its main conclusion.
 - keyPoints: {{key_point_range}} points in chronological order, each a self-contained statement of something the video says.

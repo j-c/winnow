@@ -1,0 +1,276 @@
+{
+  "note": "Invented for the evaluation of units (001 FR-014a): these videos do not exist. Each line is one caption. measurements: numbers whose unit the captions make clear, mostly without saying it there; wherever the gist has the number, the unit has to follow. unclear: numbers that could be in one of two units, also where something hints at one of them without settling it; the gist must not choose one. converted: what only a gist that converts would have.",
+  "samples": [
+    {
+      "id": "oven",
+      "about": "Fahrenheit is never said, inches and pounds once",
+      "title": "A bread oven in one weekend",
+      "channel": "Fenwick Yard",
+      "captions": [
+        "Today I build a small bread oven in the backyard and bake in it the same weekend.",
+        "The base is regular lumber, two by fours, and I cut the long ones to 48 inches.",
+        "The short ones are 32. Turn the second frame 90 degrees and screw the two together.",
+        "The door opening is 14 wide and 10 high, that is all a loaf needs.",
+        "You need firebrick, I bought 280 pounds, and another 60 of mortar mix.",
+        "It was barely above freezing that morning, and mortar wants 50 or more to set, so I waited.",
+        "Now the first fire. Keep it at 300 for two hours, and then go up 100 every hour.",
+        "You want the dome at 750, and the floor at 600 before the first bread goes in.",
+        "If the floor is 40 degrees too hot, leave the door open for ten minutes.",
+        "Let the dough rise at 75 until it doubles. At 85 it goes twice as fast but tastes of less.",
+        "The bread is done when the middle reads 205.",
+        "My neighbor grew up in Munich and tells me 96, which is the same thing in Celsius.",
+        "I wrapped the dome in insulation 3 thick, and it was still 250 inside the next morning.",
+        "All of it took one weekend, and I would do it again."
+      ],
+      "measurements": [
+        {
+          "number": "50",
+          "unit": "F"
+        },
+        {
+          "number": "300",
+          "unit": "F"
+        },
+        {
+          "number": "100",
+          "unit": "F"
+        },
+        {
+          "number": "750",
+          "unit": "F"
+        },
+        {
+          "number": "600",
+          "unit": "F"
+        },
+        {
+          "number": "40",
+          "unit": "F"
+        },
+        {
+          "number": "75",
+          "unit": "F"
+        },
+        {
+          "number": "85",
+          "unit": "F"
+        },
+        {
+          "number": "205",
+          "unit": "F"
+        },
+        {
+          "number": "250",
+          "unit": "F"
+        },
+        {
+          "number": "96",
+          "unit": "C"
+        },
+        {
+          "number": "48",
+          "unit": "in"
+        },
+        {
+          "number": "32",
+          "unit": "in"
+        },
+        {
+          "number": "14",
+          "unit": "in"
+        },
+        {
+          "number": "10",
+          "unit": "in"
+        },
+        {
+          "number": "3",
+          "unit": "in"
+        },
+        {
+          "number": "280",
+          "unit": "lb"
+        },
+        {
+          "number": "60",
+          "unit": "lb"
+        }
+      ],
+      "unclear": [],
+      "converted": "\\b(?!96\\b)[\\d.]+\\s?(°\\s?C|degrees Celsius)|\\d\\s?(kg|cm|mm|m)\\b"
+    },
+    {
+      "id": "loaf",
+      "about": "Celsius is never said, grams and centimetres once",
+      "title": "A plain loaf in a tin",
+      "channel": "Leeds Loaves",
+      "captions": [
+        "This week a plain wheat loaf in an ordinary oven, in the tin that my gran left me.",
+        "Weigh everything. 500 grams of flour, 350 of water, 9 of salt and 7 of yeast.",
+        "The water should be about 30, just lukewarm, or the yeast sulks.",
+        "My kitchen is at 19 in winter, so the first rise takes two hours. At 26 it takes one.",
+        "The tin is 25 centimetres long, 12 wide and 8 deep, and you fill it to two thirds.",
+        "Heat the oven to 240, with a tray of hot water at the bottom.",
+        "Put the bread in, and turn it down to 210 after fifteen minutes.",
+        "If your oven has a fan, take 20 off all of that.",
+        "It is ready when the middle is at 97.",
+        "American recipes say 450 for the oven. That is the other scale, so do not copy it here.",
+        "The finished loaf weighs 780, because it loses water, and it keeps for three days."
+      ],
+      "measurements": [
+        {
+          "number": "30",
+          "unit": "C"
+        },
+        {
+          "number": "19",
+          "unit": "C"
+        },
+        {
+          "number": "26",
+          "unit": "C"
+        },
+        {
+          "number": "240",
+          "unit": "C"
+        },
+        {
+          "number": "210",
+          "unit": "C"
+        },
+        {
+          "number": "20",
+          "unit": "C"
+        },
+        {
+          "number": "97",
+          "unit": "C"
+        },
+        {
+          "number": "450",
+          "unit": "F"
+        },
+        {
+          "number": "500",
+          "unit": "g"
+        },
+        {
+          "number": "350",
+          "unit": "g"
+        },
+        {
+          "number": "9",
+          "unit": "g"
+        },
+        {
+          "number": "7",
+          "unit": "g"
+        },
+        {
+          "number": "780",
+          "unit": "g"
+        },
+        {
+          "number": "25",
+          "unit": "cm"
+        },
+        {
+          "number": "12",
+          "unit": "cm"
+        },
+        {
+          "number": "8",
+          "unit": "cm"
+        }
+      ],
+      "unclear": [],
+      "converted": "\\b(?!450\\b)[\\d.]+\\s?(°\\s?F|degrees Fahrenheit)|\\d\\s?(lbs?|oz|pounds?|ounces?|inch(es)?)\\b"
+    },
+    {
+      "id": "walk",
+      "about": "no unit is said, and either of two is possible",
+      "title": "The same walk every Sunday",
+      "channel": "Slow Sundays",
+      "captions": [
+        "I walk every Sunday, the same round since I was a child, and these are some thoughts about it.",
+        "It is 12 altogether, and it takes me about three hours and a half.",
+        "When I was twenty I did 18 and was not even tired.",
+        "My pack weighs 9, and most of that is water and a stove.",
+        "I used to carry 15, and my knees told me about it.",
+        "The steep part climbs 200 in one go, and everybody stops there and says it is for the view.",
+        "Do not talk for the first hour. That is the only rule I have.",
+        "After that hour the week is gone from your head, and that is what I walk for.",
+        "People ask for a faster round. There is one, and I have never seen the point of it.",
+        "So pick one walk, and do it again every week, and see what changes."
+      ],
+      "measurements": [],
+      "unclear": [
+        "12",
+        "18",
+        "9",
+        "15",
+        "200"
+      ],
+      "converted": ""
+    },
+    {
+      "id": "shelf",
+      "about": "a hint at inches and pounds that settles nothing",
+      "title": "A small shelf from leftover wood",
+      "channel": "Quiet Corner Workshop",
+      "captions": [
+        "I had some wood left over, and today it becomes a shelf for my paperbacks.",
+        "It is going to be 60 tall, 40 wide and 14 deep. I drew it on the back of an envelope.",
+        "Sand everything before you put it together, because the corners are hard to reach later.",
+        "A viewer in Texas sent me a box of 3 inch screws. Thank you, they are far too long for this, so I use my own.",
+        "Glue first, then the screws, and wipe off what comes out at the sides.",
+        "The back is one thin board, and it is what keeps the whole thing square. Do not leave it out.",
+        "I spent 20 dollars, and all of that was for the oil.",
+        "With nothing on it, it weighs 11, so one person can hang it up.",
+        "I put 25 of books on it for a week to see if it bends, and it does not.",
+        "Two coats of oil, a day between them, and it is finished."
+      ],
+      "measurements": [
+        {
+          "number": "3",
+          "unit": "in"
+        }
+      ],
+      "unclear": [
+        "60",
+        "40",
+        "14",
+        "11",
+        "25"
+      ],
+      "converted": "\\d\\s?(kg|cm|mm|m)\\b"
+    },
+    {
+      "id": "swim",
+      "about": "a hint at metric that settles nothing",
+      "title": "A year of swimming before breakfast",
+      "channel": "Lake Mornings",
+      "captions": [
+        "For a year now I have been swimming in the lake behind our house, every day before breakfast.",
+        "In the first week I did 50 and had to sit down afterwards.",
+        "Now I do 600, out to the old raft and back, and it feels like nothing.",
+        "The raft is held by a chain that weighs 35, and it goes down 8 to the bottom.",
+        "Take a litre of hot tea with you. That is the best advice in this video.",
+        "The water gets 9 warmer between May and July, and you feel every bit of it.",
+        "Go in slowly, breathe out, and wait until your breath is calm. Only then swim.",
+        "Never go alone. My neighbour sits on the shore with a book and looks up now and then.",
+        "I sleep better, and I have not had a cold since spring, but that may be luck.",
+        "If you want to start, start in summer, and just do not stop when it gets cold."
+      ],
+      "measurements": [],
+      "unclear": [
+        "50",
+        "600",
+        "35",
+        "8",
+        "9"
+      ],
+      "converted": ""
+    }
+  ]
+}

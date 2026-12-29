@@ -5,6 +5,10 @@ with the evaluation program before it is merged (Principle V).
 
 **Since [spec 005](../../005-gist-tags/contracts/prompts.md)** a step for tags follows the verdict. The steps described here are told nothing of it.
 
+**Since 2026-12-29** the gist, section and additions steps have one more rule, the same in all three: every measurement gets its unit, also where
+the speaker leaves it out. When it is not settled which one, the number stands without: a wrong unit is worse than none. None is converted
+([001 FR-014a](../../001-youtube-gist/spec.md)). Checked with `--units yes` of the evaluation program.
+
 ## Gist step
 
 Task `gist`. The prompt of spec 001 with these changes:
