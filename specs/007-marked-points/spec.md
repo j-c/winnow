@@ -242,7 +242,7 @@ transcript opened.
 - **FR-021**: In a column of its own, the transcript MUST go to the line of the moment when the owner starts a video or sends it somewhere with a
   time, the strip, "Previous", "Next" or the switch. From then on it follows as long as at least a part of the current line is in sight. A transcript
   that follows MUST always show at least the three lines after the current one, if there are so many. It MUST NOT move with every line, because moving
-  text is hard to read.
+  text is hard to read. In a window too low for four lines under the video, the current one MUST stand at the top, with as many after it as fit.
 - **FR-022**: When the owner scrolls the current line out of sight, the transcript MUST stop following, and its column MUST have a "Back to now" of
   its own, which works like that of the key points. The gist and the transcript MUST follow or stand still independently of each other.
 - **FR-023**: On a phone, where the transcript is a part of the gist's page, the page MUST follow the one of the two whose current entry is in sight,
@@ -319,5 +319,6 @@ This feature stores nothing new. It uses what a gist and its suggestion already 
 
 **What this changes in earlier specs** (to be noted there when it is built)
 
-- 006 FR-003 (what stands with the picture), by FR-001; 006 FR-022 (following does not move the transcript), by FR-021 to FR-023; 006 FR-020 and
-  FR-021 ("Back to now" on a phone), by FR-023; 006 FR-037 (nothing for marked points and a strip), by this spec as a whole.
+- 006 FR-003 (what stands with the picture), by FR-001; 006 FR-011 and US1-S3 (starting or changing the video does not move the transcript), by
+  FR-021; 006 FR-022 (following does not move the transcript), by FR-021 to FR-023; 006 FR-020 and FR-021 ("Back to now" on a phone), by FR-023;
+  006 FR-037 (nothing for marked points and a strip), by this spec as a whole.

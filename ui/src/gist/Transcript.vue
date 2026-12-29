@@ -7,7 +7,10 @@ import { layout } from '../layout/layout'
 import { usePlace } from '../layout/place'
 import Failed from '../parts/Failed.vue'
 import Loading from '../parts/Loading.vue'
+import { player } from '../player/player'
 import { clock } from '../text/format'
+import type { Reading } from './follow'
+import { currentOf } from './following'
 import { momentOf, takesFocus, wantedMoment } from './moment'
 import { useTimes } from './opened'
 
@@ -16,6 +19,8 @@ import { useTimes } from './opened'
  * (research R11).
  */
 const props = defineProps<{ item: ItemSummary }>()
+/** It has gone to a line that was asked for. */
+const emit = defineEmits<{ went: [] }>()
 const route = useRoute()
 const place = usePlace()
 const portion = 400
@@ -61,12 +66,35 @@ function lineAt(moment: number): number {
     const exact = lines.value.findIndex((line) => line.id === `t${moment}`)
     return exact >= 0 ? exact : lines.value.findLastIndex((line) => line.second <= moment)
 }
-const current = computed(() => {
+/** The one that an address or a key point led to. */
+const asked = computed(() => {
     const moment = momentOf(route.hash)
     return moment === null ? -1 : lineAt(moment)
 })
+/** The one that is being spoken in the open video. */
+const spoken = computed(() => (player.isOpen(props.item.id) ? currentOf(transcript.value?.segments ?? [], player) : -1))
 
 const list = useTemplateRef('list')
+/** So many lines after the one that is spoken can be read as well. */
+const ahead = 3
+/** As long as nothing is spoken yet, the line of the moment that the video is sent to. */
+async function showSpoken() {
+    const n = spoken.value >= 0 ? spoken.value : lineAt(player.second(props.item.id))
+    const last = Math.min(n + ahead, lines.value.length - 1)
+    if (n < 0) return
+    shown.value = Math.max(shown.value, last + 1)
+    await nextTick()
+    const drawn = list.value?.children
+    if (drawn?.[last]) await place.showAhead(drawn[n]!, drawn[last])
+}
+const reading: Reading = {
+    current: () => (spoken.value < 0 ? undefined : spoken.value),
+    block: () => list.value?.children[spoken.value] ?? null,
+    show: showSpoken,
+    goTo: showSpoken,
+    seconds: () => lines.value[spoken.value]!.second,
+}
+defineExpose({ reading })
 watch(
     [wantedMoment, lines],
     async ([moment]) => {
@@ -80,6 +108,7 @@ watch(
         if (takesFocus.value) (line as HTMLElement | undefined)?.focus({ preventScroll: true })
         takesFocus.value = true
         if (line) await place.goTo(line)
+        emit('went')
     },
     { immediate: true, flush: 'post' },
 )
@@ -114,8 +143,9 @@ onBeforeUnmount(() => {
             v-for="(line, n) in lines.slice(0, shown)"
             :id="line.id"
             :key="n"
-            v-memo="[line, n === current, times.isRefused()]"
-            :aria-current="n === current ? 'true' : undefined"
+            v-memo="[line, n === asked, n === spoken, times.isRefused()]"
+            :aria-current="n === spoken ? 'true' : n === asked ? 'location' : undefined"
+            :class="{ asked: n === asked }"
             tabindex="-1"
         >
             <a
@@ -123,7 +153,8 @@ onBeforeUnmount(() => {
                 target="_blank"
                 rel="noopener noreferrer"
                 :aria-label="times.name(line.second)"
-                >{{ line.time }}</a
+                ><b v-if="n === spoken">{{ line.time }}</b
+                ><template v-else>{{ line.time }}</template></a
             >
             <span>{{ line.text }}</span>
         </li>
@@ -141,8 +172,20 @@ onBeforeUnmount(() => {
     content-visibility: auto;
     contain-intrinsic-height: auto 2.75rem; /* not the width, which would hold the column open after it got narrower */
 }
+/* What is being spoken: its time looks like that of the current key point. */
+.transcript li[aria-current='true'] {
+    background: var(--wn-now-bg);
+}
+.transcript a b {
+    margin-inline: calc(-0.375rem - 1px); /* the figures stay where they are */
+    padding: 0.125rem 0.375rem;
+    border: 1px solid var(--wn-now-ring);
+    border-radius: 0.375rem;
+    background: var(--wn-now-fill);
+    color: var(--wn-on-now-fill);
+}
 /* Where a key point led to: a bar beside the line. The colours for "now" would say that it is playing. */
-.transcript li[aria-current]::before {
+.transcript li.asked::before {
     position: absolute;
     inset: 0 auto 0 0;
     border-left: 4px solid var(--wn-text);

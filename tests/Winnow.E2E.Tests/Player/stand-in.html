@@ -22,7 +22,7 @@ const commands = [];
 let video = decodeURIComponent(location.pathname.split('/').pop());
 let state = -1, time = 0, since = performance.now(), speed = 1, isStill = told.standsStill === true, id = null, isAllowed = told.block === undefined;
 let turn = 0, start = Number(settings.get('start')), hasBegun = false;
-let silentUntil = 0, jumpTakes = 0, isHeld = false; // held: it still loads the place to jump to, and stays where it was
+let goesOn = false, silentUntil = 0, jumpTakes = 0, isHeld = false; // held: it still loads the place to jump to, and stays where it was
 const stretches = [];
 
 const say = (event, info) => { if (id !== null && performance.now() >= silentUntil) parent.postMessage(JSON.stringify({ event, info, id, channel: 'widget' }), settings.get('origin')); };
@@ -60,7 +60,7 @@ function turnTo(next, at = now()) {
 // Begins to play what is loaded, unless the browser or YouTube does not let it.
 async function begin(at) {
   const mine = ++turn;
-  hasBegun = true;
+  hasBegun = goesOn = true;
   if (told.refuse?.[video] !== undefined) {
     turnTo(-1, 0);
     tell('onError', told.refuse[video]);
@@ -95,10 +95,10 @@ const functions = {
       await wait(jumpTakes * 1000);
       if (mine !== turn) return;
     }
-    const before = state;
+    if (state !== 3) goesOn = state === 1; // sent elsewhere while it still loads, it goes on with what it did before
     turnTo(3, at);
     await wait(step);
-    if (mine === turn) turnTo(before === 1 ? 1 : 2, at);
+    if (mine === turn) turnTo(goesOn ? 1 : 2, at);
   },
   async playVideo() {
     const mine = turn;

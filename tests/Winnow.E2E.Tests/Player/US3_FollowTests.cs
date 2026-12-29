@@ -133,7 +133,10 @@ public sealed class US3_FollowTests : PlayerTest
         Assert.Equal(before, await ScrolledToAsync(page));
     }
 
-    /// <summary>FR-022, and nothing slides: between two frames the page is either where it was or where it goes.</summary>
+    /// <summary>
+    /// FR-022, and nothing slides: between two frames the page is either where it was or where it goes. The transcript follows by itself, but not
+    /// when the owner has scrolled away in it (007 FR-022).
+    /// </summary>
     [Theory]
     [EveryEngine]
     public async Task Only_the_gist_moves_at_once_and_the_focus_stays(string engine)
@@ -141,7 +144,10 @@ public sealed class US3_FollowTests : PlayerTest
         StartApp();
         await App.SeedDoneItemsAsync(30, cancellationToken: Ct);
         var page = await PlayFromTheThirdAsync(engine, Screens.Laptop);
-        await page.Locator(".transcript-column").EvaluateAsync("e => { e.scrollTop = 500 }");
+        var transcript = page.Locator(".transcript-column");
+        await transcript.EvaluateAsync("e => { e.scrollTop = e.scrollHeight }"); // none of what is said meanwhile stands there
+        await Expect(transcript.GetByRole(AriaRole.Button, new() { NameRegex = new("^Back to now") })).ToBeVisibleAsync();
+        await RestsAsync(transcript.Locator("li").Last);
         await page.Locator(".list-column").EvaluateAsync("e => { e.scrollTop = 90 }");
         await Rows(page).Nth(4).GetByRole(AriaRole.Link).FocusAsync(); // which is in sight
         await RestsAsync(Rows(page).Nth(4));

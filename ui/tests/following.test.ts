@@ -72,3 +72,21 @@ describe('the current entry while only the marked points play', () => {
         expect([during(12, { start: 10, end: null }), during(96, { start: 10, end: null })]).toEqual([0, 3])
     })
 })
+
+describe('the current line of the transcript', () => {
+    /** Two of them in one second, and a pause of the captions, for example during music. */
+    const lines = [4.2, 7.1, 7.8, 12, 60].map((startSeconds) => ({ startSeconds }))
+    const lineAt = (time: number, phase: Phase = 'playing') => currentOf(lines, { phase, time })
+
+    it('is none before the first one', () => expect([lineAt(0), lineAt(3.6)]).toEqual([-1, -1]))
+
+    it('is the last one whose time has passed, half a second early at most', () => {
+        expect([lineAt(3.7), lineAt(6.5), lineAt(7.1), lineAt(7.3), lineAt(11.4), lineAt(11.5)]).toEqual([
+            0, 0, 1, 2, 2, 3,
+        ])
+    })
+
+    it('stays the last one that was spoken while the captions pause, and while the video does', () => {
+        expect([lineAt(59), lineAt(59, 'paused')]).toEqual([3, 3])
+    })
+})

@@ -15,6 +15,7 @@ import { nameOf, statusWords, transcriptTitle } from '../text/format'
 import { useTitle } from '../title'
 import AboutGist from './AboutGist.vue'
 import BackToNow from './BackToNow.vue'
+import { type Reading, useFollow } from './follow'
 import { currentOf } from './following'
 import GistHead from './GistHead.vue'
 import { momentOf, toRead, wantedMoment } from './moment'
@@ -71,11 +72,11 @@ const place = keepPlace(
     '.gist > :not(.suggestion, .moments, .fold), .suggestion > :not(.rating), .rating > *, .moments > :not(ol), .moment, ' +
         '.fold > h2, .fold-content > :not(ol, .basis, .moments), .basis > *, .transcript li',
     {
-        scrolledByOwner: () => look(),
+        scrolledByOwner: () => following.look(),
         // While a video fills the screen, the page has another size too, but nobody sees it. It shall be where it was afterwards. On an
         // iPhone the browser does not know this property.
         foundAgain: () => {
-            if (!document.fullscreenElement) void follow()
+            if (!document.fullscreenElement) void following.goOn()
         },
     },
 )
@@ -101,32 +102,24 @@ player.beforeStart = async () => {
     if (playerPlace.value === 'above') await place.goToTop()
 }
 
-// While it plays, the page goes on with the key points, as long as the owner has the current one in sight (006 FR-019, FR-020).
+// While it plays, the page goes on with the key points, as long as the owner has the current one in sight (006 FR-019, FR-020). On a phone it
+// goes on with the transcript instead, if that is what is in sight (007 FR-023).
 const entries = computed(() => (gist.value ? toRead(gist.value) : []))
 const current = computed(() => (isPlayed.value ? currentOf(entries.value, player) : -1))
-const isAway = ref(false)
+const text = useTemplateRef('text')
 const currentBlock = () => root.value?.querySelector('.moment[aria-current]') ?? null
-function look() {
-    const block = currentBlock()
-    isAway.value = block !== null && !place.isInSight(block)
+const keyPoints: Reading = {
+    current: () => entries.value[current.value], // a new gist can have another one at the same number
+    block: currentBlock,
+    show: async () => {
+        const block = currentBlock()
+        if (block) await place.show(block)
+    },
+    goTo: () => place.goTo(currentBlock()!),
+    seconds: () => entries.value[current.value]!.startSeconds,
 }
-watch(
-    () => entries.value[current.value], // a new gist can have another one at the same number
-    (now, before) => (now && before ? follow() : look()),
-    { flush: 'post' },
-)
-/** Also after the window was turned, when the place in the text was found again. */
-async function follow() {
-    const block = currentBlock()
-    if (block && !isAway.value) await place.show(block)
-    look()
-}
-async function goBack() {
-    const block = currentBlock()!
-    block.querySelector<HTMLElement>('.time')!.focus({ preventScroll: true }) // the button goes away
-    await place.goTo(block)
-    look()
-}
+const following = useFollow(place, [() => keyPoints, () => text.value?.reading])
+const { away } = following
 
 // On a phone the transcript is closed until a key point or an address leads into it.
 const isOpen = ref(false)
@@ -137,6 +130,7 @@ watch(
     },
     { immediate: true },
 )
+watch(isOpen, () => following.look(), { flush: 'post' })
 async function goToTranscript(seconds: number) {
     if (momentOf(route.hash) === seconds) wantedMoment.value = seconds
     else await router.push({ hash: `#t${seconds}` })
@@ -183,7 +177,7 @@ async function goToTranscript(seconds: number) {
                 />
                 <Notes :gist="gist" />
                 <Fold v-if="layout === 'phone'" v-model:open="isOpen" :title="transcriptTitle(gist.captions)">
-                    <Transcript :item="item" />
+                    <Transcript ref="text" :item="item" @went="following.look()" />
                 </Fold>
                 <AboutGist :item="item" :gist="gist" />
             </template>
@@ -191,7 +185,7 @@ async function goToTranscript(seconds: number) {
             <Loading v-else />
         </template>
     </article>
-    <BackToNow :seconds="isAway ? (entries[current]?.startSeconds ?? null) : null" @back="goBack" />
+    <BackToNow :seconds="away" @back="following.goBack()" />
 </template>
 
 <style>

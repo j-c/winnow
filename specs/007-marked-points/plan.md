@@ -164,7 +164,7 @@ tests/Winnow.E2E.Tests/Interface/  # New states in EveryStateTest
 US1 and US2 are one step, because a video that jumps by itself needs a way to stop that. After step 2 the real player is tried on a desktop and a
 phone, because parts that lie far apart could not be tried here.
 
-**Documents to change**: notes in 006 (FR-003, FR-020 to FR-022, FR-037, `data-model.md`, `contracts/ui.md`, `contracts/player.md`);
+**Documents to change**: notes in 006 (FR-003, FR-011, FR-020 to FR-022, FR-037, `data-model.md`, `contracts/ui.md`, `contracts/player.md`);
 `docs/backlog.md`; `docs/design/interface-redesign/README.md` (what was built differently); `README.md` ("Plays beside the gist").
 
 ## Risks

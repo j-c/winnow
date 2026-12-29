@@ -149,6 +149,16 @@ export class Place<Block> {
         if (Math.abs(offset - box.top) >= 1) await this.goTo(block, offset)
     }
 
+    /**
+     * Moves nothing as long as the block and all up to `last` after it are in sight. Otherwise the block goes to the edge, so that the text
+     * stands still again for as long as possible (specs/007-marked-points/research.md, R6).
+     */
+    async showAhead(block: Block, last: Block): Promise<void> {
+        const [box, end] = [this.view.box(block), this.view.box(last)]
+        if (box === null || end === null || (box.top > -1 && end.bottom < this.view.height + 1)) return
+        await this.goTo(block, 0)
+    }
+
     /** The nearest distance from the edge to this one at which all of it can be seen, or else its beginning. */
     #whole({ top, bottom }: Box, offset: number): number {
         return Math.max(0, Math.min(offset, this.view.height - (bottom - top)))
@@ -349,7 +359,7 @@ export type KeptPlace = {
     /** Brings a block to the middle of what can be seen. */
     goTo: (block: Element) => Promise<void>
     current: () => Element | null
-} & Pick<Place<Element>, 'goToTop' | 'isInSight' | 'show' | 'keepOnScreen'>
+} & Pick<Place<Element>, 'goToTop' | 'isInSight' | 'show' | 'showAhead' | 'keepOnScreen'>
 const key: InjectionKey<KeptPlace> = Symbol('place')
 
 /**
@@ -409,6 +419,7 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
         goToTop: () => place.goToTop(),
         isInSight: (block) => place.isInSight(block),
         show: (block) => place.show(block),
+        showAhead: (block, last) => place.showAhead(block, last),
         keepOnScreen: (given, change) => place.keepOnScreen(given, change),
     }
     provide(key, kept)

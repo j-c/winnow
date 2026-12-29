@@ -43,6 +43,7 @@ export class Player {
     readonly #hasBegun = shallowRef(false)
     /** When the player was last sent somewhere. */
     #sentAt = 0
+    readonly #presses = shallowRef(0)
     #limit: ReturnType<typeof setTimeout> | undefined
     #frame: Frame | null = null
     /** Whether the frame knows of the open video. */
@@ -78,6 +79,11 @@ export class Player {
     get partNumber(): number {
         const part = this.#part.value
         return part === null ? -1 : this.parts().findIndex(({ start }) => start === part.start)
+    }
+
+    /** Counts how often the owner has sent the video somewhere. Winnow itself, which goes on to the next part, does not count. */
+    get presses(): number {
+        return this.#presses.value
     }
 
     /** Why there is a message instead of the player. */
@@ -176,6 +182,7 @@ export class Player {
             this.#limitTo(longestSilence, () => this.#fail())
         }
         this.#isSentTo(part)
+        this.#presses.value++
         this.#pausesSoon = false
         const turn = ++this.#turn
         void this.beforeStart().then(() => {
