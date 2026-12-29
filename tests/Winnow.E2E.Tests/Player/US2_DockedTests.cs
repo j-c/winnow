@@ -22,7 +22,7 @@ public sealed class US2_DockedTests : PlayerTest
         Assert.Equal((0d, bar, (double)window.Width), ((double)player.X, (double)player.Y, (double)player.Width));
         Assert.Equal(player.Width * 9 / 16, player.Height, 1d);
         Assert.Equal((0d, bar, (double)window.Width), ((double)whole.X, (double)whole.Y, (double)whole.Width));
-        Assert.Equal(player.Height + 52, whole.Height, 2d);
+        Assert.Equal(player.Height + 76, whole.Height, 2d); // the strip and the row
     }
 
     /// <summary>The whole of it can be read below the docked player.</summary>

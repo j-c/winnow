@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { ItemDetail } from '../api/types'
 import { inWords, lengthOf, partsOf } from '../player/marked'
 import { player } from '../player/player'
+import Timeline from './Timeline.vue'
 import VideoLink from './VideoLink.vue'
 
 /**
@@ -24,6 +25,7 @@ const marked = computed(() => {
         <div class="video-screen">
             <img :src="item.video.thumbnailUrl ?? undefined" alt="" width="480" height="270" />
         </div>
+        <Timeline :item="item" />
         <div class="video-row">
             <template v-if="!player.isRefused(item.id)">
                 <button class="play-video" type="button" @click="player.play(video, 0, { takesFocus: true })">
@@ -54,7 +56,8 @@ const marked = computed(() => {
  */
 :root {
     --video-row: 3.25rem;
-    --video-under: var(--video-row); /* all that is under an open player of a phone */
+    --video-strip: 1.5rem;
+    --video-under: calc(var(--video-strip) + var(--video-row)); /* all that is under an open player of a phone */
     /* Leaves a third of the window for the text. */
     --video-most: calc(100dvh * 2 / 3 - var(--bar) - var(--video-under));
 }

@@ -71,6 +71,16 @@ public abstract class MarkedTest : PlayerTest
 
     protected static Task IsWholeVideoAsync(IPage page) => Expect(Chosen(page)).ToHaveAccessibleNameAsync("Whole video");
 
+    /// <summary>The strip that can be seen, under the picture or the player.</summary>
+    protected static ILocator Strip(IPage page) => page.Locator(".timeline:visible");
+
+    /// <summary>Presses the strip where this second of the ten minutes is.</summary>
+    protected static async Task PressAsync(IPage page, double second)
+    {
+        var line = (await page.Locator(".timeline-line:visible").BoundingBoxAsync())!;
+        await page.Mouse.ClickAsync((float)(line.X + (line.Width * second / 600)), line.Y + (line.Height / 2));
+    }
+
     /// <summary>Starts the marked points, and waits until the first one plays.</summary>
     protected static async Task PlayMarkedAsync(IPage page, Part first)
     {

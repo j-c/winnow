@@ -2,6 +2,7 @@
 import { computed, onMounted, toRef, useTemplateRef, watch } from 'vue'
 import { markWatched } from '../api/items'
 import { library, live, useItem } from '../api/queries'
+import Timeline from '../gist/Timeline.vue'
 import VideoLink from '../gist/VideoLink.vue'
 import VideoPicture from '../gist/VideoPicture.vue'
 import { layout } from '../layout/layout'
@@ -67,6 +68,7 @@ watch(
             <VideoPicture v-if="item" :item="item" />
             <div v-else class="video-box">
                 <div class="video-screen"></div>
+                <div class="timeline"></div>
                 <div class="video-row"></div>
             </div>
         </template>
@@ -75,6 +77,7 @@ watch(
                 <div v-show="player.problem === null" ref="host" class="video-host"></div>
                 <p v-if="isOpen && player.problem" class="video-problem" role="alert">{{ words[player.problem] }}</p>
             </div>
+            <Timeline v-if="isOpen && item" :item="item" />
             <div class="video-rows">
                 <PlayRow v-if="hasSwitch" :count="parts.length" />
                 <div v-else-if="parts.length > 0 && layout !== 'phone'" class="video-row"></div>
@@ -139,10 +142,27 @@ watch(
 [data-player='above'] .video-column .video-box {
     width: 100%;
 }
-[data-player='above'] .video-column .video-screen {
+[data-player='above'] .video-column :is(.video-screen, .timeline) {
     width: min(100%, var(--video-most) * 16 / 9);
     min-width: min(100%, 200px);
     margin: 0 auto;
+}
+/* In low windows the strip would take the player's place, or the text's. */
+@media (max-height: 499px) {
+    [data-player='docked'] {
+        --video-strip: 0rem;
+    }
+    [data-player='docked'] .video-column .timeline {
+        display: none;
+    }
+}
+@media (max-height: 332px) {
+    [data-player='beside'] {
+        --video-strip: 0rem;
+    }
+    [data-player='beside'] .video-column .timeline {
+        display: none;
+    }
 }
 @container (max-width: 339px) {
     [data-layout='phone'] .video-rows > .video-row {

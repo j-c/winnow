@@ -135,16 +135,16 @@ play through two key points, and press the strip at the third marked part.
 
 ### Tests for User Story 3 (write first)
 
-- [ ] T028 [P] [US3] Tests without a browser for what a press on the strip means (research R5): the beginning, the middle and just before the end of a marked part; between two entries, nearer to the one or the other; before the first and after the last; two entries with the same time, in `ui/tests/marked.test.ts`
-- [ ] T029 [P] [US3] Browser tests `US3_S1` to `US3_S4` in each layout: every entry at its place and every part with its length, at most 1% off (SC-005), before and while it plays; the current entry is that of the list, also at the end of a part; pressed with and without marked points playing, and after a refusal, when it opens YouTube there; each kind of entry can be told apart without colours (FR-014); 15 entries at 360 px can each be seen; no strip when the length of the video is unknown; at least 24 px high, hidden from screen readers and without a stop for Tab (FR-016), in `tests/Winnow.E2E.Tests/Marked/US3_StripTests.cs`
-- [ ] T030 [P] [US3] Browser tests `US3_S5`: docked at 360 × 740 with the strip, and at 360 × 480 and 360 × 499 without it; beside at 740 × 360 with it, and at 640 × 320 without it; above at 320 × 180 with it. Nothing lies on the player, all controls are whole, and at least a third of the height is left for the text (FR-013), in `tests/Winnow.E2E.Tests/Marked/US3_StripOnPhoneTests.cs`
-- [ ] T031 [US3] Change today's tests that count 52 px under the video to 76 px where there is a strip: `tests/Winnow.E2E.Tests/Player/US2_DockedTests.cs`, and `tests/Winnow.E2E.Tests/Player/RulesTests.cs` if its smallest windows need it. The limits in `ui/tests/layout.test.ts` stay
+- [X] T028 [P] [US3] Tests without a browser for what a press on the strip means (research R5): the beginning, the middle and just before the end of a marked part; between two entries, nearer to the one or the other; before the first and after the last; two entries with the same time, in `ui/tests/marked.test.ts`
+- [X] T029 [P] [US3] Browser tests `US3_S1` to `US3_S4` in each layout: every entry at its place and every part with its length, at most 1% off (SC-005), before and while it plays; the current entry is that of the list, also at the end of a part; pressed with and without marked points playing, and after a refusal, when it opens YouTube there; each kind of entry can be told apart without colours (FR-014); 15 entries at 360 px can each be seen; no strip when the length of the video is unknown; at least 24 px high, hidden from screen readers and without a stop for Tab (FR-016), in `tests/Winnow.E2E.Tests/Marked/US3_StripTests.cs`
+- [X] T030 [P] [US3] Browser tests `US3_S5`: docked at 360 × 740 with the strip, and at 360 × 480 and 360 × 499 without it; beside at 740 × 360 with it, and at 640 × 320 without it; above at 320 × 180 with it. Nothing lies on the player, all controls are whole, and at least a third of the height is left for the text (FR-013), in `tests/Winnow.E2E.Tests/Marked/US3_StripOnPhoneTests.cs`
+- [X] T031 [US3] Change today's tests that count 52 px under the video to 76 px where there is a strip: `tests/Winnow.E2E.Tests/Player/US2_DockedTests.cs`, and `tests/Winnow.E2E.Tests/Player/RulesTests.cs` if its smallest windows need it. The limits in `ui/tests/layout.test.ts` stay
 
 ### Implementation for User Story 3
 
-- [ ] T032 [P] [US3] Add what a press on the strip means to `ui/src/player/marked.ts` (T028)
-- [ ] T033 [US3] Build the strip in `ui/src/gist/Timeline.vue` as in ui.md "The strip". A press does what `useTimes` in `ui/src/gist/opened.ts` does for a time, also after a refusal (T029)
-- [ ] T034 [US3] Put the strip under the picture in `ui/src/gist/VideoPicture.vue` and under the player in `ui/src/player/Player.vue`, add its 24 px to the number of T008, keep its room in columns before the gist is there, and leave it out in the low windows of ui.md (T021, T030, T031)
+- [X] T032 [P] [US3] Add what a press on the strip means to `ui/src/player/marked.ts` (T028)
+- [X] T033 [US3] Build the strip in `ui/src/gist/Timeline.vue` as in ui.md "The strip". A press does what `useTimes` in `ui/src/gist/opened.ts` does for a time, also after a refusal (T029)
+- [X] T034 [US3] Put the strip under the picture in `ui/src/gist/VideoPicture.vue` and under the player in `ui/src/player/Player.vue`, add its 24 px to the number of T008, keep its room in columns before the gist is there, and leave it out in the low windows of ui.md (T021, T030, T031)
 
 **Checkpoint**: The strip is there in every layout, and nothing moves in columns.
 

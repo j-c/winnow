@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Gist } from '../src/api/types'
-import { inWords, lengthOf, type Part, partAt, partsOf } from '../src/player/marked'
+import { inWords, lengthOf, type Part, partAt, partsOf, startNear } from '../src/player/marked'
 
 type Entry = [startSeconds: number, isMarked?: 'marked']
 const gist = (keyPoints: Entry[], substance: Entry[] = [], filler: number[] = []) =>
@@ -115,4 +115,31 @@ describe('how long all parts take', () => {
         [230, '4 min'],
         [3600, '60 min'],
     ])('%d seconds are "%s"', (seconds, words) => expect(inWords(seconds)).toBe(words))
+})
+
+describe('where a press on the strip plays from', () => {
+    const at = (...seconds: number[]) => seconds.map((startSeconds) => ({ startSeconds }))
+    const entries = at(10, 100, 200, 400)
+    const parts: Part[] = [
+        { start: 100, end: 190 },
+        { start: 400, end: null },
+    ]
+
+    it.each([
+        ['at the beginning of a marked part', 100, 100],
+        ['in its middle', 150, 100],
+        ['just before its end, where the next entry is nearer', 189.9, 100],
+        ['just after its end', 190, 200],
+        ['in the one that ends with the video', 599, 400],
+        ['before the first entry', 0, 10],
+        ['nearer to the one before', 290, 200],
+        ['nearer to the one after, though it is marked', 310, 400],
+        ['nearer to the marked one before it', 60, 100],
+    ])('%s', (_, time, from) => {
+        expect(startNear(parts, entries, time)).toBe(from)
+    })
+
+    it('after the last entry, and with two at the same time', () => {
+        expect(startNear([], at(10, 300, 300), 590)).toBe(300)
+    })
 })

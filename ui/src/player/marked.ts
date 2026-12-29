@@ -29,6 +29,24 @@ export function partAt(parts: readonly Part[], time: number): number {
     return time < end ? n : -1
 }
 
+/**
+ * Where a press on the strip plays from: the beginning of the marked part that it is in, or else the nearest entry. The nearest alone would
+ * often be the one after a part, near its end (specs/007-marked-points/research.md, R5).
+ * @param entries At least one.
+ */
+export function startNear(
+    parts: readonly Part[],
+    entries: readonly { readonly startSeconds: number }[],
+    time: number,
+): number {
+    const distance = (start: number) => Math.abs(start - time)
+    const starts = entries.map(({ startSeconds }) => startSeconds)
+    return (
+        parts[partAt(parts, time)]?.start ??
+        starts.reduce((best, start) => (distance(start) < distance(best) ? start : best))
+    )
+}
+
 /** How long all parts take together. Null when the last one ends with the video and nobody knows how long that is. */
 export function lengthOf(parts: readonly Part[], videoSeconds: number | null | undefined): number | null {
     if (!videoSeconds && parts.some(({ end }) => end === null)) return null
