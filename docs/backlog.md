@@ -11,7 +11,7 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 |---|---|---|
 | 1 | [Learning the owner's taste](#learning-the-owners-taste) | Has a spec: [003](../specs/003-owner-taste/spec.md) |
 | 2 | [Web pages, then papers](#more-kinds-of-content) | After 1, which does not depend on it |
-| 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Two steps done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md), and playing videos inside Winnow, [006](../specs/006-video-player/spec.md) |
+| 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Two steps done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md), and playing videos inside Winnow, [006](../specs/006-video-player/spec.md). Playing only the marked points has a spec: [007](../specs/007-marked-points/spec.md) |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
 
 Not placed: [sharing from a phone](#sharing-from-a-phone), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
@@ -63,10 +63,13 @@ step has a spec: [004](../specs/004-interface-rearchitecture/spec.md) brought th
 there were. The second, [006](../specs/006-video-player/spec.md), brought the player and following along. Left for the specs after it: a transcript in
 paragraphs, previous and next gist, resume positions, search, settings, export, archived copies and key point pictures.
 
+Less urgent since 2026-12-29: the transcript in paragraphs, because the new layout makes the present one reasonable, and previous and next gist with
+resume positions, because a gist is usually reviewed soon after it was made, one at a time.
+
 From spec 006, the player:
 
-- **Playing only the marked points**, and the strip that shows where they are. A Skim marks parts of what watching adds as well as key points, so
-  both have to include the two kinds.
+- **Playing only the marked points**, the strip that shows where they are, and following the transcript: has a spec,
+  [007](../specs/007-marked-points/spec.md).
 - **The phone's watch view** of the design research, with the whole screen for the video and tabs under it. For now the player is docked above the gist.
 - **Archived copies** would also help with videos that YouTube does not play on other pages, or that are gone. Those only open on YouTube today.
 - The rating can be shown a second time at the end of a video; it is one component.
