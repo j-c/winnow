@@ -90,8 +90,8 @@ two parts, then the time of an unmarked key point. The video is loaded once, and
 8. **Given** either way of playing, **When** the layout changes or the device is turned, **Then** nothing about it changes.
 9. **Given** marked points that play, **When** I press "Next", **Then** the next marked part begins at once. **When** the last one plays, **Then**
    there is nothing for "Next" to do, and I can see that.
-10. **Given** a marked part that has played for more than 3 seconds, **When** I press "Previous", **Then** it begins again. **When** I press it once
-    more right away, **Then** the marked part before it begins.
+10. **Given** the video is more than 3 seconds after the beginning of a marked part, **When** I press "Previous", **Then** the part begins again.
+    **When** I press it once more right away, **Then** the marked part before it begins.
 11. **Given** the whole video is chosen, **Then** there is no "Previous" and no "Next".
 
 ---
@@ -112,7 +112,8 @@ play through two key points, and press the strip at the third marked part.
 1. **Given** a finished gist, **When** I open it, **Then** the strip under the video shows every entry of the key points at its place, and each marked
    part as long as it is.
 2. **Given** a video that plays, **When** another entry becomes the current one, **Then** it is the current one on the strip too.
-3. **Given** the strip, **When** I press it, **Then** the video plays from the nearest entry, and what FR-009 says about pressing a time holds.
+3. **Given** the strip, **When** I press a marked part, **Then** that part plays from its beginning. **When** I press it anywhere else, **Then** the
+   video plays from the nearest entry, and what FR-009 says about pressing a time holds.
 4. **Given** a gist without marked points, **Then** the strip shows its key points.
 5. **Given** a phone with the docked player, **Then** the strip is docked with it, and at least a third of the height is still left for the text.
 
@@ -181,13 +182,14 @@ transcript opened.
 - **FR-001**: A finished gist with at least one marked point MUST offer to play only the marked points, wherever it offers "Play video": before a
   video is started, in every layout. A gist without marked points MUST NOT show anything about it.
 - **FR-002**: The button MUST say how many marked points there are and how long their parts take together at normal speed, in whole minutes, or "under
-  1 min". "Play video" MUST stay the first of the two.
+  1 min". Where there is little room, "Play the" may be left out for the eye, but not for a screen reader. "Play video" MUST stay the first of the
+  two.
 - **FR-003**: Pressing it MUST play the marked parts one after the other, in the order of the video, and move on without a press. What lies between
   them MUST be left out. Marked points MUST count the same whether they are key points or parts of what watching adds.
 - **FR-004**: A marked part begins at the time of its marked point. It ends at the first of these that comes after it: the next key point, the next
   marked point, the beginning of a part of what watching adds that is filler, or the end of the video.
-- **FR-005**: A part MUST NOT be left more than half a second before its end, nor more than 1 second after it. When the next part begins at that very
-  moment, the video MUST go on without a jump.
+- **FR-005**: A part MUST NOT be left more than half a second before its end, nor more than 1 second after it. When the video plays at another speed,
+  this second is one of the clock. When the next part begins at that very moment, the video MUST go on without a jump.
 - **FR-006**: After the last marked part, playback MUST end as at the end of a video (006 FR-009): the player closes, and the picture is back with
   both buttons. The video MUST NOT stay paused there, nor play on.
 - **FR-007**: The end of a marked part, while only the marked points play, is the only occasion on which Winnow MAY move a video by itself.
@@ -195,7 +197,8 @@ transcript opened.
 **Whole video or marked points**
 
 - **FR-008**: While a video with marked points is open, the owner MUST see at the player whether the whole video or only the marked points play, and
-  MUST be able to switch with one press. While only the marked points play, it MUST say which of them it is, such as "Marked point 2 of 3".
+  MUST be able to switch with one press. While only the marked points play, it MUST say which of them it is, such as "Marked point 2 of 3". Where
+  there is little room, "2 of 3" is enough to see, as long as a screen reader gets all of it.
 - **FR-009**: What the owner chooses MUST count over what Winnow would do. While only the marked points play, a press of a time inside a marked part,
   or moving the video there, MUST play from that moment and keep the marked points. A press of a time outside of them, or moving the video there, MUST
   play from that moment and switch to the whole video.
@@ -207,17 +210,20 @@ transcript opened.
   choice.
 - **FR-012a**: While only the marked points play, playing or paused, there MUST be "Previous" and "Next" at the player, each at least 44 × 44 px.
   "Next" MUST play the next marked part from its beginning. "Previous" MUST play the current part from its beginning, or the one before it when the
-  current one has played for 3 seconds or less; in the first part it always means the beginning of that. In the last part "Next" MUST stay in its
-  place, do nothing, and be recognisable as not available. While the whole video is chosen, both MUST NOT be shown.
+  video is at most 3 seconds after the beginning of the current one, no matter how it got there; in the first part it always means the beginning of
+  that. In the last part "Next" MUST stay in its place, do nothing, and be recognisable as not available. While the whole video is chosen, both MUST
+  NOT be shown.
 
 **The strip**
 
 - **FR-013**: Under the video, in every layout and before and while it plays, a strip MUST show the length of the video with each entry of the key
-  points at its place, and each marked part with its length. It MUST NOT cover any part of the player (006 FR-015).
+  points at its place, and each marked part with its length. It MUST NOT cover any part of the player (006 FR-015). There is no strip when Winnow does
+  not know how long the video is. On a phone whose window is lower than 500 px, or lower than 333 px on its side, the strip MAY be left out while the
+  player is open, because the room for the text comes first.
 - **FR-014**: The current entry MUST be recognisable on the strip while a video is open, and MUST be the same as in the list. Marked parts and the
   current entry MUST differ from the rest by their shape or size as well, and not by colour alone.
-- **FR-015**: Pressing the strip MUST play from the entry that is nearest to the place that was pressed, as if its time had been pressed. The area
-  that can be pressed MUST be at least 24 px high.
+- **FR-015**: Pressing a marked part on the strip MUST play that part from its beginning. Pressing it anywhere else MUST play from the entry that is
+  nearest to that place. Both count as if the time had been pressed. The area that can be pressed MUST be at least 24 px high.
 - **FR-016**: What the strip shows and does MUST also be there for the keyboard and for a screen reader. The times and words of the key points do
   that, so the strip MUST NOT add a stop for the keyboard for each entry, nor have its entries read out a second time.
 - **FR-017**: The strip, the switch, "Previous", "Next" and the second button MUST NOT move the gist, the list or the transcript when a video starts,
@@ -233,14 +239,17 @@ transcript opened.
 - **FR-020**: The highlight of a line MUST use the colours for "now", and MUST NOT rely on colour alone. It MUST be possible to tell it from the mark
   of a line that a key point led to, also when both are on one line. A screen reader MUST be able to find it. A change of it MUST NOT be read out by
   itself.
-- **FR-021**: In a column of its own, the transcript MUST go to the line of the moment when the owner starts a video or presses a time. From then on
-  it follows as long as at least a part of the current line is in sight. A transcript that follows MUST always show at least the three lines after the
-  current one, if there are so many. It MUST NOT move with every line, because moving text is hard to read.
+- **FR-021**: In a column of its own, the transcript MUST go to the line of the moment when the owner starts a video or sends it somewhere with a
+  time, the strip, "Previous", "Next" or the switch. From then on it follows as long as at least a part of the current line is in sight. A transcript
+  that follows MUST always show at least the three lines after the current one, if there are so many. It MUST NOT move with every line, because moving
+  text is hard to read.
 - **FR-022**: When the owner scrolls the current line out of sight, the transcript MUST stop following, and its column MUST have a "Back to now" of
   its own, which works like that of the key points. The gist and the transcript MUST follow or stand still independently of each other.
 - **FR-023**: On a phone, where the transcript is a part of the gist's page, the page MUST follow the one of the two whose current entry is in sight,
-  and the key points if both are. Starting a video MUST NOT open the transcript, nor move the page to it. There MUST be only one "Back to now", only
-  while neither is in sight. It leads to the one that was followed last, or to the key point if none was.
+  and the key points if both are. This is decided when the video starts and when the owner scrolls, or opens or closes the transcript. It MUST NOT
+  change because the video goes on or is sent somewhere: a page that follows goes along with "Next" and a pressed time as well. Starting a video MUST
+  NOT open the transcript, nor move the page to it. There MUST be only one "Back to now", only while neither is in sight. It leads to the one that was
+  followed last, or to the key point if none was.
 
 **Everything else**
 
@@ -279,7 +288,8 @@ This feature stores nothing new. It uses what a gist and its suggestion already 
 - **SC-005**: The strip and the list show the same current entry at every moment, and a marked part stands on the strip at most 1% of its width away
   from where it is in the video.
 - **SC-006**: While a video plays, the right line of the transcript is highlighted, at most 1 second later than its time, and what comes next can be
-  read without scrolling. This also holds for a transcript of three hours, without the page reacting any slower.
+  read without scrolling. This also holds for a transcript of three hours, and a press is then answered at most 0.1 seconds later than while no video
+  is open.
 - **SC-007**: A gist without marked points has no new control except the strip and the transcript's "Back to now".
 - **SC-008**: The automated accessibility check finds nothing on a gist whose marked points play, are paused or have ended, in light and dark.
 
