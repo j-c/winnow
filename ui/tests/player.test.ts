@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Part } from '../src/player/marked'
 import { type Frame, Player } from '../src/player/player'
 import type { News } from '../src/player/youtube'
 
@@ -551,6 +552,221 @@ describe('a video counts as watched', () => {
 
         watchedAfter = 5
         runs(70, 0.25)
+        expect(marked).toEqual(['a'])
+    })
+})
+
+/** The first one stands alone, the other two touch. */
+const parts: Part[] = [
+    { start: 100, end: 130 },
+    { start: 200, end: 230 },
+    { start: 230, end: 260 },
+]
+/** Goes on for some seconds and says the same time in all of them. */
+function stands(at: number, seconds: number) {
+    for (let n = 1; n <= seconds * 4; n++) {
+        vi.advanceTimersByTime(250)
+        frame().says({ time: at })
+    }
+}
+/** Plays the marked points of the first gist, and lets the first one run for a second. */
+async function playingParts(all = parts) {
+    player.parts = () => all
+    player.playMarked(one, { takesFocus: true })
+    await soon()
+    frame().says({ state: 'playing', time: all[0]!.start })
+    runs(all[0]!.start, 1)
+}
+/** The player gets to where it was just sent, after so many seconds. */
+function arrives(at: number, after = 0.1) {
+    vi.advanceTimersByTime(after * 1000)
+    frame().says({ state: 'loading', time: at })
+    frame().says({ state: 'playing', time: at })
+}
+
+describe('only the marked points', () => {
+    it('begin with the first one, like any video, and are known at the player', async () => {
+        player.parts = () => parts
+        player.playMarked(one, { takesFocus: true })
+        expect([player.isOpen('a'), player.part, player.partNumber]).toEqual([true, parts[0], 0])
+        await soon()
+
+        expect(frame().take()).toEqual([['made', 'first', 100], ['focus']])
+        frame().says({ state: 'playing', time: 100 })
+        runs(100, 1)
+        expect([player.phase, player.time, player.partNumber]).toEqual(['playing', 101, 0])
+    })
+
+    it('are not what "Play video" and a time play', async () => {
+        player.parts = () => parts
+        await playing(one, 100)
+
+        expect([player.part, player.partNumber]).toEqual([null, -1])
+        runs(101, 40)
+        expect(frame().take()).toEqual([])
+    })
+
+    it('go on with the next one when one is over, with one command, and without what comes before a start', async () => {
+        await playingParts()
+        frame().take()
+        const beforeStart = vi.fn(() => Promise.resolve())
+        player.beforeStart = beforeStart // it would bring the player into sight, and Winnow must not scroll by itself
+        runs(101, 28.75)
+        expect([frame().take(), player.partNumber]).toEqual([[], 0])
+
+        runs(129.75, 0.25)
+
+        expect(frame().take()).toEqual([['goTo', 200]])
+        expect([player.partNumber, player.time]).toEqual([1, 200])
+        frame().says({ time: 130.1 }) // once more the old time
+        arrives(200)
+        runs(200, 2)
+        expect([frame().take(), player.time, beforeStart.mock.calls]).toEqual([[], 202, []])
+    })
+
+    it('go on without a command where the next one begins at the end of the last', async () => {
+        await playingParts(parts.slice(1))
+        frame().take()
+
+        runs(201, 32)
+
+        expect([frame().take(), player.partNumber, player.time]).toEqual([[], 1, 233])
+    })
+
+    it('close the player after the last one, as at the end of a video', async () => {
+        await playingParts(parts.slice(0, 1))
+        frame().take()
+
+        runs(101, 29)
+
+        expect(frame().take()).toEqual([['stop']])
+        expect([player.phase, player.part, player.isOpen('a')]).toEqual(['closed', null, false])
+    })
+
+    it('end with the video when nothing comes after the last one', async () => {
+        await playingParts([{ start: 100, end: null }])
+        frame().take()
+        runs(101, 400)
+        expect([frame().take(), player.partNumber]).toEqual([[], 0])
+
+        frame().says({ state: 'ended' })
+
+        expect([player.phase, player.part]).toEqual(['closed', null])
+    })
+
+    it('are over as soon as Winnow learns it, however late that is', async () => {
+        await playingParts()
+        frame().take()
+        vi.advanceTimersByTime(35_000)
+
+        frame().says({ time: 136 })
+
+        expect([frame().take(), player.partNumber]).toEqual([[['goTo', 200]], 1])
+    })
+
+    it('are not over while an advertisement runs or the video loads', async () => {
+        await playingParts()
+        runs(101, 28)
+        frame().take()
+
+        frame().says({ state: 'loading', time: 129 })
+        stands(129, 60)
+
+        expect([frame().take(), player.partNumber]).toEqual([[], 0])
+    })
+
+    it('do not move a video that is paused at the end of one, until it goes on', async () => {
+        await playingParts()
+        runs(101, 28.75)
+        frame().take()
+        frame().says({ state: 'paused', time: 130 })
+        expect(frame().take()).toEqual([])
+
+        frame().says({ state: 'playing', time: 130 })
+
+        expect(frame().take()).toEqual([['goTo', 200]])
+    })
+
+    describe('when a player takes long', () => {
+        it.each([
+            ['stands still', stands],
+            ['plays on', runs],
+        ])('for a jump, and still says where it was and %s: none is skipped', async (_, goesOn) => {
+            await playingParts()
+            runs(101, 29)
+            frame().take()
+
+            goesOn(130, 8)
+            expect([frame().take(), player.partNumber]).toEqual([[], 1])
+            expect(player.time).toBe(200) // or else the entry after the last part would be the current one
+
+            arrives(200)
+            runs(200, 29.75)
+            expect([frame().take(), player.partNumber]).toEqual([[], 2]) // these two touch
+        })
+
+        it('for a jump back, none is skipped either', async () => {
+            await playingParts()
+            runs(101, 29)
+            arrives(200)
+            runs(200, 35)
+            player.playMarked(one)
+            await soon()
+            frame().take()
+
+            stands(150, 8)
+            expect([frame().take(), player.partNumber, player.time]).toEqual([[], 0, 100])
+
+            arrives(100)
+            runs(100, 30)
+            expect(frame().take()).toEqual([['goTo', 200]])
+        })
+    })
+
+    describe('when nothing was said until one was over', () => {
+        const short: Part[] = [parts[0]!, { start: 200, end: 203 }, { start: 300, end: 330 }]
+
+        it('the next one plays all the same', async () => {
+            await playingParts(short)
+            runs(101, 29)
+            frame().take()
+            vi.advanceTimersByTime(5_000)
+
+            frame().says({ time: 205 })
+
+            expect([frame().take(), player.partNumber]).toEqual([[['goTo', 300]], 2])
+        })
+
+        it('also for the first one', async () => {
+            player.parts = () => short.slice(1)
+            player.playMarked(one)
+            await soon()
+            frame().says({ state: 'playing', time: 200 })
+            frame().take()
+            vi.advanceTimersByTime(5_000)
+
+            frame().says({ time: 205 })
+
+            expect(frame().take()).toEqual([['goTo', 300]])
+        })
+
+        it('also after a press in the middle of one', async () => {
+            await playingParts()
+            player.play(one, 210)
+            await soon()
+            frame().take()
+            vi.advanceTimersByTime(55_000)
+
+            frame().says({ time: 265 })
+
+            expect([frame().take(), player.phase]).toEqual([[['stop']], 'closed']) // 200 and 230 touch, and are the last ones
+        })
+    })
+
+    it('count as watched like the whole video', async () => {
+        await playingParts()
+        expect(marked).toEqual([])
+        runs(101, 2.25)
         expect(marked).toEqual(['a'])
     })
 })

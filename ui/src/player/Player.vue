@@ -5,6 +5,7 @@ import { library, live, useItem } from '../api/queries'
 import VideoLink from '../gist/VideoLink.vue'
 import VideoPicture from '../gist/VideoPicture.vue'
 import { layout } from '../layout/layout'
+import { partsOf } from './marked'
 import { player, standsIn } from './player'
 
 /**
@@ -20,6 +21,8 @@ const isOpen = computed(() => player.isOpen(props.id))
 const host = useTemplateRef('host')
 onMounted(() => standsIn(host.value!))
 player.watched = { after: () => live.watchedAfterSeconds.value, set: markWatched }
+const parts = computed(() => (item.value?.gist ? partsOf(item.value.gist) : []))
+player.parts = () => parts.value
 
 // Its page only says that the gist was deleted, so there is nothing left that is played.
 watch(isMissed, (missed) => missed && player.leave())
@@ -56,11 +59,12 @@ watch(
                 <div class="video-row"></div>
             </div>
         </template>
-        <div v-show="isOpen" ref="box" class="video-box">
+        <div v-show="isOpen" ref="box" class="video-box" :class="{ 'has-marked': parts.length > 0 }">
             <div class="video-screen">
                 <div v-show="player.problem === null" ref="host" class="video-host"></div>
                 <p v-if="isOpen && player.problem" class="video-problem" role="alert">{{ words[player.problem] }}</p>
             </div>
+            <div v-if="parts.length > 0 && layout !== 'phone'" class="video-row"></div>
             <div class="video-row">
                 <p class="video-hint" role="status">{{ player.needsPress ? 'Press play in the player.' : '' }}</p>
                 <button

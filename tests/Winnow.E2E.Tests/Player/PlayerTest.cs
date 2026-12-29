@@ -180,7 +180,7 @@ public abstract class PlayerTest : InterfaceTest
 
                 try
                 {
-                    var (state, time, name) = (await StandIn.StateAsync(page), await StandIn.TimeAsync(page), await StandIn.VideoAsync(page));
+                    var (state, time, name) = await StandIn.AboutAsync(page);
                     seen = $"{name} in state {state} at {time:F1}";
                     return state == 1 && name == video && time >= from && time < from + 5;
                 }

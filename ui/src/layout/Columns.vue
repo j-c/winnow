@@ -92,7 +92,14 @@ onBeforeUnmount(() => player.remove())
     z-index: 5;
 }
 [data-player='docked'] .columns.playing .gist-column :is(a, button, input, [tabindex]) {
-    scroll-margin-top: calc(var(--bar) + max(200px, min(100vw * 9 / 16, var(--video-most))) + var(--video-row) + 1px);
+    scroll-margin-top: calc(var(--bar) + max(200px, min(100vw * 9 / 16, var(--video-most))) + var(--video-under) + 1px);
+}
+/*
+ * With marked points the picture in the text has a row more than the player here. That much room stays at the top of the page, or what one
+ * reads there would jump up when a video opens, and down again afterwards.
+ */
+[data-player='docked'] .columns.playing .video-column:has(.has-marked) {
+    margin-bottom: var(--video-row);
 }
 /* On its side: the text scrolls in the left half, and the player stays in the right one. */
 [data-player='beside'] .columns.playing {

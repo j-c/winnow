@@ -1,5 +1,6 @@
 import { nextTick, shallowRef } from 'vue'
-import { closed, jumped, opened, type Phase, type Playback, told } from './playback'
+import { type Part, partAt } from './marked'
+import { canHavePlayedTo, closed, jumped, opened, type Phase, type Playback, told } from './playback'
 import { type News, type State, YouTube } from './youtube'
 
 export type Video = { itemId: string; videoId: string }
@@ -33,6 +34,12 @@ export class Player {
     readonly #start = shallowRef<Start>(pressed)
     /** Its times lead to YouTube, also after the message was closed. */
     readonly #refusedItemId = shallowRef<string | null>(null)
+    /** The marked part that plays; null for the whole video (specs/007-marked-points/data-model.md, "Way of playing"). */
+    readonly #part = shallowRef<Part | null>(null)
+    /** Whether the video has been in that part. Until then the player may still say where it was, also for longer than 006 waits for it. */
+    readonly #hasBegun = shallowRef(false)
+    /** When the player was last sent somewhere. */
+    #sentAt = 0
     #limit: ReturnType<typeof setTimeout> | undefined
     #frame: Frame | null = null
     /** Whether the frame knows of the open video. */
@@ -47,13 +54,27 @@ export class Player {
     /** Comes from the page as well, so that nothing here needs the API. */
     watched: Watched = { after: () => null, set: () => {} }
 
+    /** The marked parts of the open gist, in the order of the video. They come from the page too, so that nothing here needs to know a gist. */
+    parts: () => readonly Part[] = () => []
+
     constructor(private readonly make: MakeFrame) {}
 
     get phase(): Phase {
         return this.#playback.value.phase
     }
+    /** Where the video is. On its way to a marked part it counts as there, however long that takes. */
     get time(): number | null {
-        return this.#playback.value.time
+        const { time, askedFor } = this.#playback.value
+        return time !== null && this.#part.value !== null && !this.#hasBegun.value ? askedFor : time
+    }
+
+    get part(): Part | null {
+        return this.#part.value
+    }
+    /** Which of the marked parts it is, or -1. */
+    get partNumber(): number {
+        const part = this.#part.value
+        return part === null ? -1 : this.parts().findIndex(({ start }) => start === part.start)
     }
 
     /** Why there is a message instead of the player. */
@@ -78,11 +99,27 @@ export class Player {
 
     /** Where YouTube is opened: at the second that plays, or that was asked for. */
     second(itemId: string): number {
-        const { time, askedFor } = this.#playback.value
-        return this.isOpen(itemId) ? Math.floor(time ?? askedFor) : 0
+        return this.isOpen(itemId) ? Math.floor(this.time ?? this.#playback.value.askedFor) : 0
     }
 
-    play(video: Video, seconds: number, { takesFocus = false } = {}): void {
+    /** Plays from this moment on: the whole video, or only the marked points when these play already and the moment lies in one of them. */
+    play(video: Video, seconds: number, options?: { takesFocus?: boolean }): void {
+        const isInParts = this.isOpen(video.itemId) && this.#part.value !== null
+        this.#send(video, seconds, isInParts ? this.#partAt(seconds) : null, options)
+    }
+
+    /** Plays one marked part after the other, from the first one on. */
+    playMarked(video: Video, options?: { takesFocus?: boolean }): void {
+        const first = this.parts()[0]
+        if (first) this.#send(video, first.start, first, options)
+    }
+
+    #partAt(time: number): Part | null {
+        const parts = this.parts()
+        return parts[partAt(parts, time)] ?? null
+    }
+
+    #send(video: Video, seconds: number, part: Part | null, { takesFocus = false } = {}): void {
         if (this.isOpen(video.itemId) && this.problem === null) {
             this.#playback.value = jumped(this.#playback.value, seconds, now())
         } else {
@@ -94,6 +131,7 @@ export class Player {
             this.#isWatched = false
             this.#limitTo(longestSilence, () => this.#fail())
         }
+        this.#isSentTo(part)
         this.#pausesSoon = false
         const turn = ++this.#turn
         void this.beforeStart().then(() => {
@@ -103,10 +141,16 @@ export class Player {
         })
     }
 
-    /** After a failure, from where it was. */
+    #isSentTo(part: Part | null): void {
+        this.#part.value = part
+        this.#hasBegun.value = false
+        this.#sentAt = now()
+    }
+
+    /** After a failure, from where it was, and as it was. */
     tryAgain(): void {
         const video = this.#video.value
-        if (video !== null) this.play(video, this.second(video.itemId), { takesFocus: true })
+        if (video !== null) this.#send(video, this.second(video.itemId), this.#part.value, { takesFocus: true })
     }
 
     #tell(videoId: string, seconds: number): void {
@@ -127,6 +171,7 @@ export class Player {
         clearTimeout(this.#limit)
         if (this.#video.value === null) return
         this.#video.value = null
+        this.#part.value = null
         this.#playback.value = closed
         if (this.#frame?.hasAnswered) this.#frame.stop()
         else this.#removeFrame() // it would begin to play by itself, and cannot be told anything yet
@@ -177,6 +222,37 @@ export class Player {
             this.#frame?.pause()
         }
         this.#countAsWatched()
+        this.#keepToParts()
+    }
+
+    /**
+     * While only the marked points play: which one the video is in, whether the owner has moved it out of them, or whether one is over. Nothing
+     * is decided while the player is on its way (specs/007-marked-points/research.md, R2).
+     */
+    #keepToParts(): void {
+        const playback = this.#playback.value
+        const { phase, time, jumpedAt, isMoved } = playback
+        if (this.#part.value === null || time === null || jumpedAt !== null) return
+        const here = this.#partAt(time)
+        if (here !== null) {
+            this.#part.value = here
+            this.#hasBegun.value = true
+            return
+        }
+        const hasBegun = this.#hasBegun.value
+        // Nothing may have been said until a short one was over.
+        const isMissed = !hasBegun && canHavePlayedTo(playback, time, now() - this.#sentAt)
+        if (isMoved && !isMissed) this.#part.value = null
+        else if (phase === 'playing' && (hasBegun || isMissed)) this.#goOnAfter(time)
+    }
+
+    /** One part is over. This is the only move that the owner has not asked for, so it neither scrolls nor takes the focus (007 FR-007). */
+    #goOnAfter(time: number): void {
+        const next = this.parts().find(({ start }) => start > time)
+        if (!next) return this.close()
+        this.#playback.value = jumped(this.#playback.value, next.start, now())
+        this.#isSentTo(next)
+        this.#frame?.goTo(next.start)
     }
 
     /** Once for each opening. How much was played stays in the page. */

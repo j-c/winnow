@@ -52,7 +52,9 @@ Two fields more than the playback of 006:
 | "Try again" | The same | Opens where it was |
 | Another layout, pause, "Watch on YouTube" | The same | As in 006 |
 
-**This moment** is `time`, or `askedFor` as long as `time` is null.
+**This moment** is `time`. It is `askedFor` as long as `time` is null, and also while `part` is set and not `hasBegun`: a player that is slow to get
+there may say the old time for longer than the 3 seconds below, and that time lies at the end of the part before, where another entry begins
+(FR-018).
 
 What the player says counts here only when it has arrived where Winnow sent it (006: `jumpedAt` is null), and not while `time` is null. 006 takes it
 as arrived after 3 seconds at the latest, even if it still says the old time. That is why `hasBegun` is needed: otherwise a slow connection would skip

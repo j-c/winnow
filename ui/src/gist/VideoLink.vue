@@ -15,11 +15,11 @@ const second = computed(() => player.second(props.item.id))
 
 <template>
     <a
-        class="button"
+        class="button video-link"
         :href="second === 0 ? item.video.url : `${item.video.url}&t=${second}s`"
         target="_blank"
         rel="noopener noreferrer"
         v-on="opened"
-        >Watch on YouTube</a
+        ><span><span class="more">Watch on </span>YouTube</span></a
     >
 </template>

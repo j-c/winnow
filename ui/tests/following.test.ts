@@ -53,3 +53,22 @@ describe('the current entry', () => {
         expect([at(70, 'playing', old), at(70, 'playing', anew)]).toEqual([1, 3])
     })
 })
+
+describe('the current entry while only the marked points play', () => {
+    const during = (time: number, part: { start: number; end: number | null } | null) =>
+        currentOf(entries, { phase: 'playing', time, part })
+
+    it('is never one that begins at the end of the part or after it, however late the video leaves it', () => {
+        const part = { start: 10, end: 60 }
+        expect([during(59.4, part), during(59.5, part), during(60, part), during(60.9, part)]).toEqual([0, 0, 0, 0])
+        expect(during(60, null)).toBe(2) // as for the whole video
+    })
+
+    it('is that of the part from half a second before its beginning on', () => {
+        expect(during(94.5, { start: 95, end: null })).toBe(3)
+    })
+
+    it('can change within a part without an end', () => {
+        expect([during(12, { start: 10, end: null }), during(96, { start: 10, end: null })]).toEqual([0, 3])
+    })
+})

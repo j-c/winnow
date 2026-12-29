@@ -1,26 +1,47 @@
 <script setup lang="ts">
-import type { ItemSummary } from '../api/types'
+import { computed } from 'vue'
+import type { ItemDetail } from '../api/types'
+import { inWords, lengthOf, partsOf } from '../player/marked'
 import { player } from '../player/player'
 import VideoLink from './VideoLink.vue'
 
 /**
- * What stands in the video's place until it is played: its picture, and under it how to play it, unless YouTube has just refused that. It has
- * its shape before the picture is there.
+ * What stands in the video's place until it is played: its picture, and under it how to play it or only its marked points, unless YouTube has
+ * just refused that. It has its shape before the picture is there.
  */
-const props = defineProps<{ item: ItemSummary }>()
-const play = () => player.play({ itemId: props.item.id, videoId: props.item.video.videoId }, 0, { takesFocus: true })
+const props = defineProps<{ item: ItemDetail }>()
+const video = computed(() => ({ itemId: props.item.id, videoId: props.item.video.videoId }))
+const parts = computed(() => (props.item.gist ? partsOf(props.item.gist) : []))
+const marked = computed(() => {
+    const count = parts.value.length
+    const length = lengthOf(parts.value, props.item.video.durationSeconds)
+    return (count === 1 ? 'marked point' : `${count} marked points`) + (length === null ? '' : ` · ${inWords(length)}`)
+})
 </script>
 
 <template>
-    <div class="video-box video-picture">
+    <div class="video-box video-picture" :class="{ 'has-marked': parts.length > 0 }">
         <div class="video-screen">
             <img :src="item.video.thumbnailUrl ?? undefined" alt="" width="480" height="270" />
         </div>
         <div class="video-row">
-            <button v-if="!player.isRefused(item.id)" class="play-video" type="button" @click="play">
-                <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12"><path d="M3 1.5v9L10.5 6z" /></svg>
-                Play video
-            </button>
+            <template v-if="!player.isRefused(item.id)">
+                <button class="play-video" type="button" @click="player.play(video, 0, { takesFocus: true })">
+                    <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
+                        <path d="M3 1.5v9L10.5 6z" />
+                    </svg>
+                    Play video
+                </button>
+                <button v-if="parts.length > 0" type="button" @click="player.playMarked(video, { takesFocus: true })">
+                    <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
+                        <path d="M1 1.5v9L5.5 6zM6.5 1.5v9L11 6z" />
+                    </svg>
+                    <span><span class="more">Play the </span>{{ marked }}</span>
+                </button>
+            </template>
+            <VideoLink v-if="parts.length === 0" :item="item" />
+        </div>
+        <div v-if="parts.length > 0" class="video-row">
             <VideoLink :item="item" />
         </div>
     </div>
@@ -28,18 +49,22 @@ const play = () => player.play({ itemId: props.item.id, videoId: props.item.vide
 
 <style>
 /*
- * The picture and the player have the same shape and the same row under them, so nothing moves when one takes the place of the other
- * (specs/006-video-player/research.md, R4). YouTube wants its player to be at least 200 × 200 px.
+ * The picture and the player have the same shape and the same rows under them, so nothing moves when one takes the place of the other
+ * (specs/006-video-player/research.md, R4): one, or two when there are marked points. YouTube wants its player to be at least 200 × 200 px.
  */
 :root {
     --video-row: 3.25rem;
-    --video-most: calc(100dvh * 2 / 3 - var(--bar) - var(--video-row)); /* leaves a third of the window for the text */
+    --video-under: var(--video-row); /* all that is under an open player of a phone */
+    /* Leaves a third of the window for the text. */
+    --video-most: calc(100dvh * 2 / 3 - var(--bar) - var(--video-under));
 }
 :root[data-player='beside'] {
-    --video-most: calc(100dvh - var(--bar) - var(--video-row)); /* which has a half of its own there */
+    /* The text has a half of its own there. */
+    --video-most: calc(100dvh - var(--bar) - var(--video-under));
 }
 .video-box {
     position: relative;
+    container-type: inline-size;
     width: min(100%, var(--video-most) * 16 / 9);
     min-width: min(100%, 200px);
     margin: 0 auto;
@@ -70,15 +95,31 @@ const play = () => player.play({ itemId: props.item.id, videoId: props.item.vide
 .video-row > button {
     padding-inline: 0.625rem;
 }
-.play-video svg {
+/* What plays stands first, and what leaves or closes the player below it at the other end. */
+.has-marked .video-row:has(+ .video-row) {
+    justify-content: flex-start;
+}
+.video-picture button svg {
     flex: none;
     fill: currentColor;
 }
 /* The picture plays it too. */
 .play-video::after {
     position: absolute;
-    inset: 0 0 var(--video-row);
+    inset: 0 0 auto;
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
     content: '';
+}
+/* Where there is little room for two buttons, some words are left out for the eye (007, ui.md "Words"). */
+@container (max-width: 379px) {
+    :is(.video-picture button, .video-column .has-marked .video-link) .more {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
 }
 
 /* In the text of a phone it is part of the page: not larger than YouTube's picture is, and the row begins where the text does. */
@@ -90,6 +131,9 @@ const play = () => player.play({ itemId: props.item.id, videoId: props.item.vide
     min-height: 0;
     overflow: hidden;
     border-radius: var(--radius);
+}
+.gist .play-video::after {
+    min-height: 0;
 }
 .gist > .video-box .video-row {
     flex-wrap: wrap;
