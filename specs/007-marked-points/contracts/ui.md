@@ -40,7 +40,8 @@ This is also the order for Tab.
 - **Column from 470 px**: one row of 52 px in every state. What plays stands on the left, "Watch on YouTube" and "Close player" on the right.
 - **Narrower column**, as on a tablet held upright: with marked points two rows of 52 px, in every state. "Watch on YouTube", the hint and "Close
   player" stand in the second one.
-- **Phone, open**: one row of 52 px. Under 340 px, margins and gaps are halved.
+- **Phone, open**: one row of 52 px. Under 340 px, margins and gaps are halved. If that is still too little, for example with "10 of 12" and wide
+  letters, the switch gives some of the margin around its words. Nothing overlaps.
 - **Phone, open, at the very top of the page**: the room of one row stays empty under the docked player, because the picture in the text has a row
   more. Without it, the text would jump up when a video opens there, and down again afterwards.
 - **Low and narrow** (400% zoom): the row is as wide as the window, not as the player.

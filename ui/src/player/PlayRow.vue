@@ -72,6 +72,7 @@ watch(
 }
 .what-plays {
     display: flex;
+    min-width: 0;
 }
 .what-plays button {
     padding-inline: 0.625rem;

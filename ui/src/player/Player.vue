@@ -133,10 +133,15 @@ watch(
     min-width: 0;
 }
 [data-layout='phone'] .play-row {
+    min-width: 0;
     padding-right: 0;
 }
 [data-layout='phone'] .play-row + .video-row {
     padding-left: 0.25rem;
+}
+/* If there is too little room for both, the switch gives some of the margin around its words. */
+[data-layout='phone'] .video-column .play-row + .video-row {
+    min-width: min-content;
 }
 /* Low and narrow, as at 400% zoom, the row is as wide as the window, and the player above it is not. */
 [data-player='above'] .video-column .video-box {

@@ -64,11 +64,29 @@ public sealed class SamePlaceTests : MarkedTest
         Task<string> ScreenAsync() => page.Locator(".video-screen:visible").EvaluateAsync<string>("e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round).join(' ') }");
     }
 
-    /// <summary>How far the letters stand apart. The second makes them about 15% wider, as in some fonts.</summary>
-    private static readonly string[] Letters = ["0", "0.075em"];
+    /// <summary>
+    /// The letters as they are, and so wide as in a font that needs 15% more room than most. That is a width of its own and not one more on top
+    /// of the font that is there, which can be a wide one already.
+    /// </summary>
+    private static readonly bool[] Letters = [false, true];
 
-    private static Task SetLettersAsync(IPage page, string letters) => page.EvaluateAsync(
-        "letters => { const sheet = new CSSStyleSheet(); sheet.replaceSync(`.video-row * { letter-spacing: ${letters} }`); document.adoptedStyleSheets = [sheet] }", letters);
+    private static Task SetLettersAsync(IPage page, bool areWide) => page.EvaluateAsync(
+        """
+        areWide => {
+          document.adoptedStyleSheets = []
+          if (!areWide) return
+          const words = document.createElement('span')
+          words.textContent = 'Watch on YouTube'
+          words.style.cssText = 'position: absolute; visibility: hidden; white-space: nowrap; font-size: 0.875rem'
+          document.body.append(words)
+          const apart = Math.max(0, (133 - words.getBoundingClientRect().width) / words.textContent.length)
+          words.remove()
+          const sheet = new CSSStyleSheet()
+          sheet.replaceSync(`.video-row * { letter-spacing: ${apart}px }`)
+          document.adoptedStyleSheets = [sheet]
+        }
+        """,
+        areWide);
 
     /// <summary>Every control is whole, large enough for a finger, and stands beside the one before. Letters differ from phone to phone.</summary>
     [Theory]
@@ -110,6 +128,23 @@ public sealed class SamePlaceTests : MarkedTest
         }
     }
 
+    /// <summary>How far what can be seen in a button is from its edges. Where there is little room, browsers take it from the margin.</summary>
+    private const string Spare =
+        """
+        button => {
+          const seen = [...button.querySelectorAll('svg')].map((sign) => sign.getBoundingClientRect())
+          const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT)
+          while (texts.nextNode()) {
+            if (texts.currentNode.parentElement.getBoundingClientRect().width <= 1) continue // only for screen readers
+            const words = document.createRange()
+            words.selectNodeContents(texts.currentNode)
+            seen.push(words.getBoundingClientRect())
+          }
+          const box = button.getBoundingClientRect()
+          return Math.min(...seen.filter((part) => part.width > 0).flatMap((part) => [part.left - box.left, box.right - part.right]))
+        }
+        """;
+
     private static async Task FitAsync(IPage page, ILocator[] controls, int width, int height)
     {
         var (end, tops) = (0d, new HashSet<double>());
@@ -120,7 +155,7 @@ public sealed class SamePlaceTests : MarkedTest
             Assert.True(box is { Width: >= 43.9f, Height: >= 43.9f }, $"\"{name}\" is {box.Width} × {box.Height}.");
             Assert.True(box.X >= end - 1.1, $"\"{name}\" begins at {box.X}, and the one before ends at {end}.");
             Assert.True(box.X + box.Width <= width + 0.1, $"\"{name}\" ends at {box.X + box.Width} of {width}.");
-            Assert.True(await control.EvaluateAsync<bool>("e => e.scrollWidth <= e.clientWidth"), $"\"{name}\" does not hold its words.");
+            Assert.True(await control.EvaluateAsync<double>(Spare) >= 2, $"\"{name}\" does not hold its words.");
             tops.Add(Math.Round(box.Y + (box.Height / 2)));
             end = box.X + box.Width;
         }
@@ -130,6 +165,25 @@ public sealed class SamePlaceTests : MarkedTest
         if (await PlaceAsync(page) != "above")
         {
             Assert.True((await PlayerBox(page).BoundingBoxAsync())!.Y + (await PlayerBox(page).BoundingBoxAsync())!.Height <= height + 1, "The row is not in sight.");
+        }
+    }
+
+    [Theory]
+    [EveryEngine(320)]
+    [EveryEngine(360)]
+    [EveryEngine(393)]
+    public async Task On_a_phone_the_longest_numbers_fit_too(string engine, int width)
+    {
+        var page = await OpenAsync(engine, Screens.Window(width, "phone", 740), $"/items/{await SeedLongAsync()}");
+        await PlayMarked(page).ClickAsync();
+        await IsPartAsync(page, 1, 12);
+        await Time(KeyPoints(page), "6:45").ClickAsync();
+        await IsPartAsync(page, 10, 12);
+
+        foreach (var letters in Letters)
+        {
+            await SetLettersAsync(page, letters);
+            await FitAsync(page, [Previous(page), Next(page), WholeVideo(page), MarkedPoints(page), WatchOnYouTube(page), ClosePlayer(page)], width, 740);
         }
     }
 
@@ -162,6 +216,8 @@ public sealed class SamePlaceTests : MarkedTest
     public async Task In_a_column_all_of_it_stands_in_one_row_if_there_is_room(string engine, int width, int rows, bool? hasAllWords)
     {
         var page = await OpenAsync(engine, Screens.Window(width, width < 1280 ? "tablet" : "desktop"), $"/items/{await SeedLongAsync()}");
+        await Expect(PlayMarked(page)).ToBeVisibleAsync(); // the whole gist is there
+        await Expect(page.Locator(".transcript li")).Not.ToHaveCountAsync(0);
         foreach (var letters in Letters)
         {
             await SetLettersAsync(page, letters);
