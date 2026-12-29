@@ -15,6 +15,9 @@ const now = () => performance.now() / 1000
 const longestSilence = 10_000
 const longestWait = 4_000
 
+/** For so long "Previous" leads to the marked part before, and not to the beginning of the one that plays. In seconds. */
+const beginning = 3
+
 /** What is known of a player that shall play: whether it has said a word since the press, and why it may not have begun. */
 type Start = {
     readonly hasSpoken: boolean
@@ -99,7 +102,7 @@ export class Player {
 
     /** Where YouTube is opened: at the second that plays, or that was asked for. */
     second(itemId: string): number {
-        return this.isOpen(itemId) ? Math.floor(this.time ?? this.#playback.value.askedFor) : 0
+        return this.isOpen(itemId) ? Math.floor(this.#moment) : 0
     }
 
     /** Plays from this moment on: the whole video, or only the marked points when these play already and the moment lies in one of them. */
@@ -112,6 +115,47 @@ export class Player {
     playMarked(video: Video, options?: { takesFocus?: boolean }): void {
         const first = this.parts()[0]
         if (first) this.#send(video, first.start, first, options)
+    }
+
+    /** The whole video, from where it is on. Nothing is told to the player. */
+    toWhole(): void {
+        this.#part.value = null
+    }
+
+    /** Only the marked points, from where it is on. Between two of them the next one begins, and after the last one the first. */
+    toMarked(): void {
+        if (this.#video.value === null || this.#part.value !== null) return
+        const { time, jumpedAt } = this.#playback.value
+        const here = this.#partAt(this.#moment)
+        if (here === null) return this.#begin(this.parts().find(({ start }) => start > this.#moment) ?? this.parts()[0])
+        this.#part.value = here
+        this.#hasBegun.value = time !== null && jumpedAt === null
+    }
+
+    next(): void {
+        if (this.#part.value !== null) this.#begin(this.parts()[this.partNumber + 1])
+    }
+
+    /** Begins the part again, or the one before when this one has only just begun, like the "back" of any player of music. */
+    previous(): void {
+        const part = this.#part.value
+        if (part === null) return
+        const isEarly = this.#moment - part.start <= beginning
+        this.#begin((isEarly && this.parts()[this.partNumber - 1]) || part)
+    }
+
+    #begin(part: Part | undefined): void {
+        if (this.#video.value !== null && part) this.#send(this.#video.value, part.start, part)
+    }
+
+    /** The open gist has got other marks, or none. The player is not told: the one that plays goes on, or else the whole video. */
+    partsChanged(): void {
+        if (this.#part.value !== null) this.#part.value = this.#partAt(this.#moment)
+    }
+
+    /** Where the video is, or where it is on its way to. */
+    get #moment(): number {
+        return this.time ?? this.#playback.value.askedFor
     }
 
     #partAt(time: number): Part | null {

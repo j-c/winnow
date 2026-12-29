@@ -52,6 +52,25 @@ public abstract class MarkedTest : PlayerTest
     /// <summary>The second play button, by its whole name.</summary>
     protected static ILocator PlayMarked(IPage page) => page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Play the (\\d+ marked points|marked point)( ·|$)") });
 
+    /// <summary>The switch at the player. It is there with a gist that has marked points.</summary>
+    protected static ILocator Choice(IPage page) => page.GetByRole(AriaRole.Group, new() { Name = "What plays" });
+
+    protected static ILocator WholeVideo(IPage page) => Choice(page).GetByRole(AriaRole.Button, new() { Name = "Whole video", Exact = true });
+
+    /// <summary>Its other button, which says which one plays, or only "Marked points" while the whole video does.</summary>
+    protected static ILocator MarkedPoints(IPage page) => Choice(page).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Marked point") });
+
+    protected static ILocator Chosen(IPage page) => Choice(page).Locator("[aria-pressed=true]");
+
+    protected static ILocator Next(IPage page) => Button(page, "Next marked point");
+
+    protected static ILocator Previous(IPage page) => Button(page, "Previous marked point");
+
+    /// <summary>Waits until the switch says that this one plays.</summary>
+    protected static Task IsPartAsync(IPage page, int number, int of = 3) => Expect(Chosen(page)).ToHaveAccessibleNameAsync($"Marked point {number} of {of}");
+
+    protected static Task IsWholeVideoAsync(IPage page) => Expect(Chosen(page)).ToHaveAccessibleNameAsync("Whole video");
+
     /// <summary>Starts the marked points, and waits until the first one plays.</summary>
     protected static async Task PlayMarkedAsync(IPage page, Part first)
     {

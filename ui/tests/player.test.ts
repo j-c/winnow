@@ -577,6 +577,11 @@ async function playingParts(all = parts) {
     frame().says({ state: 'playing', time: all[0]!.start })
     runs(all[0]!.start, 1)
 }
+/** The player says once more where it is, after a moment. */
+function says(time: number) {
+    vi.advanceTimersByTime(250)
+    frame().says({ time })
+}
 /** The player gets to where it was just sent, after so many seconds. */
 function arrives(at: number, after = 0.1) {
     vi.advanceTimersByTime(after * 1000)
@@ -768,5 +773,370 @@ describe('only the marked points', () => {
         expect(marked).toEqual([])
         runs(101, 2.25)
         expect(marked).toEqual(['a'])
+    })
+})
+
+describe('choosing between the whole video and the marked points', () => {
+    /** Three parts, of which the last two touch, and something after them. */
+    const isWhole = () => expect([player.part, player.partNumber]).toEqual([null, -1])
+    const isPart = (n: number) => expect(player.partNumber).toBe(n)
+
+    it('to the whole video goes on without a command, and past the end of the part', async () => {
+        await playingParts()
+        frame().take()
+
+        player.toWhole()
+        isWhole()
+        runs(101, 60)
+
+        isWhole()
+        expect([frame().take(), player.phase, player.time]).toEqual([[], 'playing', 161])
+    })
+
+    it('leaves the whole video whole, also in a marked part and with other ones', async () => {
+        player.parts = () => parts
+        await playing(one, 95)
+        frame().take()
+        runs(96, 40)
+        player.parts = () => [{ start: 130, end: 140 }]
+        player.partsChanged()
+        runs(136, 40)
+
+        isWhole()
+        expect(frame().take()).toEqual([])
+    })
+
+    it('to the marked points within one goes on without a command, and to the next when it is over', async () => {
+        player.parts = () => parts
+        await playing(one, 95)
+        runs(96, 14)
+        frame().take()
+
+        player.toMarked()
+        isPart(0)
+        expect(frame().take()).toEqual([])
+
+        runs(110, 20)
+        expect(frame().take()).toEqual([['goTo', 200]])
+        isPart(1)
+    })
+
+    it.each([
+        ['before all of them', 20, 0],
+        ['between two', 150, 1],
+        ['at the very end of one', 130, 1],
+        ['after the last one', 400, 0],
+    ])('to the marked points %s begins the next one, or else the first', async (_, from, n) => {
+        player.parts = () => parts
+        await playing(one, from - 1)
+        frame().take()
+
+        player.toMarked()
+        await soon()
+
+        isPart(n)
+        expect(frame().take()).toEqual([['goTo', parts[n]!.start]])
+        expect(player.time).toBe(parts[n]!.start)
+    })
+
+    it('a paused video stays paused, unless it has to go to another part', async () => {
+        await playingParts()
+        frame().says({ state: 'paused', time: 101 })
+        frame().take()
+
+        player.toWhole()
+        player.toMarked()
+        isPart(0)
+        expect([frame().take(), player.phase]).toEqual([[], 'paused'])
+
+        player.toWhole()
+        frame().says({ time: 150 }) // moved with its own controls
+        player.toMarked()
+        await soon()
+        expect(frame().take()).toEqual([['goTo', 200]])
+    })
+
+    it('works before the player has said a word', async () => {
+        player.parts = () => parts
+        player.playMarked(one)
+        await soon()
+        frame().take()
+
+        player.toWhole()
+        isWhole()
+        player.toMarked()
+        isPart(0)
+        expect(frame().take()).toEqual([])
+
+        frame().says({ state: 'playing', time: 100 })
+        runs(100, 30)
+        expect(frame().take()).toEqual([['goTo', 200]])
+    })
+
+    it('while the player is on its way counts where it was sent', async () => {
+        player.parts = () => parts
+        await playing(one, 10)
+        player.play(one, 210)
+        await soon()
+        frame().take()
+
+        player.toMarked()
+        isPart(1)
+        stands(11, 5) // it is slow
+        isPart(1)
+        expect(frame().take()).toEqual([])
+        arrives(210)
+        isPart(1)
+    })
+
+    it('does nothing when that is what plays, or when no video is open', async () => {
+        player.parts = () => parts
+        player.toMarked()
+        player.next()
+        player.previous()
+        expect([player.phase, player.part]).toEqual(['closed', null])
+        expect(Fake.all).toEqual([])
+
+        await playingParts()
+        frame().take()
+        player.toMarked()
+        await soon()
+        isPart(0)
+        expect(frame().take()).toEqual([])
+    })
+})
+
+describe('a press while only the marked points play', () => {
+    it.each([
+        ['at the start of another one', 200, 1],
+        ['within another one', 215, 1],
+        ['within the same one', 120, 0],
+    ])('%s plays that one, and then those after it', async (_, at, n) => {
+        await playingParts()
+        frame().take()
+
+        player.play(one, at)
+        await soon()
+
+        expect(player.partNumber).toBe(n)
+        expect(frame().take()).toEqual([['goTo', at]])
+        arrives(at)
+        runs(at, parts[n]!.end! - at)
+        expect(player.partNumber).toBe(n + 1)
+    })
+
+    it('outside of them plays the whole video from there', async () => {
+        await playingParts()
+        player.play(one, 150)
+        await soon()
+        frame().take()
+        expect(player.part).toBeNull()
+
+        arrives(150)
+        runs(150, 60)
+        expect([player.part, frame().take()]).toEqual([null, []])
+    })
+
+    it('"Next" begins the next one at once, and does nothing in the last', async () => {
+        await playingParts()
+        frame().take()
+
+        player.next()
+        await soon()
+        expect([player.partNumber, player.time, frame().take()]).toEqual([1, 200, [['goTo', 200]]])
+
+        arrives(200)
+        player.next()
+        player.next()
+        player.next()
+        await soon()
+        expect([player.partNumber, frame().take()]).toEqual([2, [['goTo', 230]]])
+        arrives(230)
+        runs(230, 30)
+        expect(player.phase).toBe('closed')
+    })
+
+    it('"Next" three times quickly goes three on, and tells the player only the last', async () => {
+        await playingParts([...parts, { start: 300, end: 330 }])
+        frame().take()
+
+        player.next()
+        player.next()
+        player.next()
+        await soon()
+
+        expect([player.partNumber, frame().take()]).toEqual([3, [['goTo', 300]]])
+    })
+
+    it('"Previous" begins the same one again, or within its first three seconds the one before', async () => {
+        await playingParts()
+        player.play(one, 200)
+        await soon()
+        arrives(200)
+        runs(200, 4)
+        frame().take()
+
+        player.previous()
+        await soon()
+        expect([player.partNumber, frame().take()]).toEqual([1, [['goTo', 200]]])
+
+        arrives(200)
+        runs(200, 2)
+        player.previous()
+        await soon()
+        expect([player.partNumber, frame().take()]).toEqual([0, [['goTo', 100]]])
+
+        player.previous() // right away
+        await soon()
+        expect([player.partNumber, frame().take()]).toEqual([0, [['goTo', 100]]])
+    })
+
+    it('"Previous" right after the press of a time far into one begins that one again', async () => {
+        await playingParts([
+            { start: 100, end: 160 },
+            { start: 200, end: 260 },
+        ])
+        player.play(one, 240)
+        await soon()
+        frame().take()
+
+        player.previous()
+        await soon()
+
+        expect([player.partNumber, frame().take()]).toEqual([1, [['goTo', 200]]])
+    })
+
+    it('"Next" and "Previous" play a paused video', async () => {
+        await playingParts()
+        frame().says({ state: 'paused', time: 101 })
+        frame().take()
+        player.next()
+        await soon()
+        expect(frame().take()).toEqual([['goTo', 200]]) // which also plays
+    })
+})
+
+describe('the video that the owner moves with the controls of the player, while only the marked points play', () => {
+    it.each([
+        ['ahead', 150],
+        ['back', 50],
+        ['far after the last one', 500],
+    ])('%s to a place outside plays the whole video from there', async (_, to) => {
+        await playingParts()
+        frame().take()
+
+        says(to)
+        expect(player.part).toBeNull()
+
+        runs(to, 100)
+        expect([player.part, frame().take()]).toEqual([null, []])
+    })
+
+    it('to another marked part plays that one, and then those after it', async () => {
+        await playingParts()
+        frame().take()
+        says(225)
+        expect(player.partNumber).toBe(1)
+        runs(225, 36)
+        expect(player.phase).toBe('closed')
+    })
+
+    it('also while it is paused', async () => {
+        await playingParts()
+        frame().says({ state: 'paused', time: 101 })
+        vi.advanceTimersByTime(60_000)
+        frame().says({ time: 150 })
+        expect(player.part).toBeNull()
+    })
+})
+
+describe('what does not change what plays', () => {
+    it('a pause, and "Watch on YouTube"', async () => {
+        await playingParts()
+        player.pause()
+        frame().says({ state: 'paused', time: 101 })
+        vi.advanceTimersByTime(600_000)
+        frame().says({ state: 'playing', time: 101 })
+        expect(player.partNumber).toBe(0)
+    })
+
+    it('"Try again" goes on where it was, also in a part whose beginning is not a whole second', async () => {
+        await playingParts([parts[0]!, { start: 200.7, end: 230 }])
+        player.next()
+        await soon()
+        frame().says({ problem: 'failed' })
+        expect([player.phase, player.partNumber]).toEqual(['failed', 1])
+
+        player.tryAgain()
+        await soon()
+
+        expect(player.partNumber).toBe(1)
+        expect(frame().take()[0]).toEqual(['made', 'first', 200])
+        frame().says({ state: 'playing', time: 200 })
+        runs(200, 30)
+        expect(player.phase).toBe('closed')
+    })
+
+    it('another video, or the same one after it was closed, does: it begins whole', async () => {
+        await playingParts()
+        player.play(two, 0)
+        expect(player.part).toBeNull()
+
+        player.playMarked(one)
+        player.close()
+        expect(player.part).toBeNull()
+        player.play(one, 0)
+        expect(player.part).toBeNull()
+    })
+})
+
+describe('other marked parts while they play', () => {
+    const change = (all: Part[]) => {
+        player.parts = () => all
+        player.partsChanged()
+    }
+
+    it.each([
+        ['the same ones', parts, 0],
+        [
+            'one that lies around this moment',
+            [
+                { start: 50, end: 90 },
+                { start: 95, end: 180 },
+            ],
+            1,
+        ],
+    ])('%s: it goes on, by the new ones, without a command', async (_, all, n) => {
+        await playingParts()
+        frame().take()
+
+        change(all.map((part) => ({ ...part })))
+
+        expect([player.partNumber, frame().take()]).toEqual([n, []])
+        runs(101, all[n]!.end! - 101)
+        expect(all[n + 1] ? player.partNumber : player.phase).toBe(all[n + 1] ? n + 1 : 'closed')
+    })
+
+    it.each([
+        ['none', []],
+        ['none at this moment', [{ start: 300, end: 330 }]],
+    ])('%s: the whole video goes on', async (_, all) => {
+        await playingParts()
+        frame().take()
+        change(all)
+        runs(101, 100)
+        expect([player.part, player.phase, frame().take()]).toEqual([null, 'playing', []])
+    })
+
+    it('while the player is on its way count where it was sent', async () => {
+        await playingParts()
+        runs(101, 29)
+        frame().take()
+        change([{ start: 190, end: 220 }])
+        expect(player.partNumber).toBe(0)
+        stands(130, 5)
+        expect([player.partNumber, player.time, frame().take()]).toEqual([0, 200, []])
+        arrives(200)
+        expect(player.partNumber).toBe(0)
     })
 })

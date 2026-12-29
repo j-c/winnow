@@ -50,10 +50,10 @@ This is also the order for Tab.
 | One marked point | "Play the marked point · 1 min" | "marked point · 1 min" |
 | Switch, marked points play | "Whole video", **"Marked point 2 of 3"** | "Whole", **"2 of 3"** |
 | Switch, whole video plays | **"Whole video"**, "Marked points" | **"Whole"**, "Marked" |
-| Link | "Watch on YouTube" | "YouTube"; in the open row of a phone that is narrower than 380 px and has the switch, a sign |
+| Link | "Watch on YouTube" | "YouTube", and in a row narrower than 380 px a sign |
 
-Little room is a row narrower than 380 px, and always the open row of a phone. In the closed row of a phone, "Watch on YouTube" has all its words. The
-minutes are left out when the length is unknown.
+Little room is a row narrower than 380 px, and always the open row of a phone. The link has little room only beside the switch, in the open row of a
+phone. Everywhere else it has all its words. The minutes are left out when the length is unknown.
 
 ### Controls
 

@@ -7,6 +7,7 @@ import VideoPicture from '../gist/VideoPicture.vue'
 import { layout } from '../layout/layout'
 import { partsOf } from './marked'
 import { player, standsIn } from './player'
+import PlayRow from './PlayRow.vue'
 
 /**
  * The video's place: its picture, or the player when it is open. It has its height from the start, so that the transcript below never moves
@@ -23,6 +24,16 @@ onMounted(() => standsIn(host.value!))
 player.watched = { after: () => live.watchedAfterSeconds.value, set: markWatched }
 const parts = computed(() => (item.value?.gist ? partsOf(item.value.gist) : []))
 player.parts = () => parts.value
+watch(parts, () => player.partsChanged(), { flush: 'sync' }) // before anything is drawn with the old ones
+
+/** On a phone, where all of it is one row, the hint needs the place. Nothing plays yet then. */
+const hasSwitch = computed(
+    () =>
+        isOpen.value &&
+        parts.value.length > 0 &&
+        player.problem === null &&
+        !(layout.value === 'phone' && player.needsPress),
+)
 
 // Its page only says that the gist was deleted, so there is nothing left that is played.
 watch(isMissed, (missed) => missed && player.leave())
@@ -64,22 +75,25 @@ watch(
                 <div v-show="player.problem === null" ref="host" class="video-host"></div>
                 <p v-if="isOpen && player.problem" class="video-problem" role="alert">{{ words[player.problem] }}</p>
             </div>
-            <div v-if="parts.length > 0 && layout !== 'phone'" class="video-row"></div>
-            <div class="video-row">
-                <p class="video-hint" role="status">{{ player.needsPress ? 'Press play in the player.' : '' }}</p>
-                <button
-                    v-if="player.problem === 'failed' || player.problem === 'silent'"
-                    type="button"
-                    @click="player.tryAgain()"
-                >
-                    Try again
-                </button>
-                <VideoLink v-if="item" :item="item" />
-                <button class="close-player" type="button" aria-label="Close player" @click="player.close()">
-                    <svg aria-hidden="true" viewBox="0 0 12 12" width="14" height="14">
-                        <path d="M2 2l8 8M10 2l-8 8" />
-                    </svg>
-                </button>
+            <div class="video-rows">
+                <PlayRow v-if="hasSwitch" :count="parts.length" />
+                <div v-else-if="parts.length > 0 && layout !== 'phone'" class="video-row"></div>
+                <div class="video-row">
+                    <p class="video-hint" role="status">{{ player.needsPress ? 'Press play in the player.' : '' }}</p>
+                    <button
+                        v-if="player.problem === 'failed' || player.problem === 'silent'"
+                        type="button"
+                        @click="player.tryAgain()"
+                    >
+                        Try again
+                    </button>
+                    <VideoLink v-if="item" :item="item" :is-short="hasSwitch && layout === 'phone'" />
+                    <button class="close-player" type="button" aria-label="Close player" @click="player.close()">
+                        <svg aria-hidden="true" viewBox="0 0 12 12" width="14" height="14">
+                            <path d="M2 2l8 8M10 2l-8 8" />
+                        </svg>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -103,6 +117,41 @@ watch(
     min-height: inherit;
     padding: 1rem;
     text-align: center;
+}
+/* On a phone, all of it stands in one row. */
+[data-layout='phone'] .video-rows {
+    display: flex;
+}
+[data-layout='phone'] .video-rows > .video-row {
+    gap: 0.25rem;
+}
+[data-layout='phone'] .video-rows > .video-row:last-child {
+    flex: 1;
+    min-width: 0;
+}
+[data-layout='phone'] .play-row {
+    padding-right: 0;
+}
+[data-layout='phone'] .play-row + .video-row {
+    padding-left: 0.25rem;
+}
+/* Low and narrow, as at 400% zoom, the row is as wide as the window, and the player above it is not. */
+[data-player='above'] .video-column .video-box {
+    width: 100%;
+}
+[data-player='above'] .video-column .video-screen {
+    width: min(100%, var(--video-most) * 16 / 9);
+    min-width: min(100%, 200px);
+    margin: 0 auto;
+}
+@container (max-width: 339px) {
+    [data-layout='phone'] .video-rows > .video-row {
+        gap: 0.125rem;
+        padding-inline: 0.25rem;
+    }
+    [data-layout='phone'] .play-row + .video-row {
+        padding-left: 0.125rem;
+    }
 }
 /* Beside the buttons there is room for two lines of it, also in the narrowest window. */
 .video-hint {

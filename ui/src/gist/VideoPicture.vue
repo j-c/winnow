@@ -20,7 +20,7 @@ const marked = computed(() => {
 </script>
 
 <template>
-    <div class="video-box video-picture" :class="{ 'has-marked': parts.length > 0 }">
+    <div class="video-box video-picture">
         <div class="video-screen">
             <img :src="item.video.thumbnailUrl ?? undefined" alt="" width="480" height="270" />
         </div>
@@ -64,7 +64,6 @@ const marked = computed(() => {
 }
 .video-box {
     position: relative;
-    container-type: inline-size;
     width: min(100%, var(--video-most) * 16 / 9);
     min-width: min(100%, 200px);
     margin: 0 auto;
@@ -96,10 +95,11 @@ const marked = computed(() => {
     padding-inline: 0.625rem;
 }
 /* What plays stands first, and what leaves or closes the player below it at the other end. */
-.has-marked .video-row:has(+ .video-row) {
+.video-row:has(+ .video-row) {
     justify-content: flex-start;
 }
-.video-picture button svg {
+.video-picture button svg,
+.play-row svg {
     flex: none;
     fill: currentColor;
 }
@@ -111,9 +111,14 @@ const marked = computed(() => {
     min-height: 200px;
     content: '';
 }
-/* Where there is little room for two buttons, some words are left out for the eye (007, ui.md "Words"). */
+/* Where there is little room, some words are left out for the eye (007, ui.md "Words"). */
+.video-picture,
+.video-rows {
+    container-type: inline-size;
+}
 @container (max-width: 379px) {
-    :is(.video-picture button, .video-column .has-marked .video-link) .more {
+    .video-row .more,
+    .video-link.short .words {
         position: absolute;
         width: 1px;
         height: 1px;

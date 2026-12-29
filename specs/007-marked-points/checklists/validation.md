@@ -15,3 +15,8 @@ The unchanged code of the branch, which has only documents more than v0.6.1, on 
 | Browser tests in Chromium, Firefox and WebKit | 1,435 in all, in 75 minutes | 0 |
 
 Line coverage of `src/` was 100%, and all checks of `scripts/lint.sh` passed.
+
+## T027: the marked points and the switch (2026-12-29)
+
+All browser tests of the marked points and of the player, in Chromium, Firefox and WebKit: 720 of 720 passed. None of the tests of 006 had to be
+changed for the switch or the second row.
