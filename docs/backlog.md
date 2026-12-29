@@ -73,6 +73,8 @@ From spec 006, the player:
 - **If the player stops answering.** Winnow speaks to it with messages that YouTube does not document. When they break and that is hard to repair,
   YouTube's own script is the way to look at again, although it gets all rights of Winnow's page
   ([research R1](../specs/006-video-player/research.md#r1-speaking-to-the-player)).
+- **If an advertisement plays.** None has come so far, so it is not known what the player says meanwhile. Nothing should be "Now playing" while it runs,
+  and it should not count towards the watched mark. If it does, the player's state and the length of the video may tell the two apart.
 
 From spec 004, for previous and next gist:
 

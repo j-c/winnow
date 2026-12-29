@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft
+**Status**: Implemented (2026-12-28), released as v0.6.0; what was tried, and what is not settled, is in
+[checklists/validation.md](./checklists/validation.md)
 
 **Input**: User description: "Play videos inside Winnow. The owner reads a gist and plays the video in Winnow instead of opening a YouTube tab for
 every gist. In scope: the embedded YouTube player in the place that spec 004 reserved for it, loaded only once the owner presses play; the time of

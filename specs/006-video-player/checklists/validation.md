@@ -117,7 +117,7 @@ interface (Vitest).
 The owner looked at pictures of the player playing, paused, waiting for a press, refused, closed after that, failed and without an answer, on a phone and
 a laptop, in light and dark, and of it playing on a phone on its side, a tablet and a very wide screen. Nothing was to be changed.
 
-## T074: the finished feature by hand (2026-12-28, not complete)
+## T074: the finished feature by hand (2026-12-28 and 29)
 
 The owner tried the finished feature with YouTube's real player, by the rows of the
 [quickstart](../quickstart.md#3-by-hand-with-youtubes-real-player-once-before-the-release):
@@ -127,5 +127,12 @@ The owner tried the finished feature with YouTube's real player, by the rows of 
 | 4 to 9 | They worked: following and "Back to now", turning a phone, full screen and back, the end of a video, a refused video, the watched mark |
 | 13 | The video pauses when the browser goes to the background. Winnow does not do that: nothing in it tells the player so. The spec leaves it to the browser and YouTube. So the video could not reach the next key point meanwhile, and the highlight after that is untried |
 
-Rows 1 to 3 were tried after stories 1 and 2 (T028, T035), and row 12 is T072. Still open: row 10, through the real proxy, with the times of SC-002,
-which needs a published image; and row 11, because no advertisement was reported.
+Rows 1 to 3 were tried after stories 1 and 2 (T028, T035), and row 12 is T072.
+
+Row 10: the owner has used the published v0.6.0 in their own installation since, and reported nothing that did not work.
+
+Not settled by this:
+
+- **An advertisement (row 11)**: none has come in any trial, nor in use with v0.6.0. The owner will say so if one does, and what Winnow showed meanwhile.
+- **The times of SC-002**: nobody measured them with a clock on the real devices. The owner reported no wait that was too long.
+- **An iPhone**: not tried.
