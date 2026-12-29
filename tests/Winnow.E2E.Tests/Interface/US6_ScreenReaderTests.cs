@@ -36,7 +36,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         {
             await Link(page, name).FocusAsync();
             await page.Keyboard.PressAsync("Enter");
-            await Expect(page).ToHaveTitleAsync(name + " · Winnow");
+            await Expect(page).ToHaveTitleAsync("W · " + name);
             await Expect(Messages(page)).ToHaveTextAsync(name);
             await Expect(Link(page, name)).ToBeFocusedAsync();
             await Expect(Link(page, name)).ToHaveAttributeAsync("aria-current", "page");
@@ -58,16 +58,16 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         {
             await Link(page, "The first").ClickAsync(); // here the list gives way to the gist
             await Expect(Title(page)).ToBeFocusedAsync();
-            await Expect(page).ToHaveTitleAsync("The first · Winnow");
+            await Expect(page).ToHaveTitleAsync("W · The first");
             await Expect(Title(page)).ToHaveTextAsync("The first");
         }
 
         var visits = new (ILocator Way, string Heading, string Title)[]
         {
-            (Link(page, "Settings"), "Settings", "Settings · Winnow"),
-            (page.GetByText("Correct or remove").First, "Your rating", "Your rating · Winnow"),
-            (Link(page, "Back to the settings"), "Settings", "Settings · Winnow"),
-            (Link(page, "Check"), "Does it help?", "Does it help? · Winnow"),
+            (Link(page, "Settings"), "Settings", "W · Settings"),
+            (page.GetByText("Correct or remove").First, "Your rating", "W · Your rating"),
+            (Link(page, "Back to the settings"), "Settings", "W · Settings"),
+            (Link(page, "Check"), "Does it help?", "W · Does it help?"),
             (Link(page, "Winnow"), screen == Screens.Phone ? "Library" : "Choose a gist", "Winnow"),
         };
         foreach (var (way, heading, title) in visits)
@@ -79,7 +79,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         }
 
         await page.EvaluateAsync("history.back()");
-        await Expect(page).ToHaveTitleAsync("Does it help? · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · Does it help?");
         await Expect(Title(page)).ToBeFocusedAsync();
         Assert.Equal("Does it help?", await FocusedAsync(page));
     }

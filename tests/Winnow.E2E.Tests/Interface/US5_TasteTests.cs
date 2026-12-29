@@ -44,7 +44,7 @@ public sealed class US5_TasteTests : InterfaceTest
         var page = await OpenAsync(engine, screen);
         await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
 
-        await Expect(page).ToHaveTitleAsync("Settings · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · Settings");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Settings");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync("Your taste");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["In your words", "Your ratings", "Does it help?", "Take it with you"]);
@@ -178,7 +178,7 @@ public sealed class US5_TasteTests : InterfaceTest
         var row = Ratings(page).Filter(new() { HasText = "Video number 09" });
         await Expect(row.GetByRole(AriaRole.Link).First).ToHaveAttributeAsync("href", $"/items/{ids[8]}");
         await row.GetByText("Correct or remove").ClickAsync();
-        await Expect(page).ToHaveTitleAsync("Your rating · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · Your rating");
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("TL;DR of Video number 09");
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("Winnow had suggested: Watch — ");
         await AssertNoSidewaysScrollingAsync(page);

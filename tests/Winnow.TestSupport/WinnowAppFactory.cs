@@ -149,7 +149,7 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
         });
     }
 
-    /// <summary>The page and the styles from <c>ui/</c> as they are written, and a script that does nothing.</summary>
+    /// <summary>The page, its icon and the styles from <c>ui/</c> as they are written, and a script that does nothing.</summary>
     private static string MakeStandIn()
     {
         var source = Path.Combine(RepoPaths.Root, "ui");
@@ -157,6 +157,7 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
         Directory.CreateDirectory(Path.Combine(folder, "assets"));
         Directory.CreateDirectory(Path.Combine(folder, "css"));
         File.Copy(Path.Combine(source, "index.html"), Path.Combine(folder, "index.html"), overwrite: true);
+        File.Copy(Path.Combine(source, "public", "favicon.svg"), Path.Combine(folder, "favicon.svg"), overwrite: true);
         File.WriteAllText(Path.Combine(folder, StandInScript.TrimStart('/')), "// Stands in for the interface.\n");
         foreach (var style in Directory.GetFiles(Path.Combine(source, "public", "css")))
         {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The colours wn-now-fill (dark) and wn-on-now-fill of css/tokens.css, for light and dark tabs alike. -->
+  <rect width="32" height="32" rx="7" fill="#ffd43b" />
+  <path d="M5.5 9 11 23.5 16 11l5 12.5L26.5 9" fill="none" stroke="#1a1600" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

@@ -108,7 +108,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
 
         await TabToAsync(page, Rows(page).First.GetByRole(AriaRole.Link));
         await page.Keyboard.PressAsync("Enter");
-        await Expect(page).ToHaveTitleAsync("The new one · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · The new one");
         await Expect(Gist(page)).ToContainTextAsync("What it is about.");
 
         await TabToAsync(page, SuggestionButton(page));

@@ -57,7 +57,7 @@ public sealed class US2_ListBesideGistTests : InterfaceTest
 
         await Expect(page).ToHaveURLAsync($"{Address}/items/{ids[11]}");
         await Expect(Title(page)).ToHaveTextAsync("Gist number 12");
-        await Expect(page).ToHaveTitleAsync("Gist number 12 · Winnow");
+        await Expect(page).ToHaveTitleAsync("W · Gist number 12");
         await Expect(Gist(page)).ToContainTextAsync("TL;DR of Gist number 12.");
         await Expect(page.Locator(".video-column").GetByRole(AriaRole.Link, new() { Name = "Watch on YouTube" })).ToHaveAttributeAsync("href", new Regex("video000012$"));
         await Expect(page.Locator(".transcript li")).ToHaveCountAsync(60);

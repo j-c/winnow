@@ -97,7 +97,7 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         _captions.Set();
         await Expect(Row("The new one")).ToContainTextAsync("Suggestion: Watch");
         await AddAsync(_page, "https://www.youtube.com/watch?v=aaaaaaaaaaa");
-        await Expect(_page).ToHaveTitleAsync("The new one · Winnow");
+        await Expect(_page).ToHaveTitleAsync("W · The new one");
 
         // The library: what a row says, the verdicts, and older ones
         await ToLibraryAsync();
