@@ -6,9 +6,11 @@ import App from './App.vue'
 import { followWindow } from './layout/layout'
 import { takeArrival } from './library/arrived'
 import { router } from './routes'
+import { holdBackOffer } from './state/installing'
 import { askBeforeClosing } from './state/leaving'
 import { followSession } from './state/session'
 
+holdBackOffer()
 followWindow()
 api.onSignedOut = () => live.signedOut()
 askBeforeClosing()

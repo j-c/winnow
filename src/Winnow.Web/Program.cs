@@ -81,6 +81,7 @@ app.MapUnknownApiAddresses();
 app.MapOpenApi("/openapi/v1.json");
 app.MapRazorPages();
 app.MapAdd(auth, publicBaseUrl);
+app.MapButtonDownload();
 app.MapInterface();
 await app.RunAsync();
 return 0;

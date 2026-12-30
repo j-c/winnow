@@ -71,18 +71,21 @@ The page reads these words from its address, takes them out of it at once, and n
 
 ## In the settings
 
-After "Your taste", a part **"Adding videos"** with two parts:
+After "Your taste", a part **"Adding videos"**:
 
-- **On a computer**: "Download the button"; the steps for Edge and for Chrome (unpack it to a folder that stays, open the extensions page, switch on the
-  developer mode, load the folder, enter the address); the address of this Winnow, to copy; and how to update (the same steps again, the address
-  is kept).
-- **On an Android phone**: the steps in Chrome (menu, "Add to Home screen", "Install"), and that Winnow then stands in the share menu. That it has to be
-  Chrome: Edge installs Winnow as well, but not into the share menu. If the page was not opened over a secure address: that this is what is missing. That it does not work on an iPhone or iPad.
-- **What installing does, and why** (FR-019), before the button and the steps: "Installing puts Winnow among your phone's apps, with its own icon and
-  window. It then also appears in the share menu, so you can send a video to Winnow straight from the YouTube app. It is the same Winnow with the same
-  library: nothing is copied to the phone, and you can uninstall it like any other app." On a computer, where there is no such share menu, only that
-  Winnow gets an icon and a window of its own, and that the button for the browser is what adds videos from YouTube.
-- **"Install Winnow"** (FR-030), a button between that and the steps. The page takes the browser's `beforeinstallprompt` as soon as it loads, on every page of
-  Winnow, stops it with `preventDefault()`, and keeps it for the button, which calls `prompt()`. It works once, so the button goes away after it was
-  used, until the browser sends another. Without one (installed already, another browser, no secure address) there is no button, only the steps.
-  What a browser shows of its own accord in its menu or address bar stays: a page cannot remove that.
+- **"On a computer"**: what the button for the browser does; "Download the button"; the steps for Edge and for Chrome (unpack it to a folder that stays, open
+  the extensions page, switch on the developer mode, load the folder, enter the address); the address of this Winnow, with "Copy"; and how to update
+  (unpack it over the same folder and reload it, the address is kept). Without a secure address the browser lets no page copy, so "Copy" is missing
+  there. If the browser refuses it, the address is marked instead, and the page says so.
+- **"On an Android phone"**: what installing does and why (FR-019): "Installing puts Winnow among your phone's apps, with its own icon and window. It then
+  also appears in the share menu, so you can send a video to Winnow straight from the YouTube app. It is the same Winnow with the same library: nothing
+  is copied to the phone, and you can uninstall it like any other app." Then, on such a phone, "Install Winnow". Then the steps in Chrome, also without
+  that button (menu, "Add to Home screen", "Install"), and that Winnow then stands in the share menu. That it has to be Chrome: Edge installs Winnow as
+  well, but not into the share menu. That it does not work on an iPhone or iPad. If the page was not opened over a secure address: that this is what is
+  missing.
+- **"Install Winnow"** (FR-030): the page takes the browser's `beforeinstallprompt` as soon as it loads, on every page of Winnow, stops it with
+  `preventDefault()`, and keeps it for the button, which calls `prompt()`. It works once, so the button goes away with the answer, and words take its place
+  and the focus: "Your browser installs Winnow now." or "Winnow was not installed." When the browser sends another, the button is back. Without one
+  (installed already, another browser, no secure address) there is no button.
+- **Everywhere but on Android** the page takes the link to `manifest.webmanifest` out of itself before it has loaded. So Edge and Chrome on a computer do not
+  take Winnow for an app, and have no sign for installing it in the address bar. Their menu can still make an app of any page.

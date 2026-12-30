@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onActivated, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
-import { api } from '../api/client'
 import { useDescription, useRatings } from '../api/taste'
 import { keepPlace } from '../layout/place'
 import Failed from '../parts/Failed.vue'
@@ -9,10 +8,12 @@ import { useTask } from '../state/task'
 import DescriptionForm from '../taste/DescriptionForm.vue'
 import RatingsList from '../taste/RatingsList.vue'
 import { useTitle } from '../title'
+import AddingVideos from './AddingVideos.vue'
+import { download } from './download'
 
 /**
- * The settings. The only ones so far are what Winnow knows about the owner's taste. The page stays while another is open, so that one comes
- * back to the same rating.
+ * The settings: what Winnow knows about the owner's taste, and how to add videos from elsewhere. The page stays while another is open, so that
+ * one comes back to the same rating.
  */
 const route = useRoute()
 useTitle(() => (route.name === 'settings' ? 'Settings' : undefined))
@@ -29,13 +30,7 @@ onActivated(() => {
     isNew = false
 })
 
-const exporting = useTask(async () => {
-    await api.checkSession() // without one the browser would save the refusal as a file
-    const link = document.createElement('a')
-    link.href = '/api/v1/taste/export'
-    link.download = ''
-    link.click()
-})
+const exporting = useTask(() => download('/api/v1/taste/export'))
 </script>
 
 <template>
@@ -80,6 +75,7 @@ const exporting = useTask(async () => {
                 </p>
             </section>
         </section>
+        <AddingVideos />
     </main>
 </template>
 

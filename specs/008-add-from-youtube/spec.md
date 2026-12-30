@@ -121,8 +121,8 @@ else to look up.
 6. **Given** a newer version of the button, **When** I put it in the place of the old one as described, **Then** it works without my entering the address
    again.
 7. **Given** a phone on which Winnow cannot be installed, **When** I read the settings page, **Then** it says what is missing, such as a secure address.
-8. **Given** a browser that can install Winnow, **When** I use Winnow, **Then** nothing offers me the installation. **When** I press "Install Winnow" in the
-   settings, **Then** the browser asks whether to install it.
+8. **Given** a phone that can install Winnow, **When** I use Winnow, **Then** nothing offers me the installation. **When** I press "Install Winnow" in the
+   settings, **Then** the browser asks whether to install it. **Given** a computer, **Then** there is no such button, and the browser offers nothing.
 
 ### Edge Cases
 
@@ -165,7 +165,8 @@ else to look up.
 - **FR-006**: On an Android phone, the owner MUST be able to install Winnow from Chrome. The installed app MUST have Winnow's name and icon, and
   MUST do everything that Winnow does in the browser.
 - **FR-030**: Winnow MUST NOT offer its installation by itself, and MUST keep the browser from doing so where the browser allows that. The offer comes
-  only from a button in the settings (the owner's wish, 2026-12-30).
+  only from a button in the settings, and only on Android. On a computer installing would add nothing, because there is no share menu: there
+  Winnow MUST NOT offer it at all, and MUST NOT describe itself as an app (the owner's wishes, 2026-12-30).
 - **FR-007**: The installed app MUST stand in the phone's share menu and take a shared video with that one press.
 - **FR-008**: The link MUST be found wherever the sharing app puts it, in the text or in the title, with other words around it.
 - **FR-009**: After a new video was shared, Winnow MUST show the library with that video in it, and say that it was added. A known one MUST open its gist.

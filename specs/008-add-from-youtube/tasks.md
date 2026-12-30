@@ -160,16 +160,16 @@ never left, and all three are in the library.
 
 ### Tests for User Story 4 (write first)
 
-- [ ] T039 [P] [US4] Browser tests `US4_S1` to `US4_S4` and `US4_S6`: every row of browser-button.md "The set-up page"; an address that is not kept; the old host's permission given back, but not when it is the same host; the address kept by a copy from another folder; accessibility check in light and dark, in `tests/Winnow.E2E.Tests/Adding/US4_SetUpTests.cs`
-- [ ] T040 [P] [US4] Tests for `GET /add-to-winnow.zip`: every file of `ui/extension/`, unchanged and at the top; type and name; needs a session with `forms` and `oidc` (FR-018, FR-019), in `tests/Winnow.Web.Tests/Add/ButtonDownloadTests.cs`
-- [ ] T041 [P] [US4] Browser tests `US4_S5`, `US4_S7` and `US4_S8` (the offer to install is held back on every page and comes only from the button, FR-030; with a made-up `beforeinstallprompt`): "Adding videos" in the settings, in each layout and over HTTP and a secure address, and the downloaded button loaded into Chromium, in `tests/Winnow.E2E.Tests/Adding/US4_SettingsTests.cs`
+- [X] T039 [P] [US4] Browser tests `US4_S1` to `US4_S4` and `US4_S6`: every row of browser-button.md "The set-up page"; an address that is not kept; the old host's permission given back, but not when it is the same host; the address kept by a copy from another folder; accessibility check in light and dark, in `tests/Winnow.E2E.Tests/Adding/US4_SetUpTests.cs`
+- [X] T040 [P] [US4] Tests for `GET /add-to-winnow.zip`: every file of `ui/extension/`, unchanged and at the top; type and name; needs a session with `forms` and `oidc` (FR-018, FR-019), in `tests/Winnow.Web.Tests/Add/ButtonDownloadTests.cs`
+- [X] T041 [P] [US4] Browser tests `US4_S5`, `US4_S7` and `US4_S8` (the offer to install is held back on every page and comes only from the button, FR-030; with a made-up `beforeinstallprompt`): "Adding videos" in the settings, in each layout and over HTTP and a secure address, and the downloaded button loaded into Chromium, in `tests/Winnow.E2E.Tests/Adding/US4_SettingsTests.cs`
 
 ### Implementation for User Story 4
 
-- [ ] T042 [US4] Build the set-up page in `ui/extension/setup.html` and `ui/extension/setup.js`, and lead to it from the small window (T039)
-- [ ] T043 [US4] Embed `ui/extension/` in `src/Winnow.Web/Winnow.Web.csproj`, copy it for the build in `Dockerfile`, pack it in `src/Winnow.Web/Add/ButtonDownload.cs`, and add the address in `src/Winnow.Web/Program.cs` and `ui/vite.config.ts` (T040)
-- [ ] T044 [US4] Hold back `beforeinstallprompt` from `ui/src/main.ts` on, and keep it for the button "Install Winnow" (FR-030). Write "Adding videos" in `ui/src/settings/AddingVideos.vue` and put it into `ui/src/settings/SettingsPage.vue`, as in adding.md "In the settings" (T041)
-- [ ] T045 [US4] Let the owner go through quickstart §3, rows 1 to 8, in Edge and Chrome with the real YouTube, and see on the phone that nothing offers the installation until the button is pressed. Write what happened into `specs/008-add-from-youtube/checklists/validation.md`
+- [X] T042 [US4] Build the set-up page in `ui/extension/setup.html` and `ui/extension/setup.js`, and lead to it from the small window (T039)
+- [X] T043 [US4] Embed `ui/extension/` in `src/Winnow.Web/Winnow.Web.csproj`, copy it for the build in `Dockerfile`, pack it in `src/Winnow.Web/Add/ButtonDownload.cs`, and add the address in `src/Winnow.Web/Program.cs` and `ui/vite.config.ts` (T040)
+- [X] T044 [US4] Hold back `beforeinstallprompt` from `ui/src/main.ts` on, and keep it for the button "Install Winnow" (FR-030). Write "Adding videos" in `ui/src/settings/AddingVideos.vue` and put it into `ui/src/settings/SettingsPage.vue`, as in adding.md "In the settings" (T041)
+- [X] T045 [US4] Let the owner go through quickstart §3, rows 1 to 8, in Edge and Chrome with the real YouTube, and see on the phone that nothing offers the installation until the button is pressed. Write what happened into `specs/008-add-from-youtube/checklists/validation.md`
 
 **Checkpoint**: All four stories work.
 
@@ -179,12 +179,12 @@ never left, and all three are in the library.
 
 **Purpose**: The documents, and the checks before a release.
 
-- [ ] T046 [P] Add the three messages of the library and "Adding videos" to the walk through everything in `tests/Winnow.E2E.Tests/Interface/EveryStateTest.cs`
-- [ ] T047 [P] Tests with the keyboard alone for the messages and "Adding videos" (FR-027), in `tests/Winnow.E2E.Tests/Interface/US6_KeyboardTests.cs`
+- [X] T046 [P] Add the three messages of the library and "Adding videos" to the walk through everything in `tests/Winnow.E2E.Tests/Interface/EveryStateTest.cs`
+- [X] T047 [P] Tests with the keyboard alone for the messages and "Adding videos" (FR-027), in `tests/Winnow.E2E.Tests/Interface/US6_KeyboardTests.cs`
 - [ ] T048 [P] Describe both ways in `README.md`, and in `docs/deployment.md` what each needs, what Google learns, a proxy with its own login, and shared links in the logs of a proxy (FR-026)
 - [ ] T049 [P] Say in `docs/releasing.md` when the version of the button goes up, and bring `docs/backlog.md` up to date: sharing from a phone, tokens, a store
 - [ ] T050 [P] Add notes about what this feature changes to `specs/001-youtube-gist/spec.md` (FR-030), `specs/004-interface-rearchitecture/contracts/ui.md` and `specs/007-marked-points/spec.md` (FR-028)
-- [ ] T051 [P] Check the files for installing and the download in `scripts/container-smoke-test.sh`
+- [X] T051 [P] Check the files for installing and the download in `scripts/container-smoke-test.sh`
 - [ ] T052 Run `scripts/run-tests.sh`, `scripts/lint.sh`, `scripts/container-smoke-test.sh` and `scripts/secret-scan.sh`. Nothing is skipped, and the description of the API and the database are unchanged
 - [ ] T053 Let the owner go through the rest of quickstart §3 with the finished feature. SC-001, SC-002, SC-003 and SC-006 are measured there. Write what happened into `specs/008-add-from-youtube/checklists/validation.md`
 - [ ] T054 Check the finished feature against the constitution, and add the result and anything that was built differently to `specs/008-add-from-youtube/plan.md`

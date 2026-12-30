@@ -33,18 +33,38 @@ public abstract class ButtonTest : AddingTest
     protected int Asked => App.Origins.Count;
 
     /// <param name="address">Where the button looks for Winnow. Null: nobody has told it yet.</param>
-    protected async Task StartBrowserAsync(string? address, ColorScheme scheme = ColorScheme.Light)
+    /// <param name="source">Where the files of the button are. Null: in the repository.</param>
+    protected async Task StartBrowserAsync(string? address, ColorScheme scheme = ColorScheme.Light, string? source = null)
     {
         StartApp();
-        var copy = Path.Combine(_folder, "button");
+        await LaunchAsync(source ?? Source, "button", scheme);
+        if (address is not null)
+        {
+            await LookForWinnowAtAsync(address);
+        }
+    }
+
+    /// <summary>Starts the browser again with the button in another folder, as after an update that was unpacked there.</summary>
+    protected async Task RestartFromOtherFolderAsync()
+    {
+        _background!.Dispose();
+        await Browser.CloseAsync();
+        File.Delete(Path.Combine(_folder, "profile", "DevToolsActivePort")); // it has the old port
+        _playwright!.Dispose();
+        await LaunchAsync(Source, "newer button", ColorScheme.Light);
+    }
+
+    private async Task LaunchAsync(string source, string folder, ColorScheme scheme)
+    {
+        var copy = Path.Combine(_folder, folder);
         Directory.CreateDirectory(copy);
-        foreach (var file in Directory.GetFiles(Source))
+        foreach (var file in Directory.GetFiles(source))
         {
             File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
         }
 
         var manifest = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(copy, "manifest.json"), Ct))!;
-        manifest["host_permissions"] = new JsonArray("http://127.0.0.1/*", "https://www.youtube.com/*"); // the second for the address of the open page
+        manifest["host_permissions"] = new JsonArray("http://127.0.0.1/*", "http://localhost/*", "https://www.youtube.com/*"); // the last for the address of the open page
         await File.WriteAllTextAsync(Path.Combine(copy, "manifest.json"), manifest.ToJsonString(), Ct);
 
         _playwright = await Playwright.CreateAsync();
@@ -60,10 +80,6 @@ public abstract class ButtonTest : AddingTest
         var page = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Adding", "stand-in.html"), Ct);
         await Browser.RouteAsync("https://www.youtube.com/**", route => route.FulfillAsync(new() { ContentType = "text/html", Body = page }));
         await StartedAsync();
-        if (address is not null)
-        {
-            await LookForWinnowAtAsync(address);
-        }
     }
 
     /// <summary>Waits until the background script runs.</summary>

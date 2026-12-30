@@ -268,6 +268,42 @@ public abstract class InterfaceTest : IAsyncDisposable
         await Button(page, "Sign in").ClickAsync();
     }
 
+    /// <summary>The settings after a sign-in whose session has ended since, which the page does not know yet.</summary>
+    protected async Task<IPage> OpenSettingsOfEndedSessionAsync(string engine)
+    {
+        Expected.Add("401");
+        App.WithFormsSignIn();
+        var context = await NewContextAsync(engine, Screens.Named(Screens.Laptop).Options(engine));
+        var page = await context.NewPageAsync();
+        bool isConnected = false, hasReadAgain = false;
+        IRequest? again = null;
+        page.Request += (_, request) => again = isConnected && request.Url.EndsWith("/taste/ratings", StringComparison.Ordinal) ? request : again;
+        page.Response += (_, response) =>
+        {
+            isConnected |= response.Url.EndsWith("/api/v1/events", StringComparison.Ordinal);
+            hasReadAgain |= response.Request == again;
+        };
+        await page.GotoAsync("/settings");
+        await SignInAsync(page);
+        await Expect(Description(page)).ToBeVisibleAsync();
+        await UntilAsync(() => Task.FromResult(hasReadAgain), "the page had read everything again after connecting"); // later it asks for nothing by itself
+        await context.ClearCookiesAsync();
+        return page;
+    }
+
+    /// <summary>Says to the page what Chromium says when Winnow can be installed. Whether the page keeps the browser from offering that.</summary>
+    protected static Task<bool> OfferInstallingAsync(IPage page, string outcome = "accepted") => page.EvaluateAsync<bool>(
+        """
+        outcome => {
+          const offer = new Event('beforeinstallprompt', { cancelable: true })
+          offer.prompt = async () => { window.prompted = (window.prompted ?? 0) + 1 }
+          offer.userChoice = Promise.resolve({ outcome })
+          dispatchEvent(offer)
+          return offer.defaultPrevented
+        }
+        """,
+        outcome);
+
     /// <summary>The question before leaving something that is not saved.</summary>
     protected static ILocator LeaveQuestion(IPage page) => page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" });
 

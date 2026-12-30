@@ -67,6 +67,7 @@ function parse(text) {
   if (!trimmed || trimmed.length > 2048) return null
   try {
     const url = new URL(trimmed.includes('://') ? trimmed : `https://${trimmed}`)
+    if (url.hostname.includes('%')) return null // Chromium takes a few words for a host, and writes their spaces like this
     return url.protocol === 'https:' || url.protocol === 'http:' ? url : null
   } catch {
     return null

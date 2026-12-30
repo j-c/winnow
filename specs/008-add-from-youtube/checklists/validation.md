@@ -76,5 +76,20 @@ The owner loaded the button into Edge on a PC by hand, with the copy of T023 and
 | Added while signed out? | Yes, after the sign-in |
 | Added while signed in? | Yes, two videos. A third try was a video that was there already, and it was not added again |
 | How long did Winnow take to answer? | 26 ms for a new video, 4 ms for one that was there |
-| Does the small window open by itself? | Not said yet |
-| Chrome on a PC | Not tried yet |
+| Does the small window open by itself? | Yes, see T045 |
+| Does anything in the settings offer to install Winnow on a PC? | No, since the button is only there on Android |
+
+## T045: the finished version, in Edge and on the phone (2026-12-30)
+
+With the button downloaded from the settings, and Winnow installed from there. "As expected" is what the owner said about each whole round. No times were
+written down.
+
+| Tried | Result |
+|---|---|
+| Edge: the newer button over the old folder, then reloaded | As expected: it still knew the address |
+| Edge: "Add to Winnow" on a video in a list | As expected: added, and the small window opened by itself |
+| Edge: the button on the page of a video that plays | As expected: added, and the video played on |
+| Edge: a right-click on an advertisement | As expected, where there was one: no entry |
+| Phone: Winnow opened in Chrome after the app was uninstalled | As expected: nothing offered to install it |
+| Phone: "Install Winnow" in the settings, then a share from the YouTube app | As expected: Chrome asked, and the video was added |
+| Chrome on a PC | **Not tried by hand**: the owner has none, and accepts that. The automatic tests run in Chromium, which both browsers are built on |

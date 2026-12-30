@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Winnow.TestSupport;
@@ -14,16 +15,45 @@ public sealed class US1_PhoneTests : AddingTest
     [EveryEngine(Only = Browsers.Chromium)]
     public async Task US1_S1_Chrome_finds_nothing_that_keeps_Winnow_from_being_installed(string engine)
     {
-        var page = await OpenAsync(engine, Screens.Phone);
-        var chrome = await page.Context.NewCDPSessionAsync(page);
+        _ = engine;
 
-        var description = await chrome.SendAsync("Page.getAppManifest");
-        var errors = (await chrome.SendAsync("Page.getInstallabilityErrors"))!.Value.GetProperty("installabilityErrors")
-            .EnumerateArray().Select(e => e.GetProperty("errorId").GetString()).Where(id => id != "in-incognito"); // every test runs in a private window
+        var (description, reasons) = await AskChromiumAsync(Screens.Android);
 
-        Assert.EndsWith("/manifest.webmanifest", description!.Value.GetProperty("url").GetString());
-        Assert.Empty(description.Value.GetProperty("errors").EnumerateArray().Select(e => e.ToString()));
-        Assert.Empty(errors);
+        Assert.Equal(Address + "/manifest.webmanifest", description.GetProperty("url").GetString());
+        Assert.Empty(description.GetProperty("errors").EnumerateArray().Select(e => e.ToString()));
+        Assert.Empty(reasons);
+    }
+
+    /// <summary>FR-030: installing would add nothing there, so the browser has no sign for it in its address bar either.</summary>
+    [Theory]
+    [EveryEngine(Only = Browsers.Chromium)]
+    public async Task On_a_computer_Chrome_does_not_take_Winnow_for_an_app(string engine)
+    {
+        _ = engine;
+
+        var (description, reasons) = await AskChromiumAsync(userAgent: null);
+
+        Assert.Equal(string.Empty, description.GetProperty("url").GetString());
+        Assert.Equal(["no-manifest"], reasons);
+    }
+
+    /// <summary>
+    /// What Chromium reads about Winnow as an app, and its reasons against installing it. This needs the whole Chromium: the light one of the
+    /// other tests never has a reason, whatever the page is.
+    /// </summary>
+    private async Task<(JsonElement Description, string?[] Reasons)> AskChromiumAsync(string? userAgent)
+    {
+        StartApp();
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "chromium", Headless = true });
+        var page = await browser.NewPageAsync(new() { UserAgent = userAgent });
+        await page.GotoAsync(Address);
+        await Expect(page.GetByRole(AriaRole.Banner)).ToBeVisibleAsync();
+        var chromium = await page.Context.NewCDPSessionAsync(page);
+        var description = (await chromium.SendAsync("Page.getAppManifest"))!.Value;
+        var reasons = (await chromium.SendAsync("Page.getInstallabilityErrors"))!.Value.GetProperty("installabilityErrors")
+            .EnumerateArray().Select(e => e.GetProperty("errorId").GetString()).Where(id => id != "in-incognito"); // it is a private window
+        return (description, [.. reasons]);
     }
 
     [Theory]

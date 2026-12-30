@@ -83,6 +83,8 @@ phone needs HTTPS anyway, and the browser button uses the API as long as there i
 **Read**: Chrome asks for HTTPS, a name, a start address, pictures of 192 and 512 px and a way of display
 ([install criteria](https://web.dev/articles/install-criteria)). A background script is not among them. **Tried**: Chromium has nothing to object to such a
 description of Winnow, under Winnow's own security policy. Its one remark is that the kind of form should be named.
+Without the link to that description in the page, the same Chromium on a computer no longer offers to install Winnow, and names `no-manifest` as the
+reason; with it, it does. So a page can decide where it is an app. (Playwright's light Chromium never names a reason, so a test has to use the whole one.)
 
 **A Winnow that only the owner's network can reach**: Google's server builds the app package. The browser sends it the description and the pictures
 themselves (`webapk.proto`: `image_data`, "Actual bytes of the image"), so the request does not need Google to reach Winnow. What the server does

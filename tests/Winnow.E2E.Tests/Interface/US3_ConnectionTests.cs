@@ -300,7 +300,7 @@ public sealed class US3_ConnectionTests : InterfaceTest
         await Row(page, "The other one").GetByRole(AriaRole.Link).ClickAsync();
 
         await Expect(Title(page)).ToHaveTextAsync("The other one");
-        await UntilAsync(async () => !await page.EvaluateAsync<bool>("window.notReloaded === true"), "the page was loaded again");
+        await page.WaitForFunctionAsync("() => !window.notReloaded"); // a question of our own could fall into the very moment of loading
         await Expect(Title(page)).ToHaveTextAsync("The other one");
         await page.GoBackAsync(new() { WaitUntil = WaitUntilState.Commit });
         await Expect(Title(page)).ToHaveTextAsync("The open one");
