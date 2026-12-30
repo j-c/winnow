@@ -21,6 +21,9 @@ public sealed class ForeignSite : IAsyncDisposable
     /// <summary>What stands in its page.</summary>
     public string Html { get; set; } = "<title>Foreign</title>";
 
+    /// <summary>Other addresses that it answers. Set before it starts.</summary>
+    public Action<WebApplication>? Answers { get; set; }
+
     public async Task StartAsync()
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -28,6 +31,7 @@ public sealed class ForeignSite : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         _app = builder.Build();
         _app.MapGet("/", () => Results.Content("<!doctype html>" + Html, "text/html"));
+        Answers?.Invoke(_app);
         await _app.StartAsync();
         var port = new Uri(_app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First()).Port;
         Address = $"http://localhost:{port}/";

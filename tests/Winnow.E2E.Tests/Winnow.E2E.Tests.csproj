@@ -12,5 +12,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Playwright" />
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Adding\stand-in.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

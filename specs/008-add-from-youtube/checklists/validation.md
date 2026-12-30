@@ -64,3 +64,17 @@ Run on a copy of the branch without the browser button.
 | Firefox | 682 | 3 | 0 |
 
 Line coverage of `src/` was 100%.
+
+## The browser button in Edge, a first try (2026-12-30)
+
+The owner loaded the button into Edge on a PC by hand, with the copy of T023 and `forms`, on the real YouTube. This is not yet the whole of
+[quickstart §3](../quickstart.md#3-by-hand-once-before-the-release), which follows with the finished version.
+
+| Question | Answer |
+|---|---|
+| Is "Add to Winnow" in the right-click menu? | Yes, on all pages of YouTube that were tried |
+| Added while signed out? | Yes, after the sign-in |
+| Added while signed in? | Yes, two videos. A third try was a video that was there already, and it was not added again |
+| How long did Winnow take to answer? | 26 ms for a new video, 4 ms for one that was there |
+| Does the small window open by itself? | Not said yet |
+| Chrome on a PC | Not tried yet |

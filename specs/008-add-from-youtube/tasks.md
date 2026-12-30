@@ -113,19 +113,19 @@ never left, and all three are in the library.
 
 ### Tests for User Story 2 (write first)
 
-- [ ] T024 [P] [US2] Tests without a browser for `ui/extension/winnow.js`: every example of `tests/Fixtures/youtube-links.json`, for the rule and for the patterns of the right-click menu; every row of data-model.md "Address of Winnow"; what each answer means, for every row of data-model.md "What became of a try"; no redirect followed, given up after 10 seconds, and no request for something that is no video (FR-014), in `ui/tests/extension.test.ts`
-- [ ] T025 [P] [US2] Tests for `ui/extension/manifest.json` against browser-button.md "What it asks the browser for": exactly these permissions, no host before it is asked for, no script in pages, nothing that a page can call, version 127, and that each file it names is there (FR-016, SC-007), in `ui/tests/extension-manifest.test.ts`
-- [ ] T026 [US2] Write the common base of the tests with the extension in `tests/Winnow.E2E.Tests/Adding/ButtonTest.cs`: Chromium with a copy of the extension that already has the permission for the test's Winnow; the stand-in in `tests/Winnow.E2E.Tests/Adding/stand-in.html`; choosing the entry of the menu; reading the small window
-- [ ] T027 [P] [US2] Browser tests `US2_S1` to `US2_S6`, and three videos one after the other: what is said, "Open", the page that stays as it was, no request to Winnow on a page without a video, in `tests/Winnow.E2E.Tests/Adding/US2_ButtonTests.cs`
-- [ ] T028 [P] [US2] Browser tests for every other row of browser-button.md "The small window" and for the sign on the icon when it cannot be opened, with words for a screen reader, focus, Escape, and the accessibility check in light and dark (FR-015, FR-027), in `tests/Winnow.E2E.Tests/Adding/SmallWindowTests.cs`
+- [X] T024 [P] [US2] Tests without a browser for `ui/extension/winnow.js`: every example of `tests/Fixtures/youtube-links.json`, for the rule and for the patterns of the right-click menu; every row of data-model.md "Address of Winnow"; what each answer means, for every row of data-model.md "What became of a try"; no redirect followed, given up after 10 seconds, and no request for something that is no video (FR-014), in `ui/tests/extension.test.ts`
+- [X] T025 [P] [US2] Tests for `ui/extension/manifest.json` against browser-button.md "What it asks the browser for": exactly these permissions, no host before it is asked for, no script in pages, nothing that a page can call, version 127, and that each file it names is there (FR-016, SC-007), in `ui/tests/extension-manifest.test.ts`
+- [X] T026 [US2] Write the common base of the tests with the extension in `tests/Winnow.E2E.Tests/Adding/ButtonTest.cs`: Chromium with a copy of the extension that already has the permission for the test's Winnow; the stand-in in `tests/Winnow.E2E.Tests/Adding/stand-in.html`; choosing the entry of the menu; reading the small window
+- [X] T027 [P] [US2] Browser tests `US2_S1` to `US2_S6`, and three videos one after the other: what is said, "Open", the page that stays as it was, no request to Winnow on a page without a video, in `tests/Winnow.E2E.Tests/Adding/US2_ButtonTests.cs`
+- [X] T028 [P] [US2] Browser tests for every other row of browser-button.md "The small window" and for the sign on the icon when it cannot be opened, with words for a screen reader, focus, Escape, and the accessibility check in light and dark (FR-015, FR-027), in `tests/Winnow.E2E.Tests/Adding/SmallWindowTests.cs`
 
 ### Implementation for User Story 2
 
-- [ ] T029 [US2] Let the tools of `ui/` check, format and test the extension: `ui/tsconfig.json`, `ui/package.json` and `ui/package-lock.json` with `@types/chrome` for development only
-- [ ] T030 [US2] Write the rules and calls in `ui/extension/winnow.js`: `data-model.md Address of Winnow.Kept` and `data-model.md What became of a try.State`, and what is sent as in browser-button.md "What it sends" (T024)
-- [ ] T031 [P] [US2] Add `ui/extension/manifest.json` with a public key whose private half is not kept, and `ui/extension/icon-16.png`, `icon-32.png`, `icon-48.png` and `icon-128.png` (T025)
-- [ ] T032 [US2] Add the menu entry, the adding, and what came of the last try to `ui/extension/background.js` (T027)
-- [ ] T033 [US2] Build the small window in `ui/extension/popup.html`, `ui/extension/popup.js` and `ui/extension/style.css`, with the words of browser-button.md (T027, T028)
+- [X] T029 [US2] Let the tools of `ui/` check, format and test the extension: `ui/tsconfig.json`, `ui/package.json` and `ui/package-lock.json` with `@types/chrome` for development only
+- [X] T030 [US2] Write the rules and calls in `ui/extension/winnow.js`: `data-model.md Address of Winnow.Kept` and `data-model.md What became of a try.State`, and what is sent as in browser-button.md "What it sends" (T024)
+- [X] T031 [P] [US2] Add `ui/extension/manifest.json` with a public key whose private half is not kept, and `ui/extension/icon-16.png`, `icon-32.png`, `icon-48.png` and `icon-128.png` (T025)
+- [X] T032 [US2] Add the menu entry, the adding, and what came of the last try to `ui/extension/background.js` (T027)
+- [X] T033 [US2] Build the small window in `ui/extension/popup.html`, `ui/extension/popup.js` and `ui/extension/style.css`, with the words of browser-button.md (T027, T028)
 
 **Checkpoint**: The button works in a browser that has the address.
 

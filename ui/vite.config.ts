@@ -27,5 +27,6 @@ export default defineConfig({
         license: { fileName: 'licenses.txt' },
     },
     server: { proxy: Object.fromEntries(answeredByTheApp.map((path) => [path, app])) },
-    test: { include: ['tests/**/*.test.ts'] },
+    // Vitest makes style sheets empty otherwise, also for a test that reads one.
+    test: { include: ['tests/**/*.test.ts'], css: true },
 })

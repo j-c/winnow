@@ -55,7 +55,7 @@ is given back, unless it is the same host.
 
 What the button knows after each try, until its small window has shown it. It is only in the browser's memory (`storage.session`), because the browser
 stops the background script when it has nothing to do. Several can wait: the newest is shown, older ones that went well are forgotten then, and an
-older one that did not is told at the next press.
+older one that did not is told at the next press, not in the same window: there it would look like the answer to the last press.
 
 | State | When | Leads to |
 |---|---|---|
