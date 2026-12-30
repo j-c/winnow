@@ -40,7 +40,8 @@ There is one. If two videos are shared while signed out, the second one is noted
 
 ## Address of Winnow
 
-Kept by the browser button in that browser (`storage.local`, which the browser does not copy to the owner's account).
+Kept by the browser button in that browser (`storage.local`, which the browser does not copy to the owner's account). Until one is kept, the button suggests
+the address that it was downloaded from.
 
 | Entered | Kept |
 |---|---|

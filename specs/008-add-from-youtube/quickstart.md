@@ -53,7 +53,7 @@ Every acceptance scenario has a test named after its story and number. These mus
 | The button on a page that is no video: no request to Winnow at all | FR-002, FR-014 |
 | The manifest in the repository asks for exactly three permissions and for no host | FR-016, SC-007 |
 | Set-up: every row of its table; the old host's permission is given back; the address is kept when a copy from another folder is loaded | FR-017, FR-018 |
-| The download has every file of `ui/extension/` at the top, and needs a session | FR-018, FR-019 |
+| The download has every file of `ui/extension/` at the top and the address it was downloaded from, and needs a session | FR-017 to FR-019 |
 | Accessibility check of the library's messages, the settings, the small window and the set-up page, in light and dark | FR-027 |
 
 ## 3. By hand, once before the release
@@ -61,7 +61,7 @@ Every acceptance scenario has a test named after its story and number. These mus
 | # | Do | Expect |
 |---|---|---|
 | 1 | From the settings page, install the button in Edge and in Chrome, with a clock | Under 5 minutes each. While installing, no access to any website is named |
-| 2 | Enter the address | The browser asks for that one host only |
+| 2 | Press the button, then "Use this address" | The address of this Winnow is there already. The browser asks for that one host only |
 | 3 | YouTube's start page, search, and the list beside a video: right-click picture and title, "Add to Winnow" | Added each time; the small window opens by itself; the page stays where it was |
 | 4 | Open a video, press the button | Added; the video plays on |
 | 5 | Right-click an advertisement in a list | No entry |

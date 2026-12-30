@@ -101,18 +101,19 @@ computer, once signed in and once signed out.
 
 ### User Story 4 - Set up the browser button (Priority: P2)
 
-I open Winnow's settings on my computer. They tell me how to get the browser button and how to put Winnow on my phone. I install the button, give it the
-address of my Winnow, and it tells me whether it reached it.
+I open Winnow's settings on my computer. They tell me how to get the browser button and how to put Winnow on my phone. I install the button, it
+already has the address of my Winnow, and once I agree it tells me whether it reached it.
 
-**Why this priority**: It is needed once for each browser. Every copy of Winnow has its own address, so the button cannot know it by itself.
+**Why this priority**: It is needed once for each browser. Every copy of Winnow has its own address, so the button has to bring it along.
 
 **Independent Test**: On a browser that has never seen the button, follow the instructions from the settings page until a video is added, with nothing
 else to look up.
 
 **Acceptance Scenarios**:
 
-1. **Given** the button was just installed, **When** I press it, **Then** it asks for the address of my Winnow before anything else.
-2. **Given** I enter the address, **When** the browser asks whether the button may use it and I agree, **Then** I am told whether Winnow answers there,
+1. **Given** the button was just installed, **When** I press it, **Then** it shows the address that I downloaded it from, and asks
+   whether to use it before anything else.
+2. **Given** I use this address or enter another one, **When** the browser asks whether the button may use it and I agree, **Then** I am told whether Winnow answers there,
    and whether I am signed in.
 3. **Given** I enter an address at which there is no Winnow, **Then** I am told so and can correct it.
 4. **Given** Winnow's address changes, **When** I change it in the button, **Then** it uses the new one and no longer has access to the old one.
@@ -184,7 +185,9 @@ else to look up.
   MUST be there for a screen reader.
 - **FR-016**: It MUST ask the browser only for what it needs: the address of the owner's Winnow, and the page on which the button is pressed. It MUST NOT
   ask for access to YouTube or to all websites, and MUST NOT change YouTube's pages.
-- **FR-017**: The address of Winnow MUST be entered by the owner, MUST be kept only in that browser, and MUST NOT be part of what is published.
+- **FR-017**: The browser button MUST suggest the address of the Winnow that it was downloaded from (the owner's wish, 2026-12-30), and MUST NOT use it
+  before the owner agrees. The owner MUST be able to enter another one. The address MUST be kept only in that browser and in that download, and MUST NOT be
+  part of what is published. An address that is kept already MUST NOT be replaced by a newer download. No other website may choose the address.
 - **FR-018**: It MUST be installable by hand from a download, in Edge and in Chrome, without a store and without an account. Putting a newer version in the
   place of an older one MUST keep the address of Winnow.
 - **FR-019**: The settings page MUST lead to the download of the version that fits this Winnow, and MUST say how to install and update the browser button,

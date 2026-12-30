@@ -170,6 +170,7 @@ never left, and all three are in the library.
 - [X] T043 [US4] Embed `ui/extension/` in `src/Winnow.Web/Winnow.Web.csproj`, copy it for the build in `Dockerfile`, pack it in `src/Winnow.Web/Add/ButtonDownload.cs`, and add the address in `src/Winnow.Web/Program.cs` and `ui/vite.config.ts` (T040)
 - [X] T044 [US4] Hold back `beforeinstallprompt` from `ui/src/main.ts` on, and keep it for the button "Install Winnow" (FR-030). Write "Adding videos" in `ui/src/settings/AddingVideos.vue` and put it into `ui/src/settings/SettingsPage.vue`, as in adding.md "In the settings" (T041)
 - [X] T045 [US4] Let the owner go through quickstart §3, rows 1 to 8, in Edge and Chrome with the real YouTube, and see on the phone that nothing offers the installation until the button is pressed. Write what happened into `specs/008-add-from-youtube/checklists/validation.md`
+- [X] T055 [US4] Let the download bring the address of its Winnow in `ui/extension/home.json`, and let the set-up page suggest it (FR-017, the owner's wish of 2026-12-30): tests first in `tests/Winnow.Web.Tests/Add/ButtonDownloadTests.cs` and `tests/Winnow.E2E.Tests/Adding/US4_SetUpTests.cs`, then `src/Winnow.Web/Add/ButtonDownload.cs` and `ui/extension/setup.js`. "Copy" goes from `ui/src/settings/AddingVideos.vue`, because nothing has to be entered any more
 
 **Checkpoint**: All four stories work.
 
@@ -263,7 +264,7 @@ there.
 | FR-014 | T030, T032 | T024, T027 |
 | FR-015 | T033 | T027, T028 |
 | FR-016 | T031 | T025 |
-| FR-017 | T042 | T039 |
+| FR-017 | T042, T055 | T039, T055 |
 | FR-018 | T031, T043 | T039, T040 |
 | FR-019 | T043, T044 | T040, T041 |
 | FR-030 | T044 | T041, T045 |

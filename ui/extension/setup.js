@@ -1,4 +1,5 @@
 // The set-up page: takes the address of Winnow (contracts/browser-button.md, "The set-up page").
+import home from './home.json' with { type: 'json' }
 import { addressIn, look, permissionFor } from './winnow.js'
 
 const form = /** @type {HTMLFormElement} */ (document.getElementById('form'))
@@ -59,5 +60,7 @@ form.addEventListener('submit', async (event) => {
 /** @param {chrome.permissions.Permissions} permission */
 const giveBack = (permission) => chrome.permissions.remove(permission).catch(() => false)
 
-field.value = (await kept()) ?? ''
+// Winnow writes its own address into home.json when the button is downloaded from it.
+const from = /** @type {{ address: string | null }} */ (home).address
+field.value = (await kept()) ?? addressIn(from ?? '') ?? ''
 field.focus()

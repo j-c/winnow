@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import home from '../extension/home.json'
 import manifest from '../extension/manifest.json'
 import tokens from '../public/css/tokens.css?raw'
 
@@ -59,6 +60,8 @@ describe('its files', () => {
             expect(read(file)).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(/)
         }
     })
+    it('have no address of a Winnow, before one is downloaded from there', () =>
+        expect(home).toEqual({ address: null }))
     it('have the colours of Winnow', () => {
         const colours = (css: string) =>
             new Map([...css.matchAll(/(--wn-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.replace(/\s+/g, '')]))

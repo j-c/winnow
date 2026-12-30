@@ -74,9 +74,8 @@ The page reads these words from its address, takes them out of it at once, and n
 After "Your taste", a part **"Adding videos"**:
 
 - **"On a computer"**: what the button for the browser does; "Download the button"; the steps for Edge and for Chrome (unpack it to a folder that stays, open
-  the extensions page, switch on the developer mode, load the folder, enter the address); the address of this Winnow, with "Copy"; and how to update
-  (unpack it over the same folder and reload it, the address is kept). Without a secure address the browser lets no page copy, so "Copy" is missing
-  there. If the browser refuses it, the address is marked instead, and the page says so.
+  the extensions page, switch on the developer mode, load the folder, agree to the address); the address of this Winnow, to compare; and how to update
+  (unpack it over the same folder and reload it, the address is kept).
 - **"On an Android phone"**: what installing does and why (FR-019): "Installing puts Winnow among your phone's apps, with its own icon and window. It then
   also appears in the share menu, so you can send a video to Winnow straight from the YouTube app. It is the same Winnow with the same library: nothing
   is copied to the phone, and you can uninstall it like any other app." Then, on such a phone, "Install Winnow". Then the steps in Chrome, also without

@@ -55,7 +55,8 @@ It takes something for Winnow when the first answer has `signedIn`, or is a prob
 
 ## The set-up page
 
-A field for the address, "Use this address", and what came of it:
+A field for the address, "Use this address", and what came of it. The field has the address that is kept. Without one, it has the address in `home.json`,
+which is only a suggestion: nothing is asked there before the press.
 
 | | Says |
 |---|---|
@@ -68,6 +69,11 @@ A field for the address, "Use this address", and what came of it:
 ## Files
 
 `ui/extension/`: `manifest.json`, `background.js`, `winnow.js` (addresses, links and calls, without anything of the browser's extension functions),
-`popup.html`, `popup.js`, `setup.html`, `setup.js`, `style.css`, `icon-16.png` to `icon-128.png`. In the download they lie at the top, without a folder.
+`popup.html`, `popup.js`, `setup.html`, `setup.js`, `style.css`, `home.json`, `icon-16.png` to `icon-128.png`. In the download they lie at the top, without
+a folder.
+
+`home.json` is `{ "address": null }` in the repository. The download has the address of its Winnow there. That is the page that led to the download
+(`Referer`) if the browser says that it was one of Winnow's own (`Sec-Fetch-Site: same-origin`), so it is also right behind a proxy that Winnow was not
+told about. Otherwise it is the address of the request. A foreign website that leads to the download cannot get its own address into it.
 
 `version` in the manifest goes up by hand whenever one of these files changes.

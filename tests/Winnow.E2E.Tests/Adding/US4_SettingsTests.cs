@@ -50,42 +50,6 @@ public sealed class US4_SettingsTests : ButtonTest
 
     [Theory]
     [EveryEngine]
-    public async Task The_address_is_copied(string engine)
-    {
-        StartApp();
-        var options = Screens.Named(Screens.Laptop).Options(engine);
-        if (engine == Browsers.Chromium)
-        {
-            options.Permissions = ["clipboard-read", "clipboard-write"];
-        }
-
-        var page = await OpenAsync(await NewContextAsync(engine, options), "/settings");
-
-        await Button(page, "Copy").ClickAsync();
-
-        await Expect(Button(page, "Copied")).ToBeVisibleAsync();
-        await Expect(Messages(page)).ToHaveTextAsync("Copied.");
-        if (engine == Browsers.Chromium)
-        {
-            Assert.Equal(Address, await page.EvaluateAsync<string>("navigator.clipboard.readText()"));
-        }
-    }
-
-    [Theory]
-    [EveryEngine]
-    public async Task An_address_that_cannot_be_copied_is_marked(string engine)
-    {
-        var page = await OpenAsync(engine, Screens.Laptop, "/settings");
-        await page.EvaluateAsync("void (navigator.clipboard.writeText = async () => { throw new Error('Not allowed.') })");
-
-        await Button(page, "Copy").ClickAsync();
-
-        await Expect(Adding(page).GetByRole(AriaRole.Alert)).ToContainTextAsync("The address is marked, so that you can copy it.");
-        Assert.Equal(Address, await page.EvaluateAsync<string>("getSelection().toString().trim()"));
-    }
-
-    [Theory]
-    [EveryEngine]
     public async Task US4_S5_The_button_is_downloaded(string engine)
     {
         var page = await OpenAsync(engine, Screens.Laptop, "/settings");
@@ -137,7 +101,11 @@ public sealed class US4_SettingsTests : ButtonTest
         try
         {
             await ZipFile.ExtractToDirectoryAsync((await download.PathAsync())!, unpacked.FullName, Ct);
-            await StartBrowserAsync(await Adding(page).Locator(".own-address").InnerTextAsync(), source: unpacked.FullName);
+            await StartBrowserAsync(null, source: unpacked.FullName);
+            var setUp = await OpenSetUpAsync();
+            await Expect(Entered(setUp)).ToHaveValueAsync(await Adding(page).Locator(".own-address").InnerTextAsync());
+            await setUp.GetByRole(AriaRole.Button, new() { Name = "Use this address" }).ClickAsync();
+            await Expect(setUp.GetByRole(AriaRole.Status)).ToHaveTextAsync("Winnow answers. You can add videos now.");
             await VisitAsync(OtherPage);
 
             await ExpectAsync(await ChooseAsync(Link), "Added to Winnow.", "Open");

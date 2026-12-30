@@ -152,11 +152,6 @@ public sealed class US6_KeyboardTests : InterfaceTest
         App.Llm.Returns(GistOutput());
         StartApp();
         var options = Screens.Named(screen).Options(engine);
-        if (engine == Browsers.Chromium)
-        {
-            options.Permissions = ["clipboard-write"]; // without a window it copies nothing otherwise
-        }
-
         if (screen == Screens.Phone)
         {
             options.UserAgent = Screens.Android;
@@ -174,9 +169,6 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await AssertFocusIsSeenAsync(page);
         await page.RunAndWaitForDownloadAsync(() => page.Keyboard.PressAsync("Enter"));
         await Expect(Button(page, "Download the button")).ToBeFocusedAsync();
-        await TabToAsync(page, Button(page, "Copy"));
-        await page.Keyboard.PressAsync("Space");
-        await Expect(Button(page, "Copied")).ToBeFocusedAsync();
         if (screen != Screens.Phone)
         {
             return; // nothing to install on a computer

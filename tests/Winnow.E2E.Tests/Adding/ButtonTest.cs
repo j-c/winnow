@@ -34,10 +34,11 @@ public abstract class ButtonTest : AddingTest
 
     /// <param name="address">Where the button looks for Winnow. Null: nobody has told it yet.</param>
     /// <param name="source">Where the files of the button are. Null: in the repository.</param>
-    protected async Task StartBrowserAsync(string? address, ColorScheme scheme = ColorScheme.Light, string? source = null)
+    /// <param name="from">The Winnow that the button was downloaded from. Null: what the files say.</param>
+    protected async Task StartBrowserAsync(string? address, ColorScheme scheme = ColorScheme.Light, string? source = null, string? from = null)
     {
         StartApp();
-        await LaunchAsync(source ?? Source, "button", scheme);
+        await LaunchAsync(source ?? Source, "button", scheme, from);
         if (address is not null)
         {
             await LookForWinnowAtAsync(address);
@@ -45,22 +46,27 @@ public abstract class ButtonTest : AddingTest
     }
 
     /// <summary>Starts the browser again with the button in another folder, as after an update that was unpacked there.</summary>
-    protected async Task RestartFromOtherFolderAsync()
+    protected async Task RestartFromOtherFolderAsync(string? from = null)
     {
         _background!.Dispose();
         await Browser.CloseAsync();
         File.Delete(Path.Combine(_folder, "profile", "DevToolsActivePort")); // it has the old port
         _playwright!.Dispose();
-        await LaunchAsync(Source, "newer button", ColorScheme.Light);
+        await LaunchAsync(Source, "newer button", ColorScheme.Light, from);
     }
 
-    private async Task LaunchAsync(string source, string folder, ColorScheme scheme)
+    private async Task LaunchAsync(string source, string folder, ColorScheme scheme, string? from)
     {
         var copy = Path.Combine(_folder, folder);
         Directory.CreateDirectory(copy);
         foreach (var file in Directory.GetFiles(source))
         {
             File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
+        }
+
+        if (from is not null)
+        {
+            await File.WriteAllTextAsync(Path.Combine(copy, "home.json"), JsonSerializer.Serialize(new { address = from }), Ct);
         }
 
         var manifest = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(copy, "manifest.json"), Ct))!;
@@ -167,6 +173,25 @@ public abstract class ButtonTest : AddingTest
     {
         var page = await Browser.NewPageAsync();
         await page.GotoAsync($"chrome-extension://{(await InButtonAsync("chrome.runtime.id")).GetString()}/{file}");
+        return page;
+    }
+
+    protected static ILocator Entered(IPage page) => page.GetByLabel("The address of your Winnow");
+
+    /// <param name="agrees">What the owner says to the browser's question.</param>
+    protected async Task<IPage> OpenSetUpAsync(bool agrees = true)
+    {
+        var page = await OpenOwnAsync("setup.html");
+        await page.EvaluateAsync(
+            """
+            agrees => {
+              window.asked = []
+              window.givenBack = []
+              chrome.permissions.request = async ({ origins }) => { asked.push(...origins); return agrees }
+              chrome.permissions.remove = async ({ origins }) => { givenBack.push(...origins); return true }
+            }
+            """,
+            agrees);
         return page;
     }
 

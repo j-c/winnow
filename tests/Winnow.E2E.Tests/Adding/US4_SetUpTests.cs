@@ -21,26 +21,7 @@ public sealed class US4_SetUpTests : ButtonTest
         await _other.DisposeAsync();
     }
 
-    private static ILocator Entered(IPage page) => page.GetByLabel("The address of your Winnow");
-
     private static ILocator Answer(IPage page) => page.GetByRole(AriaRole.Status);
-
-    /// <param name="agrees">What the owner says to the browser's question.</param>
-    private async Task<IPage> OpenSetUpAsync(bool agrees = true)
-    {
-        var page = await OpenOwnAsync("setup.html");
-        await page.EvaluateAsync(
-            """
-            agrees => {
-              window.asked = []
-              window.givenBack = []
-              chrome.permissions.request = async ({ origins }) => { asked.push(...origins); return agrees }
-              chrome.permissions.remove = async ({ origins }) => { givenBack.push(...origins); return true }
-            }
-            """,
-            agrees);
-        return page;
-    }
 
     private static async Task EnterAsync(IPage page, string address)
     {
@@ -71,6 +52,27 @@ public sealed class US4_SetUpTests : ButtonTest
         Assert.Empty(await GivenBackAsync(page));
         await VisitAsync(OtherPage);
         await ExpectAsync(await ChooseAsync(Link), "Added to Winnow.", "Open");
+    }
+
+    [Theory]
+    [EveryEngine(Only = Browsers.Chromium)]
+    public async Task US4_S1_The_address_that_it_was_downloaded_from_is_there_already(string engine)
+    {
+        _ = engine;
+        StartApp(); // it has no address before
+        await StartBrowserAsync(null, from: Address);
+        await VisitAsync(VideoPage);
+        var first = await Browser.RunAndWaitForPageAsync(() => InButtonAsync("void chrome.action.openPopup()"));
+        await Expect(Entered(first)).ToHaveValueAsync(Address);
+        Assert.Equal(string.Empty, await KeptAsync()); // it is not used before the owner says so
+        Assert.Equal(0, Asked);
+        var page = await OpenSetUpAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Use this address" }).ClickAsync();
+
+        await Expect(Answer(page)).ToHaveTextAsync(Ready);
+        Assert.Equal(["http://127.0.0.1/*"], await AskedForAsync(page));
+        Assert.Equal(Address, await KeptAsync());
     }
 
     [Theory]
@@ -210,7 +212,7 @@ public sealed class US4_SetUpTests : ButtonTest
         await EnterAsync(await OpenSetUpAsync(), Address);
         await UntilAsync(async () => await KeptAsync() == Address, "the address was kept");
 
-        await RestartFromOtherFolderAsync();
+        await RestartFromOtherFolderAsync(from: Nobody);
 
         await Expect(Entered(await OpenSetUpAsync())).ToHaveValueAsync(Address);
         await VisitAsync(OtherPage);

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
-import { announce } from '../layout/announce'
 import Failed from '../parts/Failed.vue'
 import { isAndroid } from '../state/installing'
 import { useTask } from '../state/task'
@@ -12,20 +10,6 @@ const address = location.origin
 const isSecure = window.isSecureContext
 
 const downloading = useTask(() => download('/add-to-winnow.zip'))
-
-const canCopy = 'clipboard' in navigator // not without a secure address; the address can be marked and copied by hand
-const written = useTemplateRef('written')
-const copied = ref<'yes' | 'refused' | null>(null)
-async function copy() {
-    try {
-        await navigator.clipboard.writeText(address)
-        copied.value = 'yes'
-        announce('Copied.')
-    } catch {
-        copied.value = 'refused'
-        if (written.value) getSelection()?.selectAllChildren(written.value)
-    }
-}
 </script>
 
 <template>
@@ -62,16 +46,8 @@ async function copy() {
                 <li>Press “Load unpacked” and choose the folder.</li>
                 <li>
                     Press the new button in the toolbar. It may be behind the puzzle piece, where you can pin it. It
-                    asks for the address of your Winnow:
-                    <span class="actions">
-                        <code ref="written" class="own-address">{{ address }}</code>
-                        <button v-if="canCopy" type="button" @click="copy()">
-                            {{ copied === 'yes' ? 'Copied' : 'Copy' }}
-                        </button>
-                    </span>
-                    <span v-if="copied === 'refused'" role="alert">
-                        The browser does not let Winnow copy it. The address is marked, so that you can copy it.
-                    </span>
+                    already has the address of your Winnow, <code class="own-address">{{ address }}</code>. Press “Use
+                    this address”, and allow it when the browser asks.
                 </li>
             </ol>
             <p>
@@ -113,9 +89,6 @@ async function copy() {
     gap: 0.5rem;
     padding-inline-start: 1.5rem;
     list-style: decimal;
-}
-.steps .actions {
-    margin-top: 0.25rem;
 }
 .own-address {
     user-select: all; /* one press marks all of it */
