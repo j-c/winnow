@@ -60,6 +60,24 @@ phone, real Edge and the browser's own questions by hand
 
 **Post-design re-check**: passes, with the two reasons in Complexity Tracking.
 
+**Check of the finished feature (2026-12-30)**: passes, with the same two reasons. All 25 acceptance scenarios have a test with their number in its name.
+No table, migration, field or endpoint of the API was added, and no package that Winnow runs with. Two addresses were: `/add` and the download of the
+button. Nothing new is stored in the library, so what is kept stays exportable as before. The button keeps one address and no secret, which a test looks
+at after a sign-in. No test needs YouTube. The examples are invented, or films under a free licence.
+
+**Built differently from the plan**
+
+- **Winnow offers its installation only on Android, and only from the settings** (FR-030, the owner's wish). The page holds back the browser's own offer.
+  On a computer it takes the link to its description out of itself, so that Edge and Chrome do not take it for an app
+  ([R3](./research.md#r3-installing-on-a-phone)).
+- **The button brings the address of its Winnow** (FR-017, the owner's wish), in a file that the download fills in. The owner only agrees to it. The
+  settings have no "Copy" for the address any more, because nobody has to enter it.
+- **The button numbers its tries.** Several can be on their way while the small window is open, and an older answer must not look like the one to the last
+  press. What nobody has seen outlasts the background script, which the browser stops when there is nothing to do.
+- **The small window connects again** when the browser has stopped the background script behind it. Otherwise "Try again" did nothing.
+- **Two sorts of test need the whole Chromium**, and not the light one of the others: those with the extension, and those that ask what keeps Winnow
+  from being installed. The light one never names a reason.
+
 **What planning changed in the spec**
 
 - After a sign-in over plain HTTP, Winnow may ask for one press, because browsers then do not say who sent the video (FR-022,

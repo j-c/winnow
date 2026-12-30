@@ -186,9 +186,9 @@ never left, and all three are in the library.
 - [X] T049 [P] Say in `docs/releasing.md` when the version of the button goes up, and bring `docs/backlog.md` up to date: sharing from a phone, tokens, a store
 - [X] T050 [P] Add notes about what this feature changes to `specs/001-youtube-gist/spec.md` (FR-030), `specs/004-interface-rearchitecture/contracts/ui.md` and `specs/007-marked-points/spec.md` (FR-028)
 - [X] T051 [P] Check the files for installing and the download in `scripts/container-smoke-test.sh`
-- [ ] T052 Run `scripts/run-tests.sh`, `scripts/lint.sh`, `scripts/container-smoke-test.sh` and `scripts/secret-scan.sh`. Nothing is skipped, and the description of the API and the database are unchanged
-- [ ] T053 Let the owner go through the rest of quickstart §3 with the finished feature. SC-001, SC-002, SC-003 and SC-006 are measured there. Write what happened into `specs/008-add-from-youtube/checklists/validation.md`
-- [ ] T054 Check the finished feature against the constitution, and add the result and anything that was built differently to `specs/008-add-from-youtube/plan.md`
+- [X] T052 Run `scripts/run-tests.sh`, `scripts/lint.sh`, `scripts/container-smoke-test.sh` and `scripts/secret-scan.sh`. Nothing is skipped, and the description of the API and the database are unchanged
+- [X] T053 Let the owner go through the rest of quickstart §3 with the finished feature. SC-001, SC-002, SC-003 and SC-006 are measured there. Write what happened into `specs/008-add-from-youtube/checklists/validation.md` (released without the measurements, which are named there)
+- [X] T054 Check the finished feature against the constitution, and add the result and anything that was built differently to `specs/008-add-from-youtube/plan.md`
 
 ---
 

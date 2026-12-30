@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-30
 
-**Status**: Draft
+**Status**: Implemented (2026-12-31), released as v0.8.0; what was tried is in [validation.md](./checklists/validation.md)
 
 **Input**: User description: "Next spec are ways to easily add a YouTube video to Winnow directly from YouTube. For the desktop, I'm thinking something
 along the lines of a browser extension (Edge or Chrome), and on the Android phone, probably something via the share. I don't know if either are
