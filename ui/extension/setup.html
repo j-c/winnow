@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Set up “Add to Winnow”</title>
+    <link rel="icon" href="icon-32.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="setup.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Set up “Add to Winnow”</h1>
+      <form id="form" novalidate>
+        <label for="address">The address of your Winnow</label>
+        <input
+          id="address"
+          type="url"
+          placeholder="https://winnow.example.com"
+          autocomplete="off"
+          spellcheck="false"
+          aria-describedby="why"
+        />
+        <p id="why" class="muted">
+          The browser then asks whether this button may use that address. It is the only one that it uses.
+        </p>
+        <button class="primary">Use this address</button>
+      </form>
+      <p id="said" role="status"></p>
+      <p id="more" hidden><a id="open" target="_blank">Open Winnow to sign in</a></p>
+      <h2>How to add a video</h2>
+      <ul>
+        <li>On YouTube, right-click a video, its picture or its title, and choose “Add to Winnow”.</li>
+        <li>
+          Or open the video and press this button in the browser’s toolbar. The browser may hide it behind the puzzle
+          piece, where you can pin it.
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

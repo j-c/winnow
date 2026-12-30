@@ -32,7 +32,8 @@ public sealed partial class InterfaceSourceTests
         var files = new[] { "src", "public" }.Select(d => Path.Combine(Folder, d)).Where(Directory.Exists)
             .SelectMany(d => Directory.GetFiles(d, "*", SearchOption.AllDirectories))
             .Append(Path.Combine(Folder, "index.html"))
-            .Where(f => !f.EndsWith("schema.d.ts", StringComparison.Ordinal)); // made from openapi.yaml, only types
+            .Where(f => !f.EndsWith("schema.d.ts", StringComparison.Ordinal)) // made from openapi.yaml, only types
+            .Where(f => !f.EndsWith(".png", StringComparison.Ordinal));
         return files.Select(f => (Path.GetRelativePath(RepoPaths.Root, f), File.ReadAllText(f)));
     }
 

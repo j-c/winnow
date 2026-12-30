@@ -15,6 +15,9 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
   YouTube's own player, loaded only once you press play ([what YouTube learns](./docs/deployment.md#playing-videos-and-what-youtube-learns)).
 - **Only the parts worth your time.** When a video is one to skim, a second button plays just the marked points, one after the other, and says how
   long they take. You can switch to the whole video and back at any time, or go to the next one. A strip under the video shows where they are.
+- **Straight from YouTube.** On a computer, a button for Edge and Chrome adds a video from YouTube's right-click menu, or the one you are watching. On an
+  Android phone, Winnow can be installed from Chrome and is then in the share menu of the YouTube app. "Settings" has both, with the steps
+  ([what each needs](./docs/deployment.md#adding-videos-straight-from-youtube)).
 - **How it was made.** "About this gist", closed at first, has the dates, the models, what the suggestion was based on, and what watching adds: the
   parts of the video that the gist does not carry, and whether each teaches something or is filler. Those worth jumping to stand among the key points.
 - **Tags.** Each gist gets up to five for its subjects, from the particular to the general. A subject that your library already knows keeps its

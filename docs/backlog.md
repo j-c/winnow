@@ -14,7 +14,7 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 | 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Three steps done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md), playing videos inside Winnow, [006](../specs/006-video-player/spec.md), and playing only the marked points, [007](../specs/007-marked-points/spec.md) |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
 
-Not placed: [sharing from a phone](#sharing-from-a-phone), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
+Not placed: [more ways to add a video](#more-ways-to-add-a-video), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
 [topic brief](#topic-brief), [letting other people in](#letting-other-people-in), export, [`yt-dlp` as a separate
 service](#yt-dlp-as-a-separate-service). Parked: [following channels](#following-channels).
 
@@ -86,10 +86,15 @@ From spec 004, for previous and next gist:
   newer and older ones around it. In 004 it stays where it is. The library has to load in both directions for it, which previous and next need as
   well.
 
-## Sharing from a phone
+## More ways to add a video
 
-Send a video to Winnow from the YouTube app's share menu, without copying a link. Worth doing if the owner often finds that they want to add
-videos from a phone. The phone has to be able to reach Winnow.
+A button for Edge and Chrome, and the share menu of an Android phone, have a spec: [008](../specs/008-add-from-youtube/spec.md). Left out of it:
+
+- **The button in the stores** of Edge and Chrome. It would be installed with one press and would update by itself. It needs a developer account, a
+  review of each version, and a privacy statement. Worth it if others want the button.
+- **Tokens for the API**, so that something without a browser session can add videos, such as an iPhone shortcut or a script.
+- **Keeping what is shared without a connection**, and adding it later. The owner decided against it for now: the phone says that it cannot connect.
+- **Firefox**, on the computer and on Android. Its extensions are signed by Mozilla, also those that are in no store.
 
 ## Choosing the model in the web UI
 

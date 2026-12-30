@@ -5,3 +5,9 @@ useDefault = true
 [[allowlists]]
 description = "Fake key used by the configuration tests to check that keys never reach the logs"
 regexes = ['''^sk-test-SECRET-1234567890$''']
+
+[[allowlists]]
+description = "The public key of the browser button, which gives it the same identity in every folder. What it begins with is only in public keys (RSA, 2048 bits)"
+condition = "AND"
+paths = ['''^ui/extension/manifest\.json$''']
+regexes = ['''^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/]+IDAQAB$''']

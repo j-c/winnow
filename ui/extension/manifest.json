@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Add to Winnow",
+  "description": "Adds a YouTube video to your own Winnow: from the right-click menu, or with a press on the button.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "127",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA78P6MJHBD3BxXgcokB5zYmV+MAUE2szgaw3m8G4LGgaeEZj/eZdmbVMtQcYfmfmkjtPwxRkCL57frz3HriSvI4ueki+D8dBZ5fNJVEiCeq2b0M+bfKsyQbMaqZ8hNGNwo6xNYdSjM9eAXkImg9/PC6bFa11VjUCghWqLfSG7rJdLEUlHc1BepvBDRb8G3c73g0vkZ+th6orkoNiVFfQL/d7maOMmacZrrBceWls0XwzBnWsQKv5M1Lfj62MQHhnCl28R3hvz5J0A6b1oQPoowr0uEoi0NgJ2tDvfJkzo68Z/0ZrVL0ZiJ0cdR1vurOxOJw1srCatHOBKs02A3p/78QIDAQAB",
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "action": {
+    "default_title": "Add to Winnow",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icon-16.png", "32": "icon-32.png" }
+  },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "options_page": "setup.html",
+  "permissions": ["activeTab", "contextMenus", "storage"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}

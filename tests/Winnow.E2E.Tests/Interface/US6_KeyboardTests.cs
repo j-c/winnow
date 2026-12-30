@@ -142,6 +142,44 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await Expect(page.Locator("#content h1")).ToBeFocusedAsync();
     }
 
+    /// <summary>Spec 008, FR-027: a link that somebody sent is added, and everything under "Adding videos" is used.</summary>
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task Videos_from_elsewhere_are_added_and_set_up_with_the_keyboard_alone(string engine, string screen)
+    {
+        App.Captions.For("aaaaaaaaaaa", Captions("The new one"));
+        App.Llm.Returns(GistOutput());
+        StartApp();
+        var options = Screens.Named(screen).Options(engine);
+        if (screen == Screens.Phone)
+        {
+            options.UserAgent = Screens.Android;
+        }
+
+        var page = await OpenAsync(await NewContextAsync(engine, options), "/?ask=https%3A%2F%2Fyoutu.be%2Faaaaaaaaaaa");
+        await TabToAsync(page, Button(page, "Get gist"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Rows(page).First).ToContainTextAsync("The new one");
+
+        await page.GotoAsync("/settings");
+        await Expect(page.Locator(".adding")).ToBeVisibleAsync();
+        await OfferInstallingAsync(page);
+        await TabToAsync(page, Button(page, "Download the button"));
+        await AssertFocusIsSeenAsync(page);
+        await page.RunAndWaitForDownloadAsync(() => page.Keyboard.PressAsync("Enter"));
+        await Expect(Button(page, "Download the button")).ToBeFocusedAsync();
+        if (screen != Screens.Phone)
+        {
+            return; // nothing to install on a computer
+        }
+
+        await TabToAsync(page, Button(page, "Install Winnow"));
+        await AssertFocusIsSeenAsync(page);
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByText("Your browser installs Winnow now.")).ToBeFocusedAsync();
+    }
+
     /// <summary>Spec 006, FR-034: played from a time and from the beginning, into the player and out of it, back to what plays, and closed.</summary>
     [Theory]
     [EveryEngine(Screens.Phone)]

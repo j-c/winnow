@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Winnow.Core.Items;
+using Winnow.TestSupport;
 
 namespace Winnow.Core.Tests.Items;
 
@@ -6,49 +8,26 @@ public class YouTubeVideoIdTests
 {
     private const string Id = "dQw4w9WgXcQ";
 
+    /// <summary>The browser button has the same rule in JavaScript, and is tested with the same links (008 FR-001).</summary>
+    private static readonly JsonElement Links =
+        JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Fixtures, "youtube-links.json"))).RootElement;
+
+    public static TheoryData<string, string> Videos =>
+        new(Links.GetProperty("videos").EnumerateArray().Select(l => (l.GetProperty("link").GetString()!, l.GetProperty("id").GetString()!)));
+
+    public static TheoryData<string?> Others => new((string?[])[null, .. Links.GetProperty("others").EnumerateArray().Select(l => l.GetString())]);
+
     [Theory]
-    [InlineData("https://www.youtube.com/watch?v=dQw4w9WgXcQ")]
-    [InlineData("https://youtube.com/watch?v=dQw4w9WgXcQ&t=30s")]
-    [InlineData("https://m.youtube.com/watch?v=dQw4w9WgXcQ")]
-    [InlineData("https://music.youtube.com/watch?v=dQw4w9WgXcQ")]
-    [InlineData("https://youtu.be/dQw4w9WgXcQ")]
-    [InlineData("https://youtu.be/dQw4w9WgXcQ?si=abc123&t=42")]
-    [InlineData("https://www.youtube.com/shorts/dQw4w9WgXcQ")]
-    [InlineData("https://www.youtube.com/embed/dQw4w9WgXcQ")]
-    [InlineData("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")]
-    [InlineData("https://www.youtube.com/live/dQw4w9WgXcQ?feature=share")]
-    [InlineData("https://www.youtube.com/v/dQw4w9WgXcQ")]
-    [InlineData("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabc&index=3")]
-    [InlineData("https://www.youtube.com/watch?feature=share&v=dQw4w9WgXcQ&utm_source=x")]
-    [InlineData("  https://youtu.be/dQw4w9WgXcQ  ")]
-    [InlineData("www.youtube.com/watch?v=dQw4w9WgXcQ")]
-    [InlineData("youtu.be/dQw4w9WgXcQ")]
-    [InlineData("HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ")]
-    public void Recognises_every_supported_url_form_as_the_same_video(string url)
+    [MemberData(nameof(Videos))]
+    public void Recognises_every_supported_url_form_as_the_same_video(string url, string video)
     {
         Assert.True(YouTubeVideoId.TryParse(url, out var id));
-        Assert.Equal(Id, id.Value);
-        Assert.Equal(YouTubeVideoId.FromValue(Id), id);
+        Assert.Equal(video, id.Value);
+        Assert.Equal(YouTubeVideoId.FromValue(video), id);
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("not a url")]
-    [InlineData("https://example.com/watch?v=dQw4w9WgXcQ")]
-    [InlineData("https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ")]
-    [InlineData("https://evil.example/https://www.youtube.com/watch?v=dQw4w9WgXcQ")]
-    [InlineData("https://www.youtube.com/playlist?list=PLabc123")]
-    [InlineData("https://www.youtube.com/@somechannel")]
-    [InlineData("https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv")]
-    [InlineData("https://www.youtube.com/watch")]
-    [InlineData("https://www.youtube.com/watch?v=short")]
-    [InlineData("https://www.youtube.com/watch?v=dQw4w9WgXcQextra")]
-    [InlineData("https://www.youtube.com/watch?v=dQw4w9WgX!Q")]
-    [InlineData("https://youtu.be/")]
-    [InlineData("ftp://youtu.be/dQw4w9WgXcQ")]
-    [InlineData("javascript:alert(1)")]
+    [MemberData(nameof(Others))]
     public void Rejects_everything_else(string? url)
     {
         Assert.False(YouTubeVideoId.TryParse(url, out var id));

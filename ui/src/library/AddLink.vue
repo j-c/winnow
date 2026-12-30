@@ -1,12 +1,12 @@
 <script lang="ts">
-import { ref } from 'vue'
+import { computed, watch } from 'vue'
 import type { Router } from 'vue-router'
 import { submit } from '../api/items'
 import { useTask } from '../state/task'
+import { link, message } from './arrived'
 
-// The field stands in the library or in the bar. What is typed in one is in the other after a change of the layout.
-const link = ref('')
 const adding = useTask(async (url: string, router: Router) => {
+    message.value = null
     const before = router.currentRoute.value.path
     const { duplicate, item } = await submit(url)
     // One that is already there opens, unless the owner has gone elsewhere meanwhile.
@@ -16,17 +16,22 @@ const adding = useTask(async (url: string, router: Router) => {
     }
     if (link.value === url) link.value = ''
 })
+watch(link, () => (adding.problem = null))
+
+/** One of the two at most: a message is about what arrived, and goes as soon as the owner submits it. */
+const said = computed(() =>
+    adding.problem ? { words: adding.problem.message, kind: 'problem' as const } : message.value,
+)
 </script>
 
 <script setup lang="ts">
-import { useId, watch } from 'vue'
+import { useId } from 'vue'
 import { useRouter } from 'vue-router'
 
 /** Submits a video, in one field with its button. What was typed stays until Winnow has taken it. */
 defineProps<{ inBar?: boolean }>()
 const router = useRouter()
 const id = useId()
-watch(link, () => (adding.problem = null))
 </script>
 
 <template>
@@ -43,8 +48,8 @@ watch(link, () => (adding.problem = null))
                 spellcheck="false"
                 :placeholder="inBar ? 'Paste a YouTube link' : 'youtu.be/…'"
                 required
-                :aria-invalid="adding.problem !== null"
-                :aria-describedby="adding.problem ? `${id}-problem` : undefined"
+                :aria-invalid="said?.kind === 'problem'"
+                :aria-describedby="said ? `${id}-said` : undefined"
             />
             <!-- A link of any kind goes in at the left, and the few lines of its gist come out at the right. -->
             <svg class="add-icon" aria-hidden="true" viewBox="0 0 16 16" width="20" height="20">
@@ -63,9 +68,8 @@ watch(link, () => (adding.problem = null))
                 Get gist
             </button>
         </div>
-        <p v-if="adding.problem" :id="`${id}-problem`" class="add-problem error" role="alert">
-            {{ adding.problem.message }}
-        </p>
+        <p v-if="said?.kind === 'problem'" :id="`${id}-said`" class="add-said error" role="alert">{{ said.words }}</p>
+        <p v-else-if="said" :id="`${id}-said`" class="add-said">{{ said.words }}</p>
     </form>
 </template>
 
@@ -119,13 +123,22 @@ watch(link, () => (adding.problem = null))
     stroke-width: 1.6;
     stroke-linecap: round;
 }
-.in-bar .add-problem {
+.in-bar .add-said {
     position: absolute;
     top: calc(100% + 0.25rem);
     left: 0;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--wn-danger);
+    border: 1px solid var(--wn-field-line);
     border-radius: var(--radius);
     background: var(--wn-surface);
+}
+/* The field is in the middle of the window, and beside a gist's place the list ends there at the latest. The new video is at its top. */
+.in-bar .add-said:not(.error) {
+    left: 50%;
+    width: max-content;
+    max-width: calc(50vw - 1rem);
+}
+.in-bar .add-said.error {
+    border-color: var(--wn-danger);
 }
 </style>

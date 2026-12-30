@@ -30,6 +30,9 @@ public static class Screens
     public const string Laptop = "laptop";
     public const string Wide = "21:9";
 
+    /// <summary>What Chrome on Android calls itself. Only there is Winnow an app to install (008 FR-030).</summary>
+    public const string Android = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143 Mobile Safari/537.36";
+
     /// <summary>One screen for each layout.</summary>
     public static readonly string[] OfEachLayout = [Phone, Tablet, Laptop, Wide];
 

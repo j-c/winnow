@@ -60,9 +60,22 @@ public abstract class EveryStateTest : InterfaceTest
         // Without anything in it
         await Expect(page.GetByText("Nothing here yet.")).ToBeVisibleAsync();
         await look(page, "an empty library");
+        await OpenAsync2("/?ask=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Daqz-KE-bpKQ");
+        await Expect(page.Locator(".add-said")).ToContainTextAsync("does not know who sent this link");
+        await look(page, "a library with a link that somebody sent");
+        await OpenAsync2("/?novideo=" + LongWord);
+        await Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("There is no YouTube video in this.");
+        await look(page, "a library to which something without a video was shared");
         await OpenAsync2("/settings");
         await Expect(Text(page, "None yet.")).ToBeVisibleAsync();
         await look(page, "the settings without ratings");
+        var android = screen.Options(engine);
+        android.UserAgent = Screens.Android;
+        var installable = await OpenAsync(await NewContextAsync(engine, android), "/settings");
+        await OfferInstallingAsync(installable);
+        await Expect(Button(installable, "Install Winnow")).ToBeVisibleAsync();
+        await look(installable, "the settings when Winnow can be installed");
+        await installable.CloseAsync();
         await OpenAsync2("/taste/check");
         await Expect(Text(page, "You have not rated anything yet")).ToBeVisibleAsync();
         await look(page, "a check with nothing rated");
@@ -270,6 +283,9 @@ public abstract class EveryStateTest : InterfaceTest
         await look(page, "a video that is being worked on");
         await OpenAsync2("/");
         await Expect(Rows(page).First).ToBeVisibleAsync();
+        await OpenAsync2("/?added=" + waiting);
+        await Expect(page.Locator(".add-said")).ToHaveTextAsync("Added. Its gist is being made.");
+        await look(page, "the library after a video was shared");
         await AddAsync(page, "not a link");
         await Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("That doesn't look like a YouTube video link.");
         await look(page, "the library with all kinds of items and a link that is none");

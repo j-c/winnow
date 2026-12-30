@@ -74,6 +74,9 @@ check "the page of the web interface is served" grep -q '<div id="app">' <<< "$p
 check "its script is served" test "$(served "$script")" = text/javascript
 check "its styles are served" test "$(served "$styles")" = text/css
 check "the image has the licences of the packages in the page" bash -c "docker exec $NAME grep -q 'MIT' /app/wwwroot/licenses.txt"
+check "the description for installing is served" test "$(served /manifest.webmanifest)" = application/manifest+json
+check "the browser button can be downloaded" test "$(served /add-to-winnow.zip)" = application/zip
+check "every file of the browser button is in the download" bash -c "docker exec $NAME curl -fsS http://localhost:8080/add-to-winnow.zip | python3 -c 'import io,os,sys,zipfile; sys.exit(sorted(zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())).namelist()) != sorted(os.listdir(\"ui/extension\")))'"
 check "Node is not in the image" bash -c "! docker exec $NAME sh -c 'command -v node'"
 
 label() { docker image inspect -f "{{index .Config.Labels \"$1\"}}" "$IMAGE"; }

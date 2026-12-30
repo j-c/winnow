@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
@@ -14,8 +15,8 @@ using Microsoft.IdentityModel.Tokens;
 namespace Winnow.TestSupport;
 
 /// <summary>
-/// A small OpenID Connect provider on a loopback port: discovery, authorize (no login screen: it signs in as
-/// <see cref="Claims"/> at once), token (checks the PKCE verifier and client secret), and JWKS.
+/// A small OpenID Connect provider on a loopback port: discovery, authorize (it signs in as <see cref="Claims"/> at once, unless it
+/// <see cref="Asks"/>), token (checks the PKCE verifier and client secret), and JWKS.
 /// </summary>
 public sealed class FakeOidcProvider : IAsyncDisposable
 {
@@ -42,6 +43,12 @@ public sealed class FakeOidcProvider : IAsyncDisposable
 
     /// <summary>Advertise an end-session endpoint in discovery (off by default: many providers have none).</summary>
     public bool AdvertiseEndSession { get; set; }
+
+    /// <summary>Shows a page with the button "Continue" first, as a provider does that does not know the owner yet.</summary>
+    public bool Asks { get; set; }
+
+    /// <summary>The name of this machine in <see cref="Authority"/>. For browsers <c>localhost</c> is another website than <c>127.0.0.1</c>.</summary>
+    public string Host { get; init; } = "127.0.0.1";
 
     public string Authority { get; private set; } = string.Empty;
 
@@ -85,6 +92,13 @@ public sealed class FakeOidcProvider : IAsyncDisposable
         _app.MapGet("/authorize", (HttpContext context) =>
         {
             var query = context.Request.Query.ToDictionary(q => q.Key, q => q.Value.ToString());
+            if (Asks && !query.Remove("agreed"))
+            {
+                var fields = string.Concat(query.Select(q => $"<input type=\"hidden\" name=\"{q.Key}\" value=\"{WebUtility.HtmlEncode(q.Value)}\">"));
+                return Results.Content(
+                    $"<!doctype html><title>Provider</title><form action=\"/authorize\">{fields}<button name=\"agreed\" value=\"yes\">Continue</button></form>", "text/html");
+            }
+
             AuthorizeRequests.Add(query);
             var code = Guid.NewGuid().ToString("N");
             _codes[code] = new PendingCode(query.GetValueOrDefault("code_challenge"), query.GetValueOrDefault("nonce"), query.GetValueOrDefault("redirect_uri"));
@@ -137,7 +151,7 @@ public sealed class FakeOidcProvider : IAsyncDisposable
             }
         });
         await _app.StartAsync();
-        Authority = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().TrimEnd('/');
+        Authority = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().TrimEnd('/').Replace("127.0.0.1", Host, StringComparison.Ordinal);
     }
 
     public async ValueTask DisposeAsync()

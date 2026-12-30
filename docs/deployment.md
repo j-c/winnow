@@ -154,6 +154,31 @@ Winnow plays videos with YouTube's own player, which stands in a frame on the pa
 A video counts as watched when it has played for more than 3 seconds; `Winnow__WatchedAfterSeconds` changes that number. Winnow does not store how
 much of a video you have played, or when.
 
+## Adding videos straight from YouTube
+
+**Settings → Adding videos** has the steps for both ways. Neither has a setting.
+
+| | Browser button "Add to Winnow" | Share menu of an Android phone |
+|---|---|---|
+| Works in | Edge and Chrome on a computer, version 127 or newer | Chrome on Android. Edge installs Winnow too, but then it is not in the share menu. Not on an iPhone or iPad |
+| Needs | A download from your Winnow, and the browser's "Developer mode" | Winnow at an address with HTTPS and a certificate that the phone trusts |
+| Winnow has to be | reachable from that computer, also over plain HTTP | reachable from the phone at the moment of sharing. What is shared without a connection is not kept |
+
+- **The browser button** brings the address that you downloaded it from, and you can enter another one. It uses one address only, and only once you
+  allow it. It has no access to YouTube or other websites. It uses the session that you have in that browser, and keeps nothing but the address. When
+  you are not signed in, it leads to the sign-in and the video is added after it.
+- **An update of Winnow can bring a newer button.** The browser does not fetch it by itself: download it again, unpack it over the same folder, and
+  press the reload arrow on the page for extensions. It keeps the address.
+- **What Google learns.** When Winnow is installed on a phone, Chrome has Google's server build the app. Google gets Winnow's address, its name and
+  icon, and that it is in the share menu, but not what you share. If Google must not know the address, do not install Winnow.
+- **A proxy with its own login** in front of Winnow gets the request first when you are not signed in there. The button then says that something other
+  than Winnow answered, and "Open Winnow" leads to that login. After it, Winnow shows the link and asks for one press. On the phone such a login can
+  lose what was shared. Winnow then says that nothing arrived: share the video again.
+- **In the proxy's logs**, the link of a video can stand in an address when it was added while you were signed out (`/login?returnUrl=…` and
+  `/add?url=…`). Otherwise it is only in the body of the request, which proxies normally do not log.
+- **A website cannot add anything.** When a link comes from somewhere else, Winnow shows it and adds it only when you press "Get gist". For that it
+  looks at the browser's header `Sec-Fetch-Site`, so a proxy has to leave that as it is. Without it, Winnow asks each time.
+
 ## What is kept when you delete a gist
 
 A gist that you have not rated is deleted with its captions. A gist that you have rated disappears from the library too, but your rating is kept
@@ -249,6 +274,9 @@ there, and your rating stays in any case. Nothing is made again by itself. Tags 
 - "Play video" and every time in a gist play the video in Winnow. The middle button, Ctrl or Cmd, and the browser's own menu open YouTube as before, and
   so does "Watch on YouTube".
 - **Check your proxy** if it adds security headers: see [behind a reverse proxy](#behind-a-reverse-proxy).
+
+**From v0.7.0 to a later version:** videos can be added [straight from YouTube](#adding-videos-straight-from-youtube). Nothing has to be changed for it, and
+the database stays the same, so the older image still runs on it.
 
 A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
 

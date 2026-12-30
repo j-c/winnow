@@ -6,5 +6,7 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <InternalsVisibleTo Include="Winnow.Web.Tests" />
+    <!-- The browser button, which ButtonDownload.cs packs. -->
+    <EmbeddedResource Include="..\..\ui\extension\*" LogicalName="button/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

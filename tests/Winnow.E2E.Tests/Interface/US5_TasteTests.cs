@@ -46,8 +46,9 @@ public sealed class US5_TasteTests : InterfaceTest
 
         await Expect(page).ToHaveTitleAsync("W · Settings");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Settings");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync("Your taste");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["In your words", "Your ratings", "Does it help?", "Take it with you"]);
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync(["Your taste", "Adding videos"]);
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(
+            ["In your words", "Your ratings", "Does it help?", "Take it with you", "On a computer", "On an Android phone"]);
         await Expect(Text(page)).ToHaveValueAsync(TasteText.Default);
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("This is the description that comes with Winnow.");
         await Expect(Button(page, "Back to the default…")).ToHaveCountAsync(0);
@@ -279,26 +280,8 @@ public sealed class US5_TasteTests : InterfaceTest
     [EveryEngine]
     public async Task The_export_of_an_ended_session_leads_to_the_sign_in(string engine)
     {
-        Expected.Add("401");
-        App.WithFormsSignIn();
-        var context = await NewContextAsync(engine, Screens.Named(Screens.Laptop).Options(engine));
-        var page = await context.NewPageAsync();
-        bool isConnected = false, hasReadAgain = false;
-        IRequest? again = null;
-        page.Request += (_, request) => again = isConnected && request.Url.EndsWith("/taste/ratings", StringComparison.Ordinal) ? request : again;
-        page.Response += (_, response) =>
-        {
-            isConnected |= response.Url.EndsWith("/api/v1/events", StringComparison.Ordinal);
-            hasReadAgain |= response.Request == again;
-        };
-        await page.GotoAsync("/settings");
-        await page.GetByLabel("Username").FillAsync(FormsCopy.Username);
-        await page.GetByLabel("Password").FillAsync(FormsCopy.Password);
-        await Button(page, "Sign in").ClickAsync();
-        await Expect(Text(page)).ToBeVisibleAsync();
-        await UntilAsync(() => Task.FromResult(hasReadAgain), "the page had read everything again after connecting"); // later it asks for nothing by itself
+        var page = await OpenSettingsOfEndedSessionAsync(engine);
 
-        await context.ClearCookiesAsync();
         await Button(page, "Export").ClickAsync();
 
         await Expect(page).ToHaveURLAsync(new Regex("/login\\?returnUrl="));
