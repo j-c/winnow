@@ -36,6 +36,10 @@ public sealed class SmallWindowTests : ButtonTest
     private Task ChooseUnseenAsync(string link) =>
         InButtonAsync($"void chrome.contextMenus.onClicked.dispatch({{ menuItemId: 'add', linkUrl: {JsonSerializer.Serialize(link)} }}, {{}})");
 
+    /// <summary>The sign on the icon, and its words, which the button sets a moment later.</summary>
+    private Task ExpectIconAsync(string sign, string words) => UntilAsync(
+        async () => await SignAsync() == sign && (await InButtonAsync("chrome.action.getTitle({})")).GetString() == words, $"the icon had \"{sign}\" and said \"{words}\"");
+
     [Theory]
     [EveryEngine(Only = Browsers.Chromium)]
     public async Task Before_it_is_set_up_a_press_leads_to_the_set_up_page(string engine)
@@ -115,15 +119,13 @@ public sealed class SmallWindowTests : ButtonTest
         await KeepClosedAsync();
 
         await ChooseUnseenAsync(Link);
-        await UntilAsync(async () => await SignAsync() == "✓", "the icon had a sign");
-        Assert.Equal("Added to Winnow", (await InButtonAsync("chrome.action.getTitle({})")).GetString());
+        await ExpectIconAsync("✓", "Added to Winnow");
 
         await LetOpenAsync();
         var window = await PressAsync();
         await ExpectAsync(window, "Added to Winnow.", "Open");
         await LeaveAsync(window);
-        Assert.Equal(string.Empty, await SignAsync());
-        Assert.Equal("Add to Winnow", (await InButtonAsync("chrome.action.getTitle({})")).GetString());
+        await ExpectIconAsync(string.Empty, "Add to Winnow");
         Assert.Equal(1, Asked);
 
         await ExpectAsync(await PressAsync(), "There is no YouTube video here."); // a press is about the open page again
@@ -203,8 +205,7 @@ public sealed class SmallWindowTests : ButtonTest
         await ExpectAsync(window, "Adding…");
         await LeaveAsync(window);
         answer.SetResult();
-        await UntilAsync(async () => await SignAsync() == "!", "the icon had a sign");
-        Assert.Equal("Not added to Winnow. Press to see why", (await InButtonAsync("chrome.action.getTitle({})")).GetString());
+        await ExpectIconAsync("!", "Not added to Winnow. Press to see why");
 
         fails = false;
         window = await ChooseAsync("https://youtu.be/" + OtherVideo);
