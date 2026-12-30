@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -37,6 +38,7 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     private static readonly string BuiltInterface = Path.Combine(RepoPaths.Root, "src", "Winnow.Web", "wwwroot");
     private string? _webRoot;
     private System.Net.IPAddress? _remoteIp;
+    private string? _watched;
     private string _secretsDirectory = Path.Combine(Path.GetTempPath(), "winnow-no-secrets");
 
     /// <summary>
@@ -103,6 +105,16 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>What browsers said about where each request to the path of <see cref="WatchOrigins"/> came from, or <c>nothing</c>.</summary>
+    public ConcurrentQueue<string> Origins { get; } = new();
+
+    /// <summary>Keeps <c>Sec-Fetch-Site</c> of every request to this path. Playwright does not show that header.</summary>
+    public WinnowAppFactory WatchOrigins(string path)
+    {
+        _watched = path;
+        return this;
+    }
+
     /// <summary>Serves the real interface instead of a stand-in that has only its page and its styles.</summary>
     public WinnowAppFactory WithBuiltInterface()
     {
@@ -146,10 +158,15 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
             {
                 services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new RemoteIpStartupFilter(_remoteIp));
             }
+
+            if (_watched is not null)
+            {
+                services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new OriginsStartupFilter(_watched, Origins));
+            }
         });
     }
 
-    /// <summary>The page, its icon and the styles from <c>ui/</c> as they are written, and a script that does nothing.</summary>
+    /// <summary>The page, its styles and its other files from <c>ui/</c> as they are written, and a script that does nothing.</summary>
     private static string MakeStandIn()
     {
         var source = Path.Combine(RepoPaths.Root, "ui");
@@ -157,7 +174,11 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
         Directory.CreateDirectory(Path.Combine(folder, "assets"));
         Directory.CreateDirectory(Path.Combine(folder, "css"));
         File.Copy(Path.Combine(source, "index.html"), Path.Combine(folder, "index.html"), overwrite: true);
-        File.Copy(Path.Combine(source, "public", "favicon.svg"), Path.Combine(folder, "favicon.svg"), overwrite: true);
+        foreach (var file in Directory.GetFiles(Path.Combine(source, "public")))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)), overwrite: true);
+        }
+
         File.WriteAllText(Path.Combine(folder, StandInScript.TrimStart('/')), "// Stands in for the interface.\n");
         foreach (var style in Directory.GetFiles(Path.Combine(source, "public", "css")))
         {
@@ -217,6 +238,24 @@ internal sealed class NothingToHost : IHostedService
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+internal sealed class OriginsStartupFilter(string path, ConcurrentQueue<string> origins) : Microsoft.AspNetCore.Hosting.IStartupFilter
+{
+    public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) =>
+        app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                if (context.Request.Path == path)
+                {
+                    origins.Enqueue(context.Request.Headers.TryGetValue("Sec-Fetch-Site", out var site) ? site.ToString() : "nothing");
+                }
+
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
 }
 
 internal sealed class RemoteIpStartupFilter(System.Net.IPAddress address) : Microsoft.AspNetCore.Hosting.IStartupFilter

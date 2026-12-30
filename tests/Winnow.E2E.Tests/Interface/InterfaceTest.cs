@@ -79,6 +79,7 @@ public abstract class InterfaceTest : IAsyncDisposable
         StartApp();
         var browser = await PlaywrightHost.SharedAsync(engine);
         options.BaseURL = Address;
+        options.ServiceWorkers ??= ServiceWorkerPolicy.Block; // once Winnow's is in charge of a page, WebKit takes no notice of any RouteAsync
         var context = await browser.NewContextAsync(options);
         _contexts.Add(context);
         context.SetDefaultTimeout(15_000);

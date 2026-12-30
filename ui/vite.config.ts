@@ -3,7 +3,16 @@ import { defineConfig } from 'vitest/config'
 
 // `npm run dev` serves the interface and passes everything that the app answers itself on to a running Winnow.
 const app = process.env['WINNOW_URL'] ?? 'http://localhost:5000'
-const answeredByTheApp = ['/api', '/login', '/logout', '/signed-out', '/signin-oidc', '/access-denied', '/auth-error']
+const answeredByTheApp = [
+    '/api',
+    '/add',
+    '/login',
+    '/logout',
+    '/signed-out',
+    '/signin-oidc',
+    '/access-denied',
+    '/auth-error',
+]
 
 export default defineConfig({
     plugins: [vue()],

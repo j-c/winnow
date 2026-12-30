@@ -12,6 +12,9 @@ public sealed class US7_OnlyTheApiTests : EveryStateTest
     private readonly ConcurrentDictionary<string, bool> _used = new(StringComparer.Ordinal);
     private readonly HashSet<IBrowserContext> _watched = [];
 
+    /// <summary>Browsers ask for these by themselves (008, contracts/adding.md, "Installing").</summary>
+    private static readonly string[] ForInstalling = ["/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"];
+
     /// <summary>A walk through all states uses every function, and each request is compared.</summary>
     [Theory]
     [EveryEngine]
@@ -57,7 +60,7 @@ public sealed class US7_OnlyTheApiTests : EveryStateTest
         if (!url.AbsolutePath.StartsWith("/api/", StringComparison.Ordinal))
         {
             var isPage = request.IsNavigationRequest;
-            var isFile = request.Method == "GET" && (url.AbsolutePath.StartsWith("/assets/", StringComparison.Ordinal) || url.AbsolutePath.StartsWith("/css/", StringComparison.Ordinal) || url.AbsolutePath.StartsWith("/favicon", StringComparison.Ordinal));
+            var isFile = request.Method == "GET" && (url.AbsolutePath.StartsWith("/assets/", StringComparison.Ordinal) || url.AbsolutePath.StartsWith("/css/", StringComparison.Ordinal) || url.AbsolutePath.StartsWith("/favicon", StringComparison.Ordinal) || ForInstalling.Contains(url.AbsolutePath));
             if (!isPage && !isFile)
             {
                 _wrong[$"{request.Method} {url.PathAndQuery} is neither a file nor a page nor the API"] = true;

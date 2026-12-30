@@ -1,0 +1,66 @@
+# Validation: Add a Video Straight From YouTube
+
+What was gone through by hand or measured before the release, and what came out. Automated tests are not listed one by one.
+
+## T001: before the first change (2026-12-30)
+
+The unchanged code, commit `6350739` on `main`.
+
+| Tests | Passed | Failed |
+|---|---|---|
+| Core | 647 | 0 |
+| Infrastructure, with SQLite and PostgreSQL | 390, one skipped as always | 0 |
+| Web | 488 | 0 |
+| Interface (Vitest) | 427 | 0 |
+
+Line coverage of `src/` was 100%. The browser tests in Chromium, Firefox and WebKit and the formatting checks were not run again here: they had passed
+on GitHub for this very commit.
+
+## T002: a throwaway page on the owner's phone (2026-12-30)
+
+A page that is described like Winnow, behind a reverse proxy with HTTPS, opened in Chrome on Android, and then also in Edge on Android.
+
+**In Chrome**, rows 1 to 6 of [quickstart §1](../quickstart.md#1-the-trial-on-the-phone-before-the-rest-is-built) came out as expected, as far as a page
+that keeps nothing can show it.
+
+| Question | Answer |
+|---|---|
+| Does it install? | Yes. It opened as an app of its own, without the browser's bar |
+| Is it in the share menu of the YouTube app? | Yes. A video was shared to it |
+| What arrives? | A form, `application/x-www-form-urlencoded`: the name of the video in `title`, and only the link in `text`. There was no `url` |
+| How does the link look? | `https://youtube.com/watch?v=…&si=…`, without `www`, and not `youtu.be` |
+| `Sec-Fetch-Site` | `same-origin`, with the page's own address as `Origin`. So it counts as sent by the owner |
+| Does the session cookie come along? | Yes, with `SameSite=Lax` |
+| Opened from the home screen, without a share | `cross-site`, and the cookie comes along. This does not matter for `/add`, which is not opened that way |
+| Where does going back lead? | To the video in the YouTube app |
+| What happens to text that was not saved? | Tried with the real Winnow, see T023 |
+
+**In Edge**, row 2 failed. Edge installed the page, which then opened as an app of its own, but it was not in the share menu, and no share arrived. What
+an app takes from the share menu is told to Android by the browser that installs it, so Winnow has no way to change that.
+
+## T023: the real Winnow on the owner's phone (2026-12-30)
+
+A copy of the branch with invented gists, at the same address, installed with Chrome on Android. The rows are those of
+[quickstart §1](../quickstart.md#1-the-trial-on-the-phone-before-the-rest-is-built).
+
+| Row | Result |
+|---|---|
+| 1 to 4: install, find it, share, "Added" | As expected. No time was written down |
+| 5: go back | To YouTube again |
+| 6: the same video again | Its gist opens |
+| 7: unsaved text | It is gone, and the phone does not ask. The owner does not mind |
+| 8: share while signed out, then sign in (`forms`) | That video is added after the sign-in, and the next one at once, without another sign-in |
+| 9: no connection | The browser says that it cannot connect to the site |
+
+## All tests of the phone part (2026-12-30)
+
+Run on a copy of the branch without the browser button.
+
+| Tests | Passed | Skipped | Failed |
+|---|---|---|---|
+| Core, Infrastructure, Web and Interface | 2,078 | 1 | 0 |
+| Chromium | 685 | 0 | 0 |
+| WebKit | 682 | 3 | 0 |
+| Firefox | 682 | 3 | 0 |
+
+Line coverage of `src/` was 100%.
