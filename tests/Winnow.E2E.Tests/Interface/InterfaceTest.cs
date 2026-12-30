@@ -261,7 +261,7 @@ public abstract class InterfaceTest : IAsyncDisposable
         await Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
     }
 
-    protected static async Task SignInAsync(IPage page)
+    protected internal static async Task SignInAsync(IPage page)
     {
         await page.GetByLabel("Username").FillAsync(FormsCopy.Username);
         await page.GetByLabel("Password").FillAsync(FormsCopy.Password);

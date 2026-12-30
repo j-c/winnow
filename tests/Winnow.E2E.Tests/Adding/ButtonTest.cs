@@ -35,9 +35,16 @@ public abstract class ButtonTest : AddingTest
     /// <param name="address">Where the button looks for Winnow. Null: nobody has told it yet.</param>
     /// <param name="source">Where the files of the button are. Null: in the repository.</param>
     /// <param name="from">The Winnow that the button was downloaded from. Null: what the files say.</param>
-    protected async Task StartBrowserAsync(string? address, ColorScheme scheme = ColorScheme.Light, string? source = null, string? from = null)
+    /// <param name="blocksOthers">Whether the owner has told the browser to block the cookies of other sites.</param>
+    protected async Task StartBrowserAsync(string? address, ColorScheme scheme = ColorScheme.Light, string? source = null, string? from = null, bool blocksOthers = false)
     {
         StartApp();
+        if (blocksOthers)
+        {
+            var settings = Directory.CreateDirectory(Path.Combine(_folder, "profile", "Default"));
+            await File.WriteAllTextAsync(Path.Combine(settings.FullName, "Preferences"), """{"profile":{"cookie_controls_mode":1,"block_third_party_cookies":true}}""", Ct);
+        }
+
         await LaunchAsync(source ?? Source, "button", scheme, from);
         if (address is not null)
         {

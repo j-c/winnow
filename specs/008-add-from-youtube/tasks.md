@@ -139,14 +139,14 @@ never left, and all three are in the library.
 
 ### Tests for User Story 3 (write first)
 
-- [ ] T034 [P] [US3] Browser tests `US3_S1`, `US3_S2`, `US3_S4` and `US3_S5` for the phone's way, with `forms` and with a provider that asks and one that knows the owner already (research R2): added once, after the sign-in; not signed in, nothing added and nothing to be seen, in `tests/Winnow.E2E.Tests/Adding/US3_PhoneTests.cs`
-- [ ] T035 [P] [US3] Browser tests `US3_S1` and `US3_S3` for the button with `none`, `forms` and `oidc`, and with cookies of other sites blocked: "Sign in" leads through the sign-in to the added video (SC-004); the button keeps nothing but the address (FR-021), in `tests/Winnow.E2E.Tests/Adding/US3_ButtonTests.cs`
-- [ ] T036 [P] [US3] Browser tests with a login of another program in front of Winnow: the button says so, and does not say that Winnow is broken; a share that arrives empty gets its message, in `tests/Winnow.E2E.Tests/Adding/LoginInFrontTests.cs`
-- [ ] T037 [P] [US3] Browser tests that a foreign page can learn nothing (FR-024): neither from `/add`, nor from the API, nor from the button, whether a video is there or the owner is signed in, in `tests/Winnow.E2E.Tests/Adding/NothingToLearnTests.cs`
+- [X] T034 [P] [US3] Browser tests `US3_S1`, `US3_S2`, `US3_S4` and `US3_S5` for the phone's way, with `forms` and with a provider that asks and one that knows the owner already (research R2): added once, after the sign-in; not signed in, nothing added and nothing to be seen, in `tests/Winnow.E2E.Tests/Adding/US3_PhoneTests.cs`
+- [X] T035 [P] [US3] Browser tests `US3_S1` and `US3_S3` for the button with `none`, `forms` and `oidc`, and with cookies of other sites blocked: "Sign in" leads through the sign-in to the added video (SC-004); the button keeps nothing but the address (FR-021), in `tests/Winnow.E2E.Tests/Adding/US3_ButtonTests.cs`
+- [X] T036 [P] [US3] Browser tests with a login of another program in front of Winnow: the button says so, and does not say that Winnow is broken; a share that arrives empty gets its message, in `tests/Winnow.E2E.Tests/Adding/LoginInFrontTests.cs`
+- [X] T037 [P] [US3] Browser tests that a foreign page can learn nothing (FR-024): neither from `/add`, nor from the API, nor from the button, whether a video is there or the owner is signed in, in `tests/Winnow.E2E.Tests/Adding/NothingToLearnTests.cs`
 
 ### Implementation for User Story 3
 
-- [ ] T038 [US3] Add "Sign in" and "Open Winnow" to `ui/extension/popup.js` and `ui/extension/background.js`, and correct in `src/Winnow.Web/Add/` what T034 to T037 find
+- [X] T038 [US3] Add "Sign in" and "Open Winnow" to `ui/extension/popup.js` and `ui/extension/background.js`, and correct in `src/Winnow.Web/Add/` what T034 to T037 find
 
 **Checkpoint**: Sign-in can be switched on without losing either way.
 
