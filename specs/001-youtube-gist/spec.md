@@ -372,6 +372,8 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   session, except the health check and the login/callback flow. Unauthenticated
   page visits MUST redirect to login and return to the original page afterwards;
   unauthenticated API calls MUST be refused without redirect.
+  *Since [spec 008](../008-add-from-youtube/spec.md) the address `/add` also answers without a session,
+  but then only leads to the sign-in (008 FR-022, FR-023).*
 - **FR-031**: Users MUST be able to log out, which ends the session.
 - **FR-032**: Sessions MUST expire after a configurable period (default 30 days). Session
   cookies MUST be inaccessible to page scripts, restricted against cross-site use, and

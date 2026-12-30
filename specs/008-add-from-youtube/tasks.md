@@ -182,9 +182,9 @@ never left, and all three are in the library.
 
 - [X] T046 [P] Add the three messages of the library and "Adding videos" to the walk through everything in `tests/Winnow.E2E.Tests/Interface/EveryStateTest.cs`
 - [X] T047 [P] Tests with the keyboard alone for the messages and "Adding videos" (FR-027), in `tests/Winnow.E2E.Tests/Interface/US6_KeyboardTests.cs`
-- [ ] T048 [P] Describe both ways in `README.md`, and in `docs/deployment.md` what each needs, what Google learns, a proxy with its own login, and shared links in the logs of a proxy (FR-026)
-- [ ] T049 [P] Say in `docs/releasing.md` when the version of the button goes up, and bring `docs/backlog.md` up to date: sharing from a phone, tokens, a store
-- [ ] T050 [P] Add notes about what this feature changes to `specs/001-youtube-gist/spec.md` (FR-030), `specs/004-interface-rearchitecture/contracts/ui.md` and `specs/007-marked-points/spec.md` (FR-028)
+- [X] T048 [P] Describe both ways in `README.md`, and in `docs/deployment.md` what each needs, what Google learns, a proxy with its own login, and shared links in the logs of a proxy (FR-026)
+- [X] T049 [P] Say in `docs/releasing.md` when the version of the button goes up, and bring `docs/backlog.md` up to date: sharing from a phone, tokens, a store
+- [X] T050 [P] Add notes about what this feature changes to `specs/001-youtube-gist/spec.md` (FR-030), `specs/004-interface-rearchitecture/contracts/ui.md` and `specs/007-marked-points/spec.md` (FR-028)
 - [X] T051 [P] Check the files for installing and the download in `scripts/container-smoke-test.sh`
 - [ ] T052 Run `scripts/run-tests.sh`, `scripts/lint.sh`, `scripts/container-smoke-test.sh` and `scripts/secret-scan.sh`. Nothing is skipped, and the description of the API and the database are unchanged
 - [ ] T053 Let the owner go through the rest of quickstart §3 with the finished feature. SC-001, SC-002, SC-003 and SC-006 are measured there. Write what happened into `specs/008-add-from-youtube/checklists/validation.md`

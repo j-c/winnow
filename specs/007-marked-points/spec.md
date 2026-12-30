@@ -262,6 +262,7 @@ transcript opened.
 - **FR-027**: Everything that the interface needs for this MUST come from the documented HTTP API (004 FR-034).
 - **FR-028**: Winnow MUST NOT show anything for what later specs bring (004 FR-003): resume positions, previous and next gist, keyboard shortcuts,
   settings.
+  *Since [spec 008](../008-add-from-youtube/spec.md) the settings also say how to add videos straight from YouTube (008 FR-019).*
 - **FR-029**: Tests, examples and screenshots MUST use invented gists or freely licensed videos that were not chosen from a real person's copy
   (constitution, Principle VI). The default tests MUST NOT need YouTube.
 

@@ -27,6 +27,15 @@ minute. If the commit has no image yet, for example right after a merge, the che
 Versions look like `v1.2.3` or `v1.2.3-rc.1` and must be on `main`; anything else is refused and publishes nothing. A published version cannot be
 moved to another commit: make a new one.
 
+## The browser button
+
+The button for Edge and Chrome (`ui/extension/`) is in the image, and people download it from the settings of their own Winnow. It is in no store. When
+one of its files changes, raise `version` in `ui/extension/manifest.json` in the same pull request: the page for extensions shows it, and it is the only
+way to see which one a browser has. It has numbers of its own, because most versions of Winnow do not change it.
+
+`key` in that file is the public half of a key whose private half was not kept. It gives the button the same identity in every folder, so that an
+update keeps the address of Winnow. Never change it. A store would sign the button with a key of its own.
+
 ## `yt-dlp` updates
 
 The checks use recorded captions, so they do not show whether YouTube accepts a new release. Try one video after you deploy it.

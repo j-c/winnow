@@ -10,12 +10,13 @@ Replaces the page contracts of [spec 001](../../001-youtube-gist/contracts/ui-ro
 | `/` | Library; from 768 px the full list and an invitation | All four |
 | `/items/{id}` | A gist, or its status or failure | All four |
 | `/items/{id}#t{seconds}` | The same, with the transcript at that line. The form is today's, so old links keep working | All four |
-| `/settings` | Your taste: description, ratings, export, resets, way to the check. Until v0.3.1 this was `/taste` | One column |
+| `/settings` | Your taste: description, ratings, export, resets, way to the check. Until v0.3.1 this was `/taste`. Since [spec 008](../../008-add-from-youtube/contracts/adding.md) also "Adding videos" | One column |
 | `/taste/ratings/{ratingId}` | One rating | One column |
 | `/taste/check` | The check | One column |
 | anything else | "There is no such page", with a link to the library | One column |
 | `/login`, `/signed-out`, `/access-denied`, `/auth-error` | Pages of the server, which work without a session | One column |
 | `POST /logout`, `/signin-oidc` | As today | |
+| `/add`, `/add-to-winnow.zip`, `/manifest.webmanifest`, `/sw.js` | Not pages: see [spec 008](../../008-add-from-youtube/contracts/adding.md) | |
 | `/healthz`, `/openapi/v1.json`, `/api/…` | Not pages: the health check and the HTTP API, as today | |
 
 The app's page needs a session like every other address. Without one the server redirects to the sign-in and back. Without JavaScript the page says
