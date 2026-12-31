@@ -141,7 +141,7 @@ public sealed class GistMenuTests : InterfaceTest
 
     [Theory]
     [EveryEngine]
-    public async Task Without_a_gist_it_can_only_delete(string engine)
+    public async Task A_video_that_failed_can_be_deleted(string engine)
     {
         App.Captions.For("aaaaaaaaaaa", CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language."));
         var id = await Api.SubmitLinkAsync("https://youtu.be/aaaaaaaaaaa", Ct).ItemIdAsync();
@@ -149,10 +149,46 @@ public sealed class GistMenuTests : InterfaceTest
         await Expect(Gist(page).GetByRole(AriaRole.Heading, new() { Name = "Couldn't make a gist" })).ToBeVisibleAsync();
 
         await Dots(page).ClickAsync();
-        await Expect(Choices(page)).ToHaveTextAsync(["Delete"]);
+        await Expect(Choices(page)).ToHaveTextAsync(["Reprocess", "Delete"]);
         await Choice(page, "Delete").ClickAsync();
         await Button(page.GetByRole(AriaRole.Dialog), "Delete").ClickAsync();
         await Expect(page).ToHaveURLAsync(Address + "/");
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task A_video_that_failed_can_be_processed_again_whatever_the_reason_was(string engine)
+    {
+        var isUpdated = false;
+        using var gate = new ManualResetEventSlim(false);
+        App.Captions.For("aaaaaaaaaaa", () =>
+        {
+            if (!Volatile.Read(ref isUpdated))
+            {
+                return CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language.");
+            }
+
+            gate.Wait(TimeSpan.FromSeconds(30));
+            return Captions("Found after all");
+        });
+        App.Llm.Returns(GistOutput());
+        var id = await Api.SubmitLinkAsync("https://youtu.be/aaaaaaaaaaa", Ct).ItemIdAsync();
+        var page = await OpenAsync(engine, Screens.Phone, "/items/" + id);
+        await Expect(Gist(page).GetByRole(AriaRole.Heading, new() { Name = "Couldn't make a gist" })).ToBeVisibleAsync();
+        await Expect(Button(Gist(page), "Retry")).ToHaveCountAsync(0); // it is not a failure that passes by itself
+
+        Volatile.Write(ref isUpdated, true);
+        await ChooseAsync(page, "Reprocess");
+        await Expect(Gist(page)).ToContainTextAsync("Reading the captions…");
+        await Expect(Dots(page)).ToBeFocusedAsync();
+        await Dots(page).ClickAsync();
+        await Expect(Choices(page)).ToHaveTextAsync(["Delete"]); // nothing to do again while it is being made
+        await page.Keyboard.PressAsync("Escape");
+
+        gate.Set();
+        await Expect(Gist(page).GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Found after all");
+        await Expect(Gist(page)).ToContainTextAsync("Suggestion: Watch");
+        await Expect(Gist(page)).Not.ToContainTextAsync("Couldn't make a gist");
     }
 
     [Theory]
