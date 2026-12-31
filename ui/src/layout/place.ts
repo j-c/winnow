@@ -1,4 +1,5 @@
 import { inject, type InjectionKey, onBeforeUnmount, onMounted, provide, type ShallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { layout, playerPlace } from './layout'
 
 /*
@@ -126,6 +127,14 @@ export class Place<Block> {
             this.#putBack()
             this.#stay()
         }
+    }
+
+    /**
+     * Another page may have hidden it, or it may be back. Browsers say only once in each frame what has another size, and nothing at all when
+     * both were in the same one. Then the jump to the top that a short page causes would look as if the owner had scrolled.
+     */
+    pageChanged(): void {
+        if (this.view.shape !== this.#shape) this.resized()
     }
 
     /** Brings a block to this distance from the edge, or as near as possible. */
@@ -399,6 +408,12 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
     const observer = new ResizeObserver(() => place.resized())
     // A page with one column may be as wide in the next layout, and then nothing in it is resized.
     watch([layout, playerPlace], () => place.resized(), { flush: 'post' })
+    const route = useRoute()
+    watch(
+        () => route.path,
+        () => place.pageChanged(),
+        { flush: 'post' },
+    )
     onMounted(() => {
         place.resized() // before one can scroll
         // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.

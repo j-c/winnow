@@ -42,6 +42,8 @@ Each of these was corrected, and has a test now.
 | The comparison of the API with its contract | The contract had a name that the server does not have |
 | Removing one thing after the other on a phone, with four gists | Right after typing, a press on "Filters" did nothing. The page got shorter when the field lost the focus, so the button was gone before the press was over |
 | The walk through every state at every width, once, in Firefox | A press on a tag did nothing when an answer moved the tags between its two ends. It was the same in all three browsers, and is most likely with a slow connection and two tags chosen quickly |
+| The first run on GitHub, in Chromium and WebKit | Whoever opened a gist on a phone and went back within the same frame found the list at its top. That is older than the search: the place was only known to be hidden once the browser had measured it, which it does once in each frame (`place.ts`, spec 004) |
+| The same run, in Chromium | On a slow computer, the set-up page of the browser button could replace what was typed already by the address that it had kept, or by nothing (spec 008) |
 
 Before the search became one row, three places of the interface were broken on purpose, to see that the tests notice: a phone's keyboard that is still
 putting a word together, the place of a gist that is read while an answer comes, and the search directly under the bar. All three were noticed.
@@ -90,3 +92,6 @@ The other browser tests were not repeated after the correction, which is only in
 skipped, because they are for Chromium only: the browser button, and loading with a slow connection. They pass there.
 
 No migration was added.
+
+The first run on GitHub found the last two faults in the table above. After they were corrected, the search tests also ran once in Chromium with every
+answer 0.7 seconds late, and passed. All browser tests run again on GitHub before the merge.

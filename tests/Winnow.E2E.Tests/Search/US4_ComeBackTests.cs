@@ -8,9 +8,17 @@ public sealed class US4_ComeBackTests : SearchTest
 {
     private const int Results = 24;
 
-    /// <summary>More results than fit on any screen, among gists that do not fit.</summary>
+    /// <summary>
+    /// More results than fit on any screen, among gists that do not fit. Only words, verdict and tag together find that many, so the number of
+    /// rows says that the last answer is there.
+    /// </summary>
     private static IEnumerable<InventedGist> Library() =>
-        Others(30).Concat(Enumerable.Range(1, Results).Select(n => new InventedGist($"Rye loaf {n:D2}", Verdict: "watch", Tags: ["baking"])));
+    [
+        .. Others(30),
+        new("Rye fields", Verdict: "watch", Tags: ["farming"]),
+        new("Rye crackers", Verdict: "skip", Tags: ["baking"]),
+        .. Enumerable.Range(1, Results).Select(n => new InventedGist($"Rye loaf {n:D2}", Verdict: "watch", Tags: ["baking"])),
+    ];
 
     private static ILocator Row(IPage page, int number) => Rows(page).Filter(new() { HasText = $"Rye loaf {number:D2}" });
 
@@ -44,6 +52,33 @@ public sealed class US4_ComeBackTests : SearchTest
         await Expect(Rows(page)).ToHaveCountAsync(Results);
         await IsSetAsync(page, "rye", "Watch", "baking");
         await AssertNotReloadedAsync(page);
+    }
+
+    /// <summary>The gist is there and gone again before the browser has drawn it, and its page is short: the browser goes to the top for it.</summary>
+    [Theory]
+    [EveryEngine]
+    public async Task On_a_phone_the_place_is_kept_even_if_I_go_back_at_once(string engine)
+    {
+        var page = await SearchForRyeAsync(engine, Screens.Named(Screens.Phone));
+
+        for (var number = 20; number > 10; number--)
+        {
+            await ReadAsync(Row(page, number), 60);
+            await Row(page, number).GetByRole(AriaRole.Link).EvaluateAsync(
+                """
+                async link => {
+                  // Tasks come between two frames, and timers would wait longer.
+                  const { port1, port2 } = new MessageChannel()
+                  const until = async (isSo) => { while (!isSo()) await new Promise(done => { port1.onmessage = done; port2.postMessage(0) }) }
+                  link.click()
+                  await until(() => document.querySelector('.gist-column h1'))
+                  history.back()
+                  await until(() => link.getClientRects().length > 0)
+                }
+                """);
+            await page.EvaluateAsync("async () => { for (let i = 0; i < 10; i++) await new Promise(done => requestAnimationFrame(done)) }");
+            await StaysAsync(Row(page, number), 60);
+        }
     }
 
     [Theory]
@@ -102,7 +137,7 @@ public sealed class US4_ComeBackTests : SearchTest
         await StoreAsync(Library());
         var page = await OpenAsync(engine, Screens.Laptop, "/settings");
         await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Winnow" }).ClickAsync();
-        await SetAsync(page, "rye", "Watch");
+        await SetAsync(page, "rye", "Watch", "baking");
         await Expect(Rows(page)).ToHaveCountAsync(Results);
 
         await page.GoBackAsync();
