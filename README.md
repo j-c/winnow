@@ -40,6 +40,10 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
 - **See whether it helps.** A check judges everything you rated again, with the default taste and with yours, and shows how often each agrees
   with you.
 - **A library.** Newest first with infinite scroll, duplicates detected (the same video in any URL form), delete with confirmation.
+- **Find a gist again.** Type a word, choose a verdict, choose tags, or all of it together, and the list gets shorter while you type. Titles, channels,
+  tags and the text of the gists are searched, but not the transcripts. "bbc" finds "B.B.C.", "creme" finds "Crème", and the beginning of a word is
+  enough. A mistyped word finds what is spelt similarly, and Winnow says that it is only similar. When a title does not show your word, a line under
+  it does.
 - **Fits your screen.** One page at a time on a phone; on a tablet the gist with its transcript beside it, on a large screen the library too, so
   you go from one gist to the next without losing your place. Works with keyboard and screen reader; light and dark follow your system.
 - **An HTTP API** that can do everything the web interface can, which itself uses nothing else

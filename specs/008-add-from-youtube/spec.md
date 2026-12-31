@@ -171,6 +171,7 @@ else to look up.
 - **FR-007**: The installed app MUST stand in the phone's share menu and take a shared video with that one press.
 - **FR-008**: The link MUST be found wherever the sharing app puts it, in the text or in the title, with other words around it.
 - **FR-009**: After a new video was shared, Winnow MUST show the library with that video in it, and say that it was added. A known one MUST open its gist.
+  *Since [spec 009](../009-library-search/spec.md) this also clears a search, which the new video would not fit.*
 - **FR-010**: When Winnow cannot be reached at the moment of sharing, the owner MUST be able to see that. The message of the browser is enough. Winnow MUST
   NOT keep the video on the phone or add it later by itself. Loading that page again once Winnow can be reached MAY add it, because it was not added
   before.

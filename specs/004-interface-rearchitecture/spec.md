@@ -109,7 +109,8 @@ confirm the columns of FR-010, that the list keeps its place, and that no tab wa
 8. **Given** a large screen, **When** I open an older gist from a rating, a bookmark or by submitting its link again, **Then** the list stays where
    it is, and the gist is marked in it when I scroll to it.
 9. **Given** any layout, **When** I look for something that Winnow cannot do yet, such as playing or search, **Then** there is no button, empty
-   frame or announcement for it. *Since [spec 006](../006-video-player/spec.md) Winnow plays videos.*
+   frame or announcement for it. *Since [spec 006](../006-video-player/spec.md) Winnow plays videos, and since
+   [spec 009](../009-library-search/spec.md) it can search the library.*
 
 ---
 
@@ -329,6 +330,7 @@ is in the answer.
 
 - **FR-011**: The list beside a gist is the library: the same items in the same order, with what FR-002 names for the library, and older ones
   following while scrolling. The strip of the tablet layout shows the same items as pictures, each with its title for screen readers.
+  *Changed by [spec 009](../009-library-search/spec.md): during a search, list and strip have only what it finds.*
 - **FR-012**: Where columns stand side by side, each MUST scroll on its own. Choosing a gist MUST change only what belongs to the gist, starting
   at its top, and MUST NOT move the list or open a tab. The same holds for a gist that was opened from anywhere else: when it is not in the loaded
   part of the list, the list MUST NOT jump or load up to it, and the gist is marked once the owner scrolls to it.
@@ -381,6 +383,7 @@ is in the answer.
 - **FR-025**: A verdict, a ready-made reason and the watched mark on a gist MUST be saved at once with the tap that chooses them. Words that the
   owner types MUST be saved only with a Save button. Winnow MUST NOT save, or keep for later, text that was not submitted: not when the field is
   left, not with a tap on something else, and not when the page is closed. Words that were saved earlier stay as they are until then.
+  *What is typed into the search of [spec 009](../009-library-search/spec.md) is no such text: its tab keeps it, also after loading again.*
 - **FR-025a**: After pressing Save, the owner MUST see that the words were saved. While words are typed and not saved, that MUST be visible too.
 - **FR-025b**: Before anything the owner does in Winnow replaces or closes text that is not saved, Winnow MUST ask whether to leave without saving,
   with the choice to stay. This holds for the reason on a gist, the description, and the correction of a rating, and for every way to leave:
@@ -458,6 +461,7 @@ suggestion, rating, what watching adds, taste description and check.
 
 - Later specs, each of its own: playing videos inside Winnow, following the current key point, readable transcript paragraphs, archiving, key point
   pictures, exporting gists, search, resume positions, papers and articles. The export on the Taste page exists today and stays.
+  *Search came with [spec 009](../009-library-search/spec.md).*
 - With them go the parts of the design research that only serve them: the phone's watch view, "Play video" and "Play the marked points", the
   marker strip, "Back to now", the type filter, selecting several gists, and their settings.
 - For the spec that adds previous and next gist: let the list jump to the place of a gist that was opened from elsewhere, with the newer and older

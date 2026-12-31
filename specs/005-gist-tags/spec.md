@@ -167,6 +167,7 @@ reprocessing fail, and find the old gist untouched.
   reloading and follow 004 FR-024.
 - **FR-018**: Screen readers MUST be told the verdict first, then the tags as a list with a name, and how many more there are. The list of gists, the
   strip of pictures, the ratings and the check MUST stay as they are, without tags.
+  *Since [spec 009](../009-library-search/spec.md) the list can be filtered by tag. During a search a row can name the tag that it was found by.*
 
 **Reprocessing**
 

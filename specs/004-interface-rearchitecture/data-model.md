@@ -10,6 +10,8 @@ Nothing changes: no table, no column, no migration. The entities are those of sp
 ## What the page keeps in memory
 
 All of it is gone when the page is closed or reloaded. Nothing is written to the browser's storage (FR-025).
+*Since [spec 009](../009-library-search/data-model.md) there are also a search and lists of what it finds. The search is the one thing that is written
+to the browser's storage, for its tab only.*
 
 | State | Holds | Comes from | Changed by |
 |---|---|---|---|

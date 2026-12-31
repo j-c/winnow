@@ -293,6 +293,7 @@ grant access; in `oidc` mode only the allowed identity from the provider gains a
   without relying on the verdict. The system MUST NOT hide, filter, sort, archive or
   otherwise act on items based on the verdict.
   *Changed by [spec 005](../005-gist-tags/spec.md): the verdict stands with the tags directly under the title, before the TL;DR.*
+  *Since [spec 009](../009-library-search/spec.md) the owner can filter the library by verdict. Winnow itself still hides nothing.*
 - **FR-012c**: The gist language MUST be a single deployer setting, defaulting to
   English. Quotations MUST remain verbatim in the caption language (per FR-014), and the
   gist MUST state the caption language when it differs from the gist language.
