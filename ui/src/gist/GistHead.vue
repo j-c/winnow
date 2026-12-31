@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { reprocess, suggestAgain } from '../api/items'
+import { reprocess, retry, suggestAgain } from '../api/items'
 import type { Gist, ItemSummary } from '../api/types'
 import Menu, { type MenuEntry } from '../parts/Menu.vue'
 import { useTask } from '../state/task'
@@ -30,6 +30,9 @@ const entries = computed(() => {
         // It does not ask first: the old gist stays until the new one is there (005 FR-019).
         const isBlocked = asking.busy || isReprocessed.value
         all.push({ name: 'Reprocess', run: () => asking.run(reprocess), isBlocked })
+    } else if (props.item.status === 'failed') {
+        // Also where "Retry" is not offered: what stood in the way can be gone, for example with a newer Winnow.
+        all.push({ name: 'Reprocess', run: () => asking.run(retry), isBlocked: asking.busy })
     }
     all.push({ name: 'Delete', run: () => (isDeleting.value = true), isDanger: true })
     return all

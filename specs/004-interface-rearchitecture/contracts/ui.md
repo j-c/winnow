@@ -70,7 +70,9 @@ that opens.*
 
 **The menu** has what one can do with the whole gist: "Suggest again", "Reprocess" and "Delete" (until v0.5.0 they were buttons at the end).
 
-- Three dots ("More actions") in the first line of the channel, with the dots where the text ends. An item without a gist has only "Delete".
+- Three dots ("More actions") in the first line of the channel, with the dots where the text ends. An item that is not finished has only "Delete".
+- An item that failed has "Reprocess" and "Delete", whatever the reason was: it can be gone, for example with a newer version of Winnow. "Retry"
+  beside the reason stays for failures that are likely to pass by themselves.
 - It opens over the gist and moves nothing. It closes with a choice, with its button, with Escape, and with a press anywhere else.
 - "Suggest again" is not there without a suggestion, or after one failed: "Try again" stands beside that message.
 - While something is being made again, what cannot be chosen is grey.
