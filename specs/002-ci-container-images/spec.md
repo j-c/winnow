@@ -184,7 +184,8 @@ following the documentation.
 - **FR-009**: Pull requests MUST NOT publish anything.
 - **FR-010**: A merge to `main` MUST publish an image when every check passes, and MUST NOT publish when any check fails.
 - **FR-011**: A valid version tag on a commit of `main` MUST publish an image under that version when every check has passed for that commit.
-  If the commit's image is already published, that image MUST get the version. Any other tag MUST publish nothing.
+  If the commit's image is already published, that image MUST get the version, without another build. The version MAY be written into it, but no file
+  may change (since 2026-12-31). Any other tag MUST publish nothing.
 - **FR-012**: The image that is published MUST be the one that passed the start-up test, not a later rebuild.
 - **FR-013**: Images MUST be published for amd64 only.
 - **FR-014**: Permission to publish MUST be limited to the publishing step and MUST NOT be available to pull requests.

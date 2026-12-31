@@ -14,6 +14,7 @@ failures=0
 
 cleanup() {
   docker rm -f "$NAME" >/dev/null 2>&1 || true
+  docker image rm "$NAME:v9.8.7" >/dev/null 2>&1 || true
   rm -rf "$SECRETS"
 }
 trap cleanup EXIT
@@ -83,6 +84,14 @@ label() { docker image inspect -f "{{index .Config.Labels \"$1\"}}" "$IMAGE"; }
 check "the image is for linux/amd64" test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$IMAGE")" = linux/amd64
 check "a label names the source commit" bash -c "[[ '$(label org.opencontainers.image.revision)' =~ ^[0-9a-f]{40}\$ ]]"
 check "the yt-dlp label matches the program" test "$(label io.github.yt-dlp.version)" = "$(docker exec "$NAME" yt-dlp --version)"
+check "Winnow knows its commit" bash -c "docker exec $NAME curl -fsS http://localhost:8080/api/v1/session | grep -q '\"commit\":\"$(label org.opencontainers.image.revision)\"'"
+
+# As publish_image.py does it for a version tag.
+check "a version can be written into the image" docker buildx build --load --provenance=false --sbom=false \
+  --build-arg "IMAGE=$IMAGE" --build-arg VERSION=v9.8.7 -t "$NAME:v9.8.7" scripts/ci/version
+layers() { docker image inspect -f '{{json .RootFS.Layers}}' "$1"; }
+check "that changes no file" test "$(layers "$IMAGE")" = "$(layers "$NAME:v9.8.7")"
+check "Winnow is told its version" test "$(docker run --rm --entrypoint printenv "$NAME:v9.8.7" WINNOW_VERSION)" = v9.8.7
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed. Container log:" >&2

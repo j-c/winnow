@@ -93,6 +93,11 @@ tested is pushed under both.
 `docker buildx imagetools create --prefer-index=false` keeps the digest. Without that option buildx may wrap the image in a new index with
 another digest, so the script compares digests afterwards.
 
+**Changed on 2026-12-31**: a version is written into the image (`scripts/ci/version/Dockerfile`), because Winnow shows it and the image is built before it has
+one. That adds only an environment variable and a label, takes a second, and gives the image a digest of its own. Instead of the digest the script
+compares the layers with those of the commit's image, before it pushes and again in the registry. A number kept in the repository was the alternative:
+it has to be raised before each version, and forgetting it costs a pull request and two runs of every check.
+
 **Never moving a tag**: before a push the script looks the tag up. Only an explicit "not found" counts as absent; a network or login
 error stops the job. An existing `sha-` tag is kept and the job goes on, so a run can be repeated. An existing version that points to
 another commit fails the job.

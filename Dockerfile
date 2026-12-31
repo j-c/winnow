@@ -63,6 +63,10 @@ ENV ASPNETCORE_URLS=http://+:8080 \
 EXPOSE 8080
 USER app
 
+# Shown at the end of the settings. scripts/build-image.sh gives the commit; the version comes later (scripts/ci/version/Dockerfile).
+ARG WINNOW_COMMIT=
+ENV WINNOW_COMMIT=${WINNOW_COMMIT}
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://localhost:8080/healthz || exit 1
 

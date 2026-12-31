@@ -41,6 +41,9 @@ docker buildx imagetools inspect ghcr.io/j-c/winnow:latest --format '{{json .Ima
 
 `org.opencontainers.image.revision` is the commit and `io.github.yt-dlp.version` the `yt-dlp` version.
 
+Which Winnow is running stands at the end of its settings: "Winnow v1.2.3" for a version, and "Winnow, build 1a2b3c4" with the start of the commit
+for `latest` and `sha-<commit>`.
+
 ## Choose how it is protected
 
 `Auth:Mode` has no default, so the app will not start until you choose:

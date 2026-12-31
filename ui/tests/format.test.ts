@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+    buildName,
     captionNote,
     clock,
     languageName,
@@ -55,6 +56,16 @@ describe('words', () => {
         expect(nameOf({ title: null, url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa' })).toBe(
             'https://www.youtube.com/watch?v=aaaaaaaaaaa',
         )
+    })
+})
+
+describe('which Winnow this is', () => {
+    const commit = '1a2b3c4d5e6f7a8b9c0d1a2b3c4d5e6f7a8b9c0d'
+
+    it('is its version, or the start of its commit when it has none', () => {
+        expect(buildName({ version: 'v1.2.3', commit })).toBe('Winnow v1.2.3')
+        expect(buildName({ version: null, commit })).toBe('Winnow, build 1a2b3c4')
+        expect(buildName({ version: null, commit: null })).toBeNull()
     })
 })
 

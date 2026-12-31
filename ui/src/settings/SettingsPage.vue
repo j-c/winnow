@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useDescription, useRatings } from '../api/taste'
 import { keepPlace } from '../layout/place'
 import Failed from '../parts/Failed.vue'
+import { build } from '../state/session'
 import { useTask } from '../state/task'
 import DescriptionForm from '../taste/DescriptionForm.vue'
 import RatingsList from '../taste/RatingsList.vue'
@@ -12,8 +13,8 @@ import AddingVideos from './AddingVideos.vue'
 import { download } from './download'
 
 /**
- * The settings: what Winnow knows about the owner's taste, and how to add videos from elsewhere. The page stays while another is open, so that
- * one comes back to the same rating.
+ * The settings: what Winnow knows about the owner's taste, how to add videos from elsewhere, and at the end which Winnow this is. The page stays
+ * while another is open, so that one comes back to the same rating.
  */
 const route = useRoute()
 useTitle(() => (route.name === 'settings' ? 'Settings' : undefined))
@@ -76,6 +77,7 @@ const exporting = useTask(() => download('/api/v1/taste/export'))
             </section>
         </section>
         <AddingVideos />
+        <p v-if="build" class="muted small">{{ build }}</p>
     </main>
 </template>
 

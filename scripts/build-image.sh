@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the container image the way it is published: amd64 only, on the current base image, with labels that name the
-# source commit and the yt-dlp version. The only way the project builds images, locally and in CI.
+# source commit and the yt-dlp version. Winnow is told the commit too, and shows it in its settings. The only way the project
+# builds images, locally and in CI.
 #   scripts/build-image.sh                     # builds winnow:dev
 #   IMAGE=winnow:smoke scripts/build-image.sh
 set -euo pipefail
@@ -25,5 +26,6 @@ if [ -n "${GITHUB_REPOSITORY:-}" ]; then
 fi
 
 # No provenance or SBOM entry: the registry would show them as a second, unknown platform.
-docker buildx build --load --pull --platform linux/amd64 --provenance=false --sbom=false "${labels[@]}" -t "$IMAGE" .
+docker buildx build --load --pull --platform linux/amd64 --provenance=false --sbom=false "${labels[@]}" \
+  --build-arg "WINNOW_COMMIT=$commit" -t "$IMAGE" .
 echo "Built $IMAGE from $commit with yt-dlp $ytdlp"

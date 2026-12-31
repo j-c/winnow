@@ -11,6 +11,8 @@ authentication and problem format as today. The web interface uses nothing else 
 |---|---|
 | `signedIn` | `true` with a session. `false` on a copy without protection, where there is nothing to sign out of |
 | `csrfToken` | The value for the `RequestVerificationToken` header, which every change made with a session cookie needs. Null without a session |
+| `version` | The version of Winnow, such as `v1.2.3`. Null for a build that has none (since 2026-12-31) |
+| `commit` | The commit that it was built from. Null when it does not run from an image (since 2026-12-31) |
 
 401 when a session is needed and there is none. A change that is refused because of its token (400 `csrf_failed`) can be sent again after reading this
 once more, for example after signing in again.

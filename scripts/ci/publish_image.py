@@ -3,8 +3,8 @@
 
   validate   may this push publish, under which version, and is there an image already? Writes `commit`, `version` and `has-image`
              for the next jobs
-  publish    gives the tested image its commit tag and, for a version tag, its version. Without --image it only adds the version to
-             the image that the commit has already
+  publish    gives the tested image its commit tag and, for a version tag, publishes it also with its version written into it.
+             Without --image it does only that, with the image that the commit has already
   latest     points `latest` at the newest commit on main that has an image
 
 The image repository comes from IMAGE_REPOSITORY; the commit is the one checked out. Commit and version tags never move.
@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 REVISION_LABEL = "org.opencontainers.image.revision"
 MAIN = "origin/main"
+VERSION_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "version")
 # How far back `latest` looks for a commit with an image.
 RECENT_COMMITS = 50
 
@@ -38,6 +39,7 @@ class Refused(Exception):
 class Image:
     digest: str
     revision: str | None
+    layers: list[str]  # checksums of its files, layer by layer
 
 
 def run(*command):
@@ -66,7 +68,8 @@ def find_image(reference):
         raise Refused(f"Looking up {reference} failed: {result.stderr.strip()}")
     found = json.loads(result.stdout)
     labels = found["image"]["config"].get("Labels") or {}
-    return Image(found["manifest"]["digest"], labels.get(REVISION_LABEL))
+    layers = (found["image"].get("rootfs") or {}).get("diff_ids") or []
+    return Image(found["manifest"]["digest"], labels.get(REVISION_LABEL), layers)
 
 
 def point(tag, image):
@@ -78,6 +81,22 @@ def point(tag, image):
     if tagged is None or tagged.digest != image.digest:
         raise Refused(f"{reference} gives {tagged.digest if tagged else 'nothing'} instead of {image.digest}")
     print(f"{reference} -> {image.digest} (commit {image.revision})")
+
+
+def add_version(version, image):
+    """Publishes the image also with its version written into it, so that Winnow can show it. Nothing is built: only settings are added.
+    That every file is still the one that passed the checks is made sure of before anything is pushed."""
+    reference = f"{repository()}:{version}"
+    output_of("docker", "buildx", "build", "--load", "--platform", "linux/amd64", "--provenance=false", "--sbom=false",
+              "--build-arg", f"IMAGE={repository()}@{image.digest}", "--build-arg", f"VERSION={version}", "-t", reference, VERSION_FOLDER)
+    layers = json.loads(output_of("docker", "image", "inspect", "-f", "{{json .RootFS.Layers}}", reference))
+    if not image.layers or layers != image.layers:
+        raise Refused(f"The image with the version {version} does not have the same files as {image.digest}")
+    output_of("docker", "push", reference)
+    published = find_image(reference)
+    if published is None or (published.revision, published.layers) != (image.revision, image.layers):
+        raise Refused(f"{reference} was pushed, but the registry has {published.digest if published else 'nothing'} instead")
+    print(f"{reference} -> {published.digest} (the files of {image.digest}, commit {image.revision})")
 
 
 def has_image(commit):
@@ -135,7 +154,7 @@ def publish(local_image, version):
         raise Refused(f"{reference} holds an image of commit {image.revision}")
 
     if version and versioned is None:
-        point(version, image)
+        add_version(version, image)
 
 
 def latest():

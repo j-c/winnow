@@ -10,10 +10,11 @@ public static class SessionEndpoints
 
     public static IEndpointRouteBuilder MapSession(this IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/api/v1/session", (HttpContext context, IAntiforgery antiforgery) =>
+        routes.MapGet("/api/v1/session", (HttpContext context, IAntiforgery antiforgery, Build build) =>
             {
                 var signedIn = context.User.Identity?.IsAuthenticated == true;
-                return Results.Ok(new Contracts.Session(signedIn, signedIn ? antiforgery.GetAndStoreTokens(context).RequestToken : null));
+                var token = signedIn ? antiforgery.GetAndStoreTokens(context).RequestToken : null;
+                return Results.Ok(new Contracts.Session(signedIn, token, build.Version, build.Commit));
             })
             .WithName("getSession")
             .WithTags("Session")

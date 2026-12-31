@@ -1,4 +1,4 @@
-import type { Captions, RatingReason, Status, Verdict, Video } from '../api/types'
+import type { Captions, RatingReason, Session, Status, Verdict, Video } from '../api/types'
 
 /** 65 → "1:05", 3725 → "1:02:05". */
 export function clock(seconds: number): string {
@@ -66,6 +66,10 @@ export function captionNote(captions: Captions, gistLanguage: string): string | 
     }
     return notes.length === 0 ? null : notes.join(' ')
 }
+
+/** An image gets its version after it was built. One from between two versions has only its commit, here as short as Git writes it. */
+export const buildName = ({ version, commit }: Pick<Session, 'version' | 'commit'>): string | null =>
+    version ? `Winnow ${version}` : commit ? `Winnow, build ${commit.slice(0, 7)}` : null
 
 export const count = (n: number, what: string): string => `${number(n)} ${n === 1 ? what : `${what}s`}`
 export const number = (n: number): string => n.toLocaleString('en-US')
