@@ -171,7 +171,9 @@ public sealed record ItemPage(IReadOnlyList<ItemSummary> Items, string? NextCurs
 
 /// <param name="SignedIn">False on a copy without protection, where there is nothing to sign out of.</param>
 /// <param name="CsrfToken">What every change made with a session cookie sends as the <c>RequestVerificationToken</c> header.</param>
-public sealed record Session(bool SignedIn, string? CsrfToken);
+/// <param name="Version">The version of Winnow, such as <c>v1.2.3</c>. Null for a build that has none.</param>
+/// <param name="Commit">The commit that it was built from. Null when it does not run from an image.</param>
+public sealed record Session(bool SignedIn, string? CsrfToken, string? Version, string? Commit);
 
 // What the events of the live stream carry, besides ItemSummary.
 

@@ -25,7 +25,7 @@ paths:
   /api/v1/session:
     get:
       operationId: getSession
-      summary: Whether there is a session, and the token that changes need (004 FR-034)
+      summary: Whether there is a session, the token that changes need (004 FR-034), and which Winnow this is
       responses:
         '200':
           description: The session
@@ -449,6 +449,8 @@ components:
       properties:
         signedIn: { type: boolean, description: 'False on a copy without protection, where there is nothing to sign out of' }
         csrfToken: { type: [string, 'null'], description: The value for the `RequestVerificationToken` header. Null without a session }
+        version: { type: [string, 'null'], description: 'The version of Winnow, such as `v1.2.3`. Null for a build that has none' }
+        commit: { type: [string, 'null'], description: The commit that it was built from. Null when it does not run from an image }
     Ready:
       type: object
       required: [heartbeatSeconds, interfaceVersion, watchedAfterSeconds]

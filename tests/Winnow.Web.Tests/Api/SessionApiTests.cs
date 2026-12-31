@@ -50,6 +50,33 @@ public sealed class SessionApiTests
         Assert.Equal(HttpStatusCode.OK, (await SaveDescriptionAsync(client, null)).StatusCode);
     }
 
+    [Theory]
+    [InlineData("v1.2.3", "1323454ff57984b72ce7d5b457073cc7a310425a", "v1.2.3", "1323454ff57984b72ce7d5b457073cc7a310425a")]
+    [InlineData(null, "1323454ff57984b72ce7d5b457073cc7a310425a", null, "1323454ff57984b72ce7d5b457073cc7a310425a")]
+    [InlineData(null, "", null, null)] // an image that was built by hand
+    [InlineData(null, null, null, null)]
+    public async Task It_says_which_winnow_this_is(string? version, string? commit, string? expectedVersion, string? expectedCommit)
+    {
+        using var app = new WinnowAppFactory().WithSetting(Build.VersionVariable, version).WithSetting(Build.CommitVariable, commit);
+        using var client = app.CreateClient();
+
+        var session = await client.GetFromJsonAsync<JsonElement>(SessionPath, Ct);
+
+        Assert.Equal((expectedVersion, expectedCommit), (session.GetProperty("version").GetString(), session.GetProperty("commit").GetString()));
+    }
+
+    [Fact]
+    public async Task Whoever_is_not_signed_in_does_not_learn_which_winnow_this_is()
+    {
+        using var app = AuthTestHelpers.FormsApp().WithSetting(Build.VersionVariable, "v1.2.3");
+        using var client = app.CreateClient();
+
+        var response = await client.GetAsync(SessionPath, Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.DoesNotContain("v1.2.3", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_session_has_a_token_and_every_change_needs_it()
     {

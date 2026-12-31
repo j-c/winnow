@@ -21,8 +21,8 @@ git checkout main && git pull
 git tag v1.2.3 && git push origin v1.2.3
 ```
 
-The commit's image also gets the tag `v1.2.3`, the same name as in Git. It passed every check before it was published, so this takes about a
-minute. If the commit has no image yet, for example right after a merge, the checks run first.
+The commit's image is also published as `v1.2.3`, the same name as in Git, with the version written into it, so that Winnow shows it at the end of
+its settings. Nothing is built or tested again: its files are those that passed every check, which is made sure of. So this takes about a minute. If the commit has no image yet, for example right after a merge, the checks run first.
 
 Versions look like `v1.2.3` or `v1.2.3-rc.1` and must be on `main`; anything else is refused and publishes nothing. A published version cannot be
 moved to another commit: make a new one.

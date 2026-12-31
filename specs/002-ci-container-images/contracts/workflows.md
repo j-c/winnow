@@ -9,7 +9,7 @@
 | `yt-dlp-update.yml` | twice a day; by hand, with the input `skip-wait` | Update | through the GitHub App only |
 
 - *Validate* refuses a tag that is not a valid version or whose commit is not on `main`, before any other work.
-- *Validate* also looks whether the commit of a version tag has an image already. If so, *Version* adds the version to it, and *Checks* and
+- *Validate* also looks whether the commit of a version tag has an image already. If so, *Version* publishes it with the version, and *Checks* and
   *Publish* are skipped. *Version* gets no image, so it cannot publish an unchecked one. If the registry does not answer, everything runs.
 - *All checks passed* and *Published* are the names that branch protection and the updater rely on. Renaming one breaks them.
 - *Published* succeeds when *Validate*, *Checks* and *Publish* succeeded and *Latest* succeeded, was replaced by a newer run, or was
@@ -28,8 +28,8 @@ All run from any folder, locally or in CI, and exit with 0 only on success.
 | `scripts/lint.sh` (new) | none | C# formatting, types and formatting of the interface, actionlint on the workflows, shellcheck on the scripts |
 | `scripts/build-ui.sh` (spec 004) | `--install` for only the packages | Builds `ui/` into `src/Winnow.Web/wwwroot/` from the locked packages |
 | `scripts/secret-scan.sh` (new) | none | Scans the full history |
-| `scripts/build-image.sh` (new) | `IMAGE` | Builds the amd64 image with the labels of [image.md](./image.md) |
-| `scripts/container-smoke-test.sh` (changed) | `IMAGE`, `SKIP_BUILD` | As today, plus platform, commit label and `yt-dlp` label |
+| `scripts/build-image.sh` (new) | `IMAGE` | Builds the amd64 image with the labels and the commit of [image.md](./image.md) |
+| `scripts/container-smoke-test.sh` (changed) | `IMAGE`, `SKIP_BUILD` | As today, plus platform, commit label and `yt-dlp` label; that Winnow knows its commit, and that a version can be written into the image without changing a file |
 | `scripts/ci/test_report.py` (new) | TRX folder, projects, and as they apply coverage summary, floor, engines, Vitest results | Markdown report; fails by the rules in [data-model.md](../data-model.md#test-report) |
 | `scripts/ci/publish_image.py` (new) | `validate`, `publish` or `latest`, with commit and version | Follows [image.md](./image.md) |
 | `scripts/ci/ytdlp_update.py` (new) | repository, App token | Follows the diagram in [data-model.md](../data-model.md#yt-dlp-release-what-the-updater-does) |

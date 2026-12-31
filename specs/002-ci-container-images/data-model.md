@@ -6,12 +6,12 @@ The app's database does not change. These are the records the pipeline keeps in 
 
 | Field | Where | Rule |
 |---|---|---|
-| Digest | registry | Identifies the image; equal to the digest that passed the smoke test |
+| Digest | registry | Identifies the image; equal to the digest that passed the smoke test. With a version it is another one, for the same files |
 | Source commit | label `org.opencontainers.image.revision` and tag `sha-<commit>` | 40 hexadecimal characters, a commit on `main` |
 | `yt-dlp` version | label `io.github.yt-dlp.version` | Equal to `YTDLP_VERSION` and to what `yt-dlp --version` prints |
 | Platform | image | `linux/amd64` only |
 
-One commit has at most one published image.
+One commit has at most one published image, and one more for each of its versions, which differs only in the version written into it.
 
 ## Reference
 

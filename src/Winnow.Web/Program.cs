@@ -48,6 +48,7 @@ builder.Services.AddWinnowIntegrationOptions(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddWinnowOpenApi();
 builder.Services.AddSingleton<InterfaceVersion>();
+builder.Services.AddSingleton(sp => Build.From(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddWinnowProcessing();
 builder.Services.AddSingleton<ItemViewLoader>();
 builder.Services.AddSingleton<RatingsPageLoader>();

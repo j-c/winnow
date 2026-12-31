@@ -22,14 +22,18 @@ class FakeTools:
     def __init__(self, main=(A,), head=A, local_revision=None):
         self.main = list(main)  # oldest first
         self.head = head
-        self.local = {"digest": "sha256:local", "revision": local_revision or head}
+        self.local = {"digest": "sha256:local", "revision": local_revision or head, "layers": ["sha256:local-files"]}
+        self.tagged = None
+        self.versioned = {}  # images with a version, before they are pushed
+        self.version_changes_files = False
+        self.push_loses_files = False
         self.tags = {}
         self.changes = []
         self.lookup_error = None
         self.create_changes_digest = False
 
     def add(self, tag, commit, digest=None):
-        self.tags[f"{REPOSITORY}:{tag}"] = {"digest": digest or f"sha256:{commit[:8]}", "revision": commit}
+        self.tags[f"{REPOSITORY}:{tag}"] = {"digest": digest or f"sha256:{commit[:8]}", "revision": commit, "layers": [f"sha256:files-of-{commit[:8]}"]}
 
     def __call__(self, *command):
         match command:
@@ -49,12 +53,28 @@ class FakeTools:
                 image = self.tags[reference]
                 return self.done(json.dumps({
                     "manifest": {"digest": image["digest"]},
-                    "image": {"config": {"Labels": {"org.opencontainers.image.revision": image["revision"]}}}}))
+                    "image": {"config": {"Labels": {"org.opencontainers.image.revision": image["revision"]}},
+                              "rootfs": {"type": "layers", "diff_ids": image["layers"]}}}))
             case ("docker", "tag", image, reference) if image == LOCAL:
                 self.tagged = reference
                 return self.done()
             case ("docker", "push", reference) if reference == self.tagged:
                 self.tags[reference] = dict(self.local)
+                self.changes.append(("push", reference))
+                return self.done()
+            case ("docker", "buildx", "build", "--load", "--platform", "linux/amd64", "--provenance=false", "--sbom=false",
+                  "--build-arg", source, "--build-arg", version, "-t", reference, folder):
+                assert os.path.isfile(os.path.join(folder, "Dockerfile")) and reference.endswith(":" + version.removeprefix("VERSION="))
+                digest = source.removeprefix(f"IMAGE={REPOSITORY}@")
+                base = next(i for i in self.tags.values() if i["digest"] == digest)
+                self.versioned[reference] = {**base, "digest": "sha256:with-version"}
+                if self.version_changes_files:
+                    self.versioned[reference]["layers"] = [*base["layers"], "sha256:more"]
+                return self.done()
+            case ("docker", "image", "inspect", "-f", "{{json .RootFS.Layers}}", reference):
+                return self.done(json.dumps(self.versioned[reference]["layers"]))
+            case ("docker", "push", reference) if reference in self.versioned:
+                self.tags[reference] = {**self.versioned[reference], **({"layers": []} if self.push_loses_files else {})}
                 self.changes.append(("push", reference))
                 return self.done()
             case ("docker", "buildx", "imagetools", "create", "--prefer-index=false", "-t", target, source):
@@ -135,17 +155,48 @@ class PublishTests(PublishTestCase):
 
 
 class VersionTests(PublishTestCase):
-    def test_a_version_is_added_to_the_existing_image_without_a_push(self):
+    def assert_has_the_files_of_its_commit(self, tools):
+        commit, version = tools.tags[f"{REPOSITORY}:sha-{A}"], tools.tags[f"{REPOSITORY}:v1.2.3"]
+        self.assertEqual((commit["revision"], commit["layers"]), (version["revision"], version["layers"]))
+
+    def test_a_version_is_the_existing_image_with_the_version_in_it(self):
         tools = FakeTools()
         tools.add(f"sha-{A}", A, "sha256:first")
-        self.assertEqual(0, self.publish(tools, "v1.2.3")[0])
-        self.assertEqual([("create", f"{REPOSITORY}:v1.2.3")], tools.changes)
-        self.assertEqual("sha256:first", tools.tags[f"{REPOSITORY}:v1.2.3"]["digest"])
+        code, out = self.publish(tools, "v1.2.3")
+        self.assertEqual(0, code, out)
+        self.assertEqual([("push", f"{REPOSITORY}:v1.2.3")], tools.changes)
+        self.assertEqual("sha256:first", tools.tags[f"{REPOSITORY}:sha-{A}"]["digest"])
+        self.assert_has_the_files_of_its_commit(tools)
+
+    def test_a_version_with_other_files_than_the_tested_ones_is_not_pushed(self):
+        tools = FakeTools()
+        tools.add(f"sha-{A}", A)
+        tools.version_changes_files = True
+        code, out = self.add_version(tools)
+        self.assertEqual(1, code)
+        self.assertIn("same files", out)
+        self.assertEqual([], tools.changes)
+
+    def test_an_image_that_does_not_say_which_files_it_has_gets_no_version(self):
+        tools = FakeTools()
+        tools.add(f"sha-{A}", A)
+        tools.tags[f"{REPOSITORY}:sha-{A}"]["layers"] = []
+        self.assertEqual(1, self.add_version(tools)[0])
+        self.assertEqual([], tools.changes)
+
+    def test_a_version_that_arrives_differently_in_the_registry_fails(self):
+        tools = FakeTools()
+        tools.add(f"sha-{A}", A)
+        tools.push_loses_files = True
+        code, out = self.add_version(tools)
+        self.assertEqual(1, code)
+        self.assertIn("instead", out)
 
     def test_without_an_image_yet_the_tested_one_is_pushed_under_both(self):
         tools = FakeTools()
         self.assertEqual(0, self.publish(tools, "v1.2.3")[0])
-        self.assertEqual([("push", f"{REPOSITORY}:sha-{A}"), ("create", f"{REPOSITORY}:v1.2.3")], tools.changes)
+        self.assertEqual([("push", f"{REPOSITORY}:sha-{A}"), ("push", f"{REPOSITORY}:v1.2.3")], tools.changes)
+        self.assert_has_the_files_of_its_commit(tools)
 
     def test_the_same_version_on_the_same_commit_changes_nothing(self):
         tools = FakeTools()
@@ -168,8 +219,8 @@ class VersionTests(PublishTestCase):
         tools.add(f"sha-{A}", A, "sha256:first")
         code, out = self.add_version(tools)
         self.assertEqual(0, code, out)
-        self.assertEqual([("create", f"{REPOSITORY}:v1.2.3")], tools.changes)
-        self.assertEqual("sha256:first", tools.tags[f"{REPOSITORY}:v1.2.3"]["digest"])
+        self.assertEqual([("push", f"{REPOSITORY}:v1.2.3")], tools.changes)
+        self.assert_has_the_files_of_its_commit(tools)
 
     def test_without_a_tested_image_a_commit_that_has_none_gets_no_version(self):
         tools = FakeTools(main=(A, B), head=B)
