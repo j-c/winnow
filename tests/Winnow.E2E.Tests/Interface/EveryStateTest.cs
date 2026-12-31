@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Winnow.Core.Abstractions;
@@ -113,6 +114,8 @@ public abstract class EveryStateTest : InterfaceTest
         await look(page, "a gist that cannot be loaded");
         await page.UnrouteAsync("**/api/v1/items**", refuse);
         await page.UnrouteAsync("**/api/v1/items/**", refuse);
+
+        await WalkSearchAsync(page, screen, full, OpenAsync2, state => look(page, state));
 
         // A gist with everything
         await OpenAsync2("/items/" + full);
@@ -299,6 +302,70 @@ public abstract class EveryStateTest : InterfaceTest
     }
 
     /// <summary>
+    /// The search of spec 009: open with nothing set, its tags, everything set, both lists, only similar ones, nothing, and no answer. With
+    /// it the strip of a tablet, which then has a part of the library.
+    /// </summary>
+    private static async Task WalkSearchAsync(IPage page, Screen screen, string id, Func<string, Task> openAsync, Func<string, Task> look)
+    {
+        var search = page.GetByRole(AriaRole.Search, new() { Name = "Search your gists" });
+        var field = search.GetByRole(AriaRole.Textbox, new() { Name = "Search your gists" });
+        ILocator Tag(string start) => search.Locator($"[data-tag^='{start}']");
+
+        await openAsync("/");
+        await Expect(Rows(page).First).ToBeVisibleAsync();
+        await Expect(field).ToBeVisibleAsync();
+        await Button(search, "Filters").ClickAsync();
+        await Expect(Tag("pendulum")).ToBeVisibleAsync();
+        await look("the open filters");
+
+        await field.FillAsync("pendulum");
+        await Button(search, "Skim").ClickAsync();
+        await Tag("pendulum").ClickAsync();
+        await Tag("awordwithout").ClickAsync();
+        await Expect(search.GetByRole(AriaRole.List, new() { Name = "Chosen filters" }).GetByRole(AriaRole.Button)).ToHaveCountAsync(2);
+        await Expect(Rows(page)).ToHaveCountAsync(1);
+        await Expect(Rows(page).Locator(".row-why mark")).ToHaveTextAsync("pendulum");
+        await look("a search with everything set and a row that says why it was found");
+        await Button(search, "Filters").ClickAsync();
+        await Expect(Button(search, "Remove the verdict Skim")).ToBeVisibleAsync();
+        await look("a search with everything set and closed filters");
+
+        await Button(search, "Clear").ClickAsync();
+        await field.FillAsync("clock");
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Show \\d+ with a similar spelling") }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Similar spelling" })).ToBeVisibleAsync();
+        await look("what fits exactly, and what is spelt similarly");
+        if (screen.Layout == "tablet")
+        {
+            await openAsync("/items/" + id);
+            await Expect(page.Locator(".strip-button")).ToHaveAccessibleNameAsync(new Regex("^Show the list, \\d+ gists? found"));
+            await look("a strip with what was found");
+            await page.Locator(".strip-button").ClickAsync();
+            await Expect(Dialog(page).Locator(".row").First).ToBeVisibleAsync();
+            await look("the opened strip with a search");
+            await openAsync("/");
+        }
+
+        await field.FillAsync("clcok");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nothing fits exactly. Similar spelling:" })).ToBeVisibleAsync();
+        await look("only what is spelt similarly");
+        await field.FillAsync(LongWord + " zeppelin");
+        await Expect(page.GetByText("No gist fits this search.").First).ToBeVisibleAsync();
+        await Expect(Button(page, "Clear the search")).ToBeVisibleAsync();
+        await look("a search that finds nothing");
+
+        Func<IRoute, Task> refuse = route => route.FulfillAsync(new() { Status = 500, Body = "{}" });
+        await page.RouteAsync("**/api/v1/*/search", refuse);
+        await field.FillAsync("bread");
+        await Expect(page.GetByText("The search did not work.")).ToBeVisibleAsync(new() { Timeout = 15_000 });
+        await look("a search that did not work");
+        await page.UnrouteAsync("**/api/v1/*/search", refuse);
+
+        await Button(search, "Clear").ClickAsync(); // it would stay in this tab
+        await Expect(Rows(page).Nth(5)).ToBeVisibleAsync();
+    }
+
+    /// <summary>
     /// The player of spec 006: it plays, is paused, waits for a press, and cannot play. With spec 007: only the marked points, of which there are
     /// two, the last one of them, the whole video instead, and the transcript with a way back of its own.
     /// </summary>
@@ -440,6 +507,7 @@ public abstract class EveryStateTest : InterfaceTest
         await App.SeedGistAsync("skipskipski", "Bread without kneading: what time does that hands do not, explained over a whole afternoon", "Slow Kitchen", 1312, [], "skip", closeCall: true, cancellationToken: Ct);
         await App.SeedGistAsync("watchwatchw", LongWord, LongWord, 36_000, [], cancellationToken: Ct);
         await App.SeedGistAsync("nothingnoth", "Neither suggested nor rated", verdict: null, tags: ["baking"], cancellationToken: Ct);
+        await App.SeedGistAsync("towertowert", "A tower with a clokc", tags: [], cancellationToken: Ct); // mistyped, for the search
         var deleted = await App.SeedGistAsync("deleteddele", "Deleted, and its rating kept", additions: [], cancellationToken: Ct);
         await Api.RateAsync(deleted, "skip", Ct);
         await Api.DeleteGistAsync(deleted, Ct);

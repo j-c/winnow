@@ -46,12 +46,15 @@ that Winnow needs it.
 - The link field is one field: the sign for a link, the link, and the button "Get gist" inside its edge.
 - A row of the list has the title over its whole width, the channel and length, and in its last line the verdict and the button for deleting.
   The verdict is a pill alone. Only screen readers are told in words whose it is.
+  *Since [spec 009](../../009-library-search/contracts/ui.md)* a row that was found by something it does not show has one more line that says what.
 - **The owner's own verdict has a small sign after its word in the pill**, in the list and on the gist: a check mark where Winnow suggests the same
   now, or else a pencil, also where there is no suggestion. Winnow's own has none. A new suggestion can change the sign. Screen readers hear "You:
   Skip, as suggested" or "You: Watch, Skip was suggested". The settings and the check still say "You:".
 - The video's place has the shape 16:9 from the start. Its picture is never wider than the picture itself is.
   *Changed by [spec 006](../../006-video-player/contracts/ui.md): the player stands there, and on a phone under the bar while it is open.*
 - Beside columns the page itself does not scroll. The columns fill what the bar, and a message at the bottom, leave of the window.
+- *Since [spec 009](../../009-library-search/contracts/ui.md)* a low row with the search stands at the top of the list, and stays there while the
+  list scrolls. The button that opens the strip says when it has only a part of the library.
 - On a phone held sideways only the bar stays on the screen, and it takes at most a third of the height.
 
 ## The gist, in order

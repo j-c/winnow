@@ -122,6 +122,45 @@ paths:
                   nextCursor: { type: [string, 'null'] }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/items/search:
+    post:
+      operationId: searchItems
+      summary: Find items, newest first (009)
+      description: |
+        Changes nothing. It is a POST so that what is searched for is in no address and so in no log.
+        What counts as the same word is described in specs/009-library-search/contracts/matching.md.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ItemSearch' }
+      responses:
+        '200':
+          description: A page of the items that fit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemsFound' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/v1/tags/search:
+    post:
+      operationId: searchTags
+      summary: The tags of the items that a search finds
+      description: >-
+        The most frequent first, then by the alphabet, each with how many of these items have it. Nothing of the body is logged or stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TagSearch' }
+      responses:
+        '200':
+          description: The tags
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TagsFound' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
   /api/v1/items/{id}:
     parameters:
       - { $ref: '#/components/parameters/ItemId' }
@@ -520,6 +559,98 @@ components:
         failure: { oneOf: [ { $ref: '#/components/schemas/Failure' }, { type: 'null' } ] }
         createdAt: { type: string, format: date-time }
         completedAt: { type: [string, 'null'], format: date-time }
+    ItemSearch:
+      type: object
+      description: Every field can be left out. Without any, the whole library fits
+      properties:
+        words: { type: [string, 'null'], maxLength: 1000, description: 'What was typed. Every word has to fit, somewhere in the item. Only marks: no search by words' }
+        verdicts:
+          type: [array, 'null']
+          description: 'One of them is enough. The verdict of an item is the owner''s, or else the suggested one'
+          items: { type: string, enum: [watch, skim, skip] }
+        tags:
+          type: [array, 'null']
+          maxItems: 20
+          description: 'All of them are needed. Spaces and hyphens make no difference'
+          items: { type: string, maxLength: 100 }
+        untagged: { type: [boolean, 'null'], description: 'Only gists without tags. Not together with `tags`' }
+        match:
+          type: [string, 'null']
+          enum: [exact, similar, null]
+          default: exact
+          description: 'Which of the two lists. In `similar` are the items in which at least one word fits only by a similar spelling'
+        item: { type: [string, 'null'], description: 'Only the item with this ID: tells whether it fits' }
+        cursor: { type: [string, 'null'], description: 'Opaque cursor from the previous page''s `nextCursor`, for the same search' }
+        limit: { type: [integer, 'null'], minimum: 1, maximum: 100, default: 20 }
+    ItemsFound:
+      type: object
+      required: [items, found, matches]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ItemSummary' }
+        nextCursor: { type: [string, 'null'] }
+        found: { $ref: '#/components/schemas/FoundCount' }
+        matches:
+          type: object
+          description: >-
+            By the ID of the item, why it was found. Only for those of this page whose title and channel do not show all of the words
+          additionalProperties: { $ref: '#/components/schemas/FoundMatch' }
+    FoundMatch:
+      type: object
+      required: [in, text, marks]
+      properties:
+        in: { type: string, enum: [tag, summary, keyPoint, quote, watching] }
+        text: { type: string, description: 'The tag, or a piece of text as it is in the gist, with "…" where something is left out' }
+        marks:
+          type: array
+          description: The words that fit
+          items: { $ref: '#/components/schemas/FoundMark' }
+    FoundMark:
+      type: object
+      description: Counted in UTF-16 units, as strings in JavaScript and C# are
+      required: [start, length]
+      properties:
+        start: { type: integer }
+        length: { type: integer }
+    FoundCount:
+      type: object
+      description: How many items fit, on all pages together
+      required: [exact, similar]
+      properties:
+        exact: { type: integer, description: Items in which every word fits exactly }
+        similar: { type: integer, description: 'Items in which every word fits, but at least one only by a similar spelling' }
+    TagSearch:
+      type: object
+      description: The first four fields are those of `ItemSearch`. Without any, the tags of the whole library
+      properties:
+        words: { type: [string, 'null'], maxLength: 1000 }
+        verdicts:
+          type: [array, 'null']
+          items: { type: string, enum: [watch, skim, skip] }
+        tags:
+          type: [array, 'null']
+          maxItems: 20
+          items: { type: string, maxLength: 100 }
+        untagged: { type: [boolean, 'null'] }
+        match: { type: [string, 'null'], enum: [exact, all, null], default: exact, description: '`all` counts the items with a similar spelling as well' }
+        like: { type: [string, 'null'], maxLength: 100, description: 'Only tags that fit this, by the same rules as `words`' }
+        limit: { type: [integer, 'null'], minimum: 1, maximum: 100, default: 50 }
+    TagsFound:
+      type: object
+      required: [tags, total, untagged]
+      properties:
+        tags:
+          type: array
+          items: { $ref: '#/components/schemas/FoundTag' }
+        total: { type: integer, description: 'How many tags there are, also beyond `limit`' }
+        untagged: { type: integer, description: 'How many of these items have a gist without tags, whatever is in `like`' }
+    FoundTag:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string }
+        count: { type: integer }
     SubmitResult:
       type: object
       required: [duplicate, item]

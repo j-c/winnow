@@ -1,6 +1,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { api } from '../api/client'
 import { live, queryClient } from '../api/queries'
+import { search } from '../library/search'
 import { buildName } from '../text/format'
 import { drafts } from './drafts'
 import { mayLeave } from './leaving'
@@ -48,6 +49,7 @@ export async function signOut(): Promise<void> {
     const { csrfToken } = await api.session()
     live.stop()
     isLeft.value = true
+    search.clear() // the next one to sign in is not told what was searched for
     queryClient.clear()
     await nextTick()
     window.addEventListener('pageshow', (event) => event.persisted && location.reload())

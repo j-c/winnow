@@ -169,6 +169,34 @@ public sealed record Transcript(string Language, string Kind, IReadOnlyList<Tran
 
 public sealed record ItemPage(IReadOnlyList<ItemSummary> Items, string? NextCursor);
 
+/// <summary>What is searched for (009). Every field can be left out, and without any it is the whole library.</summary>
+/// <param name="Item">Only this item: tells whether it fits.</param>
+public sealed record ItemSearch(
+    string? Words, IReadOnlyList<string?>? Verdicts, IReadOnlyList<string?>? Tags, bool? Untagged, string? Match, string? Item, string? Cursor, int? Limit);
+
+/// <param name="Found">How many there are on all pages together.</param>
+/// <param name="Matches">By the ID of the item, for those whose title and channel do not show all of the words.</param>
+public sealed record ItemsFound(IReadOnlyList<ItemSummary> Items, string? NextCursor, FoundCount Found, IReadOnlyDictionary<string, FoundMatch> Matches);
+
+/// <param name="In">Where the text is from: tag, summary, keyPoint, quote or watching.</param>
+/// <param name="Marks">The words that fit, in their order. No two are in the same place.</param>
+public sealed record FoundMatch(string In, string Text, IReadOnlyList<FoundMark> Marks);
+
+/// <summary>Counted in UTF-16 units, as in C# and JavaScript.</summary>
+public sealed record FoundMark(int Start, int Length);
+
+public sealed record FoundCount(int Exact, int Similar);
+
+/// <param name="Like">Only tags that fit this.</param>
+public sealed record TagSearch(
+    string? Words, IReadOnlyList<string?>? Verdicts, IReadOnlyList<string?>? Tags, bool? Untagged, string? Match, string? Like, int? Limit);
+
+/// <param name="Total">How many tags there are, also beyond the limit.</param>
+/// <param name="Untagged">How many of the gists have no tag.</param>
+public sealed record TagsFound(IReadOnlyList<FoundTag> Tags, int Total, int Untagged);
+
+public sealed record FoundTag(string Name, int Count);
+
 /// <param name="SignedIn">False on a copy without protection, where there is nothing to sign out of.</param>
 /// <param name="CsrfToken">What every change made with a session cookie sends as the <c>RequestVerificationToken</c> header.</param>
 /// <param name="Version">The version of Winnow, such as <c>v1.2.3</c>. Null for a build that has none.</param>

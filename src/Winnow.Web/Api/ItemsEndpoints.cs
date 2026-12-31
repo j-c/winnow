@@ -136,22 +136,28 @@ public static class ItemsEndpoints
 
     private static async Task<IResult> ListAsync(string? cursor, int? limit, IItemRepository repository, ItemViewLoader loader, CancellationToken ct)
     {
-        var pageSize = limit ?? DefaultLimit;
-        if (pageSize is < 1 or > MaxLimit)
+        if (WrongPage(cursor, limit, out var before, out var pageSize) is { } wrong)
         {
-            return Problems.InvalidRequest($"limit must be between 1 and {MaxLimit}.");
-        }
-
-        string? before = null;
-        if (cursor is not null && !LibraryCursor.TryDecode(cursor, out before))
-        {
-            return Problems.InvalidRequest("The cursor is not valid. Use the nextCursor of the previous page.");
+            return wrong;
         }
 
         var found = await repository.ListNewestFirstAsync(before, pageSize + 1, ct);
         var page = found.Take(pageSize).ToList();
         var rows = await loader.LoadRowsAsync(page, ct);
         return Results.Ok(new ItemPage([.. rows.Select(r => r.Item.ToSummary(r.Suggestion, r.Rating))], found.Count > pageSize ? LibraryCursor.Encode(page[^1].Id) : null));
+    }
+
+    /// <summary>Reads which page is wanted: the items before <paramref name="before"/>, or the newest ones. Null when it can be used.</summary>
+    internal static IResult? WrongPage(string? cursor, int? limit, out string? before, out int size)
+    {
+        before = null;
+        size = limit ?? DefaultLimit;
+        if (size is < 1 or > MaxLimit)
+        {
+            return Problems.InvalidRequest($"limit must be between 1 and {MaxLimit}.");
+        }
+
+        return cursor is null || LibraryCursor.TryDecode(cursor, out before) ? null : Problems.InvalidRequest("The cursor is not valid. Use the nextCursor of the previous page.");
     }
 
     private static async Task<IResult> GetAsync(string id, ItemViewLoader loader, ITasteRepository taste, CancellationToken ct) =>

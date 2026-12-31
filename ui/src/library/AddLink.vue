@@ -4,11 +4,13 @@ import type { Router } from 'vue-router'
 import { submit } from '../api/items'
 import { useTask } from '../state/task'
 import { link, message } from './arrived'
+import { search } from './search'
 
 const adding = useTask(async (url: string, router: Router) => {
     message.value = null
     const before = router.currentRoute.value.path
     const { duplicate, item } = await submit(url)
+    if (!duplicate) search.end() // the new one is on top of the library, and would fit no search yet
     // One that is already there opens, unless the owner has gone elsewhere meanwhile.
     if (duplicate && router.currentRoute.value.path === before) {
         await router.push(`/items/${item.id}`)

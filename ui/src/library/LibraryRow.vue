@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { ItemSummary } from '../api/types'
+import type { FoundMatch, ItemSummary } from '../api/types'
 import DeleteGist from '../gist/DeleteGist.vue'
 import VerdictWord from '../parts/VerdictWord.vue'
-import { clock, nameOf, statusWords } from '../text/format'
+import { clock, markedParts, nameOf, statusWords } from '../text/format'
 import Failure from './Failure.vue'
 
-defineProps<{ item: ItemSummary; open: boolean }>()
+/** `why` is there when the row was found by something that it does not show. */
+defineProps<{ item: ItemSummary; open: boolean; why?: FoundMatch | undefined }>()
 </script>
 
 <template>
@@ -26,6 +27,13 @@ defineProps<{ item: ItemSummary; open: boolean }>()
             <p v-if="item.video.channelName" class="muted small">
                 {{ item.video.channelName
                 }}{{ item.video.durationSeconds ? ` · ${clock(item.video.durationSeconds)}` : '' }}
+            </p>
+            <p v-if="why" class="row-why small">
+                {{ why.in === 'tag' ? 'Tag: ' : ''
+                }}<template v-for="(part, at) in markedParts(why)" :key="at"
+                    ><mark v-if="part.isMarked">{{ part.text }}</mark
+                    ><template v-else>{{ part.text }}</template></template
+                >
             </p>
             <!-- Deleting stands in the last line, so that the title has the whole width. -->
             <div class="row-end">
@@ -99,6 +107,18 @@ defineProps<{ item: ItemSummary; open: boolean }>()
 }
 .row button {
     position: relative; /* above the area of the link */
+}
+.row-why {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+.row-why mark {
+    background: var(--wn-now-fill);
+    color: var(--wn-on-now-fill);
+    font-weight: 600; /* for whoever cannot tell the colours apart */
 }
 .row-end {
     display: flex;

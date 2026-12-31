@@ -1,6 +1,7 @@
 import { ref, shallowRef, watch } from 'vue'
 import type { LocationQuery, Router } from 'vue-router'
 import { announce } from '../layout/announce'
+import { search } from './search'
 
 /*
  * What came of a video that was sent to Winnow from elsewhere, such as the share menu of a phone (008, contracts/adding.md, "In the
@@ -58,6 +59,7 @@ export async function takeArrival(router: Router): Promise<void> {
     message.value = arrival.message
     if (arrival.message.kind !== 'problem') announce(arrival.message.words) // a problem is an alert where it stands
     if (arrival.message.kind === 'done') {
+        search.end()
         // After the click, and not when the finger comes down: the list moves up when the message goes.
         document.addEventListener('click', () => (message.value = null), { once: true })
     }

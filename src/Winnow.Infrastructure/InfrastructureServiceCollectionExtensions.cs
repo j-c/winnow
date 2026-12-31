@@ -7,6 +7,7 @@ using Winnow.Core.Abstractions;
 using Winnow.Core.Gists;
 using Winnow.Core.Items;
 using Winnow.Core.Llm;
+using Winnow.Core.Search;
 using Winnow.Core.Tags;
 using Winnow.Core.Taste;
 using Winnow.Infrastructure.Configuration;
@@ -57,6 +58,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddSingleton<ProcessingCancellationRegistry>();
         services.TryAddSingleton<IProcessingCancellation>(sp => sp.GetRequiredService<ProcessingCancellationRegistry>());
         services.TryAddSingleton<DeleteService>();
+        services.TryAddSingleton<LibrarySearch>();
+        services.AddHostedService<SearchWarmUp>();
 
         services.AddSingleton<IHostedService>(sp => new ProcessingHost(
             sp.GetRequiredService<IItemQueue>(),

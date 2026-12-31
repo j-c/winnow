@@ -32,13 +32,25 @@ Has a spec: [003](../specs/003-owner-taste/spec.md). Left for later:
 
 Gists have tags since [005](../specs/005-gist-tags/spec.md), made by the model and kept in one spelling. Left for later:
 
-- **Searching and grouping** by tag. Tags are kept in a table of their own for it.
+- **Grouping** by tag. Filtering by tag is part of [searching](#searching).
 - **Tags of the owner's own**, and joining or renaming tags.
 - **Different tags from gists made at the same time.** Two gists on one subject do not see each other's tags while both are being made.
 - **Other languages.** Tags are in English only.
 - **Reprocessing many gists at once**, for example all without tags.
 - **"Best for"**: remove it, if the tags turn out to be enough.
 - **"Suggest again" beside "Reprocess"**: two entries of one menu that both ask the model again. Whether one is enough shows with use.
+
+## Searching
+
+Searching and filtering the library has a spec: [009](../specs/009-library-search/spec.md). Left for later:
+
+- **Transcripts**, to get a direct quote, above all from talks and lectures. The result is a passage in its own words, with its time and a way to that
+  moment of the video, and not only the gist that it is in. Captions often have no punctuation and misspell names, so the search has to tolerate that. A
+  quote that comes from automatic captions has to say so.
+- **Another order than newest first**, and how much a word may differ to count as similar. Both are to be looked at after some use. Today a word of 4
+  to 7 letters may have one mistake and a longer one two, so "bicylce" finds "bicycle", and "bycicle", which has two, does not.
+- **From a tag on a gist to all gists with that tag.** Today a press on a tag opens the line that it stands in. Each tag would
+  need an area of its own to press.
 
 ## More kinds of content
 
@@ -62,7 +74,7 @@ Design research for the redesign (2026-12-21): [docs/design/interface-redesign](
 step has a spec: [004](../specs/004-interface-rearchitecture/spec.md) brought the four layouts, the colours and a new technology with the functions
 there were. The second, [006](../specs/006-video-player/spec.md), brought the player and following along. The third,
 [007](../specs/007-marked-points/spec.md), plays only the marked points, shows on a strip where they are, and follows the transcript. Left for the
-specs after it: a transcript in paragraphs, previous and next gist, resume positions, search, settings, export, archived copies and key point
+specs after it: a transcript in paragraphs, previous and next gist, resume positions, settings, export, archived copies and key point
 pictures.
 
 Less urgent since 2026-12-29: the transcript in paragraphs, because the new layout makes the present one reasonable, and previous and next gist with

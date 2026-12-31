@@ -1,4 +1,5 @@
 import { inject, type InjectionKey, onBeforeUnmount, onMounted, provide, type ShallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { layout, playerPlace } from './layout'
 
 /*
@@ -128,6 +129,14 @@ export class Place<Block> {
         }
     }
 
+    /**
+     * Another page may have hidden it, or it may be back. Browsers say only once in each frame what has another size, and nothing at all when
+     * both were in the same one. Then the jump to the top that a short page causes would look as if the owner had scrolled.
+     */
+    pageChanged(): void {
+        if (this.view.shape !== this.#shape) this.resized()
+    }
+
     /** Brings a block to this distance from the edge, or as near as possible. */
     async goTo(block: Block, offset: number): Promise<void> {
         this.#mark = { block, isField: false, offset, scrolledTo: this.view.scrolledTo }
@@ -179,6 +188,7 @@ export class Place<Block> {
     async goToTop(): Promise<void> {
         this.#mark = { block: null, isField: false, offset: 0, scrolledTo: 0 }
         this.#shape = null
+        if (this.view.shape === null) return // something else may scroll there now, and it is found when this is back
         await this.#find()
     }
 
@@ -358,6 +368,8 @@ class ElementView implements View<Element> {
 export type KeptPlace = {
     /** Brings a block to the middle of what can be seen. */
     goTo: (block: Element) => Promise<void>
+    /** Brings a block to the edge, with what comes after it below. */
+    goToStartOf: (block: Element) => Promise<void>
     current: () => Element | null
 } & Pick<Place<Element>, 'goToTop' | 'isInSight' | 'show' | 'showAhead' | 'keepOnScreen'>
 const key: InjectionKey<KeptPlace> = Symbol('place')
@@ -396,6 +408,12 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
     const observer = new ResizeObserver(() => place.resized())
     // A page with one column may be as wide in the next layout, and then nothing in it is resized.
     watch([layout, playerPlace], () => place.resized(), { flush: 'post' })
+    const route = useRoute()
+    watch(
+        () => route.path,
+        () => place.pageChanged(),
+        { flush: 'post' },
+    )
     onMounted(() => {
         place.resized() // before one can scroll
         // Scrolling does not bubble, but it can be caught on its way down, whichever part it is that scrolls in this layout.
@@ -415,6 +433,7 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
     })
     const kept: KeptPlace = {
         goTo: (block) => place.goTo(block, view.middleFor(block)),
+        goToStartOf: (block) => place.goTo(block, 0),
         current: () => place.current,
         goToTop: () => place.goToTop(),
         isInSight: (block) => place.isInSight(block),

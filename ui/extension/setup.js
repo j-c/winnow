@@ -62,5 +62,6 @@ const giveBack = (permission) => chrome.permissions.remove(permission).catch(() 
 
 // Winnow writes its own address into home.json when the button is downloaded from it.
 const from = /** @type {{ address: string | null }} */ (home).address
-field.value = (await kept()) ?? addressIn(from ?? '') ?? ''
+const known = (await kept()) ?? addressIn(from ?? '') ?? ''
+if (field.value === '') field.value = known // or else somebody has begun to type meanwhile
 field.focus()

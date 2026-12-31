@@ -239,7 +239,10 @@ plain HTTP.
 
 `GET /healthz` needs no sign-in and returns only `{"status":"healthy"}` (or 503 when the database is unreachable). The image uses
 it as its Docker health check. Logs are one JSON object per line on standard output; they do not contain secrets, captions or model answers.
-At startup the log names the `yt-dlp` version and where the session key came from.
+At startup the log names the `yt-dlp` version and where the session key came from. What you search for is never in the log.
+
+For the search, Winnow keeps the words of all gists in memory: at most about 25 MB for 2,000 gists. It reads them again after each start, in the
+background, which takes a few seconds with slow storage. Nothing about the search is stored in the database.
 
 ## Updating
 

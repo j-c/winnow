@@ -28,7 +28,10 @@ public sealed class SizesTests : EveryStateTest
             if (control.matches('a') && inText(control)) continue
             const target = control.matches('.row-link') ? control.closest('.row') : (control.closest('label') ?? control)
             const { width, height, left, right } = target.getBoundingClientRect()
-            if (width < 43.9 || height < 43.9) wrong.push(`${Math.round(width)} x ${Math.round(height)}: ${control.outerHTML.slice(0, 120)}`)
+            // The search is as small as it looks where there is only a mouse (009 FR-024).
+            const isForMouse = control.closest('.search') && /desktop|wide/.test(root.dataset.layout) && !matchMedia('(any-pointer: coarse)').matches
+            const least = isForMouse ? 31.9 : 43.9
+            if (width < least || height < least) wrong.push(`${Math.round(width)} x ${Math.round(height)}: ${control.outerHTML.slice(0, 120)}`)
             if (left < -0.5 || right > innerWidth + 0.5) wrong.push(`outside, ${Math.round(left)} to ${Math.round(right)}: ${control.outerHTML.slice(0, 120)}`)
           }
           return wrong

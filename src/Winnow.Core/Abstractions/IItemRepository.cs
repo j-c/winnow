@@ -6,11 +6,18 @@ using Winnow.Core.Transcripts;
 
 namespace Winnow.Core.Abstractions;
 
+/// <summary>
+/// Items and what belongs to them. Whatever changes a title, a channel, a finished gist or its tags has to change <see cref="Item.UpdatedAt"/>
+/// in the same step: the search reads an item again only then (<see cref="ISearchSource"/>).
+/// </summary>
 public interface IItemRepository
 {
     Task AddAsync(Item item, CancellationToken cancellationToken);
 
     Task<Item?> GetAsync(string id, CancellationToken cancellationToken);
+
+    /// <summary>These items, newest first. One that is gone is missing.</summary>
+    Task<IReadOnlyList<Item>> GetAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken);
 
     Task<Item?> GetByVideoIdAsync(string videoId, CancellationToken cancellationToken);
 

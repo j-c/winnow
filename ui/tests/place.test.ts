@@ -187,6 +187,32 @@ describe('another shape', () => {
         expect(column.scrolledTo).toBe(300)
     })
 
+    // Whoever goes back at once is faster than the browser, which says only once in each frame what has another size.
+    it('that is so too when it was back before the browser said that it was hidden', async () => {
+        await scroll(160)
+
+        column.shape = null
+        place.pageChanged()
+        column.scrollTo(0)
+        column.shape = 'wide'
+        place.pageChanged()
+        await Promise.resolve()
+        place.scrolled() // is reported last
+
+        expect(column.box('c')!.top).toBe(-10)
+        expect(place.current).toBe('c')
+    })
+
+    it('another page beside it changes nothing', async () => {
+        await scroll(160)
+        column.scrollTo(170) // is not reported yet
+
+        place.pageChanged()
+        place.scrolled()
+
+        expect(column.scrolledTo).toBe(170)
+    })
+
     it('when it is hidden while the place is still looked for, it is there afterwards', async () => {
         let finish = () => {}
         place = new Place(column, (step) => new Promise<void>((done) => (finish = () => (step(), done()))))

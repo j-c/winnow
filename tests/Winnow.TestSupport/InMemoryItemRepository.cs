@@ -38,6 +38,14 @@ public sealed class InMemoryItemRepository : IItemRepository
         }
     }
 
+    public Task<IReadOnlyList<Item>> GetAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<Item>>([.. _items.Values.Where(i => ids.Contains(i.Id)).OrderByDescending(i => i.Id, StringComparer.Ordinal)]);
+        }
+    }
+
     public Task<Item?> GetByVideoIdAsync(string videoId, CancellationToken cancellationToken)
     {
         lock (_gate)

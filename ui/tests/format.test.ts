@@ -3,7 +3,9 @@ import {
     buildName,
     captionNote,
     clock,
+    found,
     languageName,
+    markedParts,
     nameOf,
     reasons,
     reasonWords,
@@ -85,5 +87,33 @@ describe('the note on captions', () => {
             "The video's captions are in German; this gist is written in English, and quotes stay in the original.",
         )
         expect(captionNote({ language: 'de', kind: 'auto_generated' }, 'en')).toMatch(/automatically.* German/)
+    })
+})
+
+describe('how many were found', () => {
+    it.each([
+        [3, 0, false, '3 gists'],
+        [1, 12, false, '1 gist'],
+        [3, 12, true, '3 gists, 12 with a similar spelling'],
+        [0, 12, true, '12 gists with a similar spelling'],
+        [0, 1, false, '1 gist with a similar spelling'],
+        [0, 0, false, '0 gists'],
+        [1234, 0, false, '1,234 gists'],
+    ])('%i and %i similar ones', (exact, similar, showsSimilar, words) => {
+        expect(found({ exact, similar }, showsSimilar)).toBe(words)
+    })
+})
+
+describe('the line that says why something was found', () => {
+    const parts = (text: string, ...marks: [number, number][]) =>
+        markedParts({ in: 'quote', text, marks: marks.map(([start, length]) => ({ start, length })) })
+            .map((part) => (part.isMarked ? `[${part.text}]` : part.text))
+            .join('|')
+
+    it('is cut at the found words and loses nothing', () => {
+        expect(parts('With rye and oats', [5, 3])).toBe('With |[rye]| and oats')
+        expect(parts('Rye, oats', [0, 3], [5, 4])).toBe('[Rye]|, |[oats]')
+        expect(parts('🍞 rye', [3, 3])).toBe('🍞 |[rye]')
+        expect(parts('nothing marked')).toBe('nothing marked')
     })
 })

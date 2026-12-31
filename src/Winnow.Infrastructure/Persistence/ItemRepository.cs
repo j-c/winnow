@@ -42,6 +42,12 @@ public sealed class ItemRepository(IDbContextFactory<WinnowDbContext> factory) :
         return await db.Items.AsNoTracking().SingleOrDefaultAsync(i => i.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Item>> GetAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        return await db.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).OrderByDescending(i => i.Id).ToListAsync(cancellationToken);
+    }
+
     public async Task<Item?> GetByVideoIdAsync(string videoId, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
