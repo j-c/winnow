@@ -117,6 +117,30 @@ public sealed class US4_SetUpTests : ButtonTest
         await Expect(Entered(page)).ToHaveAttributeAsync("aria-invalid", "false");
     }
 
+    /// <summary>On a slow computer the page may know the address that it kept only after the owner has begun to type.</summary>
+    [Theory]
+    [EveryEngine(Only = Browsers.Chromium)]
+    public async Task What_is_typed_already_is_not_replaced_by_the_address_that_was_kept(string engine)
+    {
+        _ = engine;
+        await StartBrowserAsync(null);
+        await Browser.AddInitScriptAsync(
+            """
+            if (location.pathname === '/setup.html') {
+              const get = chrome.storage.local.get.bind(chrome.storage.local)
+              chrome.storage.local.get = (...what) => new Promise((done) => { window.letGo = () => done(get(...what)) })
+            }
+            """);
+        var page = await OpenSetUpAsync();
+        await Entered(page).FillAsync("https://winnow.example.com");
+        await Entered(page).BlurAsync();
+
+        await page.EvaluateAsync("letGo()");
+
+        await Expect(Entered(page)).ToBeFocusedAsync(); // the last thing that the page does when it opens
+        await Expect(Entered(page)).ToHaveValueAsync("https://winnow.example.com");
+    }
+
     [Theory]
     [EveryEngine(Only = Browsers.Chromium)]
     public async Task US4_S3_Something_else_at_the_address_is_named_and_kept(string engine)
