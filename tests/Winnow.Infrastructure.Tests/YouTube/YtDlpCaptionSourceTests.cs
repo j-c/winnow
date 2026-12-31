@@ -103,6 +103,32 @@ public sealed class YtDlpCaptionSourceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_video_wrongly_marked_as_volapuk_gets_the_captions_it_has()
+    {
+        // As YouTube reports such a video: the "automatic" track is only a copy of the human one, in a format that is not used.
+        var script = """
+            #!/usr/bin/env bash
+            case " $* " in
+              *" --dump-single-json "*)
+                echo '{"id":"x","title":"A talk","language":"vo","subtitles":{"en":[{"ext":"json3"}]},"automatic_captions":{"en":[{"ext":"vtt"}]}}'
+                exit 0;;
+            esac
+            while [ $# -gt 0 ]; do
+              case "$1" in -o) out="$2"; shift;; esac
+              shift
+            done
+            echo '{"events":[{"tStartMs":0,"dDurationMs":4000,"segs":[{"utf8":"Welcome to this talk."}]}]}' > "$(dirname "$out")/x.en.json3"
+            """;
+
+        var result = await Source(script).FetchAsync(Id("WrongLang01"), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("en", result.Content!.Language);
+        Assert.Equal(TranscriptKind.Human, result.Content.Kind);
+        Assert.Single(result.Content.Segments);
+    }
+
+    [Fact]
     public async Task Human_tracks_that_are_all_translations_lose_to_the_automatic_original()
     {
         var result = await Source().FetchAsync(Id("1Q8s16b39q8"), TestContext.Current.CancellationToken);
