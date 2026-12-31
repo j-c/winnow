@@ -104,7 +104,9 @@ public sealed partial class InterfaceSourceTests
     [MemberData(nameof(Forbidden))]
     public void The_interface_never_uses(string word, string because)
     {
-        var offenders = OwnFiles().Where(f => f.Text.Contains(word, StringComparison.OrdinalIgnoreCase)).Select(f => f.Path).ToList();
+        var offenders = OwnFiles().Where(f => f.Text.Contains(word, StringComparison.OrdinalIgnoreCase)).Select(f => f.Path)
+            .Where(path => (path, word) != ("ui/src/library/search.ts", "sessionStorage")) // a search is no text that waits to be saved (009 FR-017)
+            .ToList();
 
         Assert.True(offenders.Count == 0, $"{word} is not used, or {because}: {string.Join(", ", offenders)}");
     }

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Winnow.Core.Gists;
 using Winnow.Core.Taste;
 using Winnow.Web.Api.Contracts;
 
@@ -25,7 +24,7 @@ public static class RatingRequests
             return null;
         }
 
-        var verdict = Enum.GetValues<Verdict>().Cast<Verdict?>().FirstOrDefault(v => v!.Value.Wire() == request?.Verdict);
+        var verdict = WireNames.VerdictOf(request?.Verdict);
         var reasons = (request?.Reasons ?? []).Select(r => Enum.GetValues<RatingReason>().Cast<RatingReason?>().FirstOrDefault(known => known!.Value.Wire() == r)).ToList();
         return verdict is null || reasons.Contains(null)
             ? null

@@ -1,4 +1,4 @@
-import type { Captions, RatingReason, Session, Status, Verdict, Video } from '../api/types'
+import type { Captions, FoundCount, FoundMatch, RatingReason, Session, Status, Verdict, Video } from '../api/types'
 
 /** 65 → "1:05", 3725 → "1:02:05". */
 export function clock(seconds: number): string {
@@ -73,6 +73,26 @@ export const buildName = ({ version, commit }: Pick<Session, 'version' | 'commit
 
 export const count = (n: number, what: string): string => `${number(n)} ${n === 1 ? what : `${what}s`}`
 export const number = (n: number): string => n.toLocaleString('en-US')
+
+/** The text of the line that says why something was found, cut where a found word begins and ends. */
+export function markedParts({ text, marks }: FoundMatch): { text: string; isMarked: boolean }[] {
+    const parts = marks.flatMap(({ start, length }, n) => [
+        { text: text.slice(n === 0 ? 0 : marks[n - 1]!.start + marks[n - 1]!.length, start), isMarked: false },
+        { text: text.slice(start, start + length), isMarked: true },
+    ])
+    const last = marks.at(-1)
+    return [...parts, { text: text.slice(last ? last.start + last.length : 0), isMarked: false }].filter(
+        (part) => part.text,
+    )
+}
+
+/** How many gists a search has found (specs/009-library-search/contracts/ui.md, "The number"). */
+export function found({ exact, similar }: FoundCount, showsSimilar: boolean): string {
+    if (exact === 0 && similar > 0) return `${count(similar, 'gist')} with a similar spelling`
+    return showsSimilar && similar > 0
+        ? `${count(exact, 'gist')}, ${number(similar)} with a similar spelling`
+        : count(exact, 'gist')
+}
 
 /** When something happened, in the time of the reader's device: "24 December 2026, 14:05". */
 export function moment(at: string): string {

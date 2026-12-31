@@ -1,18 +1,24 @@
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createApp } from 'vue'
 import { api } from './api/client'
-import { live, queryClient } from './api/queries'
+import { library, live, queryClient } from './api/queries'
 import App from './App.vue'
+import { announce } from './layout/announce'
 import { followWindow } from './layout/layout'
 import { takeArrival } from './library/arrived'
 import { router } from './routes'
 import { holdBackOffer } from './state/installing'
 import { askBeforeClosing } from './state/leaving'
 import { followSession } from './state/session'
+import { nameOf, statusWords } from './text/format'
 
 holdBackOffer()
 followWindow()
 api.onSignedOut = () => live.signedOut()
+// What becomes of a video is said, wherever one is in Winnow. The open gist says all of its steps itself.
+library.onOver = ({ id, status, video }) => {
+    if (router.currentRoute.value.params['id'] !== id) announce(`${nameOf(video)}: ${statusWords(status)}`)
+}
 askBeforeClosing()
 followSession()
 live.start()

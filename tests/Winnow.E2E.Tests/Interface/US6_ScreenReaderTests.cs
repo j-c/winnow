@@ -238,6 +238,65 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         }
     }
 
+    /// <summary>Spec 009: everything in the search has a name and says whether it is on, and what was found is said.</summary>
+    [Theory]
+    [EveryEngine]
+    public async Task The_search_says_what_it_is_what_is_on_and_what_was_found(string engine)
+    {
+        StartApp();
+        await App.StoreAsync(
+            [new("Glaicer maps", Tags: ["ice"]), new("Glacier lakes", Verdict: "watch", Tags: ["ice", "water"]), new("Glacier walks", Verdict: "skim", Tags: ["ice"]), new("Tides")],
+            cancellationToken: Ct);
+        var page = await OpenAsync(engine, Screens.Laptop);
+        await Expect(Rows(page)).ToHaveCountAsync(4);
+        var search = page.GetByRole(AriaRole.Search, new() { Name = "Search your gists", Exact = true });
+        var field = search.GetByRole(AriaRole.Textbox, new() { Name = "Search your gists", Exact = true });
+        var verdicts = search.GetByRole(AriaRole.Group, new() { Name = "Verdict", Exact = true });
+        var chosen = search.GetByRole(AriaRole.List, new() { Name = "Chosen filters" });
+
+        var filters = Button(search, "Filters");
+        await Expect(filters).ToHaveAttributeAsync("aria-expanded", "false");
+        await filters.ClickAsync();
+        await Expect(filters).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(verdicts.GetByRole(AriaRole.Button, new() { Pressed = false })).ToHaveTextAsync(["Watch", "Skim", "Skip"]);
+        await Button(verdicts, "Skim").ClickAsync();
+        await Expect(verdicts.GetByRole(AriaRole.Button, new() { Pressed = true })).ToHaveTextAsync(["Skim"]);
+        await Expect(Messages(page)).ToHaveTextAsync("1 gist");
+        await Button(verdicts, "Skim").ClickAsync();
+
+        var opened = page.Locator($"[id='{await filters.GetAttributeAsync("aria-controls")}']").GetByRole(AriaRole.Group, new() { Name = "Tags", Exact = true });
+        var ice = new Regex("^ice ?, 3 gists$");
+        await opened.GetByRole(AriaRole.Button, new() { NameRegex = ice }).ClickAsync();
+        await Expect(opened.GetByRole(AriaRole.Button, new() { Pressed = true })).ToHaveAccessibleNameAsync(ice);
+        await Expect(chosen.GetByRole(AriaRole.Button)).ToHaveAccessibleNameAsync("Remove the tag ice");
+        await Expect(Messages(page)).ToHaveTextAsync("3 gists");
+
+        await field.FillAsync("glacier");
+        await Expect(Messages(page)).ToHaveTextAsync("2 gists");
+        await Expect(page.GetByRole(AriaRole.List, new() { Name = "Your videos" }).GetByRole(AriaRole.Listitem)).ToHaveCountAsync(2);
+        await Button(page, "Show 1 with a similar spelling").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Similar spelling", Level = 2 })).ToBeFocusedAsync(); // which says it
+        await Expect(page.GetByRole(AriaRole.List, new() { Name = "Videos with a similar spelling" }).GetByRole(AriaRole.Listitem)).ToHaveCountAsync(1);
+
+        await field.FillAsync("galcier");
+        await Expect(Messages(page)).ToHaveTextAsync("2 gists with a similar spelling");
+        await field.FillAsync("zeppelin");
+        await Expect(Messages(page)).ToHaveTextAsync("No gist fits this search.");
+        await Expect(field).ToBeFocusedAsync();
+
+        if (engine == Browsers.Chromium)
+        {
+            // Also where a system has colours of its own, what is on looks different.
+            await Button(verdicts, "Watch").ClickAsync();
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+            const string Colour = "e => getComputedStyle(e).backgroundColor";
+            Assert.NotEqual(await Button(verdicts, "Watch").Locator(".face").EvaluateAsync<string>(Colour), await Button(verdicts, "Skim").Locator(".face").EvaluateAsync<string>(Colour));
+            await field.FillAsync("");
+            await Expect(opened.GetByRole(AriaRole.Button)).ToHaveCountAsync(2);
+            Assert.NotEqual(await opened.Locator("[data-tag=ice] .tag-label").EvaluateAsync<string>(Colour), await opened.Locator("[data-tag=water] .tag-label").EvaluateAsync<string>(Colour));
+        }
+    }
+
     [Theory]
     [EveryEngine]
     public async Task US6_S6_Zoomed_to_400_percent_a_laptop_gets_the_phone_layout_and_everything_can_be_read(string engine)

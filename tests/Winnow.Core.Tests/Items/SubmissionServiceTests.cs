@@ -101,6 +101,8 @@ public sealed class SubmissionServiceTests
 
         public Task<Item?> GetAsync(string id, CancellationToken cancellationToken) => inner.GetAsync(id, cancellationToken);
 
+        public Task<IReadOnlyList<Item>> GetAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken) => inner.GetAsync(ids, cancellationToken);
+
         public Task<Item?> GetByVideoIdAsync(string videoId, CancellationToken cancellationToken) => inner.GetByVideoIdAsync(videoId, cancellationToken);
 
         public Task UpdateAsync(Item item, CancellationToken cancellationToken) => inner.UpdateAsync(item, cancellationToken);

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the image and checks what a deployer relies on: the health check, a non-root user, the yt-dlp version in the
-# log, the labels, the helper commands, and that no secret value reaches the logs. Needs Docker; uses no network at run time.
+# log, the labels, the helper commands, that the search works there, and that neither a secret value nor what is searched for
+# reaches the logs. Needs Docker; uses no network at run time.
 #   scripts/container-smoke-test.sh            # builds winnow:smoke
 #   IMAGE=ghcr.io/j-c/winnow:latest SKIP_BUILD=1 scripts/container-smoke-test.sh
 set -euo pipefail
@@ -66,6 +67,12 @@ check "the data volume is writable by the app user" docker exec "$NAME" sh -c 't
 check "generate-key prints a base64 key" bash -c "docker run --rm '$IMAGE' generate-key | grep -Eq '^[A-Za-z0-9+/]{43}=\$'"
 check "hash-password prints a hash" bash -c "printf 'pw\npw\n' | docker run --rm -i '$IMAGE' hash-password | grep -Eq '^AQAAAA'"
 check "the secret value is not in the container's environment" bash -c "! docker inspect -f '{{.Config.Env}}' $NAME | grep -q '$SENTINEL'"
+
+# Accents and writings without spaces depend on the data for languages that the image has or lacks.
+WORD="zeppelin$RANDOM"
+search() { docker exec "$NAME" curl -fsS -H 'Content-Type: application/json' -d "{\"words\":\"$1\"}" http://localhost:8080/api/v1/items/search; }
+check "a search in the empty library finds nothing" grep -q '"found":{"exact":0,"similar":0}' <<< "$(search "Crème $WORD 料理")"
+check "what is searched for is not in the log" bash -c "! docker logs $NAME 2>&1 | grep -qi '$WORD'"
 
 page="$(docker exec "$NAME" curl -fsS http://localhost:8080/ || true)"
 served() { docker exec "$NAME" curl -fsS -o /dev/null -w '%{content_type}' "http://localhost:8080$1"; }

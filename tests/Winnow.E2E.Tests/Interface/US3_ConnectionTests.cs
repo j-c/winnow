@@ -122,10 +122,13 @@ public sealed class US3_ConnectionTests : InterfaceTest
     {
         Expected.AddRange(LostConnection);
         App.WithSetting("Winnow:EventHeartbeatSeconds", "1");
+        var first = await SeedAsync("Deleted before", "ddddddddddd");
         var deleted = await SeedAsync("Deleted meanwhile", "bbbbbbbbbbb");
         var id = await SeedAsync("The open one");
         var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
-        await Expect(Rows(page)).ToHaveCountAsync(2);
+        await Expect(Rows(page)).ToHaveCountAsync(3);
+        await Api.DeleteGistAsync(first, Ct);
+        await Expect(Rows(page)).ToHaveCountAsync(2); // so it is connected, and knows how long a silence may be
 
         TheLine.GoSilent();
         await ChangeEverythingAsync(id, deleted);

@@ -179,6 +179,7 @@ export class Place<Block> {
     async goToTop(): Promise<void> {
         this.#mark = { block: null, isField: false, offset: 0, scrolledTo: 0 }
         this.#shape = null
+        if (this.view.shape === null) return // something else may scroll there now, and it is found when this is back
         await this.#find()
     }
 
@@ -358,6 +359,8 @@ class ElementView implements View<Element> {
 export type KeptPlace = {
     /** Brings a block to the middle of what can be seen. */
     goTo: (block: Element) => Promise<void>
+    /** Brings a block to the edge, with what comes after it below. */
+    goToStartOf: (block: Element) => Promise<void>
     current: () => Element | null
 } & Pick<Place<Element>, 'goToTop' | 'isInSight' | 'show' | 'showAhead' | 'keepOnScreen'>
 const key: InjectionKey<KeptPlace> = Symbol('place')
@@ -415,6 +418,7 @@ export function keepPlace(root: Readonly<ShallowRef<HTMLElement | null>>, blocks
     })
     const kept: KeptPlace = {
         goTo: (block) => place.goTo(block, view.middleFor(block)),
+        goToStartOf: (block) => place.goTo(block, 0),
         current: () => place.current,
         goToTop: () => place.goToTop(),
         isInSight: (block) => place.isInSight(block),

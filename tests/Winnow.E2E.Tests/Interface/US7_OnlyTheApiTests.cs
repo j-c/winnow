@@ -24,7 +24,7 @@ public sealed class US7_OnlyTheApiTests : EveryStateTest
 
         Assert.True(_wrong.IsEmpty, string.Join(Environment.NewLine, _wrong.Keys));
         string[] functions =
-            ["followChanges", "listItems", "getItem", "getTranscript", "rateItem", "markWatched", "suggestAgain", "reprocessItem", "getDescription", "listRatings", "getRating", "getCheck", "startCheck", "stopCheck", "submitItem"];
+            ["followChanges", "listItems", "getItem", "getTranscript", "rateItem", "markWatched", "suggestAgain", "reprocessItem", "getDescription", "listRatings", "getRating", "getCheck", "startCheck", "stopCheck", "submitItem", "searchItems", "searchTags"];
         Assert.Empty(functions.Except(_used.Keys)); // or else the walk has shown too little
     }
 

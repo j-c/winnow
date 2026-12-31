@@ -41,7 +41,8 @@ public sealed class US6_KeyboardTests : InterfaceTest
             () => {
               const e = document.activeElement
               if (e === document.body || e.matches('iframe')) return null
-              const ring = [getComputedStyle(e), getComputedStyle(e, '::after')].some((s) => s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2)
+              const faces = e.closest('.search') ? [e.querySelector('.face'), e.parentElement.querySelector(':scope > .face')] : [] // what one sees of it
+              const ring = [getComputedStyle(e), getComputedStyle(e, '::after'), ...faces.filter(Boolean).map((face) => getComputedStyle(face))].some((s) => s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2)
               const { top, bottom, left, right } = e.getBoundingClientRect()
               const isDocked = document.documentElement.dataset.player === 'docked' && !e.closest('.video-column')
               const covers = e.closest('.bar, dialog, .skip-link') ? [] : [document.querySelector('.bar'), isDocked ? document.querySelector('.video-column') : null]
@@ -178,6 +179,82 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await AssertFocusIsSeenAsync(page);
         await page.Keyboard.PressAsync("Enter");
         await Expect(page.GetByText("Your browser installs Winnow now.")).ToBeFocusedAsync();
+    }
+
+    /// <summary>Spec 009, ui.md "Keyboard and screen readers": through everything in the search in its order, changed, and emptied again.</summary>
+    [Theory]
+    [EveryEngine(Screens.Phone)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task The_library_is_searched_with_the_keyboard_alone(string engine, string screen)
+    {
+        StartApp();
+        await App.StoreAsync(
+            [new("Glaicer maps", Tags: ["ice"]), new("Glacier lakes", Verdict: "watch", Tags: ["ice", "water"]), new("Glacier walks", Verdict: "watch", Tags: ["ice"]), new("Tides", Tags: ["water"])],
+            cancellationToken: Ct);
+        var page = await OpenAsync(engine, screen);
+        await Expect(Rows(page)).ToHaveCountAsync(4);
+        var search = page.GetByRole(AriaRole.Search, new() { Name = "Search your gists" });
+        var field = search.GetByRole(AriaRole.Textbox, new() { Name = "Search your gists" });
+        ILocator Named(string name) => Button(search, name);
+        async Task NextAsync(ILocator control, string key = "Tab")
+        {
+            await page.Keyboard.PressAsync(key);
+            await Expect(control).ToBeFocusedAsync();
+            await AssertFocusIsSeenAsync(page);
+        }
+
+        await TabToAsync(page, field);
+        await page.Keyboard.TypeAsync("glacier");
+        await Expect(Rows(page)).ToHaveCountAsync(2);
+        await NextAsync(Named("Empty the field"));
+        await NextAsync(Named("Filters"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Named("Filters")).ToHaveAttributeAsync("aria-expanded", "true");
+        await NextAsync(Named("Watch"));
+        await page.Keyboard.PressAsync("Space");
+        await Expect(Named("Watch")).ToHaveAttributeAsync("aria-pressed", "true");
+        await NextAsync(Named("Skim"));
+        await NextAsync(Named("Skip"));
+        await NextAsync(search.GetByRole(AriaRole.Textbox, new() { Name = "Find a tag" }));
+        await page.Keyboard.TypeAsync("wat");
+        await Expect(search.GetByRole(AriaRole.Group, new() { Name = "Tags" }).GetByRole(AriaRole.Button)).ToHaveCountAsync(1);
+        var water = search.GetByRole(AriaRole.Button, new() { NameRegex = new("^water ?, 1 gist$") });
+        await NextAsync(water);
+        await page.Keyboard.PressAsync("Space");
+        await Expect(Rows(page)).ToHaveCountAsync(1);
+        await Expect(water).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(Named("Filters")).ToBeFocusedAsync();
+        await Expect(Named("Filters")).ToHaveAttributeAsync("aria-expanded", "false");
+        await AssertFocusIsSeenAsync(page);
+        await NextAsync(Named("Remove the verdict Watch"));
+        await NextAsync(Named("Remove the tag water"));
+        await NextAsync(Named("Clear"));
+        await NextAsync(Rows(page).First.GetByRole(AriaRole.Link));
+
+        // Back to what is set, which goes away one after the other
+        await NextAsync(Named("Clear"), "Shift+Tab");
+        await NextAsync(Named("Remove the tag water"), "Shift+Tab");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Rows(page)).ToHaveCountAsync(2);
+        await Expect(Named("Clear")).ToBeFocusedAsync();
+        await NextAsync(Named("Remove the verdict Watch"), "Shift+Tab");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(Named("Remove the verdict Watch")).ToHaveCountAsync(0);
+
+        // To the similar ones, and on from there
+        await TabToAsync(page, Button(page, "Show 1 with a similar spelling"));
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Similar spelling" })).ToBeFocusedAsync();
+        await NextAsync(page.GetByRole(AriaRole.Link, new() { Name = "Glaicer maps" }));
+
+        await TabToAsync(page, field, "Shift+Tab");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(field).ToHaveValueAsync(string.Empty);
+        await Expect(field).ToBeFocusedAsync();
+        await Expect(Rows(page)).ToHaveCountAsync(4);
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(field).ToBeFocusedAsync();
     }
 
     /// <summary>Spec 006, FR-034: played from a time and from the beginning, into the player and out of it, back to what plays, and closed.</summary>

@@ -77,6 +77,7 @@ app.MapHealth();
 app.MapSession();
 app.MapLiveEvents();
 app.MapItemsApi();
+app.MapSearchApi();
 app.MapTaste();
 app.MapUnknownApiAddresses();
 app.MapOpenApi("/openapi/v1.json");
