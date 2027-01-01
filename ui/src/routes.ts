@@ -14,6 +14,9 @@ import CheckPage from './taste/CheckPage.vue'
 import RatingPage from './taste/RatingPage.vue'
 import RatingsPage from './taste/RatingsPage.vue'
 
+/** Larger screens have the list beside the group, so they start with the first one (spec 010, contracts/ui.md). */
+const startOfSettings = () => (layout.value === 'phone' ? true : { path: addressOf(firstGroup), replace: true })
+
 /** The addresses of contracts/ui.md. The library and a gist are one page, so that the list stays when a gist is chosen. */
 export const router = createRouter({
     history: createWebHistory(),
@@ -24,13 +27,7 @@ export const router = createRouter({
             path: '/settings',
             component: SettingsFrame,
             children: [
-                // Larger screens have the list beside the group, so they start with the first one (spec 010, contracts/ui.md).
-                {
-                    path: '',
-                    name: 'settings',
-                    component: SettingsHome,
-                    beforeEnter: () => (layout.value === 'phone' ? true : { path: addressOf(firstGroup), replace: true }),
-                },
+                { path: '', name: 'settings', component: SettingsHome, beforeEnter: startOfSettings },
                 // Only the groups that there are: any other address is no page.
                 {
                     path: `:group(${groups.map((group) => group.id).join('|')})`,
