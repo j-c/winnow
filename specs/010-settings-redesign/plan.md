@@ -46,7 +46,7 @@ planned ones (theme, models, prompts, tags, import, export, backups, archived vi
 | III. Provider-Agnostic LLM Access | ✅ | No model is used. The contract keeps providers and models configurable, and says how they may later be shown |
 | IV. Faithful Gists | ✅ | Gists are not touched |
 | V. Tested Core, Faked Models | ✅ | Each acceptance scenario has a named test ([quickstart §2](./quickstart.md)). The list of groups has unit tests |
-| VI. Owner's Data, Owner's Secrets | ✅ | Nothing new is stored, and the ratings stay visible, correctable, resettable and exportable (the export stays on the taste). The contract keeps secrets in files and out of every answer, and names the amendment that typing a key into the page would need |
+| VI. Owner's Data, Owner's Secrets | ✅ | Nothing new is stored, and the ratings stay visible, correctable, resettable and exportable (the export stays on the taste). The contract keeps project secrets in files, lets runtime secrets come from the settings encrypted and write-only, and keeps both out of every answer, log and export |
 | Tech constraints: mobile-first | ✅ | The phone gets a list of groups and short pages; the larger layouts add the column beside. Tested at 320, 360, 820 and 1440 px |
 | Tech constraints: long work does not block | ✅ | Nothing long |
 | Tech constraints: works over HTTP and behind any proxy | ✅ | Two more addresses answered with the page, nothing else |

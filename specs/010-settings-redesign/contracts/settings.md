@@ -29,8 +29,8 @@ First decide which kind it is. A setting has one kind.
 | Kind | Who changes it | Where its value lives | How it is read | Examples |
 |---|---|---|---|---|
 | **Preference of a device** | The owner, for this browser | The browser's `localStorage`, under `winnow.{name}` | One module, `ui/src/state/preferences.ts`, added with the first one | Light or dark |
-| **Owner's setting** | The owner, on the page | The database: one table `Settings` with a key per group, its value as JSON, and when it changed. Both SQLite and PostgreSQL, with a migration for each | `GET` and `PUT /api/v1/settings/{group}`, in the description of the API. In `Winnow.Core` one record per group with its defaults and its rules | Prompts of the owner's own, the model for each task if that moves to the page |
-| **Configuration of the deployer** | Whoever runs Winnow | Environment values and secret files ([docs/configuration.md](../../../docs/configuration.md)) | Read at the start, as today | Providers, addresses and keys of the models, sign-in, database, where archived videos are kept |
+| **Owner's setting** | The owner, on the page | The database: one table `Settings` with a key per group, its value as JSON, and when it changed. Both SQLite and PostgreSQL, with a migration for each. A runtime secret is kept encrypted (see [Secrets](#secrets)) | `GET` and `PUT /api/v1/settings/{group}`, in the description of the API. In `Winnow.Core` one record per group with its defaults and its rules | Prompts of the owner's own, a provider and its key added on the page |
+| **Configuration of the deployer** | Whoever runs Winnow | Environment values and secret files ([docs/configuration.md](../../../docs/configuration.md)) | Read at the start, as today | Providers and keys set up by the deployer, sign-in, database, session key, where archived videos are kept |
 
 - A preference of a device follows the owner only on that browser. It is for what depends on the screen, such as the theme, and never for what changes
   gists, suggestions or data.
@@ -43,11 +43,15 @@ First decide which kind it is. A setting has one kind.
 
 ### Secrets
 
-API keys, passwords and the like are configuration of the deployer. They stay in secret files, are never stored in the database, and no answer of the
-API or page contains them (constitution, Principle VI). The page may say whether one is set, and never what it is.
+Secrets are handled according to where they belong (the owner, 2027-01-01):
 
-Typing a key into the page would need a way to keep it that the constitution allows, such as a key encrypted with Winnow's own data protection key,
-only ever written and never read back, and an amendment of Principle VI first. That is for the owner to decide when the models group is specified.
+- **Project secrets**, which Winnow needs to start and which the deployer sets up (the database connection, the sign-in, the session key, and the
+  keys of providers in the configuration), come from secret files, as today and as Principle VI says.
+- **Runtime secrets**, which the owner adds while Winnow runs (such as the key of a provider added in the Models group), may come from the
+  settings. They are still handled as secrets: kept encrypted with Winnow's own data protection key, only ever written and never read back, never
+  in an answer of the API, a page, a log or the export. The page says whether one is set, and offers to replace or remove it.
+
+This is the owner's reading of Principle VI, so the models group needs no amendment for it. Neither kind is built yet beyond the secret files.
 
 ### Rules and saving
 
@@ -70,8 +74,8 @@ Where each setting that the owner has planned will go. A group appears only when
 
 | Planned | Group | Kind | Notes |
 |---|---|---|---|
-| Light or dark | **Appearance** (new) | Preference of a device | System, light or dark. The colours already follow the system with `light-dark()` in `tokens.css`; the choice only sets `color-scheme` on the page. The smallest of them, and a good first one |
-| Service, address and sign-in of the models | **Models** (new) | Configuration of the deployer, shown read-only | The providers, the model of each task, and whether a key is set. Changing them on the page would make them owner's settings, and keys need the decision under [Secrets](#secrets) |
+| Light or dark | **Appearance** (new) | Preference of a device | **The first new setting** (the owner, 2027-01-01). System, light or dark. The colours already follow the system with `light-dark()` in `tokens.css`; the choice only sets `color-scheme` on the page |
+| Service, address and sign-in of the models | **Models** (new) | Configuration of the deployer, shown read-only; those added on the page are owner's settings | The providers, the model of each task, and whether a key is set. A key added on the page is a runtime secret (see [Secrets](#secrets)) |
 | Prompts of the owner's own | **Models** | Owner's setting | Words added to Winnow's own prompt of a task. A limit on length. Worth checking against the evaluation samples (Principle V) |
 | Managing tags | **Tags** (new) | Actions on data | Renaming, joining and removing change gists, not a value. The group lists the tags with their number of gists |
 | Import and export | **Your data** (new) | Actions | The export of everything (Principle VI) and bringing one back. The export of the taste may move here then |

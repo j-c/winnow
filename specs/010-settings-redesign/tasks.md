@@ -49,5 +49,5 @@ story numbers in `Interface/`.
 - [x] T014 [US3] [contracts/settings.md](./contracts/settings.md): how a group and a setting are added, the three kinds of setting, and where each
   planned one goes
 - [x] T015 Notes in [spec 004's ui.md](../004-interface-rearchitecture/contracts/ui.md) and the [backlog](../../docs/backlog.md)
-- [ ] T016 All checks pass on the pull request (formatting, types, tests, browsers in three engines, image)
+- [x] T016 All checks pass on the pull request (formatting, types, tests, browsers in three engines, image)
 - [ ] T017 The owner tries it (SC-002) and says yes; then merge

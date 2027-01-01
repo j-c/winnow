@@ -33,11 +33,11 @@ Winnow from starting, with no way back but the database.
 
 ## R4. Keys typed into the page
 
-**Decision**: not in this spec. The contract names what it would take.
+**Decision**: not built in this spec. The contract says how they are kept when they come ([Secrets](./contracts/settings.md#secrets)).
 
-**Rationale**: Principle VI says that secrets come from secret files or "an equivalent dedicated secrets store", and that no answer of the API or page
-contains them. A key kept in Winnow's own database, encrypted and only ever written, could count as such a store, but that is an interpretation of the
-constitution and so the owner's to make, through an amendment, when the models group is specified.
+**Rationale**: At first this was read as a conflict with Principle VI. The owner corrected that on 2027-01-01: project secrets come from secret files,
+while runtime secrets may come from the settings, handled as secrets. So a key added on the page is kept encrypted, only ever written, and never
+returned, and no amendment is needed.
 
 ## R5. No form drawn from a description of fields
 

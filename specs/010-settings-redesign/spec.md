@@ -11,9 +11,18 @@ it along the way (planned: LLM service/url/auth/etc' additional prompts; tag man
 light/dark theme). the "your ratings" should be moved into its own view/page (could be linked from settings) rather than displayed in full within the
 settings page."
 
+## Clarifications
+
+### Session 2027-01-01
+
+- Q: A phone gets a list of groups, not the one scrolling page of the design research. Is that right? → A: That's fine.
+- Q: Would typing an API key into the page conflict with Principle VI? → A: No. Project secrets come from secret files; runtime secrets may come
+  from the settings, handled as secrets. Not a blocker, as neither is built beyond the secret files yet.
+- Q: Which planned setting comes first? → A: Light or dark.
+
 ## Assumptions
 
-There was no clarification session. These choices were made for the owner, and each can be changed:
+These choices were made for the owner before the clarifications above, and each can be changed:
 
 - The design research ([docs/design/interface-redesign](../../docs/design/interface-redesign/README.md#decisions-2026-12-21)) has one scrolling page on
   a phone. This spec gives the phone a list of groups instead, each opening its own page, because the groups are long (the steps for the button alone
