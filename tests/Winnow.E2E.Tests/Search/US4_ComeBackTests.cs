@@ -135,13 +135,13 @@ public sealed class US4_ComeBackTests : SearchTest
     public async Task Going_back_does_not_go_through_what_was_typed(string engine)
     {
         await StoreAsync(Library());
-        var page = await OpenAsync(engine, Screens.Laptop, "/settings");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings/taste");
         await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Winnow" }).ClickAsync();
         await SetAsync(page, "rye", "Watch", "baking");
         await Expect(Rows(page)).ToHaveCountAsync(Results);
 
         await page.GoBackAsync();
-        await Expect(page).ToHaveURLAsync($"{Address}/settings");
+        await Expect(page).ToHaveURLAsync($"{Address}/settings/taste");
     }
 
     [Theory]

@@ -65,14 +65,23 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
             await Expect(Title(page)).ToHaveTextAsync("The first");
         }
 
-        var visits = new (ILocator Way, string Heading, string Title)[]
-        {
-            (Link(page, "Settings"), "Settings", "W · Settings"),
+        // A phone starts the settings with the list of groups, larger screens with the first group (spec 010).
+        (ILocator Way, string Heading, string Title)[] toTaste = screen == Screens.Phone
+            ? [
+                (Link(page, "Settings"), "Settings", "W · Settings"),
+                (page.GetByRole(AriaRole.Link, new() { NameRegex = new("^Your taste") }), "Your taste", "W · Your taste"),
+            ]
+            : [(Link(page, "Settings"), "Your taste", "W · Your taste")];
+        (ILocator Way, string Heading, string Title)[] visits =
+        [
+            .. toTaste,
+            (Link(page, "See your ratings"), "Your ratings", "W · Your ratings"),
             (page.GetByText("Correct or remove").First, "Your rating", "W · Your rating"),
-            (Link(page, "Back to the settings"), "Settings", "W · Settings"),
+            (Link(page, "Back to your ratings"), "Your ratings", "W · Your ratings"),
+            (Link(page, "Back to your taste"), "Your taste", "W · Your taste"),
             (Link(page, "Check"), "Does it help?", "W · Does it help?"),
             (Link(page, "Winnow"), screen == Screens.Phone ? "Library" : "Choose a gist", "Winnow"),
-        };
+        ];
         foreach (var (way, heading, title) in visits)
         {
             await way.ClickAsync();
@@ -85,6 +94,27 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         await Expect(page).ToHaveTitleAsync("W · Does it help?");
         await Expect(Title(page)).ToBeFocusedAsync();
         Assert.Equal("Does it help?", await FocusedAsync(page));
+    }
+
+    /// <summary>Spec 010: in the list beside a group of the settings, as in the list of gists, the focus stays for the next choice.</summary>
+    [Theory]
+    [EveryEngine(Screens.Tablet)]
+    [EveryEngine(Screens.Laptop)]
+    public async Task US6_S2_In_the_list_of_groups_beside_the_settings_the_focus_stays_and_the_heading_is_said(string engine, string screen)
+    {
+        StartApp();
+        var page = await OpenAsync(engine, screen, "/settings/taste");
+        var groups = page.GetByRole(AriaRole.Navigation, new() { Name = "Settings" });
+        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "Your taste" })).ToHaveAttributeAsync("aria-current", "page");
+
+        await groups.GetByRole(AriaRole.Link, new() { Name = "Adding videos" }).FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page).ToHaveTitleAsync("W · Adding videos");
+        await Expect(Title(page)).ToHaveTextAsync("Adding videos");
+        await Expect(Messages(page)).ToHaveTextAsync("Adding videos");
+        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "Adding videos" })).ToBeFocusedAsync();
+        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "Adding videos" })).ToHaveAttributeAsync("aria-current", "page");
     }
 
     /// <summary>The server stores a suggestion a moment before it says that it is finished, and an answer can fall in between.</summary>
@@ -305,7 +335,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         var (first, _) = await SeedTwoAsync();
         await Api.RateAsync(first, "skip", Ct);
         var page = await OpenAsync(engine, Screens.Window(320, "phone", height: 225));
-        foreach (var path in new[] { "/", "/items/" + first, "/settings", $"/taste/ratings/{(await Api.GetItemAsync(first, Ct)).Gist!.Rating!.Id}", "/taste/check" })
+        foreach (var path in new[] { "/", "/items/" + first, "/settings", "/settings/taste", "/settings/adding", "/taste/ratings", $"/taste/ratings/{(await Api.GetItemAsync(first, Ct)).Gist!.Rating!.Id}", "/taste/check" })
         {
             await page.GotoAsync(path);
             await Expect(Title(page)).ToBeAttachedAsync();

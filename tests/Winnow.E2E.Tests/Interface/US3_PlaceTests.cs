@@ -95,7 +95,7 @@ public sealed class US3_PlaceTests : InterfaceTest
     {
         const int Lower = 600; // anything lower would be a phone
         StartApp();
-        var page = await OpenAsync(engine, Screens.Laptop, "/settings");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings/taste");
         var words = Description(page);
         await Expect(words).ToBeVisibleAsync();
         if (hasScrolled)
@@ -269,7 +269,7 @@ public sealed class US3_PlaceTests : InterfaceTest
                 break;
             default:
                 await bar.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
-                await Expect(page).ToHaveURLAsync(Address + "/settings");
+                await Expect(page).ToHaveURLAsync(new Regex($"^{Regex.Escape(Address)}/settings(/taste)?$")); // on a phone the list of groups
                 await bar.GetByRole(AriaRole.Link, new() { Name = "Winnow" }).ClickAsync();
                 break;
         }
@@ -341,11 +341,12 @@ public sealed class US3_PlaceTests : InterfaceTest
 
         await Row(page, "The second gist").GetByRole(AriaRole.Link).ClickAsync();
         await bar.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(Address + "/settings");
+        var settings = screen == Screens.Phone ? "/settings" : "/settings/taste"; // spec 010: larger screens start with the first group
+        await Expect(page).ToHaveURLAsync(Address + settings);
 
         string[] visited = screen == Screens.Phone
-            ? ["/", $"/items/{first}", "/", $"/items/{second}", "/settings"]
-            : ["/", $"/items/{first}", $"/items/{second}", "/settings"];
+            ? ["/", $"/items/{first}", "/", $"/items/{second}", settings]
+            : ["/", $"/items/{first}", $"/items/{second}", settings];
         foreach (var (address, step) in visited.Reverse().Skip(1).Select(a => (a, "back")).Concat(visited.Skip(1).Select(a => (a, "forward"))))
         {
             await page.EvaluateAsync($"history.{step}()");

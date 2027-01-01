@@ -163,7 +163,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await page.Keyboard.PressAsync("Enter");
         await Expect(Rows(page).First).ToContainTextAsync("The new one");
 
-        await page.GotoAsync("/settings");
+        await page.GotoAsync("/settings/adding");
         await Expect(page.Locator(".adding")).ToBeVisibleAsync();
         await OfferInstallingAsync(page);
         await TabToAsync(page, Button(page, "Download the button"));
@@ -384,7 +384,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
         var id = await App.SeedGistAsync("aaaaaaaaaaa", "A gist", additions: [], captionLines: 5, cancellationToken: Ct);
         await Api.RateAsync(id, "skip", Ct);
         var page = await OpenAsync(engine, screen);
-        foreach (var path in new[] { "/", "/items/" + id, "/settings", $"/taste/ratings/{(await Api.GetItemAsync(id, Ct)).Gist!.Rating!.Id}", "/taste/check" })
+        foreach (var path in new[] { "/", "/items/" + id, "/settings", "/settings/adding", "/taste/ratings", $"/taste/ratings/{(await Api.GetItemAsync(id, Ct)).Gist!.Rating!.Id}", "/taste/check" })
         {
             await page.GotoAsync(path);
             await Expect(page.Locator("#content h1")).ToBeAttachedAsync();
@@ -435,7 +435,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
     [EveryEngine("/", Screens.Phone)]
     [EveryEngine("/", Screens.Laptop)]
     [EveryEngine("a gist", Screens.Laptop)]
-    [EveryEngine("/settings", Screens.Laptop)]
+    [EveryEngine("/settings/taste", Screens.Laptop)]
     public async Task US6_S1_The_first_link_leads_past_the_list(string engine, string place, string screen)
     {
         StartApp();
@@ -479,9 +479,9 @@ public sealed class US6_KeyboardTests : InterfaceTest
             "delete in the list" => ("/", "Delete “A gist”"),
             "delete a gist" => ("/items/" + id, "More actions"),
             "strip" => ("/items/" + id, "Show the list"),
-            "leave" => ("/settings", ""),
-            "default" => ("/settings", "Back to the default…"),
-            "forget" => ("/settings", "Forget all ratings…"),
+            "leave" => ("/settings/taste", ""),
+            "default" => ("/settings/taste", "Back to the default…"),
+            "forget" => ("/taste/ratings", "Forget all ratings…"),
             _ => ($"/taste/ratings/{(await Api.GetItemAsync(id, Ct)).Gist!.Rating!.Id}", "Remove this rating"),
         };
         var page = await OpenAsync(engine, screen, path);

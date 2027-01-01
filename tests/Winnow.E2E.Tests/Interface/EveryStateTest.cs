@@ -68,11 +68,17 @@ public abstract class EveryStateTest : InterfaceTest
         await Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("There is no YouTube video in this.");
         await look(page, "a library to which something without a video was shared");
         await OpenAsync2("/settings");
+        await Expect(page.Locator(".settings-list").First).ToBeVisibleAsync();
+        await look(page, "the settings");
+        await OpenAsync2("/settings/taste");
         await Expect(Text(page, "None yet.")).ToBeVisibleAsync();
-        await look(page, "the settings without ratings");
+        await look(page, "the taste without ratings");
+        await OpenAsync2("/taste/ratings");
+        await Expect(Text(page, "None yet.")).ToBeVisibleAsync();
+        await look(page, "the page of the ratings without any");
         var android = screen.Options(engine);
         android.UserAgent = Screens.Android;
-        var installable = await OpenAsync(await NewContextAsync(engine, android), "/settings");
+        var installable = await OpenAsync(await NewContextAsync(engine, android), "/settings/adding");
         await OfferInstallingAsync(installable);
         await Expect(Button(installable, "Install Winnow")).ToBeVisibleAsync();
         await look(installable, "the settings when Winnow can be installed");
@@ -223,25 +229,28 @@ public abstract class EveryStateTest : InterfaceTest
 
         // Taste
         await Api.RateAsync(full, "skip", Ct, reasons: ["gist_was_enough", "not_my_interest"], words: LongWord);
-        await OpenAsync2("/settings");
-        await Expect(page.Locator(".rated").First).ToBeVisibleAsync();
+        await OpenAsync2("/settings/taste");
+        await Expect(Text(page, "What you said about")).ToBeVisibleAsync();
         await page.GetByLabel("What is worth your time?").FillAsync(" ");
         await Button(page, "Save").ClickAsync();
         await Expect(Text(page, "Not saved. An empty description")).ToBeVisibleAsync();
         await look(page, "the settings with an empty description");
-        await page.GetByText("Correct or remove").First.ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "See your ratings" }).ClickAsync();
         await Expect(LeaveQuestion(page)).ToBeVisibleAsync();
         await look(page, "the question before leaving");
         await Button(LeaveQuestion(page), "Leave without saving").ClickAsync();
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Your rating");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Your ratings");
+        await Expect(page.Locator(".rated").First).ToBeVisibleAsync();
+        await look(page, "the page of the ratings");
         await App.Services.GetRequiredService<ITasteRepository>().SaveDescriptionAsync(TasteDescription.Create("Only proofs. " + LongWord, "An older default.", App.Time.GetUtcNow()), Ct);
-        await OpenAsync2("/settings");
+        await OpenAsync2("/settings/taste");
         await Button(page, "Read it").ClickAsync();
         await look(page, "the settings with a changed default");
         await Button(page, "Back to the default…").ClickAsync();
         await Expect(Dialog(page)).ToBeVisibleAsync();
         await look(page, "the question before going back to the default");
         await Button(Dialog(page), "Cancel").ClickAsync();
+        await OpenAsync2("/taste/ratings");
         await Button(page, "Forget all ratings…").ClickAsync();
         await Expect(Dialog(page)).ToBeVisibleAsync();
         await look(page, "the question before forgetting all ratings");
@@ -473,7 +482,7 @@ public abstract class EveryStateTest : InterfaceTest
         await Expect(Button(page, "Sign out")).ToBeVisibleAsync();
         await look(page, "a gist on a protected copy");
 
-        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await OpenSettingsGroupAsync(page, "Your taste");
         await Description(page).FillAsync("Half a thought");
         await context.ClearCookiesAsync();
         await Button(page, "Save").ClickAsync();

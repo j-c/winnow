@@ -20,7 +20,7 @@ public sealed class US3_WordsTests : InterfaceTest
         StartApp();
         _id = await App.SeedGistAsync("aaaaaaaaaaa", "The rated one", additions: [], cancellationToken: Ct);
         await Api.RateAsync(_id, "skim", Ct);
-        var page = await OpenAsync(engine, screen, "/settings");
+        var page = await OpenAsync(engine, screen, "/settings/taste");
         await Expect(Description(page)).ToHaveValueAsync(TasteText.Default);
         return page;
     }
@@ -126,8 +126,8 @@ public sealed class US3_WordsTests : InterfaceTest
             foreach (var screen in new[] { Screens.Phone, Screens.Laptop })
             {
                 all.Add(engine, screen, "the library");
-                all.Add(engine, screen, "a rated gist");
-                all.Add(engine, screen, "a rating");
+                all.Add(engine, screen, "the ratings");
+                all.Add(engine, screen, "another group");
                 all.Add(engine, screen, "Back");
             }
         }
@@ -143,7 +143,7 @@ public sealed class US3_WordsTests : InterfaceTest
         if (way == "Back")
         {
             await page.GotoAsync("/");
-            await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+            await OpenSettingsGroupAsync(page, "Your taste");
         }
 
         await MarkPageAsync(page);
@@ -152,10 +152,10 @@ public sealed class US3_WordsTests : InterfaceTest
         await Description(page).FillAsync(TasteText.Default + "x");
         await Description(page).PressAsync("Backspace");
         await LeaveAsync(page, way);
-        await Expect(page).Not.ToHaveURLAsync(Address + "/settings");
+        await Expect(page).Not.ToHaveURLAsync(Address + "/settings/taste");
         await Expect(LeaveQuestion(page)).ToHaveCountAsync(0);
         await ReturnAsync(page, way);
-        await Expect(page).ToHaveURLAsync(Address + "/settings");
+        await Expect(page).ToHaveURLAsync(Address + "/settings/taste");
 
         await TypeAsync(page);
         await LeaveAsync(page, way);
@@ -163,13 +163,13 @@ public sealed class US3_WordsTests : InterfaceTest
         await Expect(Button(LeaveQuestion(page), "Stay")).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("Escape");
         await Expect(LeaveQuestion(page)).ToHaveCountAsync(0);
-        await Expect(page).ToHaveURLAsync(Address + "/settings");
+        await Expect(page).ToHaveURLAsync(Address + "/settings/taste");
         await Expect(Description(page)).ToHaveValueAsync(Typed);
         await Expect(Field(page)).ToContainTextAsync("Not saved yet");
 
         await LeaveAsync(page, way);
         await Button(LeaveQuestion(page), "Leave without saving").ClickAsync();
-        await Expect(page).Not.ToHaveURLAsync(Address + "/settings");
+        await Expect(page).Not.ToHaveURLAsync(Address + "/settings/taste");
         await ReturnAsync(page, way);
         await Expect(Description(page)).ToHaveValueAsync(TasteText.Default);
         Assert.Equal(TasteText.Default, await SavedAsync());
@@ -179,8 +179,9 @@ public sealed class US3_WordsTests : InterfaceTest
     private static Task LeaveAsync(IPage page, string way) => way switch
     {
         "the library" => page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { NameRegex = new("^(Winnow|Library)$") }).ClickAsync(),
-        "a rated gist" => page.GetByRole(AriaRole.Link, new() { Name = "The rated one", Exact = true }).ClickAsync(),
-        "a rating" => page.GetByText("Correct or remove").ClickAsync(),
+        "the ratings" => page.GetByRole(AriaRole.Link, new() { Name = "See your ratings" }).ClickAsync(),
+        // On a phone up to the list of groups, elsewhere to the next group in the list beside it (spec 010)
+        "another group" => page.GetByRole(AriaRole.Link, new() { NameRegex = new("^(All settings|Adding videos)$") }).ClickAsync(),
         _ => page.EvaluateAsync("history.back()"), // Playwright's own way back waits for a page that does not come
     };
 
@@ -193,7 +194,7 @@ public sealed class US3_WordsTests : InterfaceTest
         var page = await OpenSettingsAsync(engine);
         await page.GotoAsync($"/items/{_id}");
         await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Winnow" }).ClickAsync();
-        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true }).ClickAsync();
         await TypeAsync(page);
 
         await page.EvaluateAsync("window.moves = 0; addEventListener('popstate', () => window.moves++)");
@@ -204,7 +205,7 @@ public sealed class US3_WordsTests : InterfaceTest
         await Button(LeaveQuestion(page), "Stay").ClickAsync();
 
         await Expect(LeaveQuestion(page)).ToHaveCountAsync(0);
-        await Expect(page).ToHaveURLAsync(Address + "/settings");
+        await Expect(page).ToHaveURLAsync(Address + "/settings/taste");
         await Expect(Description(page)).ToHaveValueAsync(Typed);
     }
 
