@@ -86,7 +86,7 @@ public sealed class RulesTests : PlayerTest
         var page = await OpenGistAsync(engine, screen, await SeedLongAsync());
         if (Screens.Named(screen).Layout == "phone")
         {
-            await Gist(page).GetByRole(AriaRole.Button, new() { NameRegex = new("^Transcript") }).ClickAsync();
+            await OpenTranscriptAsync(page);
         }
 
         await OpenAboutAsync(page);

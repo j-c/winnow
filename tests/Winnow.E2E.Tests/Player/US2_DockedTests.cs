@@ -227,7 +227,7 @@ public sealed class US2_DockedTests : PlayerTest
     public async Task A_line_of_the_transcript_that_was_pressed_can_be_read_as_well(string engine, string screen)
     {
         var page = await OpenGistAsync(engine, screen, await SeedLongAsync());
-        await Gist(page).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Transcript") }).ClickAsync();
+        await OpenTranscriptAsync(page);
         var line = page.Locator(".transcript li").Nth(31);
         await Expect(page.Locator(".transcript li")).ToHaveCountAsync(60);
 

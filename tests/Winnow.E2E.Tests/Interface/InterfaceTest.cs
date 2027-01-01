@@ -247,6 +247,17 @@ public abstract class InterfaceTest : IAsyncDisposable
         await Expect(Choice(page, name)).ToHaveCountAsync(0);
     }
 
+    /// <summary>The button of the transcript on a phone, where it is closed at first.</summary>
+    protected static ILocator TranscriptFold(IPage page) => Gist(page).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Transcript") });
+
+    /// <summary>Opens it and waits for its lines. They move what stands under them, and a press that begins before that would be lost.</summary>
+    protected static async Task OpenTranscriptAsync(IPage page)
+    {
+        await TranscriptFold(page).ClickAsync();
+        await Expect(TranscriptFold(page)).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(page.Locator(".transcript li")).Not.ToHaveCountAsync(0);
+    }
+
     /// <summary>The panel near the end of a gist with how it was made, which is closed at first.</summary>
     protected static ILocator About(IPage page) => Gist(page).Locator(".about");
 
@@ -276,20 +287,30 @@ public abstract class InterfaceTest : IAsyncDisposable
         App.WithFormsSignIn();
         var context = await NewContextAsync(engine, Screens.Named(Screens.Laptop).Options(engine));
         var page = await context.NewPageAsync();
+        var hasReadAgain = WatchReadingAgain(context, "/taste/ratings");
+        await page.GotoAsync("/settings");
+        await SignInAsync(page);
+        await Expect(Description(page)).ToBeVisibleAsync();
+        await hasReadAgain();
+        await context.ClearCookiesAsync();
+        return page;
+    }
+
+    /// <summary>
+    /// For a page that is opened after this. When it is connected, it reads everything again, and later it asks for nothing by itself. What is
+    /// returned waits until it has done so with what has this in its address.
+    /// </summary>
+    protected static Func<Task> WatchReadingAgain(IBrowserContext context, string what)
+    {
         bool isConnected = false, hasReadAgain = false;
         IRequest? again = null;
-        page.Request += (_, request) => again = isConnected && request.Url.EndsWith("/taste/ratings", StringComparison.Ordinal) ? request : again;
-        page.Response += (_, response) =>
+        context.Request += (_, request) => again = isConnected && request.Url.Contains(what, StringComparison.Ordinal) ? request : again;
+        context.Response += (_, response) =>
         {
             isConnected |= response.Url.EndsWith("/api/v1/events", StringComparison.Ordinal);
             hasReadAgain |= response.Request == again;
         };
-        await page.GotoAsync("/settings");
-        await SignInAsync(page);
-        await Expect(Description(page)).ToBeVisibleAsync();
-        await UntilAsync(() => Task.FromResult(hasReadAgain), "the page had read everything again after connecting"); // later it asks for nothing by itself
-        await context.ClearCookiesAsync();
-        return page;
+        return () => UntilAsync(() => Task.FromResult(hasReadAgain), "the page had read everything again after connecting");
     }
 
     /// <summary>Says to the page what Chromium says when Winnow can be installed. Whether the page keeps the browser from offering that.</summary>

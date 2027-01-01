@@ -332,7 +332,7 @@ public sealed class US1_RateTests : InterfaceTest
 
         if (place.StartsWith("seeded", StringComparison.Ordinal))
         {
-            await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Transcript") }).ClickAsync();
+            await OpenTranscriptAsync(page);
         }
         else if (place == "The demonstration")
         {

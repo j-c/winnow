@@ -127,7 +127,7 @@ public sealed class US3_PlaceTests : InterfaceTest
         var id = await SeedLongGistAsync();
         var page = await OpenAsync(engine, Screens.Laptop, $"/items/{id}");
         await ToWidthAsync(page, 700, "phone");
-        await Gist(page).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Transcript") }).ClickAsync();
+        await OpenTranscriptAsync(page);
         var line = page.Locator(".transcript li").Filter(new() { HasText = "sentence number 150" });
         await Expect(page.Locator(".transcript li")).ToHaveCountAsync(300);
         await ReadAsync(line, -5);
