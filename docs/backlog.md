@@ -77,6 +77,9 @@ there were. The second, [006](../specs/006-video-player/spec.md), brought the pl
 specs after it: a transcript in paragraphs, previous and next gist, resume positions, settings, export, archived copies and key point
 pictures.
 
+The settings are in groups since [010](../specs/010-settings-redesign/spec.md), which also says where each planned setting will go and how it is
+added ([contracts/settings.md](../specs/010-settings-redesign/contracts/settings.md)).
+
 Less urgent since 2026-12-29: the transcript in paragraphs, because the new layout makes the present one reasonable, and previous and next gist with
 resume positions, because a gist is usually reviewed soon after it was made, one at a time.
 
