@@ -113,6 +113,7 @@ public sealed class US5_SimilarTests : SearchTest
         await StoreAsync(Library);
         var page = await OpenSearchAsync(engine, Screens.Laptop);
         await TypeAsync(page, "glacier");
+        await IsAnsweredAsync(page);
         await FiltersButton(page).ClickAsync();
         await Expect(Offered(page)).ToHaveTextAsync(["ice2, 2 gists"]);
 
