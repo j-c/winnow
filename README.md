@@ -110,6 +110,8 @@ dotnet run --project evals/Winnow.Evals    # on demand: real model on recorded c
 The browser tests run in the engines of Chrome, Firefox and Safari. Install them once with
 `pwsh tests/Winnow.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium firefox webkit` (tests of a missing one are skipped);
 `WINNOW_BROWSERS=chromium` chooses fewer.
+Two of them run at a time for each processor core. A test that measures how long something takes needs `[Theory(DisableParallelization = true)]`,
+so that it runs alone.
 The PostgreSQL persistence tests run when `WINNOW_TEST_POSTGRES` holds a connection string to a disposable database;
 `scripts/run-tests.sh` shows how to start one.
 

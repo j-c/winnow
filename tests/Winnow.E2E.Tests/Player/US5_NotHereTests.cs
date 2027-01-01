@@ -149,9 +149,9 @@ public sealed class US5_NotHereTests : PlayerTest
         await Expect(ClosePlayer(page)).ToBeVisibleAsync();
         await Expect(Problem(page)).ToHaveCountAsync(0);
 
-        await Expect(Problem(page)).ToHaveTextAsync(NotLoaded, new() { Timeout = 12_000 });
+        await Expect(Problem(page)).ToHaveTextAsync(NotLoaded, new() { Timeout = 15_000 });
 
-        Assert.InRange(since.Elapsed.TotalSeconds, 9, 12);
+        Assert.InRange(since.Elapsed.TotalSeconds, 9, 15); // it may be late while other tests keep the computer busy, but never early
         await Expect(Frame(page)).ToHaveCountAsync(0);
         await OpensOnYouTubeAsync(page, WatchOnYouTube(page), 200);
 

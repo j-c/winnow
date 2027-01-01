@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Winnow.E2E.Tests.Interface;
 using Winnow.TestSupport;
@@ -63,6 +64,12 @@ public abstract class SearchTest : InterfaceTest
     /// <summary>The line that says how many were found.</summary>
     protected static ILocator Number(IPage page) => Region(page).Locator(".search-set p");
 
+    /// <summary>
+    /// Waits until the answer to the first search is there. On a phone the list then goes to its start, and a press that begins before that
+    /// ends on something else.
+    /// </summary>
+    protected static Task IsAnsweredAsync(IPage page) => Expect(Number(page)).ToHaveTextAsync(new Regex("^\\d+ gists?"));
+
     /// <summary>Types it in place of what is there, letter by letter.</summary>
     protected static async Task TypeAsync(IPage page, string words)
     {
@@ -89,6 +96,11 @@ public abstract class SearchTest : InterfaceTest
         if (verdict is null && tag is null)
         {
             return;
+        }
+
+        if (words.Length > 0)
+        {
+            await IsAnsweredAsync(page);
         }
 
         await FiltersButton(page).ClickAsync();

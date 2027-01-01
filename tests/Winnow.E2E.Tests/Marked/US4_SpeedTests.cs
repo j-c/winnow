@@ -10,7 +10,7 @@ public sealed class US4_SpeedTests : TranscriptTest
 {
     private const int Count = 8_000;
 
-    [Theory]
+    [Theory(DisableParallelization = true)] // it takes the time
     [EveryEngine]
     public async Task US4_In_three_hours_of_captions_the_right_line_is_there_within_a_second_and_the_page_still_answers(string engine)
     {

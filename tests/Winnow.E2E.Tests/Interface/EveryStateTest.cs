@@ -319,6 +319,7 @@ public abstract class EveryStateTest : InterfaceTest
         await look("the open filters");
 
         await field.FillAsync("pendulum");
+        await Expect(Rows(page).Locator(".row-why mark").First).ToBeVisibleAsync(); // with the answer, the list goes to its start on a phone
         await Button(search, "Skim").ClickAsync();
         await Tag("pendulum").ClickAsync();
         await Tag("awordwithout").ClickAsync();

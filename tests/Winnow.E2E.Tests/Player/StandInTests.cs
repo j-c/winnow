@@ -44,27 +44,31 @@ public sealed class StandInTests : InterfaceTest
 
     private static Task HearsAsync(IPage page, string what) => page.WaitForFunctionAsync("what => heard.includes(what)", what);
 
+    /// <summary>Waits for it, and takes what was said up to it. While it plays, it says the time four times a second, also until one has read this.</summary>
+    private static async Task<string[]> HeardUntilAsync(IPage page, string what)
+    {
+        await HearsAsync(page, what);
+        return await page.EvaluateAsync<string[]>("what => heard.splice(0, heard.indexOf(what) + 1)", what);
+    }
+
     [Theory]
     [EveryEngine]
     public async Task It_starts_jumps_changes_the_video_pauses_and_stops_as_the_real_one(string engine)
     {
         var page = await LoadAsync(engine);
-        await HearsAsync(page, "onStateChange 1");
         Assert.Equal(
             ["initialDelivery -1 0 first", "onReady", "infoDelivery -1 30 first", "onStateChange -1", "infoDelivery 3 30 first", "onStateChange 3", "infoDelivery 1 30 first", "onStateChange 1"],
-            await HeardAsync(page));
+            await HeardUntilAsync(page, "onStateChange 1"));
         await HearsAsync(page, "infoDelivery - 31"); // it goes on, and says so without the name
 
         await HeardAsync(page);
         await SayAsync(page, "command('seekTo', 70, true)");
-        await HearsAsync(page, "onStateChange 1");
-        var jump = await HeardAsync(page);
+        var jump = await HeardUntilAsync(page, "onStateChange 1");
         Assert.Matches("^infoDelivery - 3[1-9]$", jump[^5]); // once more the old time
         Assert.Equal(["infoDelivery 3 70 first", "onStateChange 3", "infoDelivery 1 70 first", "onStateChange 1"], jump[^4..]);
 
         await SayAsync(page, "command('loadVideoById', { videoId: 'second', startSeconds: 12 })");
-        await HearsAsync(page, "onStateChange 1");
-        var other = (await HeardAsync(page)).SkipWhile(h => !h.EndsWith("second", StringComparison.Ordinal)).ToList();
+        var other = (await HeardUntilAsync(page, "onStateChange 1")).SkipWhile(h => !h.EndsWith("second", StringComparison.Ordinal)).ToList();
         Assert.Equal("infoDelivery -1 0 second", other[0]);
         Assert.Contains("infoDelivery 2 0 second", other);
         Assert.Equal(["infoDelivery 3 12 second", "onStateChange 3", "infoDelivery 1 12 second", "onStateChange 1"], other[^4..]);

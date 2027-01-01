@@ -7,7 +7,7 @@ namespace Winnow.E2E.Tests.Interface;
 /// <summary>SC-003: on a large screen the other gist can be read within a second, in a library of 500.</summary>
 public sealed class US2_SpeedTests : InterfaceTest
 {
-    [Theory]
+    [Theory(DisableParallelization = true)] // it takes the time
     [EveryEngine]
     public async Task SC003_Ten_gists_in_a_row_are_each_there_within_a_second_and_the_list_has_not_moved(string engine)
     {
