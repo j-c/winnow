@@ -247,6 +247,17 @@ public abstract class InterfaceTest : IAsyncDisposable
         await Expect(Choice(page, name)).ToHaveCountAsync(0);
     }
 
+    /// <summary>The button of the transcript on a phone, where it is closed at first.</summary>
+    protected static ILocator TranscriptFold(IPage page) => Gist(page).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Transcript") });
+
+    /// <summary>Opens it and waits for its lines. They move what stands under them, and a press that begins before that would be lost.</summary>
+    protected static async Task OpenTranscriptAsync(IPage page)
+    {
+        await TranscriptFold(page).ClickAsync();
+        await Expect(TranscriptFold(page)).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(page.Locator(".transcript li")).Not.ToHaveCountAsync(0);
+    }
+
     /// <summary>The panel near the end of a gist with how it was made, which is closed at first.</summary>
     protected static ILocator About(IPage page) => Gist(page).Locator(".about");
 

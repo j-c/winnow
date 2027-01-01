@@ -6,15 +6,6 @@ namespace Winnow.E2E.Tests.Marked;
 /// <summary>US4 on a phone, where key points and transcript scroll together: the page follows the one that is being read (FR-023).</summary>
 public sealed class US4_PhoneTests : TranscriptTest
 {
-    private static ILocator Fold(IPage page) => Gist(page).GetByRole(AriaRole.Button, new() { NameRegex = new("^Transcript") });
-
-    private static async Task OpenTranscriptAsync(IPage page)
-    {
-        await Fold(page).ClickAsync();
-        await Expect(Fold(page)).ToHaveAttributeAsync("aria-expanded", "true");
-        await Expect(Lines(page)).Not.ToHaveCountAsync(0);
-    }
-
     /// <summary>Scrolls as a finger does, until this block stands so far below the player.</summary>
     private static async Task ReadAtAsync(IPage page, ILocator block, double below) =>
         await ReadAsync(block, (await SeenAsync(page)).Top - (await RestsAsync(page.Locator(".bar"))).Bottom + below);
@@ -72,7 +63,7 @@ public sealed class US4_PhoneTests : TranscriptTest
         await ReadAtAsync(page, Entries(page).Nth(2), 200);
         await Entries(page).Nth(2).Locator(".time").ClickAsync();
         await IsCurrentAsync(page, "1:25");
-        await Expect(Fold(page)).ToHaveAttributeAsync("aria-expanded", isOpen ? "true" : "false");
+        await Expect(TranscriptFold(page)).ToHaveAttributeAsync("aria-expanded", isOpen ? "true" : "false");
 
         foreach (var entry in FromTheThird[1..5])
         {
@@ -84,7 +75,7 @@ public sealed class US4_PhoneTests : TranscriptTest
         await IsCurrentAsync(page, "8:05");
         await IsWholeAsync(page);
         await Expect(BackToNow(page)).ToHaveCountAsync(0);
-        await Expect(Fold(page)).ToHaveAttributeAsync("aria-expanded", isOpen ? "true" : "false");
+        await Expect(TranscriptFold(page)).ToHaveAttributeAsync("aria-expanded", isOpen ? "true" : "false");
     }
 
     /// <summary>The last key point stands right above the transcript, so both can be in sight.</summary>
@@ -170,7 +161,7 @@ public sealed class US4_PhoneTests : TranscriptTest
         var page = await ReadTranscriptAsync(engine, Screens.Phone);
         await StandIn.DoAsync(page, "pause()");
 
-        await Fold(page).EvaluateAsync("button => button.click()"); // it is far above, and a test would scroll to it
+        await TranscriptFold(page).EvaluateAsync("button => button.click()"); // it is far above, and a test would scroll to it
 
         await Expect(Spoken(page)).ToHaveCountAsync(0);
         await Expect(BackToNow(page)).ToHaveTextAsync("Back to now · 1:25");
@@ -178,7 +169,7 @@ public sealed class US4_PhoneTests : TranscriptTest
         await IsWholeAsync(page);
 
         // Opened again, it is not what is followed.
-        await Fold(page).EvaluateAsync("button => button.click()");
+        await TranscriptFold(page).EvaluateAsync("button => button.click()");
         await IsSpokenAsync(page, 8);
         await StandIn.DoAsync(page, "move(204.5)");
         await StandIn.DoAsync(page, "play()");
