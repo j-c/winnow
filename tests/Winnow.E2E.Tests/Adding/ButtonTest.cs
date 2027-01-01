@@ -87,7 +87,13 @@ public abstract class ButtonTest : AddingTest
             Headless = true,
             ColorScheme = scheme,
             ViewportSize = new() { Width = 1000, Height = 700 },
-            Args = [$"--disable-extensions-except={copy}", $"--load-extension={copy}", "--remote-debugging-port=0"],
+            Args =
+            [
+                $"--disable-extensions-except={copy}",
+                $"--load-extension={copy}",
+                "--remote-debugging-port=0",
+                "--proxy-server=http://127.0.0.1:9", // nobody is there, so nothing gets out. What is on this computer is asked for without it
+            ],
         });
         Browser.SetDefaultTimeout(15_000);
         var page = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Adding", "stand-in.html"), Ct);
