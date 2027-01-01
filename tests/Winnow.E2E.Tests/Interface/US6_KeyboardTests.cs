@@ -210,6 +210,7 @@ public sealed class US6_KeyboardTests : InterfaceTest
         await NextAsync(Named("Filters"));
         await page.Keyboard.PressAsync("Enter");
         await Expect(Named("Filters")).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(search.GetByRole(AriaRole.Textbox, new() { Name = "Find a tag" })).ToBeVisibleAsync(); // comes with the first answer about tags
         await NextAsync(Named("Watch"));
         await page.Keyboard.PressAsync("Space");
         await Expect(Named("Watch")).ToHaveAttributeAsync("aria-pressed", "true");
