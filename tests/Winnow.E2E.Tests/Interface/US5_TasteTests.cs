@@ -200,6 +200,9 @@ public sealed class US5_TasteTests : InterfaceTest
         // The rating of a gist far down
         var row = Ratings(page).Filter(new() { HasText = "Video number 09" });
         await Expect(row.GetByRole(AriaRole.Link).First).ToHaveAttributeAsync("href", $"/items/{ids[8]}");
+        // Read with it in the middle, below others: the page is kept with the rating at the top of the screen, and the corrected one becomes the
+        // newest, so only one that is not at the top stays where it was.
+        await row.EvaluateAsync("async e => { e.scrollIntoView({ block: 'center' }); for (let i = 0; i < 10; i++) await new Promise(done => requestAnimationFrame(done)) }");
         await row.GetByText("Correct or remove").ClickAsync();
         await Expect(page).ToHaveTitleAsync("W · Your rating");
         await Expect(page.GetByRole(AriaRole.Main)).ToContainTextAsync("TL;DR of Video number 09");

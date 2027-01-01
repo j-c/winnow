@@ -41,8 +41,14 @@ keepPlace(
     padding-top: 1.25rem;
     border-top: 1px solid var(--wn-line);
 }
+/* The way up, above a heading: small, and still large enough to press. */
 .settings-up {
-    margin-bottom: -0.5rem;
+    margin-block: -0.75rem -1rem;
+}
+.settings-up a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
 }
 .as-written {
     white-space: pre-line;

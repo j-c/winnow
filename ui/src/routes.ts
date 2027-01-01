@@ -14,8 +14,11 @@ import CheckPage from './taste/CheckPage.vue'
 import RatingPage from './taste/RatingPage.vue'
 import RatingsPage from './taste/RatingsPage.vue'
 
-/** Larger screens have the list beside the group, so they start with the first one (spec 010, contracts/ui.md). */
-const startOfSettings = () => (layout.value === 'phone' ? true : { path: addressOf(firstGroup), replace: true })
+/**
+ * Larger screens have the list beside the group, so they start with the first one (spec 010, contracts/ui.md). The way there stays in the
+ * history as it was asked for: the page that it came from is not replaced.
+ */
+const startOfSettings = () => (layout.value === 'phone' ? true : addressOf(firstGroup))
 
 /** The addresses of contracts/ui.md. The library and a gist are one page, so that the list stays when a gist is chosen. */
 export const router = createRouter({
