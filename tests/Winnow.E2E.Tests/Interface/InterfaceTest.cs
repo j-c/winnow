@@ -276,20 +276,30 @@ public abstract class InterfaceTest : IAsyncDisposable
         App.WithFormsSignIn();
         var context = await NewContextAsync(engine, Screens.Named(Screens.Laptop).Options(engine));
         var page = await context.NewPageAsync();
+        var hasReadAgain = WatchReadingAgain(context, "/taste/ratings");
+        await page.GotoAsync("/settings");
+        await SignInAsync(page);
+        await Expect(Description(page)).ToBeVisibleAsync();
+        await hasReadAgain();
+        await context.ClearCookiesAsync();
+        return page;
+    }
+
+    /// <summary>
+    /// For a page that is opened after this. When it is connected, it reads everything again, and later it asks for nothing by itself. What is
+    /// returned waits until it has done so with what has this in its address.
+    /// </summary>
+    protected static Func<Task> WatchReadingAgain(IBrowserContext context, string what)
+    {
         bool isConnected = false, hasReadAgain = false;
         IRequest? again = null;
-        page.Request += (_, request) => again = isConnected && request.Url.EndsWith("/taste/ratings", StringComparison.Ordinal) ? request : again;
-        page.Response += (_, response) =>
+        context.Request += (_, request) => again = isConnected && request.Url.Contains(what, StringComparison.Ordinal) ? request : again;
+        context.Response += (_, response) =>
         {
             isConnected |= response.Url.EndsWith("/api/v1/events", StringComparison.Ordinal);
             hasReadAgain |= response.Request == again;
         };
-        await page.GotoAsync("/settings");
-        await SignInAsync(page);
-        await Expect(Description(page)).ToBeVisibleAsync();
-        await UntilAsync(() => Task.FromResult(hasReadAgain), "the page had read everything again after connecting"); // later it asks for nothing by itself
-        await context.ClearCookiesAsync();
-        return page;
+        return () => UntilAsync(() => Task.FromResult(hasReadAgain), "the page had read everything again after connecting");
     }
 
     /// <summary>Says to the page what Chromium says when Winnow can be installed. Whether the page keeps the browser from offering that.</summary>

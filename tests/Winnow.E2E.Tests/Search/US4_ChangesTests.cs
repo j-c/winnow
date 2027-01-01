@@ -169,7 +169,10 @@ public sealed class US4_ChangesTests : SearchTest
         App.Llm.Returns(GistOutput("Something else.")).ReturnsVerdict("skip", "The gist has it all.");
         await StoreAsync([new("Pottery"), new("Rye bread", Tldr: "The first of many.")]);
         var id = await App.SeedGistAsync(Video, "A clip", additions: [], verdict: "watch", cancellationToken: Ct); // with a "First point"
-        var page = await OpenSearchAsync(engine, Screens.Laptop);
+        var context = await NewContextAsync(engine, Screens.Named(Screens.Laptop).Options(engine));
+        var hasReadAgain = WatchReadingAgain(context, "/api/v1/items?");
+        var page = await OpenAsync(context, "/");
+        await hasReadAgain(); // after the change, the answer would be without this gist
         await TypeAsync(page, "first");
         await ExpectTitlesAsync(page, "A clip", "Rye bread");
 

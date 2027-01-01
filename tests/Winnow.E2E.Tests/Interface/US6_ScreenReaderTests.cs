@@ -162,6 +162,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         await page.GetByRole(AriaRole.Button, new() { Name = "Play the 2 marked points · 7 min" }).ClickAsync();
         var chosen = page.GetByRole(AriaRole.Group, new() { Name = "What plays" }).Locator("[aria-pressed=true]");
         await Expect(chosen).ToHaveAccessibleNameAsync("Marked point 1 of 2");
+        await Expect(page.Locator(".transcript li[aria-current=true]")).ToContainTextAsync("seeded sentence number 0"); // moved before it plays, it would stay paused
         await SuggestionButton(page).FocusAsync();
         await page.EvaluateAsync(
             """

@@ -86,7 +86,8 @@ public sealed class US3_PhoneTests : AddingTest
             await page.GotoAsync("/phone");
             await ShareAsync(page, $"https://youtu.be/{video}");
             await Protection.ExpectQuestionAsync(page, how);
-            seen.Add(await page.Locator("body").InnerTextAsync());
+            await Expect(page.GetByRole(AriaRole.Button)).ToBeVisibleAsync(); // the last thing on it
+            seen.Add(await page.Locator("body").TextContentAsync() ?? string.Empty); // what is visible has other spaces until its styles are there
         }
 
         Assert.Equal(seen[0], seen[1]); // a known video is no different

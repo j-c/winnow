@@ -32,8 +32,8 @@ const about = () => ({ playerState: state, currentTime: now(), playbackRate: spe
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // What it has played, from where to where. A stretch that goes on where the last one ended is the same one.
-function played() {
-  const all = stretches.map((stretch) => [...stretch]), to = now();
+function played(to = now()) {
+  const all = stretches.map((stretch) => [...stretch]);
   if (to > time) {
     if (all.length > 0 && Math.abs(all.at(-1)[1] - time) < 0.001) all.at(-1)[1] = to;
     else all.push([time, to]);
@@ -41,14 +41,16 @@ function played() {
   return all;
 }
 
-// Counts from here on. Everything that changes how it goes on begins with this.
+// Counts from here on, or from where it is. Everything that changes how it goes on begins with this. It looks at the clock once, or else the
+// next stretch would not begin where the last one ended.
 function countFrom(at) {
-  stretches.splice(0, Infinity, ...played());
-  time = at;
+  const to = now();
+  stretches.splice(0, Infinity, ...played(to));
+  time = at ?? to;
   since = performance.now();
 }
 
-function turnTo(next, at = now()) {
+function turnTo(next, at) {
   countFrom(at);
   isHeld = false;
   state = next;
@@ -90,7 +92,7 @@ const functions = {
     const mine = ++turn;
     say('infoDelivery', { currentTime: now(), playbackRate: speed });
     if (jumpTakes > 0) {
-      countFrom(now());
+      countFrom();
       isHeld = true;
       await wait(jumpTakes * 1000);
       if (mine !== turn) return;
@@ -150,8 +152,8 @@ window.standIn = {
   pause: () => functions.pauseVideo(),
   play: () => { turn++; turnTo(1); }, // also while it still jumps
   end: () => turnTo(0, told.length ?? 600),
-  speed: (rate) => { countFrom(now()); speed = rate; say('infoDelivery', { playbackRate: rate }); },
-  standStill: (still) => { countFrom(now()); isStill = still; },
+  speed: (rate) => { countFrom(); speed = rate; say('infoDelivery', { playbackRate: rate }); },
+  standStill: (still) => { countFrom(); isStill = still; },
   fail: (number) => { turn++; turnTo(-1); tell('onError', number); },
   beSilent: (seconds) => { silentUntil = performance.now() + seconds * 1000; }, // and plays on, as a page in the background may see it
   jumpsTake: (seconds) => { jumpTakes = seconds; }, // and it says meanwhile where it was
