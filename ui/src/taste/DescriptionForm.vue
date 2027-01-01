@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onDeactivated, ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { longestDescription, resetDescription, saveDescription, type useDescription } from '../api/taste'
 import Ask from '../parts/Ask.vue'
 import DraftField from '../parts/DraftField.vue'
@@ -15,7 +15,7 @@ const props = defineProps<{ query: ReturnType<typeof useDescription> }>()
 const { data: description, error, refetch } = props.query
 
 const text = createDraft({ saved: () => description.value?.text ?? '', send: saveDescription })
-onDeactivated(() => text.discard())
+onUnmounted(() => text.discard()) // it is only left after the question whether to leave it
 
 const asking = ref(false)
 const resetting = useTask(async () => {
