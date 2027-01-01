@@ -5,6 +5,7 @@ import { library, live, queryClient } from './api/queries'
 import App from './App.vue'
 import { announce } from './layout/announce'
 import { followWindow } from './layout/layout'
+import { followPresses } from './layout/press'
 import { takeArrival } from './library/arrived'
 import { router } from './routes'
 import { holdBackOffer } from './state/installing'
@@ -14,6 +15,7 @@ import { nameOf, statusWords } from './text/format'
 
 holdBackOffer()
 followWindow()
+followPresses()
 api.onSignedOut = () => live.signedOut()
 // What becomes of a video is said, wherever one is in Winnow. The open gist says all of its steps itself.
 library.onOver = ({ id, status, video }) => {

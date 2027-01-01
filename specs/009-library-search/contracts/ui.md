@@ -65,6 +65,8 @@ because an iPhone zooms in otherwise. What can be pressed is 44 × 44 px (004 FR
 - **Only similar ones**: the heading "Nothing fits exactly. Similar spelling:" above the first.
 - **Nothing**: "No gist fits this search." and a button "Clear the search". Never the words of the empty library.
 - **While results are on their way** the earlier ones stay. After 1 second without an answer, "Loading…" stands in the line of the number.
+- **While something is held down**, with a mouse or a finger, they stay as well. What an answer changes is shown after the press, and a phone goes to the
+  start of the list only then. So the press counts for what was pressed.
 - **A failure**: "The search did not work." with the reason and "Try again", in place of the rows. What was typed and chosen stays.
 - The list starts at its top after each change of the search. Its place is kept as in the library (004 FR-012, FR-028).
 - An older answer never replaces a newer one.

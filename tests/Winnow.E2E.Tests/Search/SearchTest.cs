@@ -65,8 +65,8 @@ public abstract class SearchTest : InterfaceTest
     protected static ILocator Number(IPage page) => Region(page).Locator(".search-set p");
 
     /// <summary>
-    /// Waits until the answer to the first search is there. On a phone the list then goes to its start, and a press that begins before that
-    /// ends on something else.
+    /// Waits until the answer to the first search is there. On a phone the list then goes to its start, and a test that has looked before that
+    /// where a button is would press something else.
     /// </summary>
     protected static Task IsAnsweredAsync(IPage page) => Expect(Number(page)).ToHaveTextAsync(new Regex("^\\d+ gists?"));
 
