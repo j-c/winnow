@@ -2,6 +2,8 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <!-- Tests run most code only a few times, so measuring it for a better second compilation costs more than it gains: a third of the time -->
+    <TieredPGO>false</TieredPGO>
     <!-- Transitive Humanizer version skew inside third-party test dependencies; not our code -->
     <NoWarn>$(NoWarn);NU1608</NoWarn>
   </PropertyGroup>

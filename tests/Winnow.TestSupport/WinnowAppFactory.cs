@@ -33,7 +33,6 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
         ["Llm:Tasks:gist:InputTokenLimit"] = "100000",
     };
 
-    private static readonly Lock SecretsEnvironmentGate = new();
     private static readonly Lazy<string> StandIn = new(MakeStandIn);
     private static readonly string BuiltInterface = Path.Combine(RepoPaths.Root, "src", "Winnow.Web", "wwwroot");
     private string? _webRoot;
@@ -89,8 +88,7 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    /// Points the app at a directory of secret files (one file per key). Program reads this before test
-    /// configuration is applied, so it travels as an environment variable, set only while the host is built.
+    /// Points the app at a directory of secret files (one file per key). Call before the app is first used.
     /// </summary>
     public WinnowAppFactory WithSecretsDirectory(string directory)
     {
@@ -131,6 +129,15 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+
+        // Program reads some settings (auth mode, session key, network, secrets) before test configuration is applied, so every setting also
+        // reaches it as an argument. Environment variables would do that too, but all hosts share them: only one could be built at a time.
+        foreach (var (key, value) in _settings.Where(s => s.Value is not null))
+        {
+            builder.UseSetting(key, value);
+        }
+
+        builder.UseSetting("Winnow:SecretsDirectory", _secretsDirectory);
         builder.UseWebRoot(_webRoot ?? StandIn.Value);
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(_settings));
         builder.ConfigureServices(services =>
@@ -186,34 +193,6 @@ public sealed class WinnowAppFactory : WebApplicationFactory<Program>
         }
 
         return folder;
-    }
-
-    protected override IHost CreateHost(IHostBuilder builder)
-    {
-        lock (SecretsEnvironmentGate)
-        {
-            // Program reads some settings (auth mode, session key, network) before test configuration is applied,
-            // so every setting also travels as an environment variable, set only while the host is built.
-            var variables = _settings.Where(s => s.Value is not null).ToDictionary(s => s.Key.Replace(":", "__"), s => s.Value);
-            variables["Winnow__SecretsDirectory"] = _secretsDirectory;
-            var previous = variables.Keys.ToDictionary(k => k, Environment.GetEnvironmentVariable);
-            foreach (var (name, value) in variables)
-            {
-                Environment.SetEnvironmentVariable(name, value);
-            }
-
-            try
-            {
-                return base.CreateHost(builder);
-            }
-            finally
-            {
-                foreach (var (name, value) in previous)
-                {
-                    Environment.SetEnvironmentVariable(name, value);
-                }
-            }
-        }
     }
 
     protected override void Dispose(bool disposing)
