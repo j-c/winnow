@@ -1,5 +1,6 @@
 import { keepPreviousData, QueryClient, useInfiniteQuery, useQuery } from '@tanstack/vue-query'
 import { computed, type Ref, shallowRef, watch } from 'vue'
+import { isPressed } from '../layout/press'
 import { type Match, type Search, search } from '../library/search'
 import { api, Problem } from './client'
 import { foundKey, Library } from './library'
@@ -113,15 +114,16 @@ export function useList() {
     const wantsSimilar = computed(() => hasOnlySimilar.value || search.wantsSimilar)
     const similar = useFound('similar', () => wantsSimilar.value)
 
-    /** Whether the rows are not yet those of what is searched for. */
-    const isWaiting = computed(
+    const isOnItsWay = computed(
         () =>
             (search.asked !== null && exact.data.value === undefined && exact.error.value === null) ||
             (hasOnlySimilar.value && similar.data.value === undefined && similar.error.value === null),
     )
+    /** Whether the rows are not yet those of what is searched for. An answer that comes during a press is shown after it. */
+    const isWaiting = computed<boolean>((before) => isOnItsWay.value || (before === true && isPressed.value))
     /** Why there is no answer. */
     const problem = computed(() => {
-        if (search.asked === null) return null
+        if (search.asked === null || isWaiting.value) return null
         if (exact.data.value === undefined) return exact.error.value
         return hasOnlySimilar.value && similar.data.value === undefined ? similar.error.value : null
     })

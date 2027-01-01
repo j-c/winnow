@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUpdate, onUpdated, ref, useTemplateRef, watch } from 'vue'
 import { useOfferedTags } from '../api/queries'
+import { isPressed } from '../layout/press'
 import Failed from '../parts/Failed.vue'
 import Loading from '../parts/Loading.vue'
 import { count, number } from '../text/format'
@@ -17,23 +18,7 @@ watch(typed, (now, _, stop) => {
 })
 const { data, error, refetch } = useOfferedTags(like, () => props.withSimilar)
 
-/** Between the two ends of a press nothing moves, or it would hit nothing: a browser wants both on the same button. */
-const isHeld = ref(false)
-let after: ReturnType<typeof setTimeout> | undefined
-function hold() {
-    clearTimeout(after)
-    isHeld.value = true
-}
-function letGo() {
-    clearTimeout(after)
-    isHeld.value = false
-}
-/** A finger is gone before its click comes. A mouse that goes away while it is pressed has none. */
-function letGoSoon() {
-    clearTimeout(after)
-    after = setTimeout(letGo, 300)
-}
-const found = computed<typeof data.value>((before) => (isHeld.value && before ? before : data.value))
+const found = computed<typeof data.value>((before) => (isPressed.value && before ? before : data.value))
 
 /** The chosen ones come first. One that no gist has any more stays chosen, with 0, until the owner takes it away. */
 const tags = computed(() => {
@@ -82,15 +67,7 @@ onUpdated(() => {
             {{ like === '' ? 'No tags here.' : 'No tag like this.' }}
         </p>
         <template v-else>
-            <div
-                ref="list"
-                class="tag-list"
-                role="group"
-                aria-label="Tags"
-                @pointerdown.left="hold"
-                @pointerleave="letGoSoon"
-                @click="letGo"
-            >
+            <div ref="list" class="tag-list" role="group" aria-label="Tags">
                 <button
                     v-for="tag in tags"
                     :key="tag.name"
