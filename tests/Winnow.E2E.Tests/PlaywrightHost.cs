@@ -14,12 +14,13 @@ public sealed class PlaywrightHost : IAsyncDisposable
     private static readonly ConcurrentDictionary<string, string> Unavailable = new(StringComparer.Ordinal);
     private IPlaywright? _playwright;
 
-    private static readonly ConcurrentDictionary<string, Task<PlaywrightHost>> Shared = new(StringComparer.Ordinal);
+    /// <summary>Lazy, because tests that begin at the same moment would each start a browser, and only one of those would be used.</summary>
+    private static readonly ConcurrentDictionary<string, Lazy<Task<PlaywrightHost>>> Shared = new(StringComparer.Ordinal);
 
     public IBrowser Browser { get; private set; } = null!;
 
     /// <summary>One browser of each engine for all tests, which use a context of their own. It ends with the test run.</summary>
-    public static async Task<IBrowser> SharedAsync(string engine) => (await Shared.GetOrAdd(engine, StartAsync)).Browser;
+    public static async Task<IBrowser> SharedAsync(string engine) => (await Shared.GetOrAdd(engine, e => new(() => StartAsync(e))).Value).Browser;
 
     public static async Task<PlaywrightHost> StartAsync(string engine = Browsers.Chromium)
     {

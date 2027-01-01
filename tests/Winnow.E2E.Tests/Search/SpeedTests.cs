@@ -26,7 +26,7 @@ public sealed class SpeedTests : SearchTest
         }
         """;
 
-    [Theory]
+    [Theory(DisableParallelization = true)] // it takes the time
     [EveryEngine]
     public async Task SC002_Of_20_searches_at_least_19_show_their_results_within_a_second(string engine)
     {
