@@ -144,6 +144,10 @@ public sealed class US3_LibraryTests : IDisposable
     {
         var id = await ProcessAsync("aaaaaaaaaaa", "Slow video", gated: true);
         await WaitUntilAsync(id, ItemStatus.FetchingCaptions);
+        for (var tries = 0; _app.Captions.Fetched.Count == 0 && tries < 600; tries++)
+        {
+            await Task.Delay(25, Ct); // the item has this status a moment before its captions are asked for
+        }
 
         var again = await _browser.SubmitLinkAsync("https://www.youtube.com/watch?v=aaaaaaaaaaa", Ct).ItemIdAsync();
 
