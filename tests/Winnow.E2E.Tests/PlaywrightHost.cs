@@ -16,11 +16,27 @@ public sealed class PlaywrightHost : IAsyncDisposable
 
     /// <summary>Lazy, because tests that begin at the same moment would each start a browser, and only one of those would be used.</summary>
     private static readonly ConcurrentDictionary<string, Lazy<Task<PlaywrightHost>>> Shared = new(StringComparer.Ordinal);
+    private static readonly ConcurrentQueue<PlaywrightHost> Returned = new();
 
     public IBrowser Browser { get; private set; } = null!;
 
-    /// <summary>One browser of each engine for all tests, which use a context of their own. It ends with the test run.</summary>
-    public static async Task<IBrowser> SharedAsync(string engine) => (await Shared.GetOrAdd(engine, e => new(() => StartAsync(e))).Value).Browser;
+    /// <summary>
+    /// A browser for one test, which uses contexts of its own and returns it at the end. It ends with the test run. All tests in Chromium
+    /// share one, and all in WebKit. In Firefox no two tests have the same one at a time: a single process does most of the work for all
+    /// its pages, which becomes slower and slower, and a page fills the screen only while no other test opens a window.
+    /// </summary>
+    public static async Task<PlaywrightHost> BorrowAsync(string engine) =>
+        engine != Browsers.Firefox ? await Shared.GetOrAdd(engine, e => new(() => StartAsync(e))).Value
+        : Returned.TryDequeue(out var free) ? free
+        : await StartAsync(engine);
+
+    public void Return()
+    {
+        if (Browser.BrowserType.Name == Browsers.Firefox)
+        {
+            Returned.Enqueue(this);
+        }
+    }
 
     public static async Task<PlaywrightHost> StartAsync(string engine = Browsers.Chromium)
     {

@@ -22,6 +22,7 @@ public abstract class InterfaceTest : IAsyncDisposable
 
     private readonly ConcurrentQueue<string> _faults = new();
     private readonly List<IBrowserContext> _contexts = [];
+    private PlaywrightHost? _host;
     private HttpClient? _api;
 
     protected WinnowAppFactory App { get; } = new WinnowAppFactory().WithBuiltInterface();
@@ -77,10 +78,10 @@ public abstract class InterfaceTest : IAsyncDisposable
     {
         Assert.SkipUnless(WinnowAppFactory.InterfaceIsBuilt, "The interface is not built. Run scripts/build-ui.sh.");
         StartApp();
-        var browser = await PlaywrightHost.SharedAsync(engine);
+        _host ??= await PlaywrightHost.BorrowAsync(engine);
         options.BaseURL = Address;
         options.ServiceWorkers ??= ServiceWorkerPolicy.Block; // once Winnow's is in charge of a page, WebKit takes no notice of any RouteAsync
-        var context = await browser.NewContextAsync(options);
+        var context = await _host.Browser.NewContextAsync(options);
         _contexts.Add(context);
         context.SetDefaultTimeout(15_000);
         await context.RouteAsync(url => !url.StartsWith(Address, StringComparison.Ordinal), route =>
@@ -400,6 +401,7 @@ public abstract class InterfaceTest : IAsyncDisposable
             await context.DisposeAsync();
         }
 
+        _host?.Return();
         _api?.Dispose();
         await App.DisposeAsync();
         GC.SuppressFinalize(this);
