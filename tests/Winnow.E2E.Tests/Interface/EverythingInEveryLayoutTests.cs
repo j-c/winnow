@@ -294,7 +294,7 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await App.Services.GetRequiredService<ITasteRepository>().SaveDescriptionAsync(TasteDescription.Create("Only proofs.", "An older default.", App.Time.GetUtcNow()), Ct);
         _page = await OpenAsync(engine, screen);
         await MarkPageAsync(_page);
-        await OpenSettingsGroupAsync(_page, "Your taste");
+        await OpenSettingsGroupAsync(_page, "System");
 
         // The description
         var description = _page.GetByLabel("What is worth your time?");
@@ -322,11 +322,11 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await Expect(Main).ToContainTextAsync("Too few ratings to conclude anything.");
         await Button(_page, "Details").ClickAsync();
         await Expect(Main).ToContainTextAsync("Judged by");
-        await Link(Main, "Back to your taste").ClickAsync();
+        await Link(Main, "Back to the settings").ClickAsync();
+        await Expect(_page).ToHaveURLAsync(Address + "/settings/system");
 
-        // Ratings, on their own page: one of a deleted gist is corrected, another removed, all exported and all forgotten
-        await Expect(Main).ToContainTextAsync("What you said about 2 gists.");
-        await Link(Main, "See your ratings").ClickAsync();
+        // Ratings, a group of their own: one of a deleted gist is corrected, another removed, all exported and all forgotten
+        await OpenSettingsGroupAsync(_page, "Ratings");
         var ratings = _page.Locator(".rated");
         await Expect(ratings).ToHaveCountAsync(2);
         await Expect(ratings.First).ToContainTextAsync("gist deleted");
@@ -335,10 +335,10 @@ public sealed class EverythingInEveryLayoutTests : InterfaceTest
         await Expect(Main.GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
         await Link(Main, "Back to your ratings").ClickAsync();
         await Expect(ratings.First).ToContainTextAsync("You: Skim");
-        await Link(Main, "Back to your taste").ClickAsync();
+        await OpenSettingsGroupAsync(_page, "System");
         var download = await _page.RunAndWaitForDownloadAsync(() => Button(_page, "Export").ClickAsync());
         Assert.Equal(2, JsonDocument.Parse(await File.ReadAllTextAsync((await download.PathAsync())!, Ct)).RootElement.GetProperty("ratings").GetArrayLength());
-        await Link(Main, "See your ratings").ClickAsync();
+        await OpenSettingsGroupAsync(_page, "Ratings");
         await ratings.Last.GetByText("Correct or remove").ClickAsync();
         await Button(_page, "Remove this rating").ClickAsync();
         await Button(Dialog, "Remove").ClickAsync();

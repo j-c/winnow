@@ -298,8 +298,8 @@ public abstract class InterfaceTest : IAsyncDisposable
         App.WithFormsSignIn();
         var context = await NewContextAsync(engine, Screens.Named(Screens.Laptop).Options(engine));
         var page = await context.NewPageAsync();
-        var hasReadAgain = WatchReadingAgain(context, "/taste/ratings");
-        await page.GotoAsync("/settings/taste");
+        var hasReadAgain = WatchReadingAgain(context, "/taste/description");
+        await page.GotoAsync("/settings/system");
         await SignInAsync(page);
         await Expect(Description(page)).ToBeVisibleAsync();
         await hasReadAgain();

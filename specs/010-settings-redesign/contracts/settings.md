@@ -8,13 +8,16 @@ the setting joins and which kind it is, and its plan follows the rules here or s
 1. Write its sections as one component, `ui/src/settings/{Name}Settings.vue`:
    - the root is `<div class="settings-sections">`;
    - it may open with one sentence, `<p class="muted">`, on what the group is for;
-   - then one `<section>` for each part, each with an `<h2>`, a sentence on what it does, and its controls. The `<h1>` is the group's name, and the
-     page adds it.
+   - then one `<section>` for each part, each with an `<h2>`, a sentence on what it does, and its controls. A part of a part is a `<section>` with an
+     `<h3>` inside it, as the ways of adding videos are. The `<h1>` is the group's name, and the page adds it.
+   - Before a new group, see whether the setting belongs in one that there is: most go under System, and what connects other programs under
+     Integrations (the owner, 2027-01-02).
 2. Add one entry to `groups` in `ui/src/settings/groups.ts`, at its place in the list:
    - `id`: the last part of the address, lower case with hyphens. It never changes once released, because it may be bookmarked;
    - `title`: the name in the list, the heading and the title of the tab;
    - `summary`: one line for the list on a phone, without a full stop;
-   - `content`: the component.
+   - `content`: the component;
+   - `kept`, only for a long list that one leaves to look at one of its items: the group then stays as it was, as Ratings does.
 3. Test it: `ui/tests/settings.test.ts` names the groups in their order, and the browser tests of the group go under `tests/Winnow.E2E.Tests/`.
 
 Nothing else changes. The address `/settings/{id}`, the list of groups, the heading, the title of the tab, the way back on a phone, the place that
@@ -74,15 +77,18 @@ Where each setting that the owner has planned will go. A group appears only when
 
 | Planned | Group | Kind | Notes |
 |---|---|---|---|
-| Light or dark | **Appearance** (new) | Preference of a device | **The first new setting** (the owner, 2027-01-01). System, light or dark. The colours already follow the system with `light-dark()` in `tokens.css`; the choice only sets `color-scheme` on the page |
-| Service, address and sign-in of the models | **Models** (new) | Configuration of the deployer, shown read-only; those added on the page are owner's settings | The providers, the model of each task, and whether a key is set. A key added on the page is a runtime secret (see [Secrets](#secrets)) |
-| Prompts of the owner's own | **Models** | Owner's setting | Words added to Winnow's own prompt of a task. A limit on length. Worth checking against the evaluation samples (Principle V) |
-| Managing tags | **Tags** (new) | Actions on data | Renaming, joining and removing change gists, not a value. The group lists the tags with their number of gists |
-| Import and export | **Your data** (new) | Actions | The export of everything (Principle VI) and bringing one back. The export of the taste may move here then |
-| Backups | **Your data** | Configuration of the deployer (where, how often) and an action (one now) | With SQLite a copy of the file; with PostgreSQL the page says that the database's own backups apply |
-| Where downloaded videos are kept | **Archived videos** (new) | Configuration of the deployer, shown read-only | A folder in the container on a volume. The page shows it and the room used. The quality to keep could be an owner's setting |
+| Light or dark | **System** | Preference of a device | **The first new setting** (the owner, 2027-01-01). System, light or dark. The colours already follow the system with `light-dark()` in `tokens.css`; the choice only sets `color-scheme` on the page |
+| Service, address and sign-in of the models | **System** | Configuration of the deployer, shown read-only; those added on the page are owner's settings | The providers, the model of each task, and whether a key is set. A key added on the page is a runtime secret (see [Secrets](#secrets)) |
+| Prompts of the owner's own | **System** | Owner's setting | Words added to Winnow's own prompt of a task. A limit on length. Worth checking against the evaluation samples (Principle V) |
+| Managing tags | **System**, or a group **Tags** of its own once it is long | Actions on data | Renaming, joining and removing change gists, not a value. It lists the tags with their number of gists |
+| Import and export | **System**, under "Export" | Actions | The export of everything (Principle VI) and bringing one back, beside the export of the taste |
+| Backups | **System** | Configuration of the deployer (where, how often) and an action (one now) | With SQLite a copy of the file; with PostgreSQL the page says that the database's own backups apply |
+| Where downloaded videos are kept | **System** | Configuration of the deployer, shown read-only | A folder in the container on a volume. The page shows it and the room used. The quality to keep could be an owner's setting |
+| A server for MCP | **Integrations** | Owner's setting, with a runtime secret | The owner, 2027-01-02. Whether it is on, its address, and the token a client needs |
+| Tokens for the API | **Integrations** | Owner's setting, runtime secrets | The owner, 2027-01-02. Made, named and revoked on the page; each shown once |
 
-The list would then read: Your taste, Models, Tags, Appearance, Adding videos, Archived videos, Your data.
+The groups stay System, Ratings and Integrations (the owner, 2027-01-02). System gets a section for each subject, and a subject that outgrows
+its section may become a group of its own.
 
 ## What is deliberately not built now
 

@@ -6,7 +6,7 @@ namespace Winnow.E2E.Tests.Adding;
 
 /// <summary>
 /// US4 of 008: "Adding videos" in the settings, with the download of the button, and the only offer to install Winnow. Since spec 010 a group of
-/// the settings of its own, <c>/settings/adding</c>.
+/// the settings of its own, and since its second round a part of <c>/settings/integrations</c>.
 /// </summary>
 public sealed class US4_SettingsTests : ButtonTest
 {
@@ -17,7 +17,7 @@ public sealed class US4_SettingsTests : ButtonTest
 
     private static ILocator Install(IPage page) => Button(page, "Install Winnow");
 
-    private async Task<IPage> OpenOnAndroidAsync(string engine, string path = "/settings/adding", string? before = null)
+    private async Task<IPage> OpenOnAndroidAsync(string engine, string path = "/settings/integrations", string? before = null)
     {
         var options = Screens.Named(Screens.Phone).Options(engine);
         options.UserAgent = Screens.Android;
@@ -39,10 +39,11 @@ public sealed class US4_SettingsTests : ButtonTest
     [EveryEngine(Screens.Wide)]
     public async Task US4_S5_The_settings_say_how_on_a_computer_and_on_a_phone(string engine, string screen)
     {
-        var page = await OpenAsync(engine, screen, "/settings/adding");
+        var page = await OpenAsync(engine, screen, "/settings/integrations");
 
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Adding videos");
-        await Expect(Adding(page).GetByRole(AriaRole.Heading)).ToHaveTextAsync(["On a computer", "On an Android phone"]);
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Integrations");
+        await Expect(Adding(page).GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync("Adding videos");
+        await Expect(Adding(page).GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["On a computer", "On an Android phone"]);
         await Expect(Adding(page)).ToContainTextAsync("edge://extensions");
         await Expect(Adding(page)).ToContainTextAsync("chrome://extensions");
         await Expect(Adding(page).Locator(".own-address")).ToHaveTextAsync(Address);
@@ -56,14 +57,14 @@ public sealed class US4_SettingsTests : ButtonTest
     [EveryEngine]
     public async Task US4_S5_The_button_is_downloaded(string engine)
     {
-        var page = await OpenAsync(engine, Screens.Laptop, "/settings/adding");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings/integrations");
 
         var download = await page.RunAndWaitForDownloadAsync(() => Button(page, "Download the button").ClickAsync());
 
         Assert.Equal("add-to-winnow.zip", download.SuggestedFilename);
         await using var zip = await ZipFile.OpenReadAsync((await download.PathAsync())!, Ct);
         Assert.Contains("manifest.json", zip.Entries.Select(e => e.FullName));
-        await Expect(page).ToHaveURLAsync(Address + "/settings/adding");
+        await Expect(page).ToHaveURLAsync(Address + "/settings/integrations");
     }
 
     [Theory]
@@ -71,7 +72,7 @@ public sealed class US4_SettingsTests : ButtonTest
     public async Task Without_a_connection_the_download_says_so_and_can_be_tried_again(string engine)
     {
         Expected.AddRange(["Failed to load", "ERR_FAILED", "NetworkError", "due to access control checks"]);
-        var page = await OpenAsync(engine, Screens.Laptop, "/settings/adding");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings/integrations");
         await Expect(Button(page, "Download the button")).ToBeVisibleAsync();
         await page.RouteAsync("**/api/v1/session", route => route.AbortAsync());
 
@@ -89,7 +90,7 @@ public sealed class US4_SettingsTests : ButtonTest
     public async Task The_download_of_an_ended_session_leads_to_the_sign_in(string engine)
     {
         var page = await OpenSettingsOfEndedSessionAsync(engine);
-        await page.GetByRole(AriaRole.Navigation, new() { Name = "Settings" }).GetByRole(AriaRole.Link, new() { Name = "Adding videos" }).ClickAsync();
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Settings" }).GetByRole(AriaRole.Link, new() { Name = "Integrations" }).ClickAsync();
 
         await Button(page, "Download the button").ClickAsync();
 
@@ -100,7 +101,7 @@ public sealed class US4_SettingsTests : ButtonTest
     [EveryEngine(Only = Browsers.Chromium)]
     public async Task US4_S5_What_was_downloaded_adds_a_video(string engine)
     {
-        var page = await OpenAsync(engine, Screens.Laptop, "/settings/adding");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings/integrations");
         var download = await page.RunAndWaitForDownloadAsync(() => Button(page, "Download the button").ClickAsync());
         var unpacked = Directory.CreateTempSubdirectory("winnow-unpacked-");
         try
@@ -141,13 +142,13 @@ public sealed class US4_SettingsTests : ButtonTest
         var id = await App.SeedGistAsync(Video, "Known", cancellationToken: Ct);
         var page = await OpenOnAndroidAsync(engine, "/");
 
-        foreach (var path in new[] { "/", "/items/" + id, "/taste/check", "/nothing/here", "/settings", "/settings/taste", "/settings/adding" })
+        foreach (var path in new[] { "/", "/items/" + id, "/taste/check", "/nothing/here", "/settings", "/settings/system", "/settings/ratings", "/settings/integrations" })
         {
             Expected.Add("404");
             await page.GotoAsync(path);
             await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToBeAttachedAsync();
             Assert.True(await OfferInstallingAsync(page), path);
-            await Expect(Install(page)).ToHaveCountAsync(path == "/settings/adding" ? 1 : 0);
+            await Expect(Install(page)).ToHaveCountAsync(path == "/settings/integrations" ? 1 : 0);
         }
 
         Assert.Equal(0, await PromptedAsync(page));
@@ -160,7 +161,7 @@ public sealed class US4_SettingsTests : ButtonTest
     {
         var page = await OpenOnAndroidAsync(engine, "/");
         await OfferInstallingAsync(page, outcome); // on another page, before the settings were opened
-        await OpenSettingsGroupAsync(page, "Adding videos");
+        await OpenSettingsGroupAsync(page, "Integrations");
         await Expect(Adding(page)).ToContainTextAsync(WhyOnAPhone);
 
         await Install(page).ClickAsync();
@@ -178,11 +179,11 @@ public sealed class US4_SettingsTests : ButtonTest
     [EveryEngine]
     public async Task On_a_computer_nothing_offers_to_install_Winnow(string engine)
     {
-        var page = await OpenAsync(engine, Screens.Laptop, "/settings/adding");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings/integrations");
 
         Assert.True(await OfferInstallingAsync(page));
 
-        await Expect(Adding(page).GetByRole(AriaRole.Heading)).ToHaveTextAsync(["On a computer", "On an Android phone"]);
+        await Expect(Adding(page).GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["On a computer", "On an Android phone"]);
         await Expect(Install(page)).ToHaveCountAsync(0);
         Assert.Equal(0, await PromptedAsync(page));
     }

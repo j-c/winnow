@@ -17,7 +17,7 @@ public sealed class ShellTests(ShellTests.Apps apps) : IClassFixture<ShellTests.
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public static TheoryData<string> Pages =>
-        ["/", "/items/some-id", "/settings", "/settings/taste", "/settings/adding", "/taste/ratings", "/taste/ratings/some-id", "/taste/check"];
+        ["/", "/items/some-id", "/settings", "/settings/system", "/settings/ratings", "/settings/integrations", "/taste/ratings", "/taste/ratings/some-id", "/taste/check"];
 
     [Theory]
     [MemberData(nameof(Pages))]

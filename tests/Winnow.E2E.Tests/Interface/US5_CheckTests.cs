@@ -50,7 +50,7 @@ public sealed class US5_CheckTests : InterfaceTest
         var ids = await SeedAsync(watch: 3, skip: 9);
         await Api.DeleteGistAsync(ids[1], Ct);
         App.Llm.ReturnsVerdictAfter(_gate, "watch", "Slow.");
-        var page = await OpenAsync(engine, screen, "/settings/taste");
+        var page = await OpenAsync(engine, screen, "/settings/system");
         await MarkPageAsync(page);
         await page.GetByRole(AriaRole.Link, new() { Name = "Check", Exact = true }).ClickAsync();
         await Expect(page).ToHaveTitleAsync("W · Does it help?");
@@ -63,8 +63,8 @@ public sealed class US5_CheckTests : InterfaceTest
         await Expect(Button(page, "Start")).ToHaveCountAsync(0);
 
         // Leaving does not stop it.
-        await OpenSettingsGroupAsync(page, "Your taste");
-        await Expect(page).ToHaveURLAsync(Address + "/settings/taste");
+        await OpenSettingsGroupAsync(page, "System");
+        await Expect(page).ToHaveURLAsync(Address + "/settings/system");
         await page.GetByRole(AriaRole.Link, new() { Name = "Check", Exact = true }).ClickAsync();
         await Expect(Content(page)).ToContainTextAsync("Checking… 0 of 12");
         _gate.Set();
