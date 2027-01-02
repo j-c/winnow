@@ -79,15 +79,21 @@ jobs:
           overwrite: true
 
   browsers:
-    name: Browser tests (${{ matrix.engine }})
+    name: Browser tests (${{ matrix.engine }}${{ matrix.part && format(', part {0} of 2', matrix.part) }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false # what fails in one engine only is worth knowing
       matrix:
-        engine: [chromium, firefox, webkit]
+        engine: [chromium, webkit]
+        include: # Firefox is the slowest, so two jobs share its tests. Both are needed: each test runs in one of them.
+          - engine: firefox
+            part: 1
+          - engine: firefox
+            part: 2
     env:
       WINNOW_BROWSERS: ${{ matrix.engine }}
+      WINNOW_BROWSER_PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,7 +113,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-${{ matrix.engine }}
+          name: test-results-${{ matrix.engine }}${{ matrix.part && format('-{0}', matrix.part) }}
           path: TestResults/*.trx
           if-no-files-found: ignore
           retention-days: 14
