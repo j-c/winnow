@@ -23,7 +23,7 @@ All run from any folder, locally or in CI, and exit with 0 only on success.
 
 | Script | Input | Result |
 |---|---|---|
-| `scripts/run-tests.sh` (new) | `code` or `browsers` for one part; `WINNOW_TEST_POSTGRES`; `WINNOW_BROWSERS`; Node and browsers installed | Builds the interface, then script tests, all default tests with coverage, tests of the interface, browser tests in three engines, then the report. Fails as the report does. |
+| `scripts/run-tests.sh` (new) | `code` or `browsers` for one part, `quick` for a local check; `WINNOW_TEST_POSTGRES`; `WINNOW_BROWSERS`; Node and browsers installed | Builds the interface, then script tests, all default tests with coverage, tests of the interface, browser tests in three engines, then the report. `quick` runs the same tests side by side, without coverage and with the browser tests in Chromium only; CI does not use it. Fails as the report does. |
 | `scripts/coverage.sh` (changed) | `COVERAGE_FLOOR` | As today, plus TRX files; runs every project except the browser tests, even after a failure |
 | `scripts/lint.sh` (new) | none | C# formatting, types and formatting of the interface, actionlint on the workflows, shellcheck on the scripts |
 | `scripts/build-ui.sh` (spec 004) | `--install` for only the packages | Builds `ui/` into `src/Winnow.Web/wwwroot/` from the locked packages |

@@ -96,11 +96,23 @@ Every setting, its default and which are secrets: [docs/configuration.md](./docs
 
 ## Tests
 
+While you work on a change, run this one command:
+
+```bash
+scripts/run-tests.sh quick
+```
+
+It builds everything, then runs every test side by side: unit, integration, API, interface, and the browser tests in Chromium. That takes about
+5 minutes on 4 processor cores. It leaves out Firefox, WebKit and the coverage floor, which GitHub checks on every pull request. It needs
+`WINNOW_TEST_POSTGRES` and Chromium, both described below. `WINNOW_BROWSERS=webkit scripts/run-tests.sh quick` uses another browser.
+
+Everything, and the parts:
+
 ```bash
 scripts/build-ui.sh                        # first: the browser tests use the built interface
 dotnet test --solution Winnow.sln          # unit, integration, API and browser tests; no network, no real model
 npm test --prefix ui                       # the logic of the interface, without a browser
-scripts/run-tests.sh                       # all of these with the 90% line-coverage floor and a report; nothing may be skipped
+scripts/run-tests.sh                       # all of these in all three browsers, with the 90% line-coverage floor; nothing may be skipped
 scripts/lint.sh                            # formatting, types, workflow files and shell scripts (needs Docker)
 scripts/secret-scan.sh                     # looks for secrets in the whole history (needs Docker)
 scripts/container-smoke-test.sh            # builds the image and checks health, non-root, and that secrets stay out of logs
