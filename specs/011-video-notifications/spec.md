@@ -21,6 +21,7 @@ The answer is yes: Winnow has to reach the internet, and the internet does not h
   is the spec after this one ([backlog](../../docs/backlog.md#what-the-settings-offer-without-a-secure-address)).
 - Q: When a pressed notification finds Winnow out of reach, can one go straight to the video on YouTube from there? → A: Yes, the message has a link to the
   video. The notification itself has no button for it.
+- Q: If notifications stop getting through later on, where does the owner find out? → A: Only in the server's log.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -127,6 +128,8 @@ possible to stop that without the device. It is needed rarely.
 - The session is over when I press a notification: Winnow asks me to sign in and opens the gist after it.
 - The session is over and I have not signed out: notifications still come. They would otherwise stop after some weeks without a word.
 - The push service cannot be reached or refuses for a moment: Winnow tries again for a while. The gist is made and shown all the same.
+- Notifications stop getting through for good, for example because a firewall now blocks the push service: the server's log says so. The settings still say
+  that they are on, because they are.
 - The push service says that a device is gone, for example because Winnow's data was deleted in that browser: Winnow forgets the device.
 - The browser changes the way to reach it by itself: notifications go on, at the latest after Winnow was opened on that device once.
 - I block notifications in the browser and not in Winnow: the settings show that they are blocked, and not that they are on.
@@ -170,6 +173,9 @@ possible to stop that without the device. It is needed rarely.
 - **FR-012**: The section MUST say for how many other devices they are on, and MUST be able to turn off all of those at once.
 - **FR-013**: Signing out on a device MUST turn them off there. The end of a session by its age MUST NOT.
 - **FR-014**: A device that the push service reports as gone MUST be forgotten without the owner's doing.
+
+- **FR-014a**: A later notification that could not be sent MUST be noted in the server's log, with the time and the reason, and without anything that it carried
+  or that is needed to reach the device (FR-023). Winnow itself MUST NOT show it, in the settings or elsewhere.
 
 **Out of reach**
 
