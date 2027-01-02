@@ -14,7 +14,7 @@ public sealed partial class WorkflowTests
 {
     private static readonly string Folder = Path.Combine(RepoPaths.Root, ".github", "workflows");
 
-    private const string BrowserJob = "Browser tests (${{ matrix.engine }})";
+    private const string BrowserJob = "Browser tests (${{ matrix.engine }}${{ matrix.part && format(', part {0} of 2', matrix.part) }})";
 
     public static TheoryData<string> Files => [.. Directory.GetFiles(Folder, "*.y*ml").Select(f => Path.GetFileName(f))];
 
@@ -161,8 +161,14 @@ public sealed partial class WorkflowTests
         var strategy = Map(job["strategy"]);
 
         Assert.Equal("false", strategy["fail-fast"]);
-        Assert.Equal(["chromium", "firefox", "webkit"], List(Map(strategy["matrix"])["engine"]));
+        var matrix = Map(strategy["matrix"]);
+        Assert.Equal(["engine", "include"], List(matrix).Order(StringComparer.Ordinal)); // an "exclude" could leave out a part
+        Assert.Equal(["chromium", "webkit"], List(matrix["engine"]));
+        // Each part runs what the other leaves out, so without one of them tests in Firefox would be missing and nothing would fail.
+        var parts = Assert.IsType<List<object>>(matrix["include"]).Select(Map).ToList();
+        Assert.Equal([("firefox", "1"), ("firefox", "2")], parts.Select(p => ((string)p["engine"], (string)p["part"])));
         Assert.Equal("${{ matrix.engine }}", Map(job["env"])["WINNOW_BROWSERS"]);
+        Assert.Equal("${{ matrix.part }}", Map(job["env"])["WINNOW_BROWSER_PART"]);
     }
 
     [Fact]
