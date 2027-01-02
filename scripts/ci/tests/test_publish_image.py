@@ -22,6 +22,7 @@ class FakeTools:
     def __init__(self, main=(A,), head=A, local_revision=None):
         self.main = list(main)  # oldest first
         self.head = head
+        self.versions = []  # the version tags in Git, in any order
         self.local = {"digest": "sha256:local", "revision": local_revision or head, "layers": ["sha256:local-files"]}
         self.tagged = None
         self.versioned = {}  # images with a version, before they are pushed
@@ -43,6 +44,8 @@ class FakeTools:
                 return self.done(code=0 if commit in self.main else 1)
             case ("git", "rev-list", "--first-parent", _, "origin/main"):
                 return self.done("\n".join(reversed(self.main)))
+            case ("git", "tag", "--list", "v*"):
+                return self.done("\n".join(self.versions))
             case ("docker", "image", "inspect", "-f", _, image) if image == LOCAL:
                 return self.done(self.local["revision"])
             case ("docker", "buildx", "imagetools", "inspect", reference, "--format", "{{json .}}"):
@@ -242,33 +245,91 @@ class VersionTests(PublishTestCase):
                 self.assertEqual([], tools.changes)
 
 
-class LatestTests(PublishTestCase):
-    def test_a_tag_that_does_not_give_the_same_image_fails(self):
+class MovingTagsTests(PublishTestCase):
+    def move_tags(self, tools):
+        return self.run_command(tools, "move-tags")
+
+    def digest_of(self, tools, tag):
+        return tools.tags[f"{REPOSITORY}:{tag}"]["digest"]
+
+    def with_versions(self, *versions, without_image=()):
+        """One commit on main with an image, and these versions, each with an image of its own."""
         tools = FakeTools()
         tools.add(f"sha-{A}", A)
+        for version in versions:
+            tools.add(version, A, f"sha256:{version}")
+        tools.versions = [*versions, *without_image]
+        return tools
+
+    def test_a_tag_that_does_not_give_the_same_image_fails(self):
+        tools = self.with_versions()
         tools.create_changes_digest = True
-        code, out = self.run_command(tools, "latest")
+        code, out = self.move_tags(tools)
         self.assertEqual(1, code)
         self.assertIn("instead of", out)
 
-    def test_latest_goes_to_the_newest_commit_that_has_an_image(self):
+    def test_dev_goes_to_the_newest_commit_that_has_an_image(self):
         tools = FakeTools(main=(A, B, C))
         tools.add(f"sha-{A}", A)
         tools.add(f"sha-{B}", B)
-        self.assertEqual(0, self.run_command(tools, "latest")[0])
-        self.assertEqual(B, tools.tags[f"{REPOSITORY}:latest"]["revision"])
+        self.assertEqual(0, self.move_tags(tools)[0])
+        self.assertEqual(B, tools.tags[f"{REPOSITORY}:dev"]["revision"])
 
-    def test_a_run_for_an_older_commit_that_finishes_last_does_not_move_it_back(self):
+    def test_latest_goes_to_the_version_and_dev_to_the_newer_commit(self):
+        tools = FakeTools(main=(A, B))
+        tools.add(f"sha-{A}", A)
+        tools.add(f"sha-{B}", B)
+        tools.add("v1.2.3", A, "sha256:with-version")
+        tools.add("latest", B)  # as it was until 2027-01-02
+        tools.versions = ["v1.2.3"]
+        self.assertEqual(0, self.move_tags(tools)[0])
+        self.assertEqual("sha256:with-version", self.digest_of(tools, "latest"))
+        self.assertEqual(B, tools.tags[f"{REPOSITORY}:dev"]["revision"])
+
+    def test_a_run_for_an_older_commit_that_finishes_last_moves_nothing_back(self):
         tools = FakeTools(main=(A, B), head=A)
         for commit in (A, B):
             tools.add(f"sha-{commit}", commit)
-        tools.add("latest", B)
-        self.assertEqual(0, self.run_command(tools, "latest")[0])
+        for tag, commit in (("v1.0.0", A), ("v1.1.0", B), ("latest", B)):
+            tools.add(tag, commit, f"sha256:version-of-{commit[:8]}")
+        tools.add("dev", B)
+        tools.versions = ["v1.0.0", "v1.1.0"]
+        self.assertEqual(0, self.move_tags(tools)[0])
         self.assertEqual([], tools.changes)
-        self.assertEqual(B, tools.tags[f"{REPOSITORY}:latest"]["revision"])
+
+    def test_versions_are_compared_as_numbers(self):
+        for lower, higher in (("v0.9.0", "v0.10.0"), ("v1.2.9", "v1.2.10"), ("v9.0.0", "v10.0.0"), ("v0.9.9", "v1.0.0")):
+            for versions in ((lower, higher), (higher, lower)):
+                with self.subTest(versions):
+                    tools = self.with_versions(*versions)
+                    self.assertEqual(0, self.move_tags(tools)[0])
+                    self.assertEqual(f"sha256:{higher}", self.digest_of(tools, "latest"))
+
+    def test_a_pre_release_and_other_tags_do_not_become_latest(self):
+        tools = self.with_versions("v1.0.0", "v1.1.0-rc.1", "v2", "vfoo")
+        self.assertEqual(0, self.move_tags(tools)[0])
+        self.assertEqual("sha256:v1.0.0", self.digest_of(tools, "latest"))
+
+    def test_a_version_whose_image_is_not_there_yet_is_left_to_its_own_run(self):
+        tools = self.with_versions("v1.0.0", without_image=["v1.1.0"])
+        self.assertEqual(0, self.move_tags(tools)[0])
+        self.assertEqual("sha256:v1.0.0", self.digest_of(tools, "latest"))
+
+    def test_without_any_version_there_is_no_latest(self):
+        tools = self.with_versions(without_image=["v1.0.0"])
+        code, out = self.move_tags(tools)
+        self.assertEqual(0, code, out)
+        self.assertEqual([("create", f"{REPOSITORY}:dev")], tools.changes)
+        self.assertIn("No version", out)
+
+    def test_a_registry_that_does_not_answer_moves_nothing(self):
+        tools = self.with_versions("v1.0.0")
+        tools.lookup_error = "ERROR: unexpected status 500"
+        self.assertEqual(1, self.move_tags(tools)[0])
+        self.assertEqual([], tools.changes)
 
     def test_no_image_at_all_fails_clearly(self):
-        code, out = self.run_command(FakeTools(main=(A, B)), "latest")
+        code, out = self.move_tags(FakeTools(main=(A, B)))
         self.assertEqual(1, code)
         self.assertIn("has an image", out)
 

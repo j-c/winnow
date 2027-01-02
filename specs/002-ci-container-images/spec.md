@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-13
 
-**Status**: Implemented (2026-12-14); amended 2026-12-16 (a 3-day wait before a `yt-dlp` release is adopted, T048); see
+**Status**: Implemented (2026-12-14); amended 2026-12-16 (a 3-day wait before a `yt-dlp` release is adopted, T048) and 2027-01-01
+(`latest` is the newest version, `dev` the newest build); see
 [checklists/validation.md](./checklists/validation.md)
 
 **Input**: User description: "Continuous integration and published container images. Winnow's container image is built by hand
@@ -21,7 +22,8 @@ today, and nothing runs on pull requests. GitHub should check every change and p
 - Q: When does the repository become public? → A: After the workflows are built and reviewed, and before the first image is published.
 - Q: The constitution requires export before the first tagged release. How do version tags fit? → A: Export stays on the roadmap
   without a deadline and blocks no version. The constitution is amended first, in a separate commit.
-- Q: Which image does `latest` give? → A: The newest one published from `main`, including automatic `yt-dlp` updates. Version and
+- Q: Which image does `latest` give? → A: The newest one published from `main`, including automatic `yt-dlp` updates (changed on
+  2027-01-01, see below). Version and
   commit references never move, and the documentation recommends pinning one of them.
 - Q: Are images rebuilt on a schedule when Winnow has not changed? → A: No. Fixes to the base system arrive with the next merge or
   `yt-dlp` update.
@@ -33,6 +35,12 @@ today, and nothing runs on pull requests. GitHub should check every change and p
   attacker is likely to be found and withdrawn first. The owner can skip the wait when starting the update by hand. The images keep
   `yt-dlp` inside; running it as a separate service may be a later spec, which would keep an image with `yt-dlp` inside for those who
   accept the risk.
+
+### Session 2027-01-01
+
+- Q: Which images do the moving tags give? → A: `latest` gives the newest released version, which is one with a version tag. The new `dev`
+  gives the newest image published from `main`, as `latest` did before. So an automatic `yt-dlp` update is in `dev` at once, and in
+  `latest` with the next version.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -145,7 +153,8 @@ following the documentation.
 
 ### Edge Cases
 
-- Two changes are merged close together: `latest` must not end up on the older one.
+- Two changes are merged close together: `dev` must not end up on the older one.
+- A change is merged while a version is being published: `latest` must still end up on that version, and `dev` on the change.
 - A check fails for an outside reason, such as an unreachable download or a newly announced vulnerability in a dependency: nothing is
   published, and the owner can run the checks again without a new commit.
 - A version tag is put on a commit that is not on `main`, or is not a valid version: nothing is published.
@@ -198,8 +207,9 @@ following the documentation.
 - **FR-017**: Every published image MUST carry the exact source commit it was built from.
 - **FR-018**: Every published image MUST have at least one exact reference that always gives that same image.
 - **FR-019**: A published version or commit reference MUST NOT be moved to another image.
-- **FR-020**: `latest` MUST always give the image of the newest commit of `main` that was published. It MUST NOT move back to an older
-  commit, and publishing a version MUST NOT move it.
+- **FR-020**: `dev` MUST always give the image of the newest commit of `main` that was published, and `latest` the image of the highest
+  version that was published (changed 2027-01-01). A pre-release such as `v1.2.3-rc.1` MUST NOT become `latest`. Neither may move back to an
+  older commit or a lower version.
 - **FR-021**: Published images MUST NOT be deleted automatically.
 
 **`yt-dlp` updates**
@@ -227,7 +237,7 @@ following the documentation.
 
 - **Check run**: the result of all checks for one commit, with a pass or fail per check and a test report.
 - **Published image**: a container image in the registry, with its source commit, the `yt-dlp` version it holds and its references.
-- **Reference**: a name for a published image. Version and commit references never move; `latest` does.
+- **Reference**: a name for a published image. Version and commit references never move; `latest` and `dev` do.
 
 ## Success Criteria *(mandatory)*
 

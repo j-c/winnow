@@ -19,8 +19,8 @@ scripts/container-smoke-test.sh
 All succeed. Without `WINNOW_TEST_POSTGRES`, or without Chromium, `run-tests.sh` must fail and name the skipped tests.
 
 Publishing can be tried against a throwaway registry (`docker run -d -p 5001:5000 registry:2`): publish a commit twice, give it a
-version, try the version for another commit, and finish two commits in the wrong order. Expect one digest per commit, a refusal, and
-`latest` on the newer commit.
+version, try the version for another commit, and finish two commits in the wrong order. Expect one digest per commit, a refusal, `dev` on the
+newer commit and `latest` on the version.
 
 ## 2. On pull requests (User Story 1)
 
@@ -43,7 +43,7 @@ feature branch. Both runs fail in *Validate* and publish nothing. Delete both ta
 
 ## 3. Publishing (User Stories 2 and 3)
 
-1. Make the repository public, then merge. The image appears under `sha-<commit>` and `latest` within 20 minutes (SC-002).
+1. Make the repository public, then merge. The image appears under `sha-<commit>` and `dev` within 20 minutes (SC-002).
 2. Make the package public. On a machine without a registry login, pull it and read its commit.
 3. Deploy with `deploy/stack.yml`, following only `docs/deployment.md`. It reports healthy (SC-006).
 4. After the `yt-dlp` update of §4 has published a second image, update to it, then roll back with the documented command. Time the

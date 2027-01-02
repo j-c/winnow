@@ -5,15 +5,16 @@
 | File | Starts on | Jobs | Write permission |
 |---|---|---|---|
 | `checks.yml` | pull request; called by `publish.yml` | Formatting, Build and tests, Browser tests (one job for each engine), Secret scan, Container image, All checks passed | none |
-| `publish.yml` | push to `main`; Git tag `v*` | Validate, Checks (calls `checks.yml`), Publish, Version, Latest (only `main`), Published | `packages` in Publish, Version and Latest only |
+| `publish.yml` | push to `main`; Git tag `v*` | Validate, Checks (calls `checks.yml`), Publish, Version, Moving tags, Published | `packages` in Publish, Version and Moving tags only |
 | `yt-dlp-update.yml` | twice a day; by hand, with the input `skip-wait` | Update | through the GitHub App only |
 
 - *Validate* refuses a tag that is not a valid version or whose commit is not on `main`, before any other work.
 - *Validate* also looks whether the commit of a version tag has an image already. If so, *Version* publishes it with the version, and *Checks* and
   *Publish* are skipped. *Version* gets no image, so it cannot publish an unchecked one. If the registry does not answer, everything runs.
 - *All checks passed* and *Published* are the names that branch protection and the updater rely on. Renaming one breaks them.
-- *Published* succeeds when *Validate*, *Checks* and *Publish* succeeded and *Latest* succeeded, was replaced by a newer run, or was
-  skipped because of a version tag. For a version tag it also succeeds when *Validate* and *Version* did and the others were skipped.
+- *Moving tags* runs after *Publish* or *Version*, whichever published something, and always looks after both `latest` and `dev`.
+- *Published* succeeds when *Validate*, *Checks* and *Publish* succeeded, and *Moving tags* succeeded or was replaced by a newer run. For a
+  version tag it also succeeds when *Version* did instead of *Checks* and *Publish*.
 - A newer push to a pull request cancels its older run. Runs on `main` and tags are never cancelled.
 - Every job has a time limit.
 
@@ -31,7 +32,7 @@ All run from any folder, locally or in CI, and exit with 0 only on success.
 | `scripts/build-image.sh` (new) | `IMAGE` | Builds the amd64 image with the labels and the commit of [image.md](./image.md) |
 | `scripts/container-smoke-test.sh` (changed) | `IMAGE`, `SKIP_BUILD` | As today, plus platform, commit label and `yt-dlp` label; that Winnow knows its commit, and that a version can be written into the image without changing a file |
 | `scripts/ci/test_report.py` (new) | TRX folder, projects, and as they apply coverage summary, floor, engines, Vitest results | Markdown report; fails by the rules in [data-model.md](../data-model.md#test-report) |
-| `scripts/ci/publish_image.py` (new) | `validate`, `publish` or `latest`, with commit and version | Follows [image.md](./image.md) |
+| `scripts/ci/publish_image.py` (new) | `validate`, `publish` or `move-tags`, with commit and version | Follows [image.md](./image.md) |
 | `scripts/ci/ytdlp_update.py` (new) | repository, App token | Follows the diagram in [data-model.md](../data-model.md#yt-dlp-release-what-the-updater-does) |
 
 ## Repository settings (made by the owner)

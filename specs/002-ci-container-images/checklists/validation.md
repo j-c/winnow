@@ -30,6 +30,19 @@ its name. The run failed anyway, because of the skips. Fixed, with a test.
 **Found while checking**: adding a version gave the image a new digest, because buildx wrapped it in an index. Fixed, and the script now compares
 digests after adding a tag.
 
+## `latest` and `dev` against a local registry (§1), 2027-01-01
+
+| Check | Result |
+|---|---|
+| The first merge, without any version | `dev` is that commit; there is no `latest`, and the run succeeds |
+| A version | `latest` has the same digest as the version; `dev` stays |
+| A merge after it | `dev` moves to the new commit; `latest` stays |
+| A newer version is tagged, but its image is not there yet | `latest` stays on the version before, and moves once the image is there |
+| `v0.10.0` after `v0.9.0` | `latest` moves to `v0.10.0` |
+| A pre-release on a newer commit | `latest` stays |
+| A run of an old commit that finishes last | Nothing moves |
+| Registry not reachable | The run stops |
+
 ## Documentation, on a throwaway single-node Swarm, 2026-12-13
 
 Followed `docs/deployment.md` with `deploy/stack.yml` and two local images in place of the published ones: deployed (healthy in 7 s), backed up,
