@@ -19,7 +19,8 @@ One commit has at most one published image, and one more for each of its version
 |---|---|---|
 | Commit | `sha-` + 40 characters | never |
 | Version | `v1.2.3`, `v1.0.0-rc.1` | never |
-| `latest` | `latest` | only forward, to the newest commit on `main` that has an image |
+| Newest version | `latest` | only forward, to the highest version that has an image; a pre-release does not count |
+| Newest build | `dev` | only forward, to the newest commit on `main` that has an image |
 
 ## Test report
 

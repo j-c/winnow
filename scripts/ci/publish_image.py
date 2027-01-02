@@ -5,7 +5,7 @@
              for the next jobs
   publish    gives the tested image its commit tag and, for a version tag, publishes it also with its version written into it.
              Without --image it does only that, with the image that the commit has already
-  latest     points `latest` at the newest commit on main that has an image
+  move-tags  points `latest` at the highest version that has an image, and `dev` at the newest commit on main that has one
 
 The image repository comes from IMAGE_REPOSITORY; the commit is the one checked out. Commit and version tags never move.
 """
@@ -21,7 +21,7 @@ from dataclasses import dataclass
 REVISION_LABEL = "org.opencontainers.image.revision"
 MAIN = "origin/main"
 VERSION_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "version")
-# How far back `latest` looks for a commit with an image.
+# How far back to look for a commit with an image.
 RECENT_COMMITS = 50
 
 # Semantic versioning without build metadata: an image tag cannot contain "+".
@@ -157,16 +157,33 @@ def publish(local_image, version):
         add_version(version, image)
 
 
-def latest():
+def newest_build():
     commits = output_of("git", "rev-list", "--first-parent", f"--max-count={RECENT_COMMITS}", MAIN).split()
     image = next((found for commit in commits if (found := find_image(f"{repository()}:sha-{commit}"))), None)
     if image is None:
         raise Refused(f"None of the last {len(commits)} commits on main has an image")
-    current = find_image(f"{repository()}:latest")
-    if current and current.digest == image.digest:
-        print(f"latest is already {image.digest} (commit {image.revision})")
-    else:
-        point("latest", image)
+    return image
+
+
+def newest_version():
+    """The image of the highest version that has one, or None. A pre-release does not count: who takes `latest` did not ask for it."""
+    tags = output_of("git", "tag", "--list", "v*").split()
+    versions = [tag for tag in tags if VERSION_TAG.fullmatch(tag) and "-" not in tag]
+    versions.sort(key=lambda tag: [int(number) for number in tag[1:].split(".")], reverse=True)
+    return next((found for version in versions if (found := find_image(f"{repository()}:{version}"))), None)
+
+
+def move_tags():
+    """Both every time, whatever was just published: of several waiting runs GitHub keeps only the last."""
+    for tag, image in (("dev", newest_build()), ("latest", newest_version())):
+        if image is None:
+            print(f"No version has an image yet, so {tag} is left as it is")
+            continue
+        current = find_image(f"{repository()}:{tag}")
+        if current and current.digest == image.digest:
+            print(f"{tag} is already {image.digest} (commit {image.revision})")
+        else:
+            point(tag, image)
 
 
 def main(arguments=None):
@@ -176,7 +193,7 @@ def main(arguments=None):
     publishing = commands.add_parser("publish")
     publishing.add_argument("--image", help="the local image that passed the smoke test; not needed when the commit has a published one")
     publishing.add_argument("--version", default="", help="the version, exactly as its Git tag (v1.2.3); empty for a merge to main")
-    commands.add_parser("latest")
+    commands.add_parser("move-tags")
     options = parser.parse_args(arguments)
     try:
         if options.command == "validate":
@@ -184,7 +201,7 @@ def main(arguments=None):
         elif options.command == "publish":
             publish(options.image, options.version)
         else:
-            latest()
+            move_tags()
     except Refused as reason:
         print(f"{'::error title=Publishing::' if os.environ.get('GITHUB_ACTIONS') else ''}{reason}", file=sys.stderr)
         return 1
