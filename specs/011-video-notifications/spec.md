@@ -15,6 +15,7 @@ The answer is yes: Winnow has to reach the internet, and the internet does not h
 
 - Q: May a notification carry the video's title, encrypted, through the push service of the browser's maker? → A: Yes, include the title. Principle VI of
   the constitution was amended for it (version 1.5.0).
+- Q: Should it also show the suggested verdict (watch, skim or skip)? → A: Yes, include the verdict. The same amendment allows it.
 - Q: Does it have to work for a Winnow that has no public address, and is opened only from its own network or through a VPN? → A: Yes.
 - Q: What do the settings show at an address without https? → A: Notifications and the app for the phone, both greyed out and marked as not available. That
   is the spec after this one ([backlog](../../docs/backlog.md#what-the-settings-offer-without-a-secure-address)).
@@ -27,8 +28,8 @@ cannot open Winnow at the moment, for example because it has left the network th
 
 ### User Story 1 - Know that a gist is ready without looking (Priority: P1)
 
-I share a long video to Winnow and put the phone away. A few minutes later it tells me: the title of the video, and that its gist is ready. I press it,
-and the gist is open.
+I share two long videos to Winnow and put the phone away. A few minutes later it tells me that both gists are ready. For one it suggests to skip it, and I
+leave it at that. For the other it suggests to watch it. I press that one, and the gist is open.
 
 **Why this priority**: Winnow works while its owner does something else, but today they have to come back and look whether it is done. This is the whole
 feature; the other stories make it safe to rely on.
@@ -37,8 +38,8 @@ feature; the other stories make it safe to rely on.
 
 **Acceptance Scenarios**:
 
-1. **Given** notifications are on for this device and Winnow is closed, **When** a gist is ready, **Then** a notification shows the title of the video and
-   that its gist is ready.
+1. **Given** notifications are on for this device and Winnow is closed, **When** a gist is ready, **Then** a notification shows the title of the video,
+   that its gist is ready, and what Winnow suggests: watch, skim or skip.
 2. **Given** that notification, **When** I press it, **Then** the gist opens, in the window of Winnow that is there already, or else in a new one.
 3. **Given** a video for which there can be no gist, **When** Winnow gives up on it, **Then** the notification says that there is no gist, and pressing it
    opens the video's page in Winnow, which says why.
@@ -47,6 +48,9 @@ feature; the other stories make it safe to rely on.
 6. **Given** I am looking at Winnow on this device, **When** a gist is ready, **Then** this device shows no notification, because the page says it already. My
    other devices show theirs.
 7. **Given** a gist that I had made again with "Reprocess", **When** it is ready or has failed, **Then** I am told in the same way.
+8. **Given** a suggestion to skip that was a close decision, **Then** the notification says that it was a close call, as the library does.
+9. **Given** a gist that I have rated, **When** it was made again, **Then** the notification says that it is ready and suggests nothing, because my own verdict
+   counts.
 
 ---
 
@@ -87,9 +91,10 @@ message, bring Winnow back into reach, and press "Try again".
 
 **Acceptance Scenarios**:
 
-1. **Given** Winnow is out of reach and the device is on the internet, **When** a gist is ready, **Then** the notification comes, with the title.
-2. **Given** that notification, **When** I press it, **Then** I see within 5 seconds that Winnow cannot be reached, the title of the video, and what I can do:
-   connect to the network or the VPN that it is in, and try again.
+1. **Given** Winnow is out of reach and the device is on the internet, **When** a gist is ready, **Then** the notification comes, with the title and the
+   suggestion.
+2. **Given** that notification, **When** I press it, **Then** I see within 5 seconds that Winnow cannot be reached, what the notification said, and what I can
+   do: connect to the network or the VPN that it is in, and try again.
 3. **Given** that message, **When** Winnow is in reach again and I press "Try again", **Then** the gist opens.
 4. **Given** the device was without internet when the gist got ready, **When** it is back within a day, **Then** the notification comes then.
 
@@ -99,7 +104,7 @@ message, bring Winnow back into reach, and press "Try again".
 
 I have lost my phone. On the laptop I open the settings, see that notifications are on for two other devices, and turn off all but this one.
 
-**Why this priority**: A title says something about its owner, and it shows on a locked screen. It has to be possible to stop that without the device. It is
+**Why this priority**: A title says something about its owner, and so does a suggestion made for their taste. Both show on a locked screen. It has to be possible to stop that without the device. It is
 needed rarely.
 
 **Independent Test**: Turn notifications on for two devices, turn off the other one from the first, and add a video. Only the first is told.
@@ -114,6 +119,7 @@ needed rarely.
 ### Edge Cases
 
 - The title is not known, because the captions could not be fetched: the notification has the link in its place, as the library does.
+- The gist is ready, but there is no suggestion, because making it failed: the notification says that the gist is ready and leaves the suggestion out.
 - A video is deleted before it is done: no notification. It is deleted after: pressing the notification leads to the page that says there is no such gist.
 - The session is over when I press a notification: Winnow asks me to sign in and opens the gist after it.
 - The session is over and I have not signed out: notifications still come. They would otherwise stop after some weeks without a word.
@@ -138,9 +144,11 @@ needed rarely.
   not. This MUST cover new videos, those tried again and reprocessed ones, wherever they were added from. A new suggestion alone, a rating and the check "Does it
   help?" MUST NOT cause one.
 - **FR-002**: A failure after which Winnow tries again by itself MUST NOT cause one.
-- **FR-003**: A notification MUST show the title of the video, or its link when the title is not known, and whether its gist is ready or there is none. Besides
-  that it MUST carry only which video to open. Nothing else of the gist, the library or the owner MUST be in it: no verdict, no text, no tags, no reason of a
-  failure.
+- **FR-003**: A notification MUST show the title of the video, or its link when the title is not known, whether its gist is ready or there is none, and the
+  suggestion of FR-003a. Besides that it MUST carry only which video to open. Nothing else of the gist, the library or the owner MUST be in it: no reason of a
+  suggestion, no verdict or words of the owner, no text, no tags, no reason of a failure.
+- **FR-003a**: When a gist is ready, its notification MUST show the suggested verdict, as a suggestion and in words (001 FR-012b), with the mark of a close call
+  where there is one (003 FR-015a). It MUST leave it out when there is no suggestion, and when the owner has rated the gist.
 - **FR-004**: There MUST be at most one for each time that a video is done, and one video's MUST NOT take the place of another's.
 - **FR-005**: A device on which Winnow is in view at that moment MUST NOT show one. When Winnow cannot be sure, it MUST tell the device.
 - **FR-006**: Pressing a notification MUST open that video's page, in a window of Winnow that is open already where there is one, and after the sign-in when one is
@@ -164,7 +172,7 @@ needed rarely.
 - **FR-015**: Turning notifications on and getting them MUST work when Winnow cannot be reached from the internet, as long as Winnow can reach the push
   service, and the device can reach Winnow while they are turned on.
 - **FR-016**: A notification MUST be complete by itself: a device MUST NOT need to reach Winnow to show it.
-- **FR-017**: When a pressed notification cannot open Winnow, the owner MUST see within 5 seconds that it is out of reach, the title of the video, that it may take the
+- **FR-017**: When a pressed notification cannot open Winnow, the owner MUST see within 5 seconds that it is out of reach, what the notification said, that it may take the
   network or the VPN that Winnow is in, and a way to try again that leads to the same gist.
 - **FR-018**: FR-017 MUST NOT change anything else about how Winnow is opened, loaded or shared to, and nothing of the library MUST be kept on the device for it
   beyond what the notification carries.
@@ -196,7 +204,7 @@ needed rarely.
 
 - **Device that is told**: one browser for which the owner turned notifications on. What Winnow needs to reach and encrypt for it, and since when. It belongs to the
   copy of Winnow, like everything else, and holds nothing about the videos.
-- **Notification**: which video, its title, and whether its gist is ready or there is none. It is sent and not stored.
+- **Notification**: which video, its title, whether its gist is ready or there is none, and the suggested verdict. It is sent and not stored.
 - **Winnow's key for push services**: shows a push service that notifications for a device come from the same Winnow that the device agreed to.
 
 ## Success Criteria *(mandatory)*
@@ -209,7 +217,7 @@ needed rarely.
 - **SC-003**: With a Winnow that cannot be reached from the internet, and the device outside of its network, SC-001 holds as well.
 - **SC-004**: In 20 of 20 tries with Winnow out of reach, pressing a notification shows the message of FR-017 within 5 seconds. Once Winnow is in reach, one press
   opens the gist.
-- **SC-005**: In everything that Winnow sends to a push service during a trial, no title, link, name or address of Winnow can be read.
+- **SC-005**: In everything that Winnow sends to a push service during a trial, no title, link, verdict, name or address of Winnow can be read.
 - **SC-006**: With notifications on for no device, a trial shows no call to a push service.
 - **SC-007**: Sharing a video from the phone takes as long as before.
 
@@ -219,8 +227,9 @@ needed rarely.
 
 - **Failures are told too.** Otherwise a notification that does not come could mean that it still works, or that it never will.
 - **Reprocessing is told too.** It takes as long as a new gist, and the owner has asked for it.
-- **The verdict is not in the notification.** The owner agreed to the title. The verdict would let them decide without opening Winnow, which is worth most when it is
-  out of reach. It needs a change of FR-003 and of Principle VI.
+- **A rated gist gets no suggestion in its notification.** What the owner said is what they see everywhere else, and sending that as well would put more of them
+  into a notification than the amendment allows.
+- **The reason of a suggestion stays out.** It is a sentence about the video and the owner's taste. The gist has it.
 - **All or nothing for each device.** No choice of which videos, no quiet hours: phones and computers have those themselves.
 - **A number and one button for the other devices**, not a list with names. The owner has few, and turning them on again takes two presses.
 - **A day** is how long an undelivered notification is kept. After that the library says it better.
@@ -232,7 +241,7 @@ needed rarely.
 - On an iPhone or iPad it works only after Winnow was added to the Home Screen. The settings say so. Android and computers come first: whether all of this
   holds on an iPhone has to be tried by somebody who has one.
 - A computer shows notifications while the browser runs, if only in the background.
-- Whether a title may show on a locked screen is a setting of the phone.
+- Whether what a notification says may show on a locked screen is a setting of the phone.
 - Winnow reaches the internet already, for captions and for the model.
 - If a VPN takes all traffic of a device, its network has to let the device reach the push service.
 - One owner and one copy, as in every spec before. Whoever is let in can turn on notifications for their device, and is told about every video.
