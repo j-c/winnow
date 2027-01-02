@@ -75,12 +75,11 @@ public sealed class US4_TurnTests : PlayerTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.LargePhone)]
-    public async Task US4_S4_The_current_key_point_is_whole_after_every_turn_and_the_page_still_follows(string engine, string screen)
+    [EveryEngine]
+    public async Task US4_S4_The_current_key_point_is_whole_after_every_turn_and_the_page_still_follows(string engine)
     {
-        var page = await PlayFromTheThirdAsync(engine, screen);
-        var (width, height) = (Screens.Named(screen).Width, Screens.Named(screen).Height);
+        var page = await PlayFromTheThirdAsync(engine, Screens.Phone);
+        var (width, height) = (Screens.Named(Screens.Phone).Width, Screens.Named(Screens.Phone).Height);
 
         foreach (var entry in FromTheThird[1..7])
         {

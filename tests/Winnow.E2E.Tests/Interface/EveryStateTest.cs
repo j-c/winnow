@@ -118,7 +118,7 @@ public abstract class EveryStateTest : InterfaceTest
         await page.UnrouteAsync("**/api/v1/items**", refuse);
         await page.UnrouteAsync("**/api/v1/items/**", refuse);
 
-        await WalkSearchAsync(page, screen, full, OpenAsync2, state => look(page, state));
+        await WalkSearchAsync(page, OpenAsync2, state => look(page, state));
 
         // A gist with everything
         await OpenAsync2("/items/" + full);
@@ -155,15 +155,6 @@ public abstract class EveryStateTest : InterfaceTest
         await Expect(Dialog(page)).ToContainTextAsync("Your rating is kept");
         await look(page, "the question before deleting a rated gist");
         await Button(Dialog(page), "Cancel").ClickAsync();
-
-        // The list over a gist on a tablet
-        if (screen.Layout == "tablet")
-        {
-            await Button(page, "Show the list").ClickAsync();
-            await Expect(Dialog(page).Locator(".row").First).ToBeVisibleAsync();
-            await look(page, "the opened strip");
-            await Button(Dialog(page), "Close").ClickAsync();
-        }
 
         await WalkPlayerAsync(page, full, () => OpenAsync2("/items/" + full), state => look(page, state));
 
@@ -308,10 +299,9 @@ public abstract class EveryStateTest : InterfaceTest
     }
 
     /// <summary>
-    /// The search of spec 009: open with nothing set, its tags, everything set, both lists, only similar ones, nothing, and no answer. With
-    /// it the strip of a tablet, which then has a part of the library.
+    /// The search of spec 009: open with nothing set, its tags, everything set, both lists, only similar ones, nothing, and no answer.
     /// </summary>
-    private static async Task WalkSearchAsync(IPage page, Screen screen, string id, Func<string, Task> openAsync, Func<string, Task> look)
+    private static async Task WalkSearchAsync(IPage page, Func<string, Task> openAsync, Func<string, Task> look)
     {
         var search = page.GetByRole(AriaRole.Search, new() { Name = "Search your gists" });
         var field = search.GetByRole(AriaRole.Textbox, new() { Name = "Search your gists" });
@@ -342,16 +332,6 @@ public abstract class EveryStateTest : InterfaceTest
         await page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Show \\d+ with a similar spelling") }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Similar spelling" })).ToBeVisibleAsync();
         await look("what fits exactly, and what is spelt similarly");
-        if (screen.Layout == "tablet")
-        {
-            await openAsync("/items/" + id);
-            await Expect(page.Locator(".strip-button")).ToHaveAccessibleNameAsync(new Regex("^Show the list, \\d+ gists? found"));
-            await look("a strip with what was found");
-            await page.Locator(".strip-button").ClickAsync();
-            await Expect(Dialog(page).Locator(".row").First).ToBeVisibleAsync();
-            await look("the opened strip with a search");
-            await openAsync("/");
-        }
 
         await field.FillAsync("clcok");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nothing fits exactly. Similar spelling:" })).ToBeVisibleAsync();
@@ -449,6 +429,29 @@ public abstract class EveryStateTest : InterfaceTest
         await Expect(page.GetByText("The video could not be played.")).ToBeVisibleAsync();
         await look("a player that failed");
         await openAsync();
+    }
+
+    /// <summary>What only a tablet has: a gist beside the strip, and the list that opens over it, without and with a search.</summary>
+    protected async Task WalkStripAsync(string engine, Func<IPage, string, Task> look)
+    {
+        StartApp();
+        var id = await SeedAsync();
+        var page = await OpenAsync(engine, Screens.Tablet, "/items/" + id);
+        await Expect(SuggestionButton(page)).ToBeVisibleAsync();
+        await look(page, "a gist beside the strip");
+        await Button(page, "Show the list").ClickAsync();
+        await Expect(Dialog(page).Locator(".row").First).ToBeVisibleAsync();
+        await look(page, "the opened strip");
+
+        await page.GotoAsync("/");
+        await page.GetByRole(AriaRole.Textbox, new() { Name = "Search your gists" }).FillAsync("pendulum");
+        await Expect(Rows(page).Locator(".row-why mark").First).ToBeVisibleAsync();
+        await page.GotoAsync("/items/" + id);
+        await Expect(page.Locator(".strip-button")).ToHaveAccessibleNameAsync(new Regex("^Show the list, \\d+ gists? found"));
+        await look(page, "a strip with what was found");
+        await page.Locator(".strip-button").ClickAsync();
+        await Expect(Dialog(page).Locator(".row").First).ToBeVisibleAsync();
+        await look(page, "the opened strip with a search");
     }
 
     /// <summary>The pages of the server, and what is only there on a protected copy.</summary>

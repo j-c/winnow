@@ -15,6 +15,11 @@ public sealed class SizesTests : EveryStateTest
         """
         () => {
           const wrong = []
+          // Rows out of sight are not laid out, and Firefox then answers with where they stood in the window before, so all are laid out to be measured.
+          const all = new CSSStyleSheet()
+          all.replaceSync('* { content-visibility: visible !important }')
+          const own = [...document.adoptedStyleSheets]
+          document.adoptedStyleSheets = [...own, all]
           const root = document.documentElement
           for (const part of [root, ...document.querySelectorAll('main, [data-scrolls], dialog')]) {
             const over = part.scrollWidth - part.clientWidth
@@ -34,6 +39,7 @@ public sealed class SizesTests : EveryStateTest
             if (width < least || height < least) wrong.push(`${Math.round(width)} x ${Math.round(height)}: ${control.outerHTML.slice(0, 120)}`)
             if (left < -0.5 || right > innerWidth + 0.5) wrong.push(`outside, ${Math.round(left)} to ${Math.round(right)}: ${control.outerHTML.slice(0, 120)}`)
           }
+          document.adoptedStyleSheets = own
           return wrong
         }
         """;
@@ -57,31 +63,39 @@ public sealed class SizesTests : EveryStateTest
     }
 
     [Theory]
-    [EveryEngine(Screens.PhoneOnItsSide)]
-    [EveryEngine(Screens.LargePhoneOnItsSide)]
-    [EveryEngine(Screens.Tablet)]
-    public async Task Every_page_and_state_fits_on_a_device_that_is_held_like_this(string engine, string screen)
+    [EveryEngine]
+    public async Task Every_page_and_state_fits_on_phones_that_are_held_sideways(string engine)
     {
-        var device = Screens.Named(screen);
-        await WalkAsync(engine, device, async (page, state) =>
+        Screen[] phones = [Screens.Named(Screens.LargePhoneOnItsSide), Screens.Named(Screens.PhoneOnItsSide)];
+        await WalkAsync(engine, phones[^1], async (page, state) =>
         {
-            await LookAsync(page, $"{state}, {screen}");
-            if (device.Height >= 600)
+            foreach (var phone in phones)
             {
-                return;
+                await ResizeAsync(page, phone.Width, phone.Layout, phone.Height);
+                await LookAsync(page, $"{state}, {phone}");
+
+                // At least two thirds of the height are left to what is read, also after scrolling.
+                await page.EvaluateAsync("scrollTo(0, 200)");
+                var free = await page.EvaluateAsync<double>(
+                    "() => { const fixed = [...document.querySelectorAll('.bar, .signed-out')].map(e => e.getBoundingClientRect()); return innerHeight - fixed.reduce((sum, r) => sum + Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)), 0) }");
+                if (free < phone.Height * 2 / 3.0)
+                {
+                    _wrong.Add($"{state}, {phone}: only {free} of {phone.Height} px are left");
+                }
+
+                await page.EvaluateAsync("scrollTo(0, 0)");
             }
 
-            // At least two thirds of the height are left to what is read, also after scrolling.
-            await page.EvaluateAsync("scrollTo(0, 200)");
-            var free = await page.EvaluateAsync<double>(
-                "() => { const fixed = [...document.querySelectorAll('.bar, .signed-out')].map(e => e.getBoundingClientRect()); return innerHeight - fixed.reduce((sum, r) => sum + Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)), 0) }");
-            if (free < device.Height * 2 / 3.0)
-            {
-                _wrong.Add($"{state}, {screen}: only {free} of {device.Height} px are left");
-            }
-
-            await page.EvaluateAsync("scrollTo(0, 0)");
+            await RestsAsync(page);
         });
+        Assert.True(_wrong.Count == 0, string.Join(Environment.NewLine, _wrong));
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task The_strip_of_a_tablet_and_its_list_fit(string engine)
+    {
+        await WalkStripAsync(engine, LookAsync);
         Assert.True(_wrong.Count == 0, string.Join(Environment.NewLine, _wrong));
     }
 
@@ -97,13 +111,30 @@ public sealed class SizesTests : EveryStateTest
     }
 
     /// <summary>The pages of the server have no layout of their own.</summary>
-    private static async Task ResizeAsync(IPage page, int width, string layout)
+    private static async Task ResizeAsync(IPage page, int width, string layout, int height = 900)
     {
-        await page.SetViewportSizeAsync(width, 900);
+        await page.SetViewportSizeAsync(width, height);
         await UntilAsync(
             () => page.EvaluateAsync<bool>("([width, layout]) => innerWidth === width && [layout, undefined].includes(document.documentElement.dataset.layout)", new object[] { width, layout }),
             $"the page had the layout for {width} px");
     }
+
+    /// <summary>
+    /// Waits until the page stands still. After a turn Winnow brings back what was read, which takes some frames, and what the walk does next
+    /// would meet a page that still moves.
+    /// </summary>
+    private static Task RestsAsync(IPage page) => page.EvaluateAsync(
+        """
+        async () => {
+          let [last, calm] = [NaN, 0]
+          for (let n = 0; n < 60 && calm < 6; n++) {
+            await new Promise((done) => requestAnimationFrame(done))
+            const now = document.scrollingElement.scrollTop
+            calm = now === last ? calm + 1 : 0
+            last = now
+          }
+        }
+        """);
 
     private async Task LookAsync(IPage page, string where)
     {

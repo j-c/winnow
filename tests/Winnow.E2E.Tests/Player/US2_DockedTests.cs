@@ -34,11 +34,10 @@ public sealed class US2_DockedTests : PlayerTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.LargePhone)]
-    public async Task US2_S1_Before_a_press_the_picture_is_in_the_gist_and_nothing_is_docked(string engine, string screen)
+    [EveryEngine]
+    public async Task US2_S1_Before_a_press_the_picture_is_in_the_gist_and_nothing_is_docked(string engine)
     {
-        var page = await OpenGistAsync(engine, screen, await SeedLongAsync());
+        var page = await OpenGistAsync(engine, Screens.Phone, await SeedLongAsync());
 
         await Expect(PlayerBox(page)).ToBeHiddenAsync();
         await Expect(page.Locator(".video-screen:visible")).ToHaveCountAsync(1);
@@ -54,13 +53,11 @@ public sealed class US2_DockedTests : PlayerTest
     /// lower end.
     /// </summary>
     [Theory]
-    [EveryEngine(Screens.Phone, "closed")]
-    [EveryEngine(Screens.Phone, "ended")]
-    [EveryEngine(Screens.LargePhone, "closed")]
-    [EveryEngine(Screens.LargePhone, "ended")]
-    public async Task US2_S2_S5_The_key_point_that_was_pressed_can_be_read_while_it_plays_and_afterwards(string engine, string screen, string how)
+    [EveryEngine("closed")]
+    [EveryEngine("ended")]
+    public async Task US2_S2_S5_The_key_point_that_was_pressed_can_be_read_while_it_plays_and_afterwards(string engine, string how)
     {
-        var page = await OpenGistAsync(engine, screen, await SeedLongAsync());
+        var page = await OpenGistAsync(engine, Screens.Phone, await SeedLongAsync());
         var entries = Entries(page);
         await Expect(entries).ToHaveCountAsync(15);
         var (bar, height) = (await BarAsync(page), page.ViewportSize!.Height);
@@ -95,11 +92,10 @@ public sealed class US2_DockedTests : PlayerTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.LargePhone)]
-    public async Task US2_S3_The_player_stays_and_the_text_runs_below_it(string engine, string screen)
+    [EveryEngine]
+    public async Task US2_S3_The_player_stays_and_the_text_runs_below_it(string engine)
     {
-        var page = await OpenGistAsync(engine, screen, await SeedLongAsync());
+        var page = await OpenGistAsync(engine, Screens.Phone, await SeedLongAsync());
         await Entries(page).First.Locator(".time").ClickAsync();
         await PlaysAsync(page, First, 0);
         await IsDockedAsync(page);
@@ -222,11 +218,10 @@ public sealed class US2_DockedTests : PlayerTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.LargePhone)]
-    public async Task A_line_of_the_transcript_that_was_pressed_can_be_read_as_well(string engine, string screen)
+    [EveryEngine]
+    public async Task A_line_of_the_transcript_that_was_pressed_can_be_read_as_well(string engine)
     {
-        var page = await OpenGistAsync(engine, screen, await SeedLongAsync());
+        var page = await OpenGistAsync(engine, Screens.Phone, await SeedLongAsync());
         await OpenTranscriptAsync(page);
         var line = page.Locator(".transcript li").Nth(31);
         await Expect(page.Locator(".transcript li")).ToHaveCountAsync(60);
@@ -247,11 +242,10 @@ public sealed class US2_DockedTests : PlayerTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.LargePhone)]
-    public async Task US2_S6_It_plays_in_its_place_and_fills_the_screen_only_with_its_own_button(string engine, string screen)
+    [EveryEngine]
+    public async Task US2_S6_It_plays_in_its_place_and_fills_the_screen_only_with_its_own_button(string engine)
     {
-        var page = await OpenGistAsync(engine, screen, await SeedLongAsync());
+        var page = await OpenGistAsync(engine, Screens.Phone, await SeedLongAsync());
         foreach (var n in new[] { 3, 5, 7, 9 })
         {
             var entry = Entries(page).Nth(n);

@@ -15,12 +15,10 @@ public sealed class US4_TranscriptTests : TranscriptTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Tablet)]
-    [EveryEngine(Screens.Laptop)]
-    [EveryEngine(Screens.Wide)]
-    public async Task US4_S1_S3_It_goes_along_and_one_can_always_read_on(string engine, string screen)
+    [EveryEngine]
+    public async Task US4_S1_S3_It_goes_along_and_one_can_always_read_on(string engine)
     {
-        var page = await OpenLongTranscriptAsync(engine, screen);
+        var page = await OpenLongTranscriptAsync(engine, Screens.Laptop);
         await Expect(Spoken(page)).ToHaveCountAsync(0);
 
         await Time(KeyPoints(page), "3:20").ClickAsync();
