@@ -16,12 +16,19 @@ public sealed class ArrivingTests : AddingTest
     [EveryEngine(Screens.Wide)]
     public async Task An_added_video_is_said_to_be_until_the_next_press(string engine, string screen)
     {
+        using var captions = new ManualResetEventSlim(false); // that its gist is done would be said too
+        App.Captions.For(Video, () =>
+        {
+            captions.Wait(TimeSpan.FromSeconds(30), CancellationToken.None);
+            return Captions("A shared film");
+        });
         var page = await OpenAsync(engine, screen);
 
         await ShareAsync(page, $"A film https://youtu.be/{Video}");
 
         await Expect(Said(page)).ToHaveTextAsync(Added);
         await Expect(Messages(page)).ToHaveTextAsync(Added);
+        captions.Set();
         await Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
         await Expect(Field(page)).ToHaveValueAsync(string.Empty);
         await Expect(Field(page)).ToHaveAttributeAsync("aria-invalid", "false");
