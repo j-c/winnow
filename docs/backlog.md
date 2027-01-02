@@ -14,6 +14,9 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 | 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Three steps done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md), playing videos inside Winnow, [006](../specs/006-video-player/spec.md), and playing only the marked points, [007](../specs/007-marked-points/spec.md) |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
 
+Next (the owner, 2027-01-02): being told when a gist is ready, which has a spec, [011](../specs/011-video-notifications/spec.md), then [what the settings
+offer without a secure address](#what-the-settings-offer-without-a-secure-address).
+
 Not placed: [more ways to add a video](#more-ways-to-add-a-video), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
 [topic brief](#topic-brief), [letting other people in](#letting-other-people-in), export, [`yt-dlp` as a separate
 service](#yt-dlp-as-a-separate-service). Parked: [following channels](#following-channels).
@@ -110,6 +113,15 @@ A button for Edge and Chrome, and the share menu of an Android phone, have a spe
 - **Tokens for the API**, so that something without a browser session can add videos, such as an iPhone shortcut or a script.
 - **Keeping what is shared without a connection**, and adding it later. The owner decided against it for now: the phone says that it cannot connect.
 - **Firefox**, on the computer and on Android. Its extensions are signed by Mozilla, also those that are in no store.
+
+## What the settings offer without a secure address
+
+The next spec after notifications (the owner, 2027-01-02). Notifications and installing Winnow on a phone only work at an address with https. Opened
+at one with http, the settings should still show both, but greyed out and unable to be used, with a sign that they are not available over http. Today
+only a note under "On an Android phone" says so, and the steps below it look as if they worked.
+
+To settle in the spec: the sign must not rely on colour alone and has to reach a screen reader, what is greyed still has to be readable, and the
+browser button for the computer stays as it is, because it works over http too.
 
 ## Choosing the model in the web UI
 

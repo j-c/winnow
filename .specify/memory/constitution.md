@@ -115,7 +115,12 @@ for the non-deterministic parts.
   secret). For local development only, secrets MAY come from an untracked, gitignored
   file; that path MUST NOT be used in deployed stacks.
 - Source content and user data MUST be sent only to the LLM providers the user has
-  configured, and only as much as the task requires.
+  configured, and only as much as the task requires. The one exception is a notification:
+  it MAY go through the push service of a browser, for each device on which the owner has
+  turned notifications on. They MUST be off until then. A notification MUST be encrypted
+  end to end, so that the push service cannot read it, and MUST carry only what it shows
+  and opens: which item it is about, its title, whether it is done or has failed, and the
+  suggested verdict without its reason.
 - Authentication is built in but optional, selected by configuration:
   - `none`: no app-level auth, for deployers who protect it another way (trusted
     network, reverse-proxy forward-auth). It MUST be an explicit opt-in, and the app
@@ -135,7 +140,8 @@ for the non-deterministic parts.
 Rationale: it's personal reading data and paid API credentials; both deserve care
 regardless of user count. What someone watches or reads says a lot about them, and test
 data is an easy way for it to become public. Auth stays optional because deployers may
-already protect the app at the network or proxy layer.
+already protect the app at the network or proxy layer. A browser takes notifications only
+from its maker's push service, so they cannot reach a closed app in any other way.
 
 ## Technical Constraints
 
@@ -191,4 +197,4 @@ already protect the app at the network or proxy layer.
 - Compliance is checked at plan time (Constitution Check) and at review time; unjustified
   violations block merge.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-15
+**Version**: 1.5.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2027-01-02
