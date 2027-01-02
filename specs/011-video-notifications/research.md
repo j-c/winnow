@@ -123,6 +123,12 @@ its own without that logging, and one line of Winnow's own with the host and the
 **When Winnow is in view** (FR-005), the background script decides, because it can ask the browser whether a window of Winnow is visible. The server
 could only look at open connections, and that of a laptop that was just closed looks open for a while.
 
+Visible is not enough: the message page is visible too, and so is a page that has lost its connection, the settings, or another gist on a phone. None of
+them shows that this gist is ready. The library does not show it either when a gist was made again, because its list does not say that it is being made
+(`reprocessState` is only in the gist). **Decision**: the script asks the visible windows, in the way it asks one after a press (R7), and only a "yes"
+keeps the notification back. A page says yes when it saw the change itself within the last minute. That needs nothing more in the notification. Without an
+answer within half a second it is shown.
+
 **Read**: browsers want a notification for every message. Chromium makes an exception while a page of that address is visible, and Firefox allows a few.
 Safari makes none, and takes the permission away. **Decision**: in Safari the notification comes also while Winnow is in view. The script knows it by
 the push service. The spec was changed for this.
@@ -147,7 +153,10 @@ seconds to answer, and otherwise shows a message that is kept on the device.
 
 - **3 seconds**, because a phone also needs time to open the browser, and FR-017 counts from the press. "Try again" waits up to 15, because a VPN that
   was just connected can be slow. The phone has to confirm both.
-- The answers 502, 503 and 504 count as out of reach: they come from a proxy that cannot reach Winnow.
+- The answers 404, 502, 503 and 504 count as out of reach: they come from a proxy that cannot reach Winnow. Winnow itself answers every address of a
+  gist with its page, also when there is no such gist (`Shell.cs`), so a 404 is never its own. Users of Traefik
+  [report it](https://community.traefik.io/t/help-with-allowemptyservices-in-docker-swarm/26568) for a service in a swarm that is not running. That
+  is not confirmed by its documentation, and the rule is right without it.
 - The message is a page of its own with a script and two style sheets. They are kept on the device **when notifications are turned on**, and not
   for everybody. A device without notifications keeps nothing, as today.
 - What the notification said is kept on the device from the press until the gist was opened. It is not put into the address, because that would end up
@@ -199,7 +208,8 @@ of a page, for something that the next start does as well.
 **Read**: only for a website that was added to the Home Screen, from version 16.4. Winnow takes the link to its description as an app out of the page
 everywhere except on Android (`installing.ts`), and without it, older versions add a mere bookmark.
 
-**Decision**: the link stays on iPhone and iPad as well. 008 FR-030, which is the reason for taking it out, is about computers. Nobody has tried any of
+**Decision**: the link stays on iPhone and iPad as well. 008 FR-030, which is the reason for taking it out, allows an offer to install only on Android.
+The settings now say how to add Winnow to the Home Screen of an iPhone, so this is an exception to it, and both specs say so. Nobody has tried any of
 this on an iPhone, and the settings do not promise it: they say what is missing there.
 
 ## R11: What the makers of browsers learn
@@ -234,5 +244,5 @@ Before the rest is built ([quickstart §1](./quickstart.md#1-the-trial-on-the-ph
 
 1. That a notification arrives outside of the network of its Winnow, also when the phone has been asleep.
 2. That the message is there within 5 seconds of the press, with the browser closed before.
-3. That sharing from YouTube takes as long as before.
+3. That sharing from YouTube takes as long as before (SC-007).
 4. Whether a certificate of the owner's own authority is enough.

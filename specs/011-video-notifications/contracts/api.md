@@ -35,7 +35,7 @@ How things are. `device` is missing when this browser has no subscription.
 
 | Refused | Code |
 |---|---|
-| `{id}` is not the hash of `endpoint`, or a key has the wrong length or is no point on the curve | 400 `invalid_request` |
+| `{id}` is not the hash of `endpoint`, `endpoint` is longer than 2048 characters, or a key has the wrong length or is no point on the curve | 400 `invalid_request` |
 | `endpoint` is at none of the [push services](./push-services.md#which-addresses) | 400 `unknown_push_service`, new |
 | The push service could not be reached, or did not answer within 10 seconds | 409 `push_unreachable`, new |
 | The push service refused the first notification | 409 `push_refused`, new; `detail` has the number of its answer |

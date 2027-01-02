@@ -9,7 +9,8 @@ After step 3 of the [plan](./plan.md#order-of-work). It needs an Android phone w
 with https that only answers in a private network or through its VPN. The copy can start empty. Only builds of `main` are published, so its image is
 built from the branch with `scripts/build-image.sh`.
 
-Before the trial, time five shares from the YouTube app to the Winnow of today, for row 7.
+Before the trial, time five shares from the YouTube app to the Winnow of today, for row 7: from the press on Winnow in the share menu until the library
+shows the video. The one in the middle counts.
 
 | # | Do | Expect | If not |
 |---|---|---|---|
@@ -19,7 +20,7 @@ Before the trial, time five shares from the YouTube app to the Winnow of today, 
 | 4 | The same after the phone has been lying still for an hour, screen off | The same. Note how long it took | The urgency does not reach Android ([R5](./research.md#r5-what-is-sent-and-how-it-goes-wrong)) |
 | 5 | Close Chrome, still outside. Press the notification, with a clock. 20 times over the trial | The message within 5 seconds of the press (SC-004) | Shorten the 3 seconds, or stop |
 | 6 | VPN on, and "Try again" at once | The gist | Note how long the VPN took. 15 seconds may be too short |
-| 7 | Share five videos from the YouTube app | As fast as before (SC-007) | Is the rule for going past the script in use? ([R8](./research.md#r8-not-slowing-anything-down)) |
+| 7 | Share five videos from the YouTube app | The one in the middle at most half a second longer than before (SC-007) | Is the rule for going past the script in use? ([R8](./research.md#r8-not-slowing-anything-down)) |
 | 8 | Airplane mode, have a video added, a few minutes later the phone back on | The notification comes then | |
 | 9 | In reach: open Winnow, go to another app for ten minutes, then press a notification | The gist, in the window that was open or in a new one. Note which. A phone freezes windows that nobody looks at, and a frozen one does not answer | Shorten the half second ([R7](./research.md#r7-pressing-a-notification)) |
 | 10 | If there is an authority of one's own: a copy with its certificate, rows 1 to 3 | Note whether it works. The documentation will say so | |
@@ -54,9 +55,9 @@ Every acceptance scenario has a test named after its story and number:
 | US1 S2 | Chromium | The press with a window open, with unsaved words, and with one that does not answer. The new window in Vitest, and its address in a browser |
 | US1 S3, S4, S7 | Core | The four places that tell, and every other end of a try that does not |
 | US1 S5 | Web, Chromium | Three videos, three messages, three notifications |
-| US1 S6 | Chromium, Vitest | Visible, hidden, and a second device |
-| US2 S1 to S7 | Three engines | Every row of the [section](./contracts/interface.md#the-section-in-the-settings), with an invented subscription |
-| US3 S1 to S4 | Three engines | A Winnow that refuses, one that stays silent, and a proxy's 502; then "Try again" |
+| US1 S6 | Chromium, Vitest | The library and that gist in view, hidden, and a second device. In view without showing it: see below |
+| US2 S1 to S7 | Three engines; where a notification comes, Chromium | Every row of the [section](./contracts/interface.md#the-section-in-the-settings), with an invented subscription |
+| US3 S1 to S4 | The notification and the press in Chromium; the marked address and the message in three engines | A Winnow that refuses, one that stays silent, and a proxy's 404 and 502; then "Try again" |
 | US3 S5 | Infrastructure | The `TTL`, and giving up after a day, with a clock that the test moves |
 | US4 S1 to S3 | Web, three engines | Two devices; turning off the others; signing out |
 
@@ -71,6 +72,8 @@ These must be among them too, because a mistake would be hard to notice:
 | The log of a success and of every failure, and all answers of the API, searched for endpoint, keys and title | FR-014a, FR-023 |
 | Sent without an answer: not sent again. Never left: sent again | FR-004 |
 | A push service that hangs: the gist is ready as fast as without it | FR-024 |
+| In view without showing the result: the message page, a lost connection, another gist on a phone, the settings, the library when a gist was made again. The notification comes | FR-005 |
+| Winnow cannot be asked: the section does not say "Off". Turning the others off fails: it says so | FR-010, FR-012 |
 | Turned off from elsewhere, then opened there: it stays off | User Story 4 |
 | A device without notifications keeps nothing. The test of 008 stays as it is | FR-018 |
 | The script is not asked for the library, a gist, or `/add` | FR-018, SC-007 |

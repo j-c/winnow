@@ -49,8 +49,8 @@ feature; the other stories make it safe to rely on.
    opens the video's page in Winnow, which says why.
 4. **Given** a temporary failure that Winnow will try again by itself, **Then** there is no notification until it is over.
 5. **Given** I added three videos, **When** they are done, **Then** each has a notification of its own, and none takes the place of another.
-6. **Given** I am looking at Winnow on this device, **When** a gist is ready, **Then** this device shows no notification, because the page says it
-   already. My other devices show theirs. (Not in Safari: FR-005.)
+6. **Given** I am looking at the library or at that gist on this device, **When** the gist is ready, **Then** this device shows no notification, because
+   the page shows it already. My other devices show theirs. (Not in Safari, and for a gist made again only on its own page: FR-005.)
 7. **Given** a gist that I had made again with "Reprocess", **When** it is ready or has failed, **Then** I am told in the same way. If it failed, the
    notification says that it could not be made again, because the old gist is still there.
 8. **Given** a suggestion to skip that was a close decision, **Then** the notification says that it was a close call, as the library does.
@@ -126,6 +126,7 @@ possible to stop that without the device. It is needed rarely.
 
 - The title is not known, because the captions could not be fetched: the notification has the link in its place, as the library does.
 - The gist is ready, but there is no suggestion, because making it failed: the notification says that the gist is ready and leaves the suggestion out.
+- Winnow is open and in view, but has lost its connection, or shows something else: the notification comes, because the page cannot say it or does not.
 - A video is deleted before it is done: no notification. It is deleted after: pressing the notification leads to the page that says there is no such gist.
 - The session is over when I press a notification: Winnow asks me to sign in and opens the gist after it.
 - The session is over and I have not signed out: notifications still come. They would otherwise stop after some weeks without a word.
@@ -155,15 +156,17 @@ possible to stop that without the device. It is needed rarely.
   and the check "Does it help?" MUST NOT cause one.
 - **FR-002**: A failure after which Winnow tries again by itself MUST NOT cause one.
 - **FR-003**: A notification MUST show the title of the video, or its link when the title is not known, whether its gist is ready, there is none, or it
-  could not be made again, and the suggestion of FR-003a. A title longer than 200 characters MAY be shortened. Besides that it MUST carry only which
-  video to open. Nothing else of the gist, the library or the owner MUST be in it: no reason of a suggestion, no verdict or words of the owner, no text,
-  no tags, no reason of a failure.
+  could not be made again, and the suggestion of FR-003a. A title longer than 200 characters MAY be shortened. Besides that it MUST carry only which video
+  it is, in Winnow and on YouTube. Nothing else of the gist, the library or the owner MUST be in it: no reason of a suggestion, no verdict or words of the
+  owner, no text, no tags, no reason of a failure.
 - **FR-003a**: When a gist is ready, its notification MUST show the suggested verdict, as a suggestion and in words (001 FR-012b), with the mark of a
   close call where there is one (003 FR-015a). It MUST leave it out when there is no suggestion, and when the owner has rated the gist.
 - **FR-004**: There MUST be at most one for each time that a video is done, and one video's MUST NOT take the place of another's. When
   Winnow cannot know whether one has arrived, it MUST NOT send it again.
-- **FR-005**: A device on which Winnow is in view at that moment MUST NOT show one. When Winnow cannot be sure, it MUST tell the device. In Safari, and
-  on an iPhone or iPad, it MUST come all the same, because Safari takes the permission away from a website that gets something and shows nothing.
+- **FR-005**: A device on which Winnow is in view and shows this result MUST NOT show one: the library with this video in its list, or the video's page. A
+  gist that was made again shows only on its page, because the library looks the same as before. Another gist, the settings, the message of FR-017, or a
+  page that has lost its connection to Winnow do not show it. When Winnow cannot be sure, it MUST tell the device. In Safari, and on an iPhone or iPad, it
+  MUST come all the same, because Safari takes the permission away from a website that gets something and shows nothing.
 - **FR-006**: Pressing a notification MUST open that video's page, in a window of Winnow that is open already where there is one, and after the sign-in
   when one is needed. Words that are not saved there MUST be asked about before they are left.
 - **FR-007**: A notification that could not be delivered MUST be given up after one day.
@@ -176,10 +179,11 @@ possible to stop that without the device. It is needed rarely.
   ([how the settings grow](../010-settings-redesign/contracts/settings.md)). Before they are turned on, the section MUST say what one gets and through
   whom it goes.
 - **FR-010**: The section MUST show how things really are on this device: on, off, blocked by the browser, or not possible and what is missing for it.
+  When it cannot find out, it MUST say that, and not "off". When turning something off fails, it MUST say that too.
 - **FR-011**: Turning them on MUST send a first notification the same way as all later ones. If that cannot be sent, they MUST stay off, and the section
   MUST say why.
 - **FR-012**: The section MUST say for how many other devices they are on, and MUST be able to turn off all of those at once.
-- **FR-013**: Signing out on a device MUST turn them off there. The end of a session by its age MUST NOT.
+- **FR-013**: Signing out on a device MUST turn them off there, and only once the owner really leaves. The end of a session by its age MUST NOT.
 - **FR-014**: A device that the push service reports as gone MUST be forgotten without the owner's doing.
 
 - **FR-014a**: A later notification that could not be sent MUST be noted in the server's log, with the time and the reason, and without anything that it
@@ -191,17 +195,17 @@ possible to stop that without the device. It is needed rarely.
   service, and the device can reach Winnow while they are turned on.
 - **FR-016**: A notification MUST be complete by itself: a device MUST NOT need to reach Winnow to show it.
 - **FR-017**: When a pressed notification cannot open Winnow, the owner MUST see within 5 seconds that it is out of reach, what the notification said, that
-  it may take the network or the VPN that Winnow is in, a way to try again that leads to the same gist, and a link to the video on YouTube. The link MUST
-  follow from which video it is (FR-003), so that the notification carries nothing more for it. Winnow MUST NOT try again by itself.
+  it may take the network or the VPN that Winnow is in, a way to try again that leads to the same gist, and a link to the video on YouTube. For the
+  link the notification carries which video it is on YouTube (FR-003), and nothing more. Winnow MUST NOT try again by itself.
 - **FR-018**: FR-017 MUST NOT change anything else about how Winnow is opened, loaded or shared to, and nothing of the library MUST be kept on the
   device for it beyond what the notification carries.
 
 **Privacy and protection**
 
 - **FR-019**: What a notification carries MUST be encrypted so that only the device it is for can read it (constitution, Principle VI).
-- **FR-020**: Nothing MUST be sent to a push service while notifications are on for no device. Winnow MUST NOT send it the owner's name or email
-  address, or the address of Winnow. What a browser tells its own maker when notifications are turned on is not in Winnow's hands. With Chrome that is
-  the address of Winnow, and the documentation says so (FR-026).
+- **FR-020**: Nothing MUST be sent to a push service while notifications are on for no device, except the first notification to a device that is being
+  turned on (FR-011). Winnow MUST NOT send it the owner's name or email address, or the address of Winnow. What a browser tells its own maker when
+  notifications are turned on is not in Winnow's hands. With Chrome that is the address of Winnow, and the documentation says so (FR-026).
 - **FR-021**: Winnow MUST send notifications only to the push services of browsers, so that nobody can use this to make it call other addresses, above
   all in the network that it is in.
 - **FR-022**: Turning notifications on or off MUST need exactly the session that the rest of Winnow needs, and no other website MUST be able to do it.
@@ -222,7 +226,7 @@ possible to stop that without the device. It is needed rarely.
 
 ### Key Entities
 
-- **Device that is told**: one browser for which the owner turned notifications on. What Winnow needs to reach and encrypt for it, and since when. It
+- **Notified device**: one browser for which the owner turned notifications on. What Winnow needs to reach and encrypt for it, and since when. It
   belongs to the copy of Winnow, like everything else, and holds nothing about the videos.
 - **Notification**: which video, its title, whether its gist is ready, there is none or it could not be made again, and the suggested verdict. It is
   sent and not stored.
@@ -239,8 +243,8 @@ possible to stop that without the device. It is needed rarely.
 - **SC-004**: In 20 of 20 tries with Winnow out of reach, pressing a notification shows the message of FR-017 within 5 seconds. Once Winnow is in reach,
   one press opens the gist.
 - **SC-005**: In everything that Winnow sends to a push service during a trial, no title, link, verdict, name or address of Winnow can be read.
-- **SC-006**: With notifications on for no device, a trial shows no call to a push service.
-- **SC-007**: Sharing a video from the phone takes as long as before.
+- **SC-006**: With notifications on for no device, and none being turned on, a trial shows no call to a push service.
+- **SC-007**: Sharing a video from the phone takes as long as before: of five shares, the one in the middle takes at most half a second longer.
 
 ## Assumptions
 
@@ -279,4 +283,6 @@ possible to stop that without the device. It is needed rarely.
 **What this changes in earlier specs** (to be noted there when it is built)
 
 - 008, research R4 (an empty background script), by FR-006 and FR-017. Its FR-010 stays: a shared video is not kept.
+- 008 FR-030 (installation is offered only on Android): on an iPhone or iPad the settings now say how to add Winnow to the Home Screen, because
+  notifications need it there, and Winnow describes itself as an app there too. It is still never offered by itself, and not on a computer.
 - 010, `contracts/settings.md`: a preference of a device of which Winnow has to know too, because it does the sending.

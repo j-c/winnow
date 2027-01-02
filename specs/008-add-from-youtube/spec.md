@@ -168,6 +168,8 @@ else to look up.
 - **FR-030**: Winnow MUST NOT offer its installation by itself, and MUST keep the browser from doing so where the browser allows that. The offer comes
   only from a button in the settings, and only on Android. On a computer installing would add nothing, because there is no share menu: there
   Winnow MUST NOT offer it at all, and MUST NOT describe itself as an app (the owner's wishes, 2026-12-30).
+  *From [spec 011](../011-video-notifications/spec.md) on, the settings also say how to add Winnow to the Home Screen of an iPhone or iPad, because
+  notifications need it there.*
 - **FR-007**: The installed app MUST stand in the phone's share menu and take a shared video with that one press.
 - **FR-008**: The link MUST be found wherever the sharing app puts it, in the text or in the title, with other words around it.
 - **FR-009**: After a new video was shared, Winnow MUST show the library with that video in it, and say that it was added. A known one MUST open its gist.

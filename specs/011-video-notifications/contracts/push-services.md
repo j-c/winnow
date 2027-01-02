@@ -35,7 +35,7 @@ environment name one.
   video that is tried again is a new one in this sense. A failure with another automatic try, a new suggestion, a rating and the check do not send
   anything (FR-001, FR-002).
 - The worker that makes gists only leaves a note and goes on (FR-024).
-- Without a device there is no call, and the gist is not even read for it (FR-020).
+- Without a device there is no call for a gist, and the gist is not even read for it (FR-020).
 - Each device is served by itself. A slow one does not hold up another.
 - Before each further try Winnow looks whether the device is still on.
 

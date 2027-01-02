@@ -14,7 +14,7 @@ Winnow only calls out. So it needs no public address, no new configuration and n
 
 What was uncertain was tried or read first ([research.md](./research.md)). It changed the design in four places: a notification has no picture, because
 one from a silent address holds it back; the script is bypassed for everything else, so that sharing stays fast; Winnow notes itself whether a message
-had left, because .NET does not tell; and Safari also gets a notification while Winnow is in view. What only a real phone can show is tried after the
+had left, because .NET does not tell; and Safari also gets a notification while Winnow shows the result. What only a real phone can show is tried after the
 third step, before the rest is built.
 
 ## Technical Context
@@ -66,9 +66,17 @@ four hosts
 - A failed reprocessing says that the gist could not be made again, because the old one stays (FR-003, User Story 1, scenario 7).
 - If Winnow cannot know whether a message arrived, it does not send it again (FR-004).
 - What is still waiting for a push service is lost when Winnow is restarted (edge case).
-- In Safari a notification comes also while Winnow is in view, because Safari otherwise takes the permission away (FR-005).
+- In Safari a notification comes also while Winnow shows the result, because Safari otherwise takes the permission away (FR-005).
 - FR-020 is about what Winnow sends. Chrome itself tells Google the address of a website for which notifications are turned on
   ([R11](./research.md#r11-what-the-makers-of-browsers-learn)).
+
+**What the analysis changed in the spec**, after the tasks were written
+
+- A notification is kept back only where Winnow is in view and shows that result, and not wherever a window is open (FR-005, User Story 1, scenario 6).
+  The message "Winnow cannot be reached" would otherwise have swallowed the next notification.
+- The settings say when they cannot find out, and when turning off failed (FR-010). Signing out turns notifications off only once the owner leaves (FR-013).
+- The notification carries which video it is on YouTube (FR-003, FR-017). FR-020 and SC-006 name the first notification, and SC-007 has a number.
+- The Home Screen of an iPhone is an exception to 008 FR-030.
 
 ## Design in short
 
@@ -83,9 +91,9 @@ standards and the key.
 **The API** (`NotificationEndpoints.cs`): three addresses in four operations ([contract](./contracts/api.md)). Turning on sends the first notification
 with the same `PushClient`.
 
-**On the device**: `ui/public/sw.js` shows, decides whether Winnow is in view, and handles the press and the marked address. `unreached.html` is the
-message. `notifications.ts` subscribes, keeps up with the server at each start, and cleans up. `Notifications.vue` is the section. `main.ts` answers the
-script and takes the mark out of the address.
+**On the device**: `ui/public/sw.js` shows, asks a window in view whether it shows the result, and handles the press and the marked address.
+`unreached.html` is the message. `notifications.ts` subscribes, keeps up with the server at each start, and cleans up. `Notifications.vue` is the section.
+`main.ts` answers the script and takes the mark out of the address.
 
 ### One place for each rule
 
@@ -97,6 +105,7 @@ script and takes the mark out of the address.
 | What follows from an answer, and when to try again | `src/Winnow.Core/Notifications/SendingPolicy.cs` |
 | Encryption and signature | `src/Winnow.Infrastructure/Notifications/PushEncryption.cs`, `PushKey.cs` |
 | Whether it is shown, and where a press leads | `ui/public/sw.js` |
+| Whether a page shows the result | `ui/src/state/notifications.ts` |
 | What is possible on this device, and its state | `ui/src/state/notifications.ts` |
 
 ## Project Structure
@@ -176,7 +185,7 @@ The open window belongs before the trial: a phone freezes windows in the backgro
 | `README.md` | One line under what Winnow does |
 | `docs/backlog.md` | "Next" goes on to the spec on settings without https |
 | `specs/001-youtube-gist/contracts/openapi.yaml`, `data-model.md` | The operations and codes; the table |
-| `specs/008-add-from-youtube/research.md` R4, `contracts/adding.md` | The script is not empty any more, and why sharing stays fast |
+| `specs/008-add-from-youtube/research.md` R4, `contracts/adding.md` | The script is not empty any more, and why sharing stays fast. The description as an app stays on iPhone and iPad. `spec.md` FR-030 has its note already |
 | `specs/010-settings-redesign/contracts/settings.md` | A preference of a device that the server has to know too |
 
 ## Risks

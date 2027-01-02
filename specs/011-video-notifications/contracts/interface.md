@@ -16,8 +16,11 @@ How it is on this device (FR-009, FR-010). The first row that holds counts:
 | iPhone or iPad, and not opened from the Home Screen | "On an iPhone or iPad, first add Winnow to the Home Screen: Share, then “Add to Home Screen”. Then open it from there." |
 | The browser lacks something for it | "This browser cannot do it." |
 | The browser blocks them | "The browser blocks notifications from Winnow. Allow them in its settings for this site, then come back." |
+| Winnow cannot be asked | "Winnow could not be asked about notifications.", the reason, and "Try again" |
 | The browser is subscribed with Winnow's present key, and the server knows it | "On for this device." and "Turn off" |
 | Anything else | "Off for this device." and "Turn on notifications" |
+
+Until the answer is there, it says neither "On" nor "Off".
 
 | After "Turn on notifications" | Shown |
 |---|---|
@@ -26,9 +29,16 @@ How it is on this device (FR-009, FR-010). The first row that holds counts:
 | `push_unreachable` | "Winnow could not reach the push service of this browser. Notifications are off." and "Try again" |
 | `push_refused` | "The push service of this browser refused the first notification ({number}). Notifications are off." and "Try again" |
 | `unknown_push_service` | "Winnow does not know the push service of this browser, so notifications are not possible here." |
+| The browser could not subscribe, or Winnow could not be asked | "Notifications were not turned on.", the reason, and "Try again" |
 
 With others (FR-012): "Also on for 2 other devices." and "Turn off on all other devices", which asks once: "They get no more notifications until you
 turn them on there again."
+
+| When turning off goes wrong | Shown |
+|---|---|
+| This device, and Winnow cannot be told | "Off for this device." The subscription in the browser has ended, and the push service reports the device as gone |
+| This device, and the browser does not end the subscription either | "Notifications were not turned off.", the reason, and "Try again" |
+| The other devices | "The other devices were not turned off.", the reason, and "Try again". The number stays |
 
 - The state is read again when the page comes back into view, because one goes away to change the browser's settings.
 - What changes is said to screen readers. Nothing outside of this section mentions notifications (FR-008).
@@ -39,9 +49,13 @@ turn them on there again."
 |---|---|
 | Shown | `title` and `text`. No picture, no buttons |
 | The same video again | Takes the place of the older one and sounds again (`tag` is the item, `renotify`) |
-| A window of Winnow is visible | Nothing is shown, except with Apple's push service |
-| The browser cannot tell | It is shown |
+| A visible window of Winnow says that it shows this result | Nothing is shown, except with Apple's push service |
+| No window is visible, none says so within half a second, or the browser cannot tell | It is shown |
 | A message that cannot be read | "Winnow", and "Something is ready." A browser may take the permission away when nothing is shown |
+
+A window says so only if, within the last minute, this video changed on its screen from being made to ready or given up: in the library's list, or on the
+video's own page. So a page that has lost its connection does not say so. On a wide screen the list stands beside an open gist and counts. A gist that is
+made again changes only on its page, and not in the list. The message page below never says so.
 
 ## When it is pressed
 
@@ -60,7 +74,7 @@ FR-006:
 | Winnow | Then |
 |---|---|
 | Answers within 3 seconds, also with a redirect to a sign-in | That answer |
-| Does not, or the answer is 502, 503 or 504 | The message below |
+| Does not, or the answer is 404, 502, 503 or 504. Winnow never answers a gist's address with one of these | The message below |
 
 With `?notified=again` it is 15 seconds. The page takes the mark out of its address at the start and removes what was kept about the item. So loading it
 again, a bookmark and the way back from the sign-in have the plain address.
@@ -88,6 +102,6 @@ A page of its own, `/unreached.html`, kept on the device while notifications are
 
 ## Signing out
 
-Before it signs out, the page turns notifications off for this device, waiting at most 3 seconds for the server. It ends the subscription in the browser
-and removes everything of [this list](../data-model.md#on-the-device). Then it signs out as before. A session that ends by its age changes nothing
-(FR-013).
+First the page asks about words that are not saved. If the owner stays, notifications stay on. Otherwise, before it signs out, it turns them off for this
+device, waiting at most 3 seconds for the server. It ends the subscription in the browser and removes everything of
+[this list](../data-model.md#on-the-device). Then it signs out as before. A session that ends by its age changes nothing (FR-013).
