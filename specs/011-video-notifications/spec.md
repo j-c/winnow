@@ -22,6 +22,7 @@ The answer is yes: Winnow has to reach the internet, and the internet does not h
 - Q: When a pressed notification finds Winnow out of reach, can one go straight to the video on YouTube from there? → A: Yes, the message has a link to the
   video. The notification itself has no button for it.
 - Q: If notifications stop getting through later on, where does the owner find out? → A: Only in the server's log.
+- Q: Does the gist open by itself once Winnow can be reached again? → A: No, only when "Try again" is pressed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -98,7 +99,7 @@ message, bring Winnow back into reach, and press "Try again".
    suggestion.
 2. **Given** that notification, **When** I press it, **Then** I see within 5 seconds that Winnow cannot be reached, what the notification said, and what I can
    do: connect to the network or the VPN that it is in and try again, or open the video on YouTube.
-3. **Given** that message, **When** Winnow is in reach again and I press "Try again", **Then** the gist opens.
+3. **Given** that message, **When** Winnow is in reach again, **Then** nothing happens by itself. **When** I press "Try again", **Then** the gist opens.
 4. **Given** that message, **When** I press the link to the video, **Then** it opens on YouTube, without Winnow having been reached.
 5. **Given** the device was without internet when the gist got ready, **When** it is back within a day, **Then** the notification comes then.
 
@@ -184,7 +185,7 @@ possible to stop that without the device. It is needed rarely.
 - **FR-016**: A notification MUST be complete by itself: a device MUST NOT need to reach Winnow to show it.
 - **FR-017**: When a pressed notification cannot open Winnow, the owner MUST see within 5 seconds that it is out of reach, what the notification said, that
   it may take the network or the VPN that Winnow is in, a way to try again that leads to the same gist, and a link to the video on YouTube. The link MUST
-  follow from which video it is (FR-003), so that the notification carries nothing more for it.
+  follow from which video it is (FR-003), so that the notification carries nothing more for it. Winnow MUST NOT try again by itself.
 - **FR-018**: FR-017 MUST NOT change anything else about how Winnow is opened, loaded or shared to, and nothing of the library MUST be kept on the device for it
   beyond what the notification carries.
 
