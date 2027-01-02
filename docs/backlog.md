@@ -14,8 +14,8 @@ Winnow judges what its owner brings to it. It is not a place to search for video
 | 3 | [Best parts only](#best-parts-only), with the redesign of the interface | Three steps done: the new layouts, [004](../specs/004-interface-rearchitecture/spec.md), playing videos inside Winnow, [006](../specs/006-video-player/spec.md), and playing only the marked points, [007](../specs/007-marked-points/spec.md) |
 | 4 | Keep the grain: save and annotate highlights, browse the collection | After 3 |
 
-Next (the owner, 2027-01-02): notifications, then [what the settings offer without a secure
-address](#what-the-settings-offer-without-a-secure-address).
+Next (the owner, 2027-01-02): being told when a gist is ready, which has a spec, [011](../specs/011-video-notifications/spec.md), then [what the settings
+offer without a secure address](#what-the-settings-offer-without-a-secure-address).
 
 Not placed: [more ways to add a video](#more-ways-to-add-a-video), [choosing the model in the web UI](#choosing-the-model-in-the-web-ui),
 [topic brief](#topic-brief), [letting other people in](#letting-other-people-in), export, [`yt-dlp` as a separate
