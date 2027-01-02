@@ -4,7 +4,8 @@
 
 **Created**: 2027-01-01
 
-**Status**: Implemented on the branch (2027-01-01), not merged. Waiting for the owner to try it. SC-002 is open until then
+**Status**: First round merged (#47, 2027-01-01), not released. Second round (2027-01-02: System, Ratings and Integrations as tabs) on the branch
+`010-settings-regroup`, waiting for the owner
 
 **Input**: User description: "the settings page is not great. redesign it to be more user friendly. Also consider how we'd add new config/settings to
 it along the way (planned: LLM service/url/auth/etc' additional prompts; tag management; import/export; backups; path to downloaded videos/media;
@@ -19,6 +20,18 @@ settings page."
 - Q: Would typing an API key into the page conflict with Principle VI? → A: No. Project secrets come from secret files; runtime secrets may come
   from the settings, handled as secrets. Not a blocker, as neither is built beyond the secret files yet.
 - Q: Which planned setting comes first? → A: Light or dark.
+
+### Session 2027-01-02
+
+After trying the first round, the owner wrote: "the tabs on the laptop view actaully looks quite bad. also, switching from "your taste" to "adding
+videos" causes the layout to jump alittle left/right due to the added scroll bar. i want you to rearrange the menu: System (where all settings go, e.g.
+theme, LLM config, the "what is worth your time"; "Does it help?"; Export), Ratings ("Your ratings" here rather than linked to from a menu),
+Integrations (the "adding videos"; future MCP and API config)."
+
+- The groups are **System**, **Ratings** and **Integrations**, in this order. Their addresses replace those of the first round, which was never
+  released, so FR-010 is kept. The old `/taste/ratings` of a day leads to `/settings/ratings`.
+- On larger screens the groups are tabs above the open group, not a column beside it (FR-003).
+- The page MUST NOT move sideways when a group is longer than the window and the other is not (FR-011).
 
 ## Assumptions
 
@@ -52,9 +65,10 @@ its own address that survives a reload.
    which Winnow this is.
 2. **Given** a phone, **When** I press a group, **Then** it opens as a page of its own, with a way back to the list above its heading, and Back leads
    there as well.
-3. **Given** a tablet or a larger screen, **When** I open the settings, **Then** the list of groups stands on the left, the first group is open on the
-   right, and the list shows which one is open.
-4. **Given** a larger screen, **When** I press another group in the list, **Then** it opens on the right, the focus stays in the list for my next choice,
+3. **Given** a tablet or a larger screen, **When** I open the settings, **Then** the groups are tabs above the first group, which is open, and the
+   tabs show which one is open.
+4. **Given** a larger screen, **When** I press another tab, **Then** its group opens under the tabs, without the page moving sideways, the focus stays
+   on the tab for my next choice,
    and a screen reader says the name of the group.
 5. **Given** any group, **When** I reload the page or open its address in a new tab, **Then** the same group is open.
 6. **Given** an address of a group that does not exist, **Then** the page says that there is no such page.
@@ -76,10 +90,11 @@ all of them.
 
 **Acceptance Scenarios**:
 
-1. **Given** ratings, **When** I open my taste, **Then** it says how many gists I have rated and leads to the ratings, and none of them is listed there.
-2. **Given** no ratings, **When** I open my taste, **Then** it says "None yet", as the list did, and still leads to the page of the ratings.
-3. **Given** the page of the ratings, **Then** it has everything the list in the settings had: newest first, older ones as I scroll, the way to each gist
-   or video, "Correct or remove", and "Forget all ratings…", and a way back to my taste.
+1. **Given** ratings, **When** I open System, **Then** none of them is listed there. *(Since 2027-01-02 System no longer counts them: the ratings are a
+   group of their own.)*
+2. **Given** no ratings, **When** I open Ratings, **Then** it says "None yet", as the list did.
+3. **Given** the group Ratings, **Then** it has everything the list in the settings had: newest first, older ones as I scroll, the way to each gist
+   or video, "Correct or remove", and "Forget all ratings…".
 4. **Given** I correct a rating, **When** I go back, **Then** I am at the same place in the list, with the corrected rating.
 5. **Given** I remove a rating, **Then** I am back on the page of the ratings, without it.
 
@@ -119,20 +134,21 @@ planned setting has a group and a kind of storage in [contracts/settings.md](./c
   bookmarked, reloaded and opened in a new tab.
 - **FR-002**: On a phone, the start of the settings MUST be the list of groups, with the line of each. Each group MUST open as its own page with a way
   back to the list above its heading. The bar MUST keep its way to the library.
-- **FR-003**: On tablets and larger screens, the list of groups MUST stand beside the open group, with the open one marked. The start of the settings
+- **FR-003**: On tablets and larger screens, the groups MUST be tabs above the open group, under "Settings", with the open one marked. The start of the settings
   MUST open the first group. Choosing another group MUST keep the focus in the list and have its name said to screen readers.
-- **FR-004**: There MUST be two groups today: **Your taste** (the description, the number of ratings with the way to them, the check, the export) and
-  **Adding videos** (as in spec 008: the button for Edge and Chrome, and the share menu of Android, with the only offer to install Winnow).
-- **FR-005**: Which Winnow this is MUST stand at the end of the list of groups, small and grey, as it stood at the end of the settings.
-- **FR-006**: The ratings MUST have a page of their own, with everything the list in the settings had: newest first, older ones as one scrolls, the way to
-  each gist or video, the way to correct or remove each, and "Forget all ratings…". The taste MUST show how many there are and lead to that page, and the
-  page MUST lead back. The page of one rating MUST lead back to the page of the ratings, also after the rating was removed, and coming back MUST keep the
+- **FR-004**: There MUST be three groups today: **System** (what is worth your time, the check "Does it help?", the export; later the theme and
+  the models), **Ratings** (the list of FR-006) and **Integrations** (adding videos as in spec 008: the button for Edge and Chrome, and the share
+  menu of Android, with the only offer to install Winnow; later MCP and the API).
+- **FR-005**: Which Winnow this is MUST stand small and grey at the end of the list of groups on a phone, and at the end of the settings elsewhere.
+- **FR-006**: The ratings MUST be a group of their own, with everything the list in the settings had: newest first, older ones as one scrolls, the
+  way to each gist or video, the way to correct or remove each, and "Forget all ratings…". The page of one rating MUST lead back to the page of the ratings, also after the rating was removed, and coming back MUST keep the
   place in the list.
 - **FR-007**: An address under the settings that is no group MUST show that there is no such page.
 - **FR-008**: Words that are not saved MUST be asked about before they are left, also when another group is chosen.
 - **FR-009**: A setting MUST NOT be shown before it works. No group may be empty.
 - **FR-010**: A new group MUST need nothing but itself to be listed, addressed, headed and titled, and the address of a group MUST NOT change once
   released. How a setting is added, and where its value is kept, MUST follow [contracts/settings.md](./contracts/settings.md).
+- **FR-011**: Going from one group to another MUST NOT move the page sideways, also when only one of them is longer than the window.
 
 ### Key Entities
 

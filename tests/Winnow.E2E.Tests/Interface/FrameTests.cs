@@ -80,7 +80,7 @@ public sealed class FrameTests : InterfaceTest
         var bar = page.GetByRole(AriaRole.Banner);
 
         await bar.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
-        await Expect(page).ToHaveURLAsync(Address + (screen == Screens.Phone ? "/settings" : "/settings/taste")); // spec 010
+        await Expect(page).ToHaveURLAsync(Address + (screen == Screens.Phone ? "/settings" : "/settings/system")); // spec 010
         await Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToHaveCountAsync(0);
         await bar.GetByRole(AriaRole.Link, new() { Name = "Winnow" }).ClickAsync();
         await Expect(page).ToHaveURLAsync(Address + "/");

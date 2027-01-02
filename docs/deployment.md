@@ -159,7 +159,7 @@ much of a video you have played, or when.
 
 ## Adding videos straight from YouTube
 
-**Settings → Adding videos** has the steps for both ways. Neither has a setting.
+**Settings → Integrations** has the steps for both ways, under "Adding videos". Neither has a setting.
 
 | | Browser button "Add to Winnow" | Share menu of an Android phone |
 |---|---|---|
@@ -191,8 +191,8 @@ over your rating, and what was left of the old one is deleted.
 
 ## Your taste: read, export and reset
 
-The page **Settings** (the gear at the top) has, under **Your taste**, the description that suggestions are made with, all your ratings, and the
-export. A change counts from the next suggestion on, without a restart.
+The page **Settings** (the gear at the top) has, under **System**, the description that suggestions are made with and the export, and under
+**Ratings** all your ratings. A change counts from the next suggestion on, without a restart.
 
 - **Export** is one JSON file with the description and every rating, with the gist and the suggestions it was given on. For
   deleted gists it has the captions too, so the file can be large. Winnow cannot import it.

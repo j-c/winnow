@@ -35,7 +35,7 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
   otherwise.
 - **Suggestions follow your taste.** Each one takes your earlier ratings into account and says which. Nothing is trained, so it works with every
   model. What a gist says never depends on your taste.
-- **Your taste is yours.** One page has the description of what is worth your time, in plain words, and everything you have rated. Rewrite it,
+- **Your taste is yours.** The settings have the description of what is worth your time, in plain words, and everything you have rated. Rewrite it,
   correct or remove a rating, download it all as one readable file, or start again.
 - **See whether it helps.** A check judges everything you rated again, with the default taste and with yours, and shows how often each agrees
   with you.

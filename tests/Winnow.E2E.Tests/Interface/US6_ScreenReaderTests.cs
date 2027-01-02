@@ -65,20 +65,23 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
             await Expect(Title(page)).ToHaveTextAsync("The first");
         }
 
-        // A phone starts the settings with the list of groups, larger screens with the first group (spec 010).
-        (ILocator Way, string Heading, string Title)[] toTaste = screen == Screens.Phone
+        // A phone starts the settings with the list of groups, larger screens with the first group, under the tabs of all (spec 010). The
+        // tabs keep the focus for the next choice (below), so a larger screen reaches the ratings here only on a phone.
+        (ILocator Way, string Heading, string Title)[] toSystem = screen == Screens.Phone
             ? [
                 (Link(page, "Settings"), "Settings", "W · Settings"),
-                (page.GetByRole(AriaRole.Link, new() { NameRegex = new("^Your taste") }), "Your taste", "W · Your taste"),
+                (page.GetByRole(AriaRole.Link, new() { NameRegex = new("^Ratings") }), "Ratings", "W · Ratings"),
+                (page.GetByText("Correct or remove").First, "Your rating", "W · Your rating"),
+                (Link(page, "Back to your ratings"), "Ratings", "W · Ratings"),
+                (Link(page, "All settings"), "Settings", "W · Settings"),
+                (page.GetByRole(AriaRole.Link, new() { NameRegex = new("^System") }), "System", "W · System"),
             ]
-            : [(Link(page, "Settings"), "Your taste", "W · Your taste")];
+            : [(Link(page, "Settings"), "System", "W · System")];
         (ILocator Way, string Heading, string Title)[] visits =
         [
-            .. toTaste,
-            (Link(page, "See your ratings"), "Your ratings", "W · Your ratings"),
-            (page.GetByText("Correct or remove").First, "Your rating", "W · Your rating"),
-            (Link(page, "Back to your ratings"), "Your ratings", "W · Your ratings"),
-            (Link(page, "Back to your taste"), "Your taste", "W · Your taste"),
+            .. toSystem,
+            (Link(page, "Check"), "Does it help?", "W · Does it help?"),
+            (Link(page, "Back to the settings"), "System", "W · System"),
             (Link(page, "Check"), "Does it help?", "W · Does it help?"),
             (Link(page, "Winnow"), screen == Screens.Phone ? "Library" : "Choose a gist", "Winnow"),
         ];
@@ -96,25 +99,25 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         Assert.Equal("Does it help?", await FocusedAsync(page));
     }
 
-    /// <summary>Spec 010: in the list beside a group of the settings, as in the list of gists, the focus stays for the next choice.</summary>
+    /// <summary>Spec 010: in the tabs above a group of the settings, as in the list of gists, the focus stays for the next choice.</summary>
     [Theory]
     [EveryEngine(Screens.Tablet)]
     [EveryEngine(Screens.Laptop)]
-    public async Task US6_S2_In_the_list_of_groups_beside_the_settings_the_focus_stays_and_the_heading_is_said(string engine, string screen)
+    public async Task US6_S2_In_the_tabs_of_the_settings_the_focus_stays_and_the_heading_is_said(string engine, string screen)
     {
         StartApp();
-        var page = await OpenAsync(engine, screen, "/settings/taste");
+        var page = await OpenAsync(engine, screen, "/settings/system");
         var groups = page.GetByRole(AriaRole.Navigation, new() { Name = "Settings" });
-        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "Your taste" })).ToHaveAttributeAsync("aria-current", "page");
+        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "System" })).ToHaveAttributeAsync("aria-current", "page");
 
-        await groups.GetByRole(AriaRole.Link, new() { Name = "Adding videos" }).FocusAsync();
+        await groups.GetByRole(AriaRole.Link, new() { Name = "Ratings" }).FocusAsync();
         await page.Keyboard.PressAsync("Enter");
 
-        await Expect(page).ToHaveTitleAsync("W · Adding videos");
-        await Expect(Title(page)).ToHaveTextAsync("Adding videos");
-        await Expect(Messages(page)).ToHaveTextAsync("Adding videos");
-        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "Adding videos" })).ToBeFocusedAsync();
-        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "Adding videos" })).ToHaveAttributeAsync("aria-current", "page");
+        await Expect(page).ToHaveTitleAsync("W · Ratings");
+        await Expect(Title(page)).ToHaveTextAsync("Ratings");
+        await Expect(Messages(page)).ToHaveTextAsync("Ratings");
+        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "Ratings" })).ToBeFocusedAsync();
+        await Expect(groups.GetByRole(AriaRole.Link, new() { Name = "Ratings" })).ToHaveAttributeAsync("aria-current", "page");
     }
 
     /// <summary>The server stores a suggestion a moment before it says that it is finished, and an answer can fall in between.</summary>
@@ -335,7 +338,7 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         var (first, _) = await SeedTwoAsync();
         await Api.RateAsync(first, "skip", Ct);
         var page = await OpenAsync(engine, Screens.Window(320, "phone", height: 225));
-        foreach (var path in new[] { "/", "/items/" + first, "/settings", "/settings/taste", "/settings/adding", "/taste/ratings", $"/taste/ratings/{(await Api.GetItemAsync(first, Ct)).Gist!.Rating!.Id}", "/taste/check" })
+        foreach (var path in new[] { "/", "/items/" + first, "/settings", "/settings/system", "/settings/ratings", "/settings/integrations", $"/taste/ratings/{(await Api.GetItemAsync(first, Ct)).Gist!.Rating!.Id}", "/taste/check" })
         {
             await page.GotoAsync(path);
             await Expect(Title(page)).ToBeAttachedAsync();
