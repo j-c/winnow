@@ -150,7 +150,12 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
             captions.Wait(TimeSpan.FromSeconds(30), CancellationToken.None);
             return Captions("The new one");
         });
-        App.Captions.For("ddddddddddd", CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language."));
+        using var failure = new ManualResetEventSlim(false);
+        App.Captions.For("ddddddddddd", () =>
+        {
+            failure.Wait(TimeSpan.FromSeconds(30), CancellationToken.None);
+            return CaptionResult.Failed(FailureCode.NoCaptions, "This video has no captions in its own language.");
+        });
         App.Llm.Returns(GistOutput());
         var (first, _) = await SeedTwoAsync();
         var page = await OpenAsync(engine, Screens.Laptop, "/items/" + first);
@@ -162,6 +167,8 @@ public sealed class US6_ScreenReaderTests : InterfaceTest
         await Expect(Messages(page)).ToHaveTextAsync("The new one: Done");
         await Expect(SuggestionButton(page)).ToBeFocusedAsync();
         await Api.SubmitLinkAsync("https://youtu.be/ddddddddddd", Ct);
+        await Expect(Rows(page)).ToHaveCountAsync(4); // only what the page knew before can become something else
+        failure.Set();
         await Expect(Messages(page)).ToHaveTextAsync(new Regex(": Couldn't make a gist$"));
 
         // The open one says its steps itself, once.

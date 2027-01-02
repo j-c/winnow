@@ -133,8 +133,9 @@ public sealed class US6_WatchedTests : PlayerTest
         await page.RouteAsync("**/api/v1/items/*/watched", route => route.AbortAsync());
 
         await Time(KeyPoints(page), "3:20").ClickAsync();
+        await PlaysAsync(page, First, 203); // only then it counts as watched, however long the video took to start
         await Expect(Suggestion(page).GetByRole(AriaRole.Alert)).ToContainTextAsync("Not saved.");
-        await PlaysAsync(page, First, 200); // which is no reason to stop
+        await PlaysAsync(page, First, 203); // which is no reason to stop
         await IsNotWatchedAsync(id);
 
         await page.UnrouteAllAsync();
