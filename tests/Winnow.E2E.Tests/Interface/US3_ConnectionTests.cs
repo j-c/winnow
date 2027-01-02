@@ -313,7 +313,7 @@ public sealed class US3_ConnectionTests : InterfaceTest
     private async Task<IPage> TypeSignedInAsync(string engine, string screen = Screens.Laptop)
     {
         var (_, page) = await OpenSignedInAsync(engine, screen);
-        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await OpenSettingsGroupAsync(page, "Your taste");
         await Description(page).FillAsync("Half a thought");
         await MarkPageAsync(page);
         return page;
@@ -347,14 +347,14 @@ public sealed class US3_ConnectionTests : InterfaceTest
         TheLine.Cut(); // a stream is not asked for its session again while it lasts
         TheLine.Mend();
         await Expect(SignedOut(page)).ToBeVisibleAsync(new() { Timeout = 10_000 });
-        await Expect(page).ToHaveURLAsync(Address + "/settings");
+        await Expect(page).ToHaveURLAsync(Address + "/settings/taste");
         await Expect(Description(page)).ToHaveValueAsync("Half a thought");
         await Button(page, "Save").ClickAsync();
         await Expect(page.Locator(".draft")).ToContainTextAsync("Not saved.");
 
         var tab = await page.RunAndWaitForPopupAsync(() => SignedOut(page).GetByRole(AriaRole.Link, new() { Name = "Sign in" }).ClickAsync());
         await SignInAsync(tab);
-        await Expect(tab).ToHaveURLAsync(Address + "/settings");
+        await Expect(tab).ToHaveURLAsync(Address + "/settings/taste");
         await tab.CloseAsync();
         await page.EvaluateAsync("dispatchEvent(new Event('focus'))"); // Playwright's pages always have the focus
 

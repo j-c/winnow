@@ -19,8 +19,12 @@ public static class Shell
     private const string Policy =
         "default-src 'self'; img-src 'self' https://*.ytimg.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 
-    /// <summary>The addresses of contracts/ui.md. Others get the page as well, which says that there is no such page.</summary>
-    private static readonly string[] Pages = ["/", "/items/{id}", "/settings", "/taste/ratings/{ratingId}", "/taste/check"];
+    /// <summary>
+    /// The addresses of contracts/ui.md. Others get the page as well, which says that there is no such page. Which groups of the settings
+    /// there are only the interface knows (spec 010), so every address of a group answers, and the page says when there is no such group.
+    /// </summary>
+    private static readonly string[] Pages =
+        ["/", "/items/{id}", "/settings", "/settings/{group}", "/taste/ratings", "/taste/ratings/{ratingId}", "/taste/check"];
 
     public static IApplicationBuilder UseSecurityPolicy(this IApplicationBuilder app) =>
         app.Use((context, next) =>

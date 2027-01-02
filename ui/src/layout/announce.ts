@@ -31,13 +31,17 @@ export async function pageOpened(): Promise<void> {
     headingIsThere()
 }
 
-/** Puts the focus on the heading of a new page. In the list beside it the focus stays, for the next choice, and the heading is said. */
+/**
+ * Puts the focus on the heading of a new page. In a list beside it, of gists or of the groups of the settings, the focus stays, for the
+ * next choice, and the heading is said.
+ */
 export function headingIsThere(): void {
     const heading = document.querySelector<HTMLElement>('#content h1')
     if (!isNew || !heading) return
     isNew = false
     const focused = document.activeElement
-    const staysInList = focused?.closest('.list-column[role=navigation]') && focused.getClientRects().length > 0
+    const staysInList =
+        focused?.closest('.list-column[role=navigation], .settings-nav') && focused.getClientRects().length > 0
     if (staysInList) announce(heading.textContent.trim())
     else heading.focus({ preventScroll: true })
 }

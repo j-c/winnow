@@ -78,7 +78,7 @@ const stopping = useTask(stopCheck)
                 </template>
             </section>
         </template>
-        <p><RouterLink class="button quiet" to="/settings">Back to the settings</RouterLink></p>
+        <p><RouterLink class="button quiet" to="/settings/taste">Back to your taste</RouterLink></p>
     </main>
 </template>
 

@@ -3,10 +3,13 @@ using Winnow.Web;
 
 namespace Winnow.E2E.Tests.Interface;
 
-/// <summary>The end of the settings says which Winnow this is (specs/004-interface-rearchitecture/contracts/ui.md, "/settings").</summary>
+/// <summary>
+/// The end of the list of the settings says which Winnow this is (specs/004-interface-rearchitecture/contracts/ui.md, "/settings"; since spec 010
+/// the end of the list of groups, on a phone its page and elsewhere the column beside the group).
+/// </summary>
 public sealed class VersionTests : InterfaceTest
 {
-    private static ILocator Last(IPage page) => page.Locator(".settings > :last-child");
+    private static ILocator Last(IPage page) => page.Locator(":is(.settings-home, .settings-nav) > :last-child");
 
     [Theory]
     [EveryEngine(Screens.Phone)]
@@ -36,7 +39,7 @@ public sealed class VersionTests : InterfaceTest
     {
         var page = await OpenAsync(engine, Screens.Phone, "/settings");
 
-        await Expect(Last(page)).ToContainTextAsync("Adding videos");
+        await Expect(Last(page)).ToContainTextAsync("Adding videos"); // the list of groups
         await Expect(page.GetByText("Winnow, build")).ToHaveCountAsync(0);
     }
 }

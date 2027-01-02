@@ -48,7 +48,7 @@ public sealed class US6_WatchedTests : PlayerTest
         Assert.Equal((before.Rating.Verdict, before.Suggestion!.Id), (after.Rating.Verdict, after.Suggestion!.Id));
         await Expect(Suggestion(page)).ToContainTextAsync("You: Skip");
 
-        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await page.GotoAsync("/taste/ratings"); // spec 010: the ratings have a page of their own
         await Expect(page.Locator(".rated").First).ToContainTextAsync("Watched");
     }
 

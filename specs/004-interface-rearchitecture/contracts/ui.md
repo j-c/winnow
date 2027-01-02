@@ -10,7 +10,7 @@ Replaces the page contracts of [spec 001](../../001-youtube-gist/contracts/ui-ro
 | `/` | Library; from 768 px the full list and an invitation | All four |
 | `/items/{id}` | A gist, or its status or failure | All four |
 | `/items/{id}#t{seconds}` | The same, with the transcript at that line. The form is today's, so old links keep working | All four |
-| `/settings` | Your taste: description, ratings, export, resets, way to the check. Until v0.3.1 this was `/taste`. Since [spec 008](../../008-add-from-youtube/contracts/adding.md) also "Adding videos". At the end, small and grey, the version: "Winnow v1.2.3", or "Winnow, build 1a2b3c4" for an image without one | One column |
+| `/settings` | Your taste: description, ratings, export, resets, way to the check. Until v0.3.1 this was `/taste`. Since [spec 008](../../008-add-from-youtube/contracts/adding.md) also "Adding videos". At the end, small and grey, the version: "Winnow v1.2.3", or "Winnow, build 1a2b3c4" for an image without one. *Changed by [spec 010](../../010-settings-redesign/contracts/ui.md): groups, each at `/settings/{group}`, and the ratings at `/taste/ratings`* | One column |
 | `/taste/ratings/{ratingId}` | One rating | One column |
 | `/taste/check` | The check | One column |
 | anything else | "There is no such page", with a link to the library | One column |

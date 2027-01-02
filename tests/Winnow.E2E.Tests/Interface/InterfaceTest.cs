@@ -280,7 +280,18 @@ public abstract class InterfaceTest : IAsyncDisposable
         await Button(page, "Sign in").ClickAsync();
     }
 
-    /// <summary>The settings after a sign-in whose session has ended since, which the page does not know yet.</summary>
+    /// <summary>
+    /// From the bar to a group of the settings, the way the owner goes there (spec 010): on a phone through the list of the groups, on larger
+    /// screens through the list beside the group that opens first.
+    /// </summary>
+    protected static async Task OpenSettingsGroupAsync(IPage page, string title)
+    {
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex($"^{Regex.Escape(title)}") }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync(title);
+    }
+
+    /// <summary>The taste in the settings after a sign-in whose session has ended since, which the page does not know yet.</summary>
     protected async Task<IPage> OpenSettingsOfEndedSessionAsync(string engine)
     {
         Expected.Add("401");
@@ -288,7 +299,7 @@ public abstract class InterfaceTest : IAsyncDisposable
         var context = await NewContextAsync(engine, Screens.Named(Screens.Laptop).Options(engine));
         var page = await context.NewPageAsync();
         var hasReadAgain = WatchReadingAgain(context, "/taste/ratings");
-        await page.GotoAsync("/settings");
+        await page.GotoAsync("/settings/taste");
         await SignInAsync(page);
         await Expect(Description(page)).ToBeVisibleAsync();
         await hasReadAgain();

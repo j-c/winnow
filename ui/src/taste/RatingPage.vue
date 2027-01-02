@@ -28,7 +28,7 @@ const asking = ref(false)
 const removing = useTask(async () => {
     await removeRating(props.id)
     asking.value = false
-    await router.replace('/settings')
+    await router.replace('/taste/ratings')
 })
 function ask() {
     removing.problem = null
@@ -41,7 +41,7 @@ function ask() {
         <template v-if="!rating">
             <template v-if="isNotThere">
                 <h1 tabindex="-1">There is no such rating</h1>
-                <p>Go back to <RouterLink to="/settings">the settings</RouterLink>.</p>
+                <p>Go back to <RouterLink to="/taste/ratings">your ratings</RouterLink>.</p>
             </template>
             <Failed v-else-if="error" what="This rating could not be loaded." :problem="error" @again="refetch()" />
             <Loading v-else />
@@ -70,7 +70,7 @@ function ask() {
             <RatingButtons :rater="rater" :rating="rating" />
             <NotSaved :rater="rater" />
             <div class="actions correction-end">
-                <RouterLink class="button" to="/settings">Back to the settings</RouterLink>
+                <RouterLink class="button" to="/taste/ratings">Back to your ratings</RouterLink>
                 <button class="danger" type="button" @click="ask">Remove this rating</button>
             </div>
             <Ask v-if="asking" title="Remove this rating?" stay="Cancel" @close="asking = false">
