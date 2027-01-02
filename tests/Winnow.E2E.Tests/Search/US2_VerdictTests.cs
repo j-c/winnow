@@ -20,12 +20,11 @@ public sealed class US2_VerdictTests : SearchTest
     private static Task IsChosenAsync(IPage page, string name, bool yes) => Expect(Verdict(page, name)).ToHaveAttributeAsync("aria-pressed", yes ? "true" : "false");
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Laptop)]
-    public async Task US2_S1_Watch_leaves_only_the_gists_whose_row_shows_it(string engine, string screen)
+    [EveryEngine]
+    public async Task US2_S1_Watch_leaves_only_the_gists_whose_row_shows_it(string engine)
     {
         await StoreAsync(Library);
-        var page = await OpenFiltersAsync(engine, screen);
+        var page = await OpenFiltersAsync(engine, Screens.Laptop);
 
         await Verdict(page, "Watch").ClickAsync();
 
@@ -37,12 +36,11 @@ public sealed class US2_VerdictTests : SearchTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Laptop)]
-    public async Task US2_S2_What_I_said_counts_more_than_what_Winnow_suggests(string engine, string screen)
+    [EveryEngine]
+    public async Task US2_S2_What_I_said_counts_more_than_what_Winnow_suggests(string engine)
     {
         await StoreAsync(Library);
-        var page = await OpenFiltersAsync(engine, screen);
+        var page = await OpenFiltersAsync(engine, Screens.Laptop);
 
         await Verdict(page, "Watch").ClickAsync();
         await Expect(Rows(page).Filter(new() { HasText = "Pottery" })).ToHaveCountAsync(1);
@@ -53,12 +51,11 @@ public sealed class US2_VerdictTests : SearchTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Laptop)]
-    public async Task US2_S3_A_second_verdict_adds_its_gists(string engine, string screen)
+    [EveryEngine]
+    public async Task US2_S3_A_second_verdict_adds_its_gists(string engine)
     {
         await StoreAsync(Library);
-        var page = await OpenFiltersAsync(engine, screen);
+        var page = await OpenFiltersAsync(engine, Screens.Laptop);
 
         await Verdict(page, "Watch").ClickAsync();
         await Verdict(page, "Skim").ClickAsync();

@@ -21,13 +21,25 @@ public sealed class US6_AccessibilityTests : EveryStateTest
         return directory.FullName;
     }
 
+    /// <summary>The walk uses every function, so it also shows that the interface asks only for what is documented (FR-034, US7).</summary>
     [Theory]
     [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Tablet)]
     [EveryEngine(Screens.Laptop)]
     public async Task No_page_and_no_state_breaks_a_rule(string engine, string screen)
     {
-        await WalkAsync(engine, Screens.Named(screen), CheckAsync);
+        var requests = new DocumentedRequests(() => Address);
+        await WalkAsync(engine, Screens.Named(screen), (page, state) => CheckAsync(page, state, requests));
+
+        string[] functions =
+            ["followChanges", "listItems", "getItem", "getTranscript", "rateItem", "markWatched", "suggestAgain", "reprocessItem", "getDescription", "listRatings", "getRating", "getCheck", "startCheck", "stopCheck", "submitItem", "searchItems", "searchTags"];
+        AssertNothingFound(requests, functions);
+    }
+
+    [Theory]
+    [EveryEngine]
+    public async Task The_strip_of_a_tablet_and_its_list_break_no_rule(string engine)
+    {
+        await WalkStripAsync(engine, CheckAsync);
         Assert.True(_found.Count == 0, string.Join(Environment.NewLine, _found));
     }
 
@@ -36,8 +48,9 @@ public sealed class US6_AccessibilityTests : EveryStateTest
     [EveryEngine(Screens.Laptop)]
     public async Task No_page_of_the_server_and_no_state_of_a_protected_copy_breaks_a_rule(string engine, string screen)
     {
-        await WalkProtectedAsync(engine, Screens.Named(screen), CheckAsync);
-        Assert.True(_found.Count == 0, string.Join(Environment.NewLine, _found));
+        var requests = new DocumentedRequests(() => Address);
+        await WalkProtectedAsync(engine, Screens.Named(screen), (page, state) => CheckAsync(page, state, requests));
+        AssertNothingFound(requests, ["getSession"]);
     }
 
     [Theory]
@@ -51,6 +64,19 @@ public sealed class US6_AccessibilityTests : EveryStateTest
 
         Assert.Contains(_found, f => f.Contains("button-name", StringComparison.Ordinal));
         Assert.Contains(_found, f => f.Contains("color-contrast", StringComparison.Ordinal));
+    }
+
+    /// <summary>A function that was not used means that the walk has shown too little.</summary>
+    private void AssertNothingFound(DocumentedRequests requests, string[] functions)
+    {
+        string[] faults = [.. _found, .. requests.Wrong, .. functions.Except(requests.Used).Select(f => f + " was not used")];
+        Assert.True(faults.Length == 0, string.Join(Environment.NewLine, faults));
+    }
+
+    private Task CheckAsync(IPage page, string state, DocumentedRequests requests)
+    {
+        requests.Watch(page);
+        return CheckAsync(page, state);
     }
 
     private async Task CheckAsync(IPage page, string state)

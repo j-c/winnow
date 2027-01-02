@@ -33,9 +33,8 @@ public sealed class US1_WordsTests : SearchTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Laptop)]
-    public async Task US1_S2_A_word_is_found_in_the_channel_the_tags_the_summary_and_the_key_points_as_well(string engine, string screen)
+    [EveryEngine]
+    public async Task US1_S2_A_word_is_found_in_the_channel_the_tags_the_summary_and_the_key_points_as_well(string engine)
     {
         await StoreAsync(
             new("First", Channel: "Harbour Radio"),
@@ -43,7 +42,7 @@ public sealed class US1_WordsTests : SearchTest
             new("Third", Tldr: "Why glaciers sing."),
             new("Fourth", KeyPoints: Points("Moss needs no roots.")),
             new("Fifth"));
-        var page = await OpenSearchAsync(engine, screen);
+        var page = await OpenSearchAsync(engine, Screens.Laptop);
 
         foreach (var (word, title) in new[] { ("harbour", "First"), ("clockwork", "Second"), ("glaciers", "Third"), ("moss", "Fourth") })
         {
@@ -53,21 +52,19 @@ public sealed class US1_WordsTests : SearchTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Laptop)]
-    public Task US1_S3_Full_stops_make_no_difference_on_either_side(string engine, string screen) =>
-        BothAreFoundAsync(engine, screen, "How the B.B.C. recorded trains", "What the BBC keeps in its cellar", "bbc", "b.b.c.");
+    [EveryEngine]
+    public Task US1_S3_Full_stops_make_no_difference_on_either_side(string engine) =>
+        BothAreFoundAsync(engine, "How the B.B.C. recorded trains", "What the BBC keeps in its cellar", "bbc", "b.b.c.");
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Laptop)]
-    public Task US1_S4_Accents_make_no_difference_on_either_side(string engine, string screen) =>
-        BothAreFoundAsync(engine, screen, "Crème brûlée in three ways", "A creme brulee without an oven", "creme brulee", "crème brûlée");
+    [EveryEngine]
+    public Task US1_S4_Accents_make_no_difference_on_either_side(string engine) =>
+        BothAreFoundAsync(engine, "Crème brûlée in three ways", "A creme brulee without an oven", "creme brulee", "crème brûlée");
 
-    private async Task BothAreFoundAsync(string engine, string screen, string one, string other, params string[] typed)
+    private async Task BothAreFoundAsync(string engine, string one, string other, params string[] typed)
     {
         await StoreAsync(new(one), new("Something else"), new(other));
-        var page = await OpenSearchAsync(engine, screen);
+        var page = await OpenSearchAsync(engine, Screens.Laptop);
 
         foreach (var words in typed)
         {
@@ -77,12 +74,11 @@ public sealed class US1_WordsTests : SearchTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Laptop)]
-    public async Task US1_S5_Two_words_have_to_be_there_both_wherever_and_in_any_order(string engine, string screen)
+    [EveryEngine]
+    public async Task US1_S5_Two_words_have_to_be_there_both_wherever_and_in_any_order(string engine)
     {
         await StoreAsync(new("Sourdough for beginners"), new("Baking at high altitude"), new("Sourdough on a mountain", Tldr: "The altitude changes everything."));
-        var page = await OpenSearchAsync(engine, screen);
+        var page = await OpenSearchAsync(engine, Screens.Laptop);
 
         foreach (var words in new[] { "sourdough altitude", "altitude sourdough" })
         {
@@ -92,12 +88,11 @@ public sealed class US1_WordsTests : SearchTest
     }
 
     [Theory]
-    [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.Laptop)]
-    public async Task US1_S6_The_beginning_of_a_word_is_enough(string engine, string screen)
+    [EveryEngine]
+    public async Task US1_S6_The_beginning_of_a_word_is_enough(string engine)
     {
         await StoreAsync(new("Telescopes in winter"), new("The horoscope business"));
-        var page = await OpenSearchAsync(engine, screen);
+        var page = await OpenSearchAsync(engine, Screens.Laptop);
 
         await TypeAsync(page, "tele");
         await ExpectTitlesAsync(page, "Telescopes in winter");

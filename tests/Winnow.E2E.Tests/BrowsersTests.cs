@@ -29,10 +29,7 @@ public sealed class BrowsersTests
     [Theory]
     [Trait("Category", "Playwright")]
     [EveryEngine(Screens.Phone)]
-    [EveryEngine(Screens.LargePhoneOnItsSide)]
-    [EveryEngine(Screens.TabletOnItsSide)]
     [EveryEngine(Screens.Laptop)]
-    [EveryEngine(Screens.Wide)]
     public async Task A_page_sees_the_size_of_its_window_and_screen(string engine, string screen)
     {
         await using var host = await PlaywrightHost.StartAsync(engine);

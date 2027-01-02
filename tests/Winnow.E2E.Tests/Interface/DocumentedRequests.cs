@@ -5,8 +5,11 @@ using Winnow.TestSupport;
 
 namespace Winnow.E2E.Tests.Interface;
 
-/// <summary>FR-034: besides files and the pages for signing in and out, the interface uses only what openapi.yaml describes.</summary>
-public sealed class US7_OnlyTheApiTests : EveryStateTest
+/// <summary>
+/// Compares each request of the interface with openapi.yaml. Besides files and the pages for signing in and out, it uses only what that
+/// describes (FR-034).
+/// </summary>
+internal sealed class DocumentedRequests(Func<string> address)
 {
     private readonly ConcurrentDictionary<string, bool> _wrong = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, bool> _used = new(StringComparer.Ordinal);
@@ -15,44 +18,25 @@ public sealed class US7_OnlyTheApiTests : EveryStateTest
     /// <summary>Browsers ask for these by themselves (008, contracts/adding.md, "Installing").</summary>
     private static readonly string[] ForInstalling = ["/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"];
 
-    /// <summary>A walk through all states uses every function, and each request is compared.</summary>
-    [Theory]
-    [EveryEngine]
-    public async Task Every_request_of_the_interface_is_a_documented_one(string engine)
-    {
-        await WalkAsync(engine, Screens.Named(Screens.Laptop), WatchAsync);
+    /// <summary>What was asked for and is described nowhere.</summary>
+    public IEnumerable<string> Wrong => _wrong.Keys;
 
-        Assert.True(_wrong.IsEmpty, string.Join(Environment.NewLine, _wrong.Keys));
-        string[] functions =
-            ["followChanges", "listItems", "getItem", "getTranscript", "rateItem", "markWatched", "suggestAgain", "reprocessItem", "getDescription", "listRatings", "getRating", "getCheck", "startCheck", "stopCheck", "submitItem", "searchItems", "searchTags"];
-        Assert.Empty(functions.Except(_used.Keys)); // or else the walk has shown too little
-    }
+    /// <summary>The operations of the API that were used.</summary>
+    public IEnumerable<string> Used => _used.Keys;
 
-    [Theory]
-    [EveryEngine]
-    public async Task Every_request_on_a_protected_copy_is_a_documented_one(string engine)
-    {
-        await WalkProtectedAsync(engine, Screens.Named(Screens.Laptop), WatchAsync);
-
-        Assert.True(_wrong.IsEmpty, string.Join(Environment.NewLine, _wrong.Keys));
-        Assert.Contains("getSession", _used.Keys);
-    }
-
-    /// <summary>Called in the first state, before anything but the first page was asked for.</summary>
-    private Task WatchAsync(IPage page, string state)
+    /// <summary>To be called in the first state of a walk, before anything but the first page was asked for.</summary>
+    public void Watch(IPage page)
     {
         if (_watched.Add(page.Context))
         {
             page.Context.Request += (_, request) => Compare(request);
         }
-
-        return Task.CompletedTask;
     }
 
     private void Compare(IRequest request)
     {
         var url = new Uri(request.Url);
-        if (!request.Url.StartsWith(Address, StringComparison.Ordinal))
+        if (!request.Url.StartsWith(address(), StringComparison.Ordinal))
         {
             return; // pictures of YouTube; everything else fails the test in InterfaceTest
         }

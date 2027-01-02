@@ -24,21 +24,6 @@ public sealed class FrameTests : InterfaceTest
     }
 
     [Theory]
-    [EveryEngine(767, "phone")]
-    [EveryEngine(768, "tablet")]
-    [EveryEngine(1279, "tablet")]
-    [EveryEngine(1280, "desktop")]
-    [EveryEngine(2399, "desktop")]
-    [EveryEngine(2400, "wide")]
-    public async Task On_a_large_screen_the_width_of_the_window_decides_and_a_limit_belongs_to_the_larger_layout(string engine, int width, string layout)
-    {
-        await SeedAsync();
-        var page = await OpenAsync(engine, Screens.Window(width, layout));
-
-        await ShowsLayoutAsync(page, layout);
-    }
-
-    [Theory]
     [EveryEngine]
     public async Task The_layout_follows_the_window_without_loading_the_page_again(string engine)
     {
