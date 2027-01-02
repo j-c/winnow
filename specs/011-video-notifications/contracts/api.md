@@ -23,7 +23,7 @@ How things are. `device` is missing when this browser has no subscription.
 ## `PUT /api/v1/notifications/devices/{id}`
 
 ```json
-{ "endpoint": "https://fcm.googleapis.com/…", "p256dh": "BCVxsr7N…", "auth": "BTBZMqHH…", "replaces": null }
+{ "endpoint": "https://push.example.com/…", "p256dh": "BCVxsr7N…", "auth": "BTBZMqHH…", "replaces": null }
 ```
 
 | `{id}` | `replaces` | What happens | Answer |

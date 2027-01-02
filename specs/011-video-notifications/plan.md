@@ -141,12 +141,14 @@ ui/
 ├── src/state/session.ts           # Off before signing out
 ├── src/state/installing.ts        # Keeps the description on iPhone and iPad
 ├── src/main.ts
-└── tests/                         # notifications, sw, installing
+├── tsconfig.json, tsconfig.worker.json, package.json    # The types of public/ are checked too
+└── tests/                         # notifications, sw, unreached, installing
 tests/
 ├── Winnow.Core.Tests/Notifications/, Winnow.Infrastructure.Tests/Notifications/, Winnow.Web.Tests/Notifications/
 ├── Winnow.E2E.Tests/Notifications/
 ├── Winnow.E2E.Tests/Interface/DocumentedRequests.cs    # Two more files
-└── Winnow.Web.Tests/Add/InstallingTests.cs             # "The script does nothing" becomes "does nothing for other addresses"
+├── Winnow.Web.Tests/Add/InstallingTests.cs             # "The script does nothing" becomes "does nothing for other addresses"
+└── Winnow.Core.Tests/RepoHygieneTests.cs               # Files may name the four push services
 ```
 
 **Structure Decision**: as in specs 004 to 010. No new project.
@@ -157,11 +159,13 @@ tests/
 |---|---|---|
 | 1 | Encryption, key, list of push services, one call and its outcome | The example of the standard and all rows of the contract are green |
 | 2 | Table, API, the sender, the four calls | An invented device gets and decrypts the right message for each end of a video |
-| 3 | Background script, message page, and the section with "Turn on" and "Turn off" | A delivered message shows in Chromium, and a press with Winnow silent shows the message |
-| **Trial** | **The owner, on a real phone** ([quickstart §1](./quickstart.md#1-the-trial-on-the-phone-before-the-rest-is-built)) | **Rows 1 to 8 are as expected, or the plan is changed** |
-| 4 | The open window, unsaved words, sign-in on the way | User Story 1 is complete |
-| 5 | Every state of the section, keeping up at each start, sign-out, the other devices | User Stories 2 and 4 are complete |
-| 6 | iPhone and iPad, accessibility, documentation, notes in earlier specs | [Quickstart §2](./quickstart.md#2-automated-tests-no-network-no-push-service) is green, §3 is done |
+| 3 | Background script with the press and the open window, the message page, and the section with "Turn on" and "Turn off" | User Stories 1 and 3 are complete in Chromium |
+| **Trial** | **The owner, on a real phone** ([quickstart §1](./quickstart.md#1-the-trial-on-the-phone-before-the-rest-is-built)) | **Rows 1 to 9 are as expected, or the plan is changed** |
+| 4 | Every state of the section, keeping up at each start, iPhone and iPad | User Story 2 is complete |
+| 5 | The other devices, sign-out | User Story 4 is complete |
+| 6 | Accessibility, documentation, notes in earlier specs | [Quickstart §2](./quickstart.md#2-automated-tests-no-network-no-push-service) is green, §3 is done |
+
+The open window belongs before the trial: a phone freezes windows in the background, and what then happens to the 5 seconds only a phone can show.
 
 ## Documents to change
 

@@ -6,7 +6,8 @@ videos for everything that others may see.
 ## 1. The trial on the phone, before the rest is built
 
 After step 3 of the [plan](./plan.md#order-of-work). It needs an Android phone with Chrome, and a copy of the branch with data of its own, at an address
-with https that only answers in a private network or through its VPN. The copy can start empty.
+with https that only answers in a private network or through its VPN. The copy can start empty. Only builds of `main` are published, so its image is
+built from the branch with `scripts/build-image.sh`.
 
 Before the trial, time five shares from the YouTube app to the Winnow of today, for row 7.
 
@@ -20,7 +21,8 @@ Before the trial, time five shares from the YouTube app to the Winnow of today, 
 | 6 | VPN on, and "Try again" at once | The gist | Note how long the VPN took. 15 seconds may be too short |
 | 7 | Share five videos from the YouTube app | As fast as before (SC-007) | Is the rule for going past the script in use? ([R8](./research.md#r8-not-slowing-anything-down)) |
 | 8 | Airplane mode, have a video added, a few minutes later the phone back on | The notification comes then | |
-| 9 | If there is an authority of one's own: a copy with its certificate, rows 1 to 3 | Note whether it works. The documentation will say so | |
+| 9 | In reach: open Winnow, go to another app for ten minutes, then press a notification | The gist, in the window that was open or in a new one. Note which. A phone freezes windows that nobody looks at, and a frozen one does not answer | Shorten the half second ([R7](./research.md#r7-pressing-a-notification)) |
+| 10 | If there is an authority of one's own: a copy with its certificate, rows 1 to 3 | Note whether it works. The documentation will say so | |
 
 ## 2. Automated tests (no network, no push service)
 
@@ -91,5 +93,6 @@ These must be among them too, because a mistake would be hard to notice:
 | 6 | The same while it is on, then add a video | The gist as always. The log names the host and the reason, and nothing else |
 | 7 | Sign out on a device, add a video | Nothing comes there |
 | 8 | Turn on two devices, turn off the other from one | Only one is told, and the other says "Off" when it is opened |
-| 9 | With a screen reader: turn on, turn off, and the message page | It says what happened |
-| 10 | If somebody has an iPhone: add to the Home Screen, turn on, press in and out of reach | Note it. Nothing depends on it |
+| 9 | Quit the browser on a computer, add a video, start the browser an hour later | The notification comes then |
+| 10 | With a screen reader: turn on, turn off, and the message page | It says what happened |
+| 11 | If somebody has an iPhone: add to the Home Screen, turn on, press in and out of reach | Note it. Nothing depends on it |

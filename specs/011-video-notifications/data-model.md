@@ -69,8 +69,9 @@ none.
 
 | What | Where | From | Until |
 |---|---|---|---|
-| The `Id` under which the server knows this device | `localStorage`, `winnow.notifications` | Turned on | Turned off or signed out |
-| The message page with its script and style sheets | Cache `winnow-notifications` | Turned on; read again at each start | The same |
+| The `Id` under which the server knows this device | Cache `winnow-notifications` | Turned on | Turned off or signed out |
+| The message page with its script and style sheets | The same cache | Turned on; read again at each start | The same |
 | What a pressed notification said (`video`, `title`, `text`) | The same cache, under the address of its item | The press | That gist was opened, or the line above |
 
-A device on which notifications are off keeps none of it (FR-018).
+One cache holds all of it, so turning off removes one thing, and the rule that the interface writes nothing to `localStorage` stays
+(`InterfaceSourceTests.cs`). A device on which notifications are off keeps none of it (FR-018).
