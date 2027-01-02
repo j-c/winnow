@@ -96,7 +96,7 @@ public sealed class US3_WordsTests : InterfaceTest
         var page = await OpenSettingsAsync(engine);
         page.Request += (_, request) => sent.Enqueue($"{request.Method} {request.Url} {request.PostData}");
         await TypeAsync(page);
-        await page.GetByRole(AriaRole.Heading, new() { Level = 1 }).ClickAsync(); // leaves the field
+        await page.Locator(".settings-name").ClickAsync(); // leaves the field
         await ChangeElsewhereAsync(page);
         await ShowsTheChangeAsync(page);
 

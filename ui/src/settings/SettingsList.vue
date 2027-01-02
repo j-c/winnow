@@ -14,7 +14,7 @@ defineProps<{ brief?: boolean }>()
         <li v-for="group in groups" :key="group.id">
             <RouterLink :to="addressOf(group)">
                 <span class="settings-list-text">
-                    <span class="settings-list-title">{{ group.title }}</span>
+                    <span class="settings-list-title" :data-title="group.title">{{ group.title }}</span>
                     <span v-if="!brief" class="muted small">{{ group.summary }}</span>
                 </span>
                 <svg v-if="!brief" aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
@@ -94,7 +94,17 @@ defineProps<{ brief?: boolean }>()
     color: var(--wn-text);
 }
 .settings-list.brief .settings-list-title {
+    display: inline-flex;
+    flex-direction: column;
     font-weight: 500;
+}
+/* As wide as when it is bold, so that no tab moves when another is chosen. */
+.settings-list.brief .settings-list-title::after {
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+    content: attr(data-title) / '';
 }
 .settings-list.brief [aria-current='page'] .settings-list-title {
     font-weight: 600;
