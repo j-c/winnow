@@ -119,7 +119,8 @@ for the non-deterministic parts.
   it MAY go through the push service of a browser, for each device on which the owner has
   turned notifications on. They MUST be off until then. A notification MUST be encrypted
   end to end, so that the push service cannot read it, and MUST carry only what it shows
-  and opens: which item it is about, its title, and whether it is done or has failed.
+  and opens: which item it is about, its title, whether it is done or has failed, and the
+  suggested verdict without its reason.
 - Authentication is built in but optional, selected by configuration:
   - `none`: no app-level auth, for deployers who protect it another way (trusted
     network, reverse-proxy forward-auth). It MUST be an explicit opt-in, and the app
