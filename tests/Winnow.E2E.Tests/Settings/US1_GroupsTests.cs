@@ -71,7 +71,9 @@ public sealed class US1_GroupsTests : InterfaceTest
         var first = (await page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Heading, new() { Level = 2 }).First.BoundingBoxAsync())!;
         Assert.True(tabs.Y + tabs.Height <= first.Y, "The tabs are not above the group.");
         foreach (var tab in await Groups(page).GetByRole(AriaRole.Link).AllAsync())
+        {
             Assert.True((await tab.BoundingBoxAsync())!.Height >= 44, "A tab is too low to press.");
+        }
         await AssertNoSidewaysScrollingAsync(page);
 
         var integrations = Groups(page).GetByRole(AriaRole.Link, new() { Name = "Integrations" });
