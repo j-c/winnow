@@ -19,6 +19,8 @@ The answer is yes: Winnow has to reach the internet, and the internet does not h
 - Q: Does it have to work for a Winnow that has no public address, and is opened only from its own network or through a VPN? → A: Yes.
 - Q: What do the settings show at an address without https? → A: Notifications and the app for the phone, both greyed out and marked as not available. That
   is the spec after this one ([backlog](../../docs/backlog.md#what-the-settings-offer-without-a-secure-address)).
+- Q: When a pressed notification finds Winnow out of reach, can one go straight to the video on YouTube from there? → A: Yes, the message has a link to the
+  video. The notification itself has no button for it.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -94,9 +96,10 @@ message, bring Winnow back into reach, and press "Try again".
 1. **Given** Winnow is out of reach and the device is on the internet, **When** a gist is ready, **Then** the notification comes, with the title and the
    suggestion.
 2. **Given** that notification, **When** I press it, **Then** I see within 5 seconds that Winnow cannot be reached, what the notification said, and what I can
-   do: connect to the network or the VPN that it is in, and try again.
+   do: connect to the network or the VPN that it is in and try again, or open the video on YouTube.
 3. **Given** that message, **When** Winnow is in reach again and I press "Try again", **Then** the gist opens.
-4. **Given** the device was without internet when the gist got ready, **When** it is back within a day, **Then** the notification comes then.
+4. **Given** that message, **When** I press the link to the video, **Then** it opens on YouTube, without Winnow having been reached.
+5. **Given** the device was without internet when the gist got ready, **When** it is back within a day, **Then** the notification comes then.
 
 ---
 
@@ -130,6 +133,7 @@ possible to stop that without the device. It is needed rarely.
 - Winnow is put back from a backup: devices from before go on, or the settings show that they are off and they can be turned on again.
 - A gist is ready twice within moments, or Winnow restarts while it works on one: there is one notification for it, not two. If Winnow is stopped at the very moment
   a gist is ready, its notification may be missing.
+- A video is opened on YouTube from the message: it is not marked as watched, because Winnow cannot be told. The owner can mark it later.
 - Winnow is out of reach, and another machine has its address in the network that the device is in: this counts as out of reach, and nothing is sent to it.
 - A computer on which the browser is not running: the notification comes when it is started, if that is within a day.
 - A video is shared from the phone while Winnow is out of reach: as before, the phone's own message says so, and nothing is kept (008 FR-010).
@@ -173,7 +177,8 @@ possible to stop that without the device. It is needed rarely.
   service, and the device can reach Winnow while they are turned on.
 - **FR-016**: A notification MUST be complete by itself: a device MUST NOT need to reach Winnow to show it.
 - **FR-017**: When a pressed notification cannot open Winnow, the owner MUST see within 5 seconds that it is out of reach, what the notification said, that
-  it may take the network or the VPN that Winnow is in, and a way to try again that leads to the same gist.
+  it may take the network or the VPN that Winnow is in, a way to try again that leads to the same gist, and a link to the video on YouTube. The link MUST
+  follow from which video it is (FR-003), so that the notification carries nothing more for it.
 - **FR-018**: FR-017 MUST NOT change anything else about how Winnow is opened, loaded or shared to, and nothing of the library MUST be kept on the device for it
   beyond what the notification carries.
 
