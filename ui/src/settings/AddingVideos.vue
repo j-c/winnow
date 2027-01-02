@@ -6,8 +6,8 @@ import { download } from './download'
 import InstallWinnow from './InstallWinnow.vue'
 
 /**
- * How to send videos to Winnow straight from YouTube (008 FR-019, contracts/adding.md, "In the settings"). A group of the settings since
- * spec 010.
+ * How to send videos to Winnow straight from YouTube (008 FR-019, contracts/adding.md, "In the settings"). Part of the group "Integrations"
+ * of the settings since spec 010.
  */
 const address = location.origin
 const isSecure = window.isSecureContext
@@ -16,10 +16,11 @@ const downloading = useTask(() => download('/add-to-winnow.zip'))
 </script>
 
 <template>
-    <div class="settings-sections adding">
-        <p class="muted">You can send a video to Winnow straight from YouTube, without copying its link.</p>
+    <section class="adding">
+        <h2>Adding videos</h2>
+        <p>You can send a video to Winnow straight from YouTube, without copying its link.</p>
         <section>
-            <h2>On a computer</h2>
+            <h3>On a computer</h3>
             <p>
                 “Add to Winnow” is a button for Edge and Chrome. Right-click a video on YouTube and choose “Add to
                 Winnow”, or press the button while you watch one. You stay on YouTube.
@@ -58,7 +59,7 @@ const downloading = useTask(() => download('/add-to-winnow.zip'))
             </p>
         </section>
         <section>
-            <h2>On an Android phone</h2>
+            <h3>On an Android phone</h3>
             <p>
                 Installing puts Winnow among your phone's apps, with its own icon and window. It then also appears in
                 the share menu, so you can send a video to Winnow straight from the YouTube app. It is the same Winnow
@@ -82,7 +83,7 @@ const downloading = useTask(() => download('/add-to-winnow.zip'))
                 iPad this does not work, because the share menu there takes no web pages.
             </p>
         </section>
-    </div>
+    </section>
 </template>
 
 <style>

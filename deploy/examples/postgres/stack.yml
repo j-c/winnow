@@ -12,7 +12,7 @@
 
 services:
   winnow:
-    # latest is the newest build. Pin an exact one, such as sha-<commit> or a version, so that nothing changes until you do:
+    # latest is the newest version, dev the newest build. Pin an exact one, such as v1.2.3, so that nothing changes until you do:
     # see "Choosing an image" in docs/deployment.md.
     image: ghcr.io/j-c/winnow:latest
     environment:

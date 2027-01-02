@@ -172,7 +172,7 @@ public sealed class US4_GetInTests : InterfaceTest, IAsyncLifetime
 
         await SignOut(page).ClickAsync();
         await Button(LeaveQuestion(page), "Stay").ClickAsync();
-        await Expect(page).ToHaveURLAsync(Address + "/settings/taste");
+        await Expect(page).ToHaveURLAsync(Address + "/settings/system");
         await Expect(Description(page)).ToHaveValueAsync("Half a thought");
 
         await SignOut(page).ClickAsync();
@@ -193,7 +193,7 @@ public sealed class US4_GetInTests : InterfaceTest, IAsyncLifetime
         List<Task<string>> received = [];
         page.Response += (_, response) => received.Add(ReadAsync(response));
 
-        foreach (var address in new[] { "/", $"/items/{id}", "/settings", "/settings/taste", "/taste/ratings", "/taste/check", "/nothing/here", "/api/v1/items", $"/api/v1/items/{id}", $"/api/v1/items/{id}/transcript", "/api/v1/events", "/api/v1/taste/export", "/openapi/v1.json" })
+        foreach (var address in new[] { "/", $"/items/{id}", "/settings", "/settings/system", "/settings/ratings", "/taste/ratings", "/taste/check", "/nothing/here", "/api/v1/items", $"/api/v1/items/{id}", $"/api/v1/items/{id}/transcript", "/api/v1/events", "/api/v1/taste/export", "/openapi/v1.json" })
         {
             if (address.StartsWith("/api/", StringComparison.Ordinal))
             {

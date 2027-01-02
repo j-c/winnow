@@ -5,7 +5,8 @@
 #   scripts/run-tests.sh quick       # for every day: the same tests, but browser tests in Chromium only, no coverage, and all side by side
 #   scripts/run-tests.sh code        # script tests, .NET tests with the coverage floor, tests of the interface without a browser
 #   scripts/run-tests.sh browsers    # the browser tests, in Chromium, Firefox and WebKit; WINNOW_BROWSERS=webkit chooses fewer
-# CI runs "code" and "browsers" for each engine in jobs of their own, never "quick".
+# CI runs "code" and "browsers" for each engine in jobs of their own, and Firefox, the slowest, in two: WINNOW_BROWSER_PART=1 runs the
+# folders of FIRST_PART below, and WINNOW_BROWSER_PART=2 everything else, so a new folder is never left out. CI never runs "quick".
 # Needs Node 26. All but "browsers" need Docker or another PostgreSQL in WINNOW_TEST_POSTGRES (a disposable database), all but "code"
 # Playwright's browsers ("quick" only Chromium):
 #   docker run -d --rm --name winnow-pg -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=winnow_test -p 55432:5432 postgres:17-alpine
@@ -18,6 +19,18 @@ case "$part" in all | quick | code | browsers) ;; *)
   echo "Usage: $0 [quick|code|browsers]" >&2
   exit 2
   ;;
+esac
+# About half of the time of the browser tests. Names of folders in tests/Winnow.E2E.Tests.
+FIRST_PART=(Interface Search Settings)
+filter=()
+case "${WINNOW_BROWSER_PART:-}" in
+  "") ;;
+  1) filter=(--filter-namespace "${FIRST_PART[@]/#/Winnow.E2E.Tests.}") ;;
+  2) filter=(--filter-not-namespace "${FIRST_PART[@]/#/Winnow.E2E.Tests.}") ;;
+  *)
+    echo "WINNOW_BROWSER_PART is 1, 2 or empty, not: $WINNOW_BROWSER_PART" >&2
+    exit 2
+    ;;
 esac
 result=0
 report=()
@@ -113,7 +126,8 @@ fi
 if [ "$part" = all ] || [ "$part" = browsers ]; then
   echo "== Browser tests"
   dotnet test --project tests/Winnow.E2E.Tests --no-progress \
-    --report-xunit-trx --report-xunit-trx-filename Winnow.E2E.Tests.trx --results-directory TestResults || result=1
+    --report-xunit-trx --report-xunit-trx-filename Winnow.E2E.Tests.trx --results-directory TestResults \
+    "${filter[@]}" || result=1
 
   report+=(--project Winnow.E2E.Tests)
 fi

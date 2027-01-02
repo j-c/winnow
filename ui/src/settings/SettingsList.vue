@@ -3,8 +3,8 @@ import { build } from '../state/session'
 import { addressOf, groups } from './groups'
 
 /**
- * The groups of the settings (spec 010, contracts/ui.md): on a phone the whole page, each with a line on what is in it; on larger screens
- * the column beside the open group, with their names only. At the end, small and grey, which Winnow this is.
+ * The groups of the settings (spec 010, contracts/ui.md): on a phone the whole page, each with a line on what is in it, and at the end,
+ * small and grey, which Winnow this is; on larger screens a row of tabs above the open group, with their names only.
  */
 defineProps<{ brief?: boolean }>()
 </script>
@@ -14,7 +14,7 @@ defineProps<{ brief?: boolean }>()
         <li v-for="group in groups" :key="group.id">
             <RouterLink :to="addressOf(group)">
                 <span class="settings-list-text">
-                    <span class="settings-list-title">{{ group.title }}</span>
+                    <span class="settings-list-title" :data-title="group.title">{{ group.title }}</span>
                     <span v-if="!brief" class="muted small">{{ group.summary }}</span>
                 </span>
                 <svg v-if="!brief" aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
@@ -23,7 +23,7 @@ defineProps<{ brief?: boolean }>()
             </RouterLink>
         </li>
     </ul>
-    <p v-if="build" class="settings-build muted small">{{ build }}</p>
+    <p v-if="build && !brief" class="settings-build muted small">{{ build }}</p>
 </template>
 
 <style>
@@ -70,31 +70,49 @@ defineProps<{ brief?: boolean }>()
     stroke-width: 2;
 }
 
-/* Beside the open group: its name stands out, the others are quiet. */
+/* Above the open group: tabs, with a line under the open one. */
 .settings-list.brief {
-    gap: 0.125rem;
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--wn-line);
+}
+.settings-list.brief li {
+    flex: none;
 }
 .settings-list.brief a {
-    padding: 0.375rem 0.75rem;
-    border-radius: var(--radius);
+    margin-bottom: -1px; /* the line of the open tab lies on that of the row */
+    padding: 0.25rem 0.875rem;
+    border-bottom: 2px solid transparent;
+    color: var(--wn-text-muted);
 }
 .settings-list.brief a:hover {
-    background: var(--wn-surface);
+    border-bottom-color: var(--wn-line);
+    color: var(--wn-text);
 }
 .settings-list.brief a[aria-current='page'] {
-    background: var(--wn-surface);
-    box-shadow: inset 3px 0 0 var(--wn-text);
+    border-bottom-color: var(--wn-text);
+    color: var(--wn-text);
 }
 .settings-list.brief .settings-list-title {
-    font-weight: 400;
+    display: inline-flex;
+    flex-direction: column;
+    font-weight: 500;
+}
+/* As wide as when it is bold, so that no tab moves when another is chosen. */
+.settings-list.brief .settings-list-title::after {
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+    content: attr(data-title) / '';
 }
 .settings-list.brief [aria-current='page'] .settings-list-title {
     font-weight: 600;
 }
+.settings-list.brief a:focus-visible {
+    outline-offset: -3px;
+}
 .settings-build {
     padding-top: 1rem;
-}
-.brief + .settings-build {
-    padding-inline: 0.75rem;
 }
 </style>

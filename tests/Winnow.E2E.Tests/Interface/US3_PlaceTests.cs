@@ -95,7 +95,7 @@ public sealed class US3_PlaceTests : InterfaceTest
     {
         const int Lower = 600; // anything lower would be a phone
         StartApp();
-        var page = await OpenAsync(engine, Screens.Laptop, "/settings/taste");
+        var page = await OpenAsync(engine, Screens.Laptop, "/settings/system");
         var words = Description(page);
         await Expect(words).ToBeVisibleAsync();
         if (hasScrolled)
@@ -269,7 +269,7 @@ public sealed class US3_PlaceTests : InterfaceTest
                 break;
             default:
                 await bar.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
-                await Expect(page).ToHaveURLAsync(new Regex($"^{Regex.Escape(Address)}/settings(/taste)?$")); // on a phone the list of groups
+                await Expect(page).ToHaveURLAsync(new Regex($"^{Regex.Escape(Address)}/settings(/system)?$")); // on a phone the list of groups
                 await bar.GetByRole(AriaRole.Link, new() { Name = "Winnow" }).ClickAsync();
                 break;
         }
@@ -341,7 +341,7 @@ public sealed class US3_PlaceTests : InterfaceTest
 
         await Row(page, "The second gist").GetByRole(AriaRole.Link).ClickAsync();
         await bar.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
-        var settings = screen == Screens.Phone ? "/settings" : "/settings/taste"; // spec 010: larger screens start with the first group
+        var settings = screen == Screens.Phone ? "/settings" : "/settings/system"; // spec 010: larger screens start with the first group
         await Expect(page).ToHaveURLAsync(Address + settings);
 
         string[] visited = screen == Screens.Phone

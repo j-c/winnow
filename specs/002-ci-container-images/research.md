@@ -85,7 +85,7 @@ provenance entry so that the registry shows one platform.
 
 ## R8. Tags
 
-**Decision**: See [contracts/image.md](./contracts/image.md). A merge publishes `sha-<full commit>` and moves `latest`. A Git tag
+**Decision**: See [contracts/image.md](./contracts/image.md). A merge publishes `sha-<full commit>` and moves `dev` (until 2027-01-02: `latest`). A Git tag
 `v1.2.3` runs all checks and then adds the tag `v1.2.3` (until 2026-12-24: `1.2.3`) to the commit's existing image. If that commit has no image yet, the image just
 tested is pushed under both.
 
@@ -102,10 +102,16 @@ it has to be raised before each version, and forgetting it costs a pull request 
 error stops the job. An existing `sha-` tag is kept and the job goes on, so a run can be repeated. An existing version that points to
 another commit fails the job.
 
-**Moving `latest` safely**: the last job looks for the newest commit on `main` that has an image and points `latest` at it, instead of
+**Moving tags safely**: the last job looks for the newest commit on `main` that has an image and points `dev` at it, instead of
 using its own commit. It runs one at a time, so the order in which merges finish does not matter. Publishing itself is grouped per commit,
-not globally, because GitHub keeps only one waiting run per group and would drop a merge. For *Latest* that is harmless: a cancelled job
-was replaced by a newer one that does the same work, so *Published* accepts it. It also accepts that *Latest* is skipped for a version.
+not globally, because GitHub keeps only one waiting run per group and would drop a merge. For *Moving tags* that is harmless: a cancelled job
+was replaced by a newer one that does the same work, so *Published* accepts it.
+
+**Changed on 2027-01-01**: `latest` is what most people take without thinking about it, so it now gives the newest version, and `dev` the newest build.
+The same job moves both after a merge and after a version, so a job that is replaced loses nothing. It takes the highest version that has an image,
+not the one that was tagged last: the result is the same whichever run finishes last, and a version whose image is not there yet is left to its own run.
+The price is that a `yt-dlp` update reaches `latest` only with the next version. A version made by itself for
+each update would avoid that, and is not part of this change.
 
 ## R9. Permissions
 

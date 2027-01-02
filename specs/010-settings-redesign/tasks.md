@@ -50,4 +50,17 @@ story numbers in `Interface/`.
   planned one goes
 - [x] T015 Notes in [spec 004's ui.md](../004-interface-rearchitecture/contracts/ui.md) and the [backlog](../../docs/backlog.md)
 - [x] T016 All checks pass on the pull request (formatting, types, tests, browsers in three engines, image)
-- [ ] T017 The owner tries it (SC-002) and says yes; then merge
+- [x] T017 The owner tries it (SC-002) and says yes; then merge (#47, 2027-01-01)
+
+## Phase 5: Second round, after the owner tried it (2027-01-02)
+
+- [x] T018 `groups.ts`: System, Ratings (kept) and Integrations; `SystemSettings.vue`, `RatingsSettings.vue`, `IntegrationsSettings.vue`,
+  `AddingVideos.vue` as a part of Integrations; `pages.ts` for the kept group; `/taste/ratings` leads to `/settings/ratings`
+- [x] T019 `SettingsFrame.vue`, `SettingsList.vue`, `GroupPage.vue`: tabs above the group on larger screens; room for the scroll bar (FR-011)
+- [x] T020 The settings stay while another page is open (`App.vue`); titles and the move to the first group only while they are open; the draft
+  given up when they are left (`DescriptionForm.vue`)
+- [x] T021 `ui/tests/settings.test.ts`, `ShellTests.cs` and the browser tests of Phase 3 follow the new groups; `US1_GroupsTests.cs` tests the
+  tabs, that nothing moves sideways, and the old address of the ratings
+- [x] T022 [contracts/ui.md](./contracts/ui.md), [contracts/settings.md](./contracts/settings.md), the spec, and `docs/deployment.md`
+- [ ] T023 All checks pass on the pull request
+- [ ] T024 The owner tries it and says yes; then merge

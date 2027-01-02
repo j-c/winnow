@@ -105,18 +105,20 @@ jobs:
           VERSION: ${{ needs.validate.outputs.version }}
         run: python3 scripts/ci/publish_image.py publish --version "$VERSION"
 
-  latest:
-    name: Latest
-    if: github.ref == 'refs/heads/main'
-    needs: [publish]
+  # `latest` is the newest version, `dev` the newest build of main. One of the two jobs before is always skipped, hence the "if".
+  moving-tags:
+    name: Moving tags
+    if: "!cancelled() && (needs.publish.result == 'success' || needs.version.result == 'success')"
+    needs: [publish, version]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
       packages: write
-    # One at a time. A waiting job that is replaced by a newer one loses nothing: each looks for the newest commit itself.
+    # One at a time. A waiting job that is replaced by a newer one loses nothing: each looks after both tags,
+    # and finds the newest version and commit itself.
     concurrency:
-      group: publish-latest
+      group: publish-moving-tags
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,14 +129,14 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-      - name: Point latest at the newest image
-        run: python3 scripts/ci/publish_image.py latest
+      - name: Point latest at the newest version and dev at the newest build
+        run: python3 scripts/ci/publish_image.py move-tags
 
   # What the yt-dlp update waits for after its merge. See Checks for why it looks at the results itself.
   published:
     name: Published
     if: always()
-    needs: [validate, checks, publish, version, latest]
+    needs: [validate, checks, publish, version, moving-tags]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -144,11 +146,13 @@ jobs:
           CHECKS: ${{ needs.checks.result }}
           PUBLISH: ${{ needs.publish.result }}
           VERSION: ${{ needs.version.result }}
-          LATEST: ${{ needs.latest.result }}
+          MOVING_TAGS: ${{ needs.moving-tags.result }}
         run: |
-          echo "validate: $VALIDATE, checks: $CHECKS, publish: $PUBLISH, version: $VERSION, latest: $LATEST"
-          case "$GITHUB_REF_TYPE: $VALIDATE $CHECKS $PUBLISH $VERSION $LATEST" in
+          echo "validate: $VALIDATE, checks: $CHECKS, publish: $PUBLISH, version: $VERSION, moving tags: $MOVING_TAGS"
+          case "$GITHUB_REF_TYPE: $VALIDATE $CHECKS $PUBLISH $VERSION $MOVING_TAGS" in
+            # A moving job that was cancelled was replaced by a newer one that does the same work.
             "branch: success success success skipped success" | "branch: success success success skipped cancelled") ;;
-            "tag: success success success skipped skipped" | "tag: success skipped skipped success skipped") ;;
+            "tag: success success success skipped success" | "tag: success success success skipped cancelled") ;;
+            "tag: success skipped skipped success success" | "tag: success skipped skipped success cancelled") ;;
             *) exit 1 ;;
           esac

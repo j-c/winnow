@@ -14,7 +14,7 @@ public sealed partial class WorkflowTests
 {
     private static readonly string Folder = Path.Combine(RepoPaths.Root, ".github", "workflows");
 
-    private const string BrowserJob = "Browser tests (${{ matrix.engine }})";
+    private const string BrowserJob = "Browser tests (${{ matrix.engine }}${{ matrix.part && format(', part {0} of 2', matrix.part) }})";
 
     public static TheoryData<string> Files => [.. Directory.GetFiles(Folder, "*.y*ml").Select(f => Path.GetFileName(f))];
 
@@ -161,8 +161,14 @@ public sealed partial class WorkflowTests
         var strategy = Map(job["strategy"]);
 
         Assert.Equal("false", strategy["fail-fast"]);
-        Assert.Equal(["chromium", "firefox", "webkit"], List(Map(strategy["matrix"])["engine"]));
+        var matrix = Map(strategy["matrix"]);
+        Assert.Equal(["engine", "include"], List(matrix).Order(StringComparer.Ordinal)); // an "exclude" could leave out a part
+        Assert.Equal(["chromium", "webkit"], List(matrix["engine"]));
+        // Each part runs what the other leaves out, so without one of them tests in Firefox would be missing and nothing would fail.
+        var parts = Assert.IsType<List<object>>(matrix["include"]).Select(Map).ToList();
+        Assert.Equal([("firefox", "1"), ("firefox", "2")], parts.Select(p => ((string)p["engine"], (string)p["part"])));
         Assert.Equal("${{ matrix.engine }}", Map(job["env"])["WINNOW_BROWSERS"]);
+        Assert.Equal("${{ matrix.part }}", Map(job["env"])["WINNOW_BROWSER_PART"]);
     }
 
     [Fact]
@@ -213,17 +219,14 @@ public sealed partial class WorkflowTests
     {
         var validate = JobNamed("publish.yml", "Validate").Id;
         var (checksId, checks) = JobNamed("publish.yml", "Checks");
-        var (publishId, publish) = JobNamed("publish.yml", "Publish");
-        var latest = JobNamed("publish.yml", "Latest").Job;
+        var publish = JobNamed("publish.yml", "Publish").Job;
 
         Assert.Equal("./.github/workflows/checks.yml", checks["uses"]);
         Assert.Equal("true", Map(checks["with"])["keep-image"]);
         Assert.Equal([validate], List(checks["needs"]));
         Assert.Equal("needs.validate.outputs.has-image != 'true'", checks["if"]); // see the next test
         Assert.Equal([validate, checksId], List(publish["needs"]));
-        Assert.Equal([publishId], List(latest["needs"]));
         Assert.DoesNotContain("if", publish.Keys); // an "if" could let it run after a failed check
-        Assert.Equal("github.ref == 'refs/heads/main'", latest["if"]);
         Assert.DoesNotContain("docker build", Text("publish.yml"), StringComparison.Ordinal);
         Assert.DoesNotContain("build-image", Text("publish.yml"), StringComparison.Ordinal);
     }
@@ -249,27 +252,43 @@ public sealed partial class WorkflowTests
         Assert.DoesNotContain(Steps(version), s => ((string?)s.GetValueOrDefault("uses"))?.StartsWith("actions/download-artifact@", StringComparison.Ordinal) == true);
     }
 
+    /// <summary>
+    /// One of the two jobs before it is always skipped, so without the "if" GitHub would skip this one too. It looks at the commits and
+    /// versions itself, for which it needs the whole history.
+    /// </summary>
+    [Fact]
+    public void Latest_and_dev_move_after_every_merge_and_every_version_but_only_if_something_was_published()
+    {
+        var (publishId, versionId) = (JobNamed("publish.yml", "Publish").Id, JobNamed("publish.yml", "Version").Id);
+        var moving = JobNamed("publish.yml", "Moving tags").Job;
+
+        Assert.Equal([publishId, versionId], List(moving["needs"]));
+        Assert.Equal($"!cancelled() && (needs.{publishId}.result == 'success' || needs.{versionId}.result == 'success')", moving["if"]);
+        Assert.Equal("0", Map(Steps(moving)[0]["with"])["fetch-depth"]);
+        Assert.Equal("python3 scripts/ci/publish_image.py move-tags", Steps(moving)[^1]["run"]);
+    }
+
     [Fact]
     public void Only_the_jobs_that_publish_may_write_packages()
     {
         var writers = Files.Select(f => (string)f.Data).SelectMany(f => Jobs(f).Values.Select(Map).Where(j => WritePermissions(j).Length > 0)
             .Select(j => (File: f, Job: (string)j["name"], Rights: string.Join(',', WritePermissions(j)))));
 
-        Assert.Equal([("publish.yml", "Latest", "packages"), ("publish.yml", "Publish", "packages"), ("publish.yml", "Version", "packages")], writers.OrderBy(w => w.Job, StringComparer.Ordinal));
+        Assert.Equal([("publish.yml", "Moving tags", "packages"), ("publish.yml", "Publish", "packages"), ("publish.yml", "Version", "packages")], writers.OrderBy(w => w.Job, StringComparer.Ordinal));
     }
 
     [Fact]
-    public void Publishing_waits_its_turn_per_commit_and_latest_waits_its_turn_overall()
+    public void Publishing_waits_its_turn_per_commit_and_moving_the_tags_waits_its_turn_overall()
     {
         var publish = Map(JobNamed("publish.yml", "Publish").Job["concurrency"]);
         var version = Map(JobNamed("publish.yml", "Version").Job["concurrency"]);
-        var latest = Map(JobNamed("publish.yml", "Latest").Job["concurrency"]);
+        var moving = Map(JobNamed("publish.yml", "Moving tags").Job["concurrency"]);
 
         Assert.Equal("publish-${{ needs.validate.outputs.commit }}", publish["group"]);
         Assert.Equal(publish, version);
-        Assert.Equal("publish-latest", latest["group"]);
+        Assert.Equal("publish-moving-tags", moving["group"]);
         Assert.Equal("false", publish["cancel-in-progress"]);
-        Assert.Equal("false", latest["cancel-in-progress"]);
+        Assert.Equal("false", moving["cancel-in-progress"]);
         Assert.DoesNotContain("concurrency", Load("publish.yml").Keys); // a group for the whole run would drop merges
     }
 
@@ -280,9 +299,13 @@ public sealed partial class WorkflowTests
     [InlineData("branch", "success success success skipped failure", false)]
     [InlineData("branch", "success failure skipped skipped skipped", false)]
     [InlineData("branch", "success success cancelled skipped skipped", false)]
-    [InlineData("branch", "success skipped skipped success skipped", false)] // a merge is always checked
-    [InlineData("tag", "success success success skipped skipped", true)]
-    [InlineData("tag", "success skipped skipped success skipped", true)] // the image was there already
+    [InlineData("branch", "success skipped skipped success success", false)] // a merge is always checked
+    [InlineData("tag", "success success success skipped success", true)]
+    [InlineData("tag", "success success success skipped cancelled", true)]
+    [InlineData("tag", "success skipped skipped success success", true)] // the image was there already
+    [InlineData("tag", "success skipped skipped success cancelled", true)]
+    [InlineData("tag", "success skipped skipped success failure", false)]
+    [InlineData("tag", "success skipped skipped success skipped", false)]
     [InlineData("tag", "success skipped skipped failure skipped", false)]
     [InlineData("tag", "success skipped skipped skipped skipped", false)]
     [InlineData("tag", "success failure skipped skipped skipped", false)]
@@ -292,10 +315,10 @@ public sealed partial class WorkflowTests
     {
         var job = JobNamed("publish.yml", "Published").Job;
         Assert.Equal("always()", job["if"]);
-        Assert.Equal(["validate", "checks", "publish", "version", "latest"], List(job["needs"]));
+        Assert.Equal(["validate", "checks", "publish", "version", "moving-tags"], List(job["needs"]));
         var step = Assert.Single(Steps(job));
         var start = new ProcessStartInfo("bash") { ArgumentList = { "-e", "-c", (string)step["run"] }, RedirectStandardOutput = true, UseShellExecute = false };
-        foreach (var (variable, result) in new[] { "VALIDATE", "CHECKS", "PUBLISH", "VERSION", "LATEST" }.Zip(results.Split(' ')))
+        foreach (var (variable, result) in new[] { "VALIDATE", "CHECKS", "PUBLISH", "VERSION", "MOVING_TAGS" }.Zip(results.Split(' ')))
         {
             Assert.Contains(variable, Map(step["env"]).Keys);
             start.Environment[variable] = result;

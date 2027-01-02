@@ -18,31 +18,37 @@ login is needed and nothing has to be built.
 
 | Image | What it is | Changes |
 |---|---|---|
-| `ghcr.io/j-c/winnow:latest` | the newest build of `main`, with the newest `yt-dlp` that is at least 3 days old | with every change |
+| `ghcr.io/j-c/winnow:latest` | the newest version | with every version |
+| `ghcr.io/j-c/winnow:dev` | the newest build of `main`, with the newest `yt-dlp` that is at least 3 days old | with every change |
 | `ghcr.io/j-c/winnow:sha-<commit>` | the build of one commit | never |
 | `ghcr.io/j-c/winnow:<version>`, such as `v1.2.3` | a version | never |
 
-Versions are named as in Git, with the `v`. Only `0.1.0` and `0.2.1` were published without it, and those names stay.
+Versions are named as in Git, with the `v`. Only `0.1.0` and `0.2.1` were published without it, and those names stay. A version that is not
+finished, such as `v1.2.3-rc.1`, never becomes `latest`.
+
+**Until 2027-01-02 `latest` was the newest build.** That is `dev` now. Going from `dev` to `latest` can put an older Winnow on your data: see
+[going back](#going-back).
 
 Pin a commit or a version, so that your Swarm runs what you chose until you choose again. A digest
-(`ghcr.io/j-c/winnow@sha256:...`) also works. A version keeps the `yt-dlp` it was made with; newer `yt-dlp` releases arrive as new
-commit builds and in `latest`.
+(`ghcr.io/j-c/winnow@sha256:...`) also works. A version keeps the `yt-dlp` it was made with. A newer `yt-dlp` arrives as a new
+commit build and in `dev`, and in `latest` only with the next version. If videos fail because YouTube changed something, `dev` may work already.
 
 Every image has `yt-dlp` inside, and it runs with access to Winnow's secrets and data, so a bad `yt-dlp` release could read them. A new
 release goes into an image only once it is 3 days old, which gives the `yt-dlp` project time to find and withdraw a bad one, and a pinned
 image changes only when you choose. See [`yt-dlp` updates](./releasing.md#yt-dlp-updates).
 
 All builds are on the project's package page on GitHub. To see which commit and which `yt-dlp` an image holds, for example to find the tag to
-pin for the current `latest`:
+pin for the current `dev`:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/j-c/winnow:latest --format '{{json .Image.Config.Labels}}'
+docker buildx imagetools inspect ghcr.io/j-c/winnow:dev --format '{{json .Image.Config.Labels}}'
 ```
 
-`org.opencontainers.image.revision` is the commit and `io.github.yt-dlp.version` the `yt-dlp` version.
+`org.opencontainers.image.revision` is the commit and `io.github.yt-dlp.version` the `yt-dlp` version. For `latest`,
+`org.opencontainers.image.version` is the version.
 
-Which Winnow is running stands at the end of its settings: "Winnow v1.2.3" for a version, and "Winnow, build 1a2b3c4" with the start of the commit
-for `latest` and `sha-<commit>`.
+Which Winnow is running stands at the end of its settings: "Winnow v1.2.3" for a version and `latest`, and "Winnow, build 1a2b3c4" with the start of the
+commit for `dev` and `sha-<commit>`.
 
 ## Choose how it is protected
 
@@ -159,7 +165,7 @@ much of a video you have played, or when.
 
 ## Adding videos straight from YouTube
 
-**Settings → Adding videos** has the steps for both ways. Neither has a setting.
+**Settings → Integrations** has the steps for both ways, under "Adding videos". Neither has a setting.
 
 | | Browser button "Add to Winnow" | Share menu of an Android phone |
 |---|---|---|
@@ -191,8 +197,8 @@ over your rating, and what was left of the old one is deleted.
 
 ## Your taste: read, export and reset
 
-The page **Settings** (the gear at the top) has, under **Your taste**, the description that suggestions are made with, all your ratings, and the
-export. A change counts from the next suggestion on, without a restart.
+The page **Settings** (the gear at the top) has, under **System**, the description that suggestions are made with and the export, and under
+**Ratings** all your ratings. A change counts from the next suggestion on, without a restart.
 
 - **Export** is one JSON file with the description and every rating, with the gist and the suggestions it was given on. For
   deleted gists it has the captions too, so the file can be large. Winnow cannot import it.
@@ -284,7 +290,7 @@ there, and your rating stays in any case. Nothing is made again by itself. Tags 
 **From v0.7.0 to a later version:** videos can be added [straight from YouTube](#adding-videos-straight-from-youtube). Nothing has to be changed for it, and
 the database stays the same, so the older image still runs on it.
 
-A stack that uses `latest` gets the image that is newest when you deploy; it does not update by itself.
+A stack that uses `latest` or `dev` gets the image that this name has when you deploy; it does not update by itself.
 
 ### Going back
 

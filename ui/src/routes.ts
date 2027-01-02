@@ -6,17 +6,16 @@ import Columns from './layout/Columns.vue'
 import { layout } from './layout/layout'
 import NoSuchPage from './NoSuchPage.vue'
 import { askBeforeLeaving } from './state/leaving'
-import GroupPage from './settings/GroupPage.vue'
-import { addressOf, firstGroup, groups } from './settings/groups'
+import { addressOf, firstGroup, groups, routeNameOf } from './settings/groups'
+import { pageOf } from './settings/pages'
 import SettingsFrame from './settings/SettingsFrame.vue'
 import SettingsHome from './settings/SettingsHome.vue'
 import CheckPage from './taste/CheckPage.vue'
 import RatingPage from './taste/RatingPage.vue'
-import RatingsPage from './taste/RatingsPage.vue'
 
 /**
- * Larger screens have the list beside the group, so they start with the first one (spec 010, contracts/ui.md). The way there stays in the
- * history as it was asked for: the page that it came from is not replaced.
+ * Larger screens have the groups as tabs above the open one, so they start with the first (spec 010, contracts/ui.md). The way there stays
+ * in the history as it was asked for: the page that it came from is not replaced.
  */
 const startOfSettings = () => (layout.value === 'phone' ? true : addressOf(firstGroup))
 
@@ -32,15 +31,16 @@ export const router = createRouter({
             children: [
                 { path: '', name: 'settings', component: SettingsHome, beforeEnter: startOfSettings },
                 // Only the groups that there are: any other address is no page.
-                {
-                    path: `:group(${groups.map((group) => group.id).join('|')})`,
-                    name: 'settings-group',
-                    component: GroupPage,
-                    props: true,
-                },
+                ...groups.map((group) => ({
+                    path: group.id,
+                    name: routeNameOf(group),
+                    component: pageOf(group),
+                    props: group.kept ? false : { group: group.id }, // a kept group's page knows its group
+                })),
             ],
         },
-        { path: '/taste/ratings', name: 'ratings', component: RatingsPage },
+        // Where the ratings were for a day before they became a group (spec 010).
+        { path: '/taste/ratings', redirect: '/settings/ratings' },
         { path: '/taste/ratings/:id', name: 'rating', component: RatingPage, props: true },
         { path: '/taste/check', name: 'check', component: CheckPage },
         { path: '/:anything(.*)*', name: 'nothing', component: NoSuchPage },

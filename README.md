@@ -35,7 +35,7 @@ It is built for one person: no accounts, no sharing, your data and your keys on 
   otherwise.
 - **Suggestions follow your taste.** Each one takes your earlier ratings into account and says which. Nothing is trained, so it works with every
   model. What a gist says never depends on your taste.
-- **Your taste is yours.** One page has the description of what is worth your time, in plain words, and everything you have rated. Rewrite it,
+- **Your taste is yours.** The settings have the description of what is worth your time, in plain words, and everything you have rated. Rewrite it,
   correct or remove a rating, download it all as one readable file, or start again.
 - **See whether it helps.** A check judges everything you rated again, with the default taste and with yours, and shows how often each agrees
   with you.
@@ -122,7 +122,9 @@ dotnet run --project evals/Winnow.Evals    # on demand: real model on recorded c
 The browser tests run in the engines of Chrome, Firefox and Safari. Install them once with
 `pwsh tests/Winnow.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium firefox webkit` (tests of a missing one are skipped);
 `WINNOW_BROWSERS=chromium` chooses fewer.
-Two of them run at a time for each processor core. A test that measures how long something takes needs `[Theory(DisableParallelization = true)]`,
+On GitHub two jobs share the tests in Firefox, the slowest. `FIRST_PART` in `scripts/run-tests.sh` names the test folders of the first job;
+the second runs all others, also new ones.
+Two browser tests run at a time for each processor core, in the quick check three. A test that measures how long something takes needs `[Theory(DisableParallelization = true)]`,
 so that it runs alone.
 The PostgreSQL persistence tests run when `WINNOW_TEST_POSTGRES` holds a connection string to a disposable database;
 `scripts/run-tests.sh` shows how to start one.
