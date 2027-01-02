@@ -15,6 +15,11 @@ public sealed class SizesTests : EveryStateTest
         """
         () => {
           const wrong = []
+          // Rows out of sight are not laid out, and Firefox then answers with where they stood in the window before, so all are laid out to be measured.
+          const all = new CSSStyleSheet()
+          all.replaceSync('* { content-visibility: visible !important }')
+          const own = [...document.adoptedStyleSheets]
+          document.adoptedStyleSheets = [...own, all]
           const root = document.documentElement
           for (const part of [root, ...document.querySelectorAll('main, [data-scrolls], dialog')]) {
             const over = part.scrollWidth - part.clientWidth
@@ -34,6 +39,7 @@ public sealed class SizesTests : EveryStateTest
             if (width < least || height < least) wrong.push(`${Math.round(width)} x ${Math.round(height)}: ${control.outerHTML.slice(0, 120)}`)
             if (left < -0.5 || right > innerWidth + 0.5) wrong.push(`outside, ${Math.round(left)} to ${Math.round(right)}: ${control.outerHTML.slice(0, 120)}`)
           }
+          document.adoptedStyleSheets = own
           return wrong
         }
         """;
