@@ -104,8 +104,8 @@ message, bring Winnow back into reach, and press "Try again".
 
 I have lost my phone. On the laptop I open the settings, see that notifications are on for two other devices, and turn off all but this one.
 
-**Why this priority**: A title says something about its owner, and so does a suggestion made for their taste. Both show on a locked screen. It has to be possible to stop that without the device. It is
-needed rarely.
+**Why this priority**: A title says something about its owner, and so does a suggestion made for their taste. Both show on a locked screen. It has to be
+possible to stop that without the device. It is needed rarely.
 
 **Independent Test**: Turn notifications on for two devices, turn off the other one from the first, and add a video. Only the first is told.
 
@@ -140,9 +140,9 @@ needed rarely.
 
 **What is told, and when**
 
-- **FR-001**: When a gist is ready, and when Winnow has given up on a video, every device on which notifications are on MUST be told, whether Winnow is open there or
-  not. This MUST cover new videos, those tried again and reprocessed ones, wherever they were added from. A new suggestion alone, a rating and the check "Does it
-  help?" MUST NOT cause one.
+- **FR-001**: When a gist is ready, and when Winnow has given up on a video, every device on which notifications are on MUST be told, whether Winnow is
+  open there or not. This MUST cover new videos, those tried again and reprocessed ones, wherever they were added from. A new suggestion alone, a rating
+  and the check "Does it help?" MUST NOT cause one.
 - **FR-002**: A failure after which Winnow tries again by itself MUST NOT cause one.
 - **FR-003**: A notification MUST show the title of the video, or its link when the title is not known, whether its gist is ready or there is none, and the
   suggestion of FR-003a. Besides that it MUST carry only which video to open. Nothing else of the gist, the library or the owner MUST be in it: no reason of a
@@ -172,8 +172,8 @@ needed rarely.
 - **FR-015**: Turning notifications on and getting them MUST work when Winnow cannot be reached from the internet, as long as Winnow can reach the push
   service, and the device can reach Winnow while they are turned on.
 - **FR-016**: A notification MUST be complete by itself: a device MUST NOT need to reach Winnow to show it.
-- **FR-017**: When a pressed notification cannot open Winnow, the owner MUST see within 5 seconds that it is out of reach, what the notification said, that it may take the
-  network or the VPN that Winnow is in, and a way to try again that leads to the same gist.
+- **FR-017**: When a pressed notification cannot open Winnow, the owner MUST see within 5 seconds that it is out of reach, what the notification said, that
+  it may take the network or the VPN that Winnow is in, and a way to try again that leads to the same gist.
 - **FR-018**: FR-017 MUST NOT change anything else about how Winnow is opened, loaded or shared to, and nothing of the library MUST be kept on the device for it
   beyond what the notification carries.
 
